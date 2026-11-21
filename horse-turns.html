@@ -76,7 +76,7 @@
 
 <div id="opts">
   <button id="pivot" class="glass pill" title="Standing turns: back legs pivot (turn on the haunches) or front steps first">Back pivots</button>
-  <button id="tack" class="glass pill" title="Loose horse or ridden (saddle, rider, reins)">Loose</button>
+  <button id="tack" class="glass pill" title="Saddle up and add a rider, or take him off">+ Add rider</button>
   <button id="clothes" class="glass pill on rideOnly" title="Rider's clothes on / off">Clothes</button>
   <button id="bodyType" class="glass pill rideOnly" title="Rider's body: anthro, or shaped like his horse">Anthro</button>
   <button id="bendBtn" class="glass pill on" title="Spine bends into turns (off = rigid body)">Bend</button>
@@ -1047,14 +1047,15 @@ function updateRear(dt) {
 }
 
 /* ───────────────────────────── tack + rider ───────────────────────────── */
-let tack = null, riderUp = null, reins = [], handMk = [], bitMk = [], clothesOn = true, riderBody = 'anthro', riderCtx = null;
+let riderHead = null, tack = null, riderUp = null, reins = [], handMk = [], bitMk = [], clothesOn = true, riderBody = 'anthro', riderCtx = null;
 const riderVariants = {};
 const tagLast = t => { prims[prims.length - 1].tag = t; };
 // Mesh a separate set of distance-field shapes (the horse's own shapes are set aside meanwhile).
-function sculpt(define, box, h) {
+function sculpt(define, box, h, keep) {
   const saved = prims.splice(0);
   try {
     define();
+    if (keep) { const all = prims.splice(0); prims.push(...all.filter(P => keep(P.tag))); }
     const { pos, idx } = meshField(h, box), n = pos.length / 3, nor = new Float32Array(n * 3), tag = [], nn = [0, 0, 0];
     for (let i = 0; i < n; i++) {
       const x = pos[3 * i], y = pos[3 * i + 1], z = pos[3 * i + 2];
@@ -1076,7 +1077,7 @@ const R_JACKET = new THREE.Color(0x26344f), R_BREECH = new THREE.Color(0xe4dccb)
 function paintMesh(m, dressed, o) {
   const pos = m.geometry.attributes.position, col = m.geometry.attributes.color, tag = m.userData.tag;
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), t = tag[i];
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), t = tag[i] === 'neckTop' ? 'neck' : tag[i] === 'forelock' ? 'mane' : tag[i];
     const n1 = vnoise(x * 6 + 3, y * 6, z * 6), n2 = vnoise(x * 18, y * 18 + 5, z * 18);
     _c.copy(C_BODY).lerp(C_LIGHT, clamp((n1 - 0.45) * 0.7 + (n2 - 0.5) * 0.25, 0, 1));
     if (t === 'torso' || t === 'hips') _c.lerp(C_LIGHT, 0.45 * sstep(0.0, 0.12, x));                  // lighter front
@@ -1123,7 +1124,7 @@ function riderLower(hoofed, f) {
     for (let i = 0; i < pts.length - 1; i++) { RC('body', pts[i], pts[i + 1], rr[i], rr[i + 1], { sz: 0.85, k: 0.02 }); tagLast('tail'); }
   }, [-0.82, T - 0.82, 0.45, T + 0.26, 0.5], 0.009);
 }
-function anthroUpper(bare) {
+function anthroUpper(bare, keep) {
   return sculpt(() => {
     EL('body', [0, 0.08, 0], [0.13, 0.10, 0.15], { k: 0.05 }); tagLast('hips');
     if (bare) {   // horse build: deltoids, pecs, a broad back, a heavier crested neck
@@ -1153,13 +1154,14 @@ function anthroUpper(bare) {
     EL('body', [0.225, 0.585, 0], [0.035, 0.022, 0.03], { k: 0.02 }); tagLast('muzzle');
     EL('body', [0.128, 0.748, 0], [0.008, 0.02, 0.015], { k: 0.006 }); tagLast('star');
     RC('body', [0.035, 0.79, 0], [-0.015, 0.50, 0], 0.03, 0.02, { sz: 0.45, k: 0.02 }); tagLast('mane');
-    EL('body', [0.10, 0.765, 0], [0.025, 0.035, 0.022], { rot: -50, k: 0.02 }); tagLast('mane');
-  }, [-0.36, -0.2, 0.36, 0.92, 0.3], 0.008);
+    EL('body', [0.10, 0.765, 0], [0.025, 0.035, 0.022], { rot: -50, k: 0.02 }); tagLast('forelock');
+    RC('body', [0.045, 0.56, 0], [0.065, 0.66, 0], 0.064, 0.055, { sz: 0.85, k: 0.05 }); tagLast('neckTop');
+  }, [-0.36, -0.2, 0.36, 0.92, 0.3], 0.008, keep);
 }
 // Horse-like: deep barrel and breast, a long arched horse neck, a horse head, foreleg arms ending in hooves
 const EQ_P0 = [0.16, 0.87], EQ_D = [0.8, -0.6], EQ_N = [-0.6, -0.8], EQ_S = 0.66;
 const EQ = (a, b, z = 0) => [EQ_P0[0] + (EQ_D[0] * a + EQ_N[0] * b) * EQ_S, EQ_P0[1] + (EQ_D[1] * a + EQ_N[1] * b) * EQ_S, z];
-function equineUpper() {
+function equineUpper(keep) {
   const S = EQ_S, rot = Math.atan2(EQ_D[1], EQ_D[0]) / D2R;
   return sculpt(() => {
     EL('body', [0, 0.09, 0], [0.15, 0.11, 0.165], { k: 0.05 }); tagLast('hips');
@@ -1189,25 +1191,29 @@ function equineUpper() {
     EL('body', EQ(0.555, 0.122), [0.04 * S, 0.034 * S, 0.04 * S], { k: 0.03 }); tagLast('muzzle');
     EL('body', EQ(0.60, 0.07), [0.045 * S, 0.05 * S, 0.052 * S], { k: 0.03 }); tagLast('muzzle');
     EL('body', EQ(0.15, 0.004), [0.022, 0.007, 0.014], { rot, k: 0.006 }); tagLast('star');
-    EL('body', EQ(0.05, -0.01), [0.03, 0.016, 0.022], { rot: rot - 30, k: 0.02 }); tagLast('mane');        // forelock
-  }, [-0.36, -0.2, 0.5, 1.02, 0.3], 0.008);
+    EL('body', EQ(0.05, -0.01), [0.03, 0.016, 0.022], { rot: rot - 30, k: 0.02 }); tagLast('forelock');
+    RC('body', [0.10, 0.60, 0], [0.17, 0.74, 0], 0.09, 0.07, { sz: 0.62, k: 0.05 }); tagLast('neckTop');
+  }, [-0.36, -0.2, 0.5, 1.02, 0.3], 0.008, keep);
 }
 const VARIANT_OPTS = {
-  anthro: { armBlack: [0.17, 0.27], cuff: 0.27, collar: 0.535, earTip: 0.86, hands: [0.33, 0.28, 0.075], helmet: [0.05, 0.75, 0] },
-  equine: { armBlack: [0.17, 0.245], cuff: 0.215, collar: 0.52, earTip: 0.92, hands: [0.32, 0.26, 0.103], helmet: null },
+  anthro: { armBlack: [0.17, 0.27], cuff: 0.27, collar: 0.535, earTip: 0.86, hands: [0.33, 0.28, 0.075], helmet: [0.05, 0.75, 0], pivot: [0.055, 0.58, 0] },
+  equine: { armBlack: [0.17, 0.245], cuff: 0.215, collar: 0.52, earTip: 0.92, hands: [0.32, 0.26, 0.103], helmet: null, pivot: [0.12, 0.63, 0] },
 };
 function riderVariant(body, bare) {
   const key = body + (bare ? '-bare' : '-dressed');
   if (riderVariants[key]) return riderVariants[key];
   const t0 = performance.now(), eq = body === 'equine', o = { ...VARIANT_OPTS[body], hoofed: bare || eq };
-  const lo = riderLower(o.hoofed, eq ? 1.12 : 1), up = eq ? equineUpper() : anthroUpper(bare);
-  paintMesh(lo, !bare, o); paintMesh(up, !bare, o);
+  const HEAD = new Set(['head', 'ear', 'eye', 'nostril', 'muzzle', 'star', 'forelock', 'neckTop']);
+  const upFn = keep => eq ? equineUpper(keep) : anthroUpper(bare, keep);
+  const lo = riderLower(o.hoofed, eq ? 1.12 : 1), up = upFn(t => !HEAD.has(t) || false), hd = upFn(t => HEAD.has(t));
+  for (const m of [lo, up, hd]) paintMesh(m, !bare, o);
   lo.position.copy(riderCtx.P(0, 0, 0)); tack.add(lo); riderUp.add(up);
-  const v = { parts: [lo, up], hands: [] };
+  const head = new THREE.Group(); head.position.set(...o.pivot); hd.position.set(-o.pivot[0], -o.pivot[1], 0); head.add(hd); riderUp.add(head);
+  const v = { parts: [lo, up, head], hands: [], head };
   if (!bare) {   // helmet sits on the cranium, ears through it
     const hp = eq ? (() => { const c = EQ(0.035, 0.08); return [c[0] - 0.01, c[1] + 0.035, 0]; })() : o.helmet;
     const h = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 10, 0, TAU, 0, Math.PI * 0.5), riderCtx.mHelm);
-    h.castShadow = true; h.position.set(...hp); h.scale.set(1.08, 0.8, 1.0); riderUp.add(h); v.parts.push(h);
+    h.castShadow = true; h.position.set(hp[0] - o.pivot[0], hp[1] - o.pivot[1], 0); h.scale.set(1.08, 0.8, 1.0); head.add(h);
   }
   for (const s of [1, -1]) { const hm = new THREE.Object3D(); hm.position.set(o.hands[0], o.hands[1], s * o.hands[2]); riderUp.add(hm); v.hands.push(hm); }
   console.log(`rider ${key} built in ${Math.round(performance.now() - t0)} ms`);
@@ -1217,7 +1223,7 @@ function showRider() {
   if (!tack) return;
   const v = riderVariant(riderBody, !clothesOn);
   for (const k in riderVariants) for (const p of riderVariants[k].parts) p.visible = riderVariants[k] === v;
-  handMk = v.hands;
+  handMk = v.hands; riderHead = v.head;
 }
 function buildTack() {
   const P = (x, y, z) => new V3(x - REST.body[0], y - REST.body[1], z);
@@ -1267,7 +1273,11 @@ function updateTack() {
   riderUp.position.y = riderUp.userData.y0 ?? (riderUp.userData.y0 = riderUp.position.y);
   riderUp.position.y += 0.06 * post - 0.01 * state.act;
   riderUp.position.x = (riderUp.userData.x0 ?? (riderUp.userData.x0 = riderUp.position.x)) + 0.04 * post;
-  riderUp.rotation.set(-state.omega * state.v * 0.02, 0, -B.body.rotation.z * 0.75 - 0.12 * state.act * (state.v > 7 ? 1 : 0.4) + 0.3 * state.skid);
+  // gallop: jockey crouch - up out of the saddle, body folded forward, head up looking ahead, hands low on the neck
+  const jk = sstep(7, 10.5, state.v) * (1 - state.skid);
+  riderUp.position.y += 0.06 * jk; riderUp.position.x += 0.07 * jk;
+  riderUp.rotation.set(-state.omega * state.v * 0.02, 0, -B.body.rotation.z * 0.75 - 0.05 * state.act - 0.62 * jk + 0.3 * state.skid);
+  if (riderHead) riderHead.rotation.z = 0.5 * jk - 0.12 * state.skid;
   tack.updateMatrixWorld(true); B.head.updateMatrixWorld(true);
   for (let i = 0; i < 2; i++) {
     handMk[i].getWorldPosition(_h); bitMk[i].getWorldPosition(_b);
@@ -1446,7 +1456,7 @@ const clothesBtn = document.getElementById('clothes');
 clothesBtn.addEventListener('click', () => { clothesOn = !clothesOn; clothesBtn.classList.toggle('on', clothesOn); showRider(); });
 const bodyBtn = document.getElementById('bodyType');
 bodyBtn.addEventListener('click', () => { riderBody = riderBody === 'anthro' ? 'equine' : 'anthro'; bodyBtn.textContent = riderBody === 'anthro' ? 'Anthro' : 'Horse-like'; showRider(); });
-tackBtn.addEventListener('click', () => { state.ridden = !state.ridden; tackBtn.textContent = state.ridden ? 'Ridden' : 'Loose'; tackBtn.classList.toggle('on', state.ridden); setTack(state.ridden); });
+tackBtn.addEventListener('click', () => { state.ridden = !state.ridden; tackBtn.textContent = state.ridden ? 'Delete rider' : '+ Add rider'; tackBtn.classList.toggle('on', state.ridden); setTack(state.ridden); });
 bendBtn.addEventListener('click', () => { state.bendOn = !state.bendOn; bendBtn.classList.toggle('on', state.bendOn); });
 function rearUp() {
   if (state.rear >= 0 || state.pendingRear) return;
