@@ -76,6 +76,7 @@
 <div id="opts">
   <button id="pivot" class="glass pill" title="Standing turns: back legs pivot (turn on the haunches) or front steps first">Back pivots</button>
   <button id="tack" class="glass pill" title="Loose horse or ridden (saddle, rider, reins)">Loose</button>
+  <button id="clothes" class="glass pill on" title="Rider's clothes on / off">Clothes</button>
   <button id="bendBtn" class="glass pill on" title="Spine bends into turns (off = rigid body)">Bend</button>
 </div>
 
@@ -456,8 +457,8 @@ function weightsAt(x, y, z, idx, wts, o) {           // bone weights from each m
 }
 
 /* ── naive surface nets: field → watertight quad mesh ── */
-function meshField(h) {
-  const X0 = -1.10, Y0 = 0.02, X1 = 1.70, Y1 = 2.14, hz = Math.ceil(0.40 / h), Z0 = -hz * h;
+function meshField(h, box = [-1.10, 0.02, 1.70, 2.14, 0.40]) {
+  const [X0, Y0, X1, Y1, ZH] = box, hz = Math.ceil(ZH / h), Z0 = -hz * h;
   const nx = Math.round((X1 - X0) / h) + 1, ny = Math.round((Y1 - Y0) / h) + 1, nz = 2 * hz + 1, sxy = nx * ny;
   const F = new Float32Array(nx * ny * nz).fill(1e3);
   for (const pass of [false, true]) for (const P of prims) {
@@ -1044,11 +1045,68 @@ function updateRear(dt) {
 }
 
 /* ───────────────────────────── tack + rider ───────────────────────────── */
-let tack = null, riderUp = null, reins = [], handMk = [], bitMk = [];
+let tack = null, riderUp = null, reins = [], handMk = [], bitMk = [], riderMeshes = [], helmet = null, clothesOn = true;
+const tagLast = t => { prims[prims.length - 1].tag = t; };
+// Mesh a separate set of distance-field shapes (the horse's own shapes are set aside meanwhile).
+function sculpt(define, box, h) {
+  const saved = prims.splice(0);
+  try {
+    define();
+    const { pos, idx } = meshField(h, box), n = pos.length / 3, nor = new Float32Array(n * 3), tag = [], nn = [0, 0, 0];
+    for (let i = 0; i < n; i++) {
+      const x = pos[3 * i], y = pos[3 * i + 1], z = pos[3 * i + 2];
+      fieldNormal(x, y, z, nn); nor.set(nn, 3 * i);
+      let best = 1e9, t = '';
+      for (const P of prims) { const d = evalPrim(P, x, y, z); if (d < best) { best = d; t = P.tag; } }
+      tag.push(t);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const m = new THREE.Mesh(g, makeCoatMaterial()); m.castShadow = m.receiveShadow = true; m.userData.tag = tag;
+    return m;
+  } finally { prims.length = 0; prims.push(...saved); }
+}
+const R_JACKET = new THREE.Color(0x26344f), R_BREECH = new THREE.Color(0xe4dccb), R_BOOT = new THREE.Color(0x141313), R_COLLAR = new THREE.Color(0xf2efe8);
+function paintRider() {          // bay coat with black points; clothes are just another set of colours
+  for (const m of riderMeshes) {
+    const pos = m.geometry.attributes.position, col = m.geometry.attributes.color, tag = m.userData.tag, up = !!m.userData.up, dressed = !m.userData.bare;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), t = tag[i];
+      const n1 = vnoise(x * 6 + 3, y * 6, z * 6), n2 = vnoise(x * 18, y * 18 + 5, z * 18);
+      _c.copy(C_BODY).lerp(C_LIGHT, clamp((n1 - 0.45) * 0.7 + (n2 - 0.5) * 0.25, 0, 1));
+      if (t === 'torso' || t === 'hips') _c.lerp(C_LIGHT, 0.45 * sstep(0.0, 0.1, x));                 // lighter front
+      if (t === 'mane' || t === 'tail') _c.copy(C_BLACK);
+      if (t === 'hand') _c.copy(C_BLACK);
+      if (t === 'arm') _c.lerp(C_BLACK, sstep(0.17, 0.27, x));                                         // black "stockings" on the forearms
+      if (t === 'shin' || t === 'foot') { _c.lerp(C_BLACK, 1);
+        if (z < 0 && t === 'foot') _c.copy(C_WHITE); }                                                  // matching near-side sock
+      if (t === 'ear') _c.lerp(C_BLACK, sstep(0.82, 0.86, y));
+      if (t === 'muzzle') _c.copy(C_MUZZLE);
+      if (up && t === 'head') {
+        _c.lerp(C_MUZZLE, sstep(0.20, 0.235, x) * 0.8);
+        _c.lerp(C_BLACK, sstep(0.018, 0.008, Math.hypot(x - 0.105, y - 0.735, Math.abs(z) - 0.052)));   // eyes
+        _c.lerp(C_WHITE, sstep(0.024, 0.014, Math.hypot((x - 0.122) * 0.7, y - 0.74, z * 1.2)));       // star
+      }
+      if (up && t === 'muzzle') _c.lerp(C_BLACK, sstep(0.012, 0.005, Math.hypot(x - 0.285, y - 0.615, Math.abs(z) - 0.02)));  // nostrils
+      if (t === 'hoof') _c.copy(z < 0 ? new THREE.Color(0x8c8577) : new THREE.Color(0x2a2522));    // pale hoof under the white sock
+      if (dressed) {
+        if (t === 'torso' || t === 'arm' && x < 0.27) _c.copy(R_JACKET).multiplyScalar(0.9 + 0.2 * n2);
+        if (t === 'neck' && y < 0.535) _c.copy(y > 0.5 ? R_COLLAR : R_JACKET);
+        if (t === 'hips' || t === 'thigh') _c.copy(R_BREECH).multiplyScalar(0.94 + 0.1 * n2);
+        if (t === 'shin' || t === 'foot') _c.copy(R_BOOT);
+      }
+      col.setXYZ(i, _c.r, _c.g, _c.b);
+    }
+    col.needsUpdate = true;
+  }
+  showClothes();
+}
+function showClothes() { for (const m of riderMeshes) m.visible = m.userData.bare !== clothesOn; if (helmet) helmet.visible = clothesOn; }
 function buildTack() {
   const P = (x, y, z) => new V3(x - REST.body[0], y - REST.body[1], z);
   const M = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 });
-  const mJacket = M(0x2b3a55), mBreech = M(0xe6decb), mBoot = M(0x18181a), mHelm = M(0x1c1e24), mSkin = M(0x70401d), mMuz = M(0x2e1c10), mHair = M(0x141010), mWhite = M(0xf4f1ea), mEye = new THREE.MeshStandardMaterial({ color: 0x0c0806, roughness: 0.2 }),
+  const mHelm = M(0x1c1e24),
     mSaddle = M(0x4a2a14), mPad = M(0xf1efe8), mSteel = new THREE.MeshStandardMaterial({ color: 0xbfc4c9, metalness: 0.9, roughness: 0.3 });
   const mesh = (g, m, parent) => { const o = new THREE.Mesh(g, m); o.castShadow = true; parent.add(o); return o; };
   const limb = (a, b, r, m, parent) => { const d = b.clone().sub(a), o = mesh(new THREE.CapsuleGeometry(r, Math.max(0.001, d.length()), 4, 10), m, parent);
@@ -1068,48 +1126,80 @@ function buildTack() {
     // girth under the belly
     const g = limb(P(0.06, y1, s * z1), P(0.06, y1 - 0.18, s * sideZ(0.06, y1 - 0.18) * 0.9), 0.022, mSaddle, tack);
   }
-  // rider legs (fixed to the horse), stirrups
-  for (const s of [1, -1]) {
-    const hip = P(-0.02, T + 0.09, s * 0.12), kneeY = T - 0.17, knee = P(0.24, kneeY, s * (sideZ(0.24, kneeY) + 0.07)),
-      ankY = T - 0.58, ank = P(0.02, ankY, s * (sideZ(0.02, ankY) + 0.065)), toe = ank.clone().add(new V3(0.13, -0.02, 0));
-    limb(hip, knee, 0.062, mBreech, tack); limb(knee, ank, 0.048, mBoot, tack); limb(ank, toe, 0.042, mBoot, tack);
-    limb(P(0.0, T - 0.02, s * (sw(T - 0.02) + 0.02)), ank.clone().add(new V3(0.02, -0.03, 0)), 0.007, mSaddle, tack);  // leather
-    const st = mesh(new THREE.TorusGeometry(0.045, 0.007, 6, 16), mSteel, tack); st.position.copy(ank).add(new V3(0.04, -0.035, 0)); st.rotation.y = Math.PI / 2;
+  // rider: sculpted from distance fields like the horse (an anthro bay to match him)
+  const legPts = [1, -1].map(s => { const kneeY = T - 0.17, ankY = T - 0.58;
+    return { s, hip: [-0.02, T + 0.09, s * 0.115], knee: [0.24, kneeY, s * (sideZ(0.24, kneeY) + 0.075)],
+      ank: [0.02, ankY, s * (sideZ(0.02, ankY) + 0.07)], leather: [0.0, T - 0.02, s * (sw(T - 0.02) + 0.02)] }; });
+  for (const L of legPts) {                       // stirrups + leathers stay simple
+    const ank = P(...L.ank);
+    limb(P(...L.leather), ank.clone().add(new V3(0.02, -0.035, 0)), 0.007, mSaddle, tack);
+    const st = mesh(new THREE.TorusGeometry(0.045, 0.007, 6, 16), mSteel, tack); st.position.copy(ank).add(new V3(0.045, -0.045, 0)); st.rotation.y = Math.PI / 2;
   }
-  // upper body pivots at the seat (posting, leaning)
-  riderUp = new THREE.Group(); riderUp.position.copy(P(-0.04, T + 0.08, 0)); riderUp.scale.setScalar(1.15); tack.add(riderUp);
-  const U = (x, y, z) => new V3(x, y, z);
-  blob(U(0, 0.02, 0), [0.13, 0.09, 0.15], mBreech, riderUp);
-  limb(U(0, 0.06, 0), U(0.03, 0.40, 0), 0.125, mJacket, riderUp).scale.set(1, 1, 0.82);
-  // anthro bay head: same coat, black mane / forelock, white star like the horse he rides
-  limb(U(0.02, 0.42, 0), U(0.06, 0.60, 0), 0.058, mSkin, riderUp);                     // neck
-  blob(U(0.05, 0.67, 0), [0.072, 0.075, 0.066], mSkin, riderUp);                         // cranium
-  limb(U(0.09, 0.665, 0), U(0.22, 0.585, 0), 0.043, mSkin, riderUp);                    // face
-  blob(U(0.235, 0.575, 0), [0.045, 0.04, 0.043], mMuz, riderUp);                        // muzzle
-  blob(U(0.115, 0.70, 0), [0.02, 0.018, 0.012], mWhite, riderUp).rotation.z = -0.5;       // star
-  for (const s of [1, -1]) {
-    blob(U(0.105, 0.685, s * 0.05), [0.013, 0.013, 0.01], mEye, riderUp);
-    const ear = mesh(new THREE.ConeGeometry(0.022, 0.085, 8), mSkin, riderUp); ear.position.set(0.035, 0.775, s * 0.04); ear.rotation.set(s * -0.25, 0, -0.15);
-    blob(U(0.255, 0.565, s * 0.022), [0.008, 0.008, 0.006], mEye, riderUp);              // nostril
+  const lowerFor = bare => sculpt(() => {
+    for (const { s, hip, knee, ank } of legPts) {
+      EL('body', hip, [0.085, 0.08, 0.075], { k: 0.04 }); tagLast('thigh');
+      RC('body', hip, knee, 0.078, 0.055, { k: 0.05 }); tagLast('thigh');
+      EL('body', [knee[0] - 0.005, knee[1], knee[2]], [0.055, 0.055, 0.05], { k: 0.03 }); tagLast('shin');
+      RC('body', knee, ank, 0.052, 0.034, { k: 0.04 }); tagLast('shin');
+      EL('body', [lerp(knee[0], ank[0], 0.3) - 0.035, lerp(knee[1], ank[1], 0.3), knee[2] * 0.97], [0.045, 0.09, 0.042], { k: 0.04 }); tagLast('shin');  // calf
+      if (!bare) { RC('body', ank, [ank[0] + 0.14, ank[1] - 0.025, ank[2]], 0.04, 0.032, { k: 0.03 }); tagLast('foot'); continue; }
+      // bare: horse build - quad and hamstring bulk, gaskin calf, fetlock, pastern and hoof
+      EL('body', [lerp(hip[0], knee[0], 0.45), lerp(hip[1], knee[1], 0.45) + 0.03, lerp(hip[2], knee[2], 0.5)], [0.11, 0.06, 0.07], { rot: -35, k: 0.05 }); tagLast('thigh');
+      EL('body', [lerp(knee[0], ank[0], 0.25) - 0.045, lerp(knee[1], ank[1], 0.25), knee[2] * 0.97], [0.05, 0.11, 0.05], { k: 0.04 }); tagLast('shin');
+      EL('body', [ank[0] + 0.01, ank[1] - 0.005, ank[2]], [0.04, 0.038, 0.036], { k: 0.025 }); tagLast('foot');           // fetlock
+      RC('body', [ank[0] + 0.01, ank[1] - 0.01, ank[2]], [ank[0] + 0.06, ank[1] - 0.07, ank[2]], 0.03, 0.033, { k: 0.02 }); tagLast('foot');   // pastern
+      RC('body', [ank[0] + 0.065, ank[1] - 0.075, ank[2]], [ank[0] + 0.09, ank[1] - 0.12, ank[2]], 0.04, 0.05, { k: 0.012 }); tagLast('hoof');
+    }
+  }, [-0.35, T - 0.82, 0.45, T + 0.22, 0.5], 0.009);
+  riderUp = new THREE.Group(); riderUp.position.copy(P(-0.04, T + 0.06, 0)); tack.add(riderUp);
+  const upperFor = bare => sculpt(() => {
+    EL('body', [0, 0.08, 0], [0.13, 0.10, 0.15], { k: 0.05 }); tagLast('hips');
+    if (bare) {   // horse build: deltoids, pecs, a broad back, a heavier crested neck
+      for (const s of [1, -1]) { EL('body', [0.03, 0.455, s * 0.175], [0.075, 0.075, 0.07], { k: 0.05 }); tagLast('arm');
+        EL('body', [0.09, 0.39, s * 0.07], [0.06, 0.07, 0.08], { rot: 15, k: 0.05 }); tagLast('torso');
+        EL('body', [-0.04, 0.38, s * 0.1], [0.06, 0.12, 0.07], { k: 0.05 }); tagLast('torso');
+        EL('body', [0.14, 0.24, s * 0.19], [0.06, 0.035, 0.035], { rot: 5, k: 0.03 }); tagLast('arm'); }
+      RC('body', [-0.01, 0.46, 0], [0.04, 0.66, 0], 0.07, 0.045, { sz: 0.6, k: 0.05 }); tagLast('neck');   // crest
+    }
+    RC('body', [0.0, 0.12, 0], [0.025, 0.32, 0], 0.115, 0.105, { sz: 1.35, k: 0.06 }); tagLast('torso');
+    EL('body', [0.035, 0.40, 0], [0.115, 0.13, 0.165], { k: 0.06 }); tagLast('torso');
+    EL('body', [0.065, 0.36, 0], [0.07, 0.08, 0.11], { k: 0.05 }); tagLast('torso');           // chest
+    for (const s of [1, -1]) {
+      EL('body', [0.02, 0.47, s * 0.165], [0.06, 0.06, 0.06], { k: 0.05 }); tagLast('arm');
+      RC('body', [0.02, 0.465, s * 0.18], [0.11, 0.27, s * 0.19], 0.05, 0.038, { k: 0.03 }); tagLast('arm');
+      RC('body', [0.11, 0.27, s * 0.19], [0.30, 0.28, s * 0.085], 0.038, 0.03, { k: 0.03 }); tagLast('arm');
+      EL('body', [0.33, 0.28, s * 0.075], [0.04, 0.042, 0.03], { k: 0.025 }); tagLast('hand');
+      EL('body', [0.08, 0.675, s * 0.036], [0.05, 0.045, 0.025], { rot: -40, k: 0.03 }); tagLast('head');     // jowl
+      RC('body', [0.045, 0.775, s * 0.033], [0.035, 0.86, s * 0.045], 0.021, 0.004, { k: 0.015 }); tagLast('ear');
+    }
+    RC('body', [0.015, 0.47, 0], [0.065, 0.66, 0], 0.075, 0.055, { sz: 0.85, k: 0.05 }); tagLast('neck');
+    EL('body', [0.06, 0.725, 0], [0.075, 0.07, 0.064], { k: 0.04 }); tagLast('head');
+    RC('body', [0.09, 0.71, 0], [0.235, 0.625, 0], 0.05, 0.036, { sz: 0.82, k: 0.04 }); tagLast('head');
+    EL('body', [0.25, 0.612, 0], [0.045, 0.042, 0.043], { k: 0.03 }); tagLast('muzzle');
+    EL('body', [0.225, 0.585, 0], [0.035, 0.022, 0.03], { k: 0.02 }); tagLast('muzzle');       // chin
+    RC('body', [0.035, 0.79, 0], [-0.015, 0.50, 0], 0.03, 0.02, { sz: 0.45, k: 0.02 }); tagLast('mane');
+    EL('body', [0.10, 0.765, 0], [0.025, 0.035, 0.022], { rot: -50, k: 0.02 }); tagLast('mane');  // forelock
+    RC('body', [-0.12, 0.06, 0], [-0.25, -0.12, 0], 0.035, 0.04, { sz: 0.8, k: 0.03 }); tagLast('tail');
+    RC('body', [-0.25, -0.12, 0], [-0.28, -0.42, 0], 0.04, 0.03, { sz: 0.8, k: 0.03 }); tagLast('tail');
+  }, [-0.36, -0.48, 0.36, 0.92, 0.3], 0.008);
+  // both builds are made once; Clothes just swaps which pair is shown
+  for (const bare of [false, true]) {
+    const lo = lowerFor(bare), up = upperFor(bare);
+    lo.position.copy(P(0, 0, 0)); tack.add(lo); riderUp.add(up);
+    lo.userData.bare = up.userData.bare = bare; up.userData.up = true;
+    riderMeshes.push(lo, up);
   }
-  for (let i = 0; i < 6; i++) { const u = i / 5;                                          // mane down the back of the neck
-    const m = mesh(new THREE.BoxGeometry(0.035, 0.07, 0.02), mHair, riderUp); m.position.set(lerp(0.0, -0.035, u), lerp(0.74, 0.46, u), 0); m.rotation.z = 0.25; }
-  const fl = mesh(new THREE.BoxGeometry(0.025, 0.06, 0.03), mHair, riderUp); fl.position.set(0.1, 0.725, 0); fl.rotation.z = -0.6;   // forelock
-  const helm = mesh(new THREE.SphereGeometry(0.085, 20, 10, 0, TAU, 0, Math.PI * 0.5), mHelm, riderUp); helm.position.set(0.035, 0.705, 0); helm.scale.set(1.05, 0.8, 0.95);
-  // tail out the back of the breeches, hanging behind the cantle
-  limb(U(-0.13, 0.02, 0), U(-0.24, -0.16, 0), 0.03, mHair, riderUp); limb(U(-0.24, -0.16, 0), U(-0.27, -0.42, 0), 0.036, mHair, riderUp);
+  helmet = mesh(new THREE.SphereGeometry(0.085, 24, 10, 0, TAU, 0, Math.PI * 0.5), mHelm, riderUp); helmet.position.set(0.05, 0.75, 0); helmet.scale.set(1.08, 0.8, 1.0);
   for (const s of [1, -1]) {
-    const sh = U(0.02, 0.42, s * 0.17), el = U(0.12, 0.22, s * 0.18), hd = U(0.31, 0.24, s * 0.075);
-    limb(sh, el, 0.045, mJacket, riderUp); limb(el, hd, 0.04, mJacket, riderUp); blob(hd, [0.04, 0.04, 0.035], mBoot, riderUp);
-    const hm = new THREE.Object3D(); hm.position.copy(hd); riderUp.add(hm); handMk.push(hm);
+    const hm = new THREE.Object3D(); hm.position.set(0.33, 0.28, s * 0.075); riderUp.add(hm); handMk.push(hm);
     const bm = new THREE.Object3D(); bm.position.set(...HP(0.52, 0.10, s * 0.065)).sub(new V3(...REST.head)); B.head.add(bm); bitMk.push(bm);
-    const ring = mesh(new THREE.TorusGeometry(0.022, 0.004, 6, 12), mSteel, bm);
+    mesh(new THREE.TorusGeometry(0.022, 0.004, 6, 12), mSteel, bm);
     const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), new V3(), new V3(), new V3()]), new THREE.LineBasicMaterial({ color: 0x2a170b }));
     ln.frustumCulled = false; scene.add(ln); reins.push(ln);
   }
-  setTack(false);
+  paintRider();
 }
-function setTack(on) { if (!tack) return; tack.visible = on; for (const l of reins) l.visible = on; for (const m of bitMk) m.visible = on; }
+function setTack(on) { if (!tack) { if (!on) return; const t0 = performance.now(); buildTack(); console.log(`rider built in ${Math.round(performance.now() - t0)} ms`); } tack.visible = on; for (const l of reins) l.visible = on; for (const m of bitMk) m.visible = on; }
 const _h = new V3(), _b = new V3();
 function updateTack() {
   if (!tack || !tack.visible) return;
@@ -1293,6 +1383,8 @@ document.getElementById('tU').addEventListener('click', () => { initAudio(); tur
 const pivotBtn = document.getElementById('pivot'), bendBtn = document.getElementById('bendBtn');
 pivotBtn.addEventListener('click', () => { state.pivotFront = !state.pivotFront; pivotBtn.textContent = state.pivotFront ? 'Front first' : 'Back pivots'; });
 const tackBtn = document.getElementById('tack');
+const clothesBtn = document.getElementById('clothes');
+clothesBtn.addEventListener('click', () => { clothesOn = !clothesOn; clothesBtn.classList.toggle('on', clothesOn); showClothes(); });
 tackBtn.addEventListener('click', () => { state.ridden = !state.ridden; tackBtn.textContent = state.ridden ? 'Ridden' : 'Loose'; tackBtn.classList.toggle('on', state.ridden); setTack(state.ridden); });
 bendBtn.addEventListener('click', () => { state.bendOn = !state.bendOn; bendBtn.classList.toggle('on', state.bendOn); });
 function rearUp() {
@@ -1386,7 +1478,7 @@ renderer.render(scene, camera);
 setTimeout(() => {
   try {
     const t0 = performance.now();
-    buildHorse(); buildTack();
+    buildHorse();
     legs.push(makeLeg(0, true, -1), makeLeg(1, true, 1), makeLeg(2, false, -1), makeLeg(3, false, 1));
     horse.updateMatrixWorld(true);
     for (const L of legs) { homeWorld(L, L.lock); L.gNow.copy(L.lock); }
