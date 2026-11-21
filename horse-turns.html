@@ -61,7 +61,7 @@
     <kbd>1–5</kbd><span>stand · walk · trot · canter · gallop</span>
     <kbd>A / D</kbd><span>steer</span>
     <kbd>Space</kbd><span>rear up (or click the horse)</span>
-    <kbd>Q E R</kbd><span>turn 90° left / right, 180°</span>
+    <kbd>Q E R T</kbd><span>turn 90° left / right, 180°, spook</span>
     <kbd>X</kbd><span>x-ray the skeleton</span>
     <kbd>drag</kbd><span>orbit · scroll to zoom</span>
   </div>
@@ -82,6 +82,7 @@
   <button id="tL" title="Turn left 90° (Q)">&#8630; 90&deg;</button>
   <button id="tR" title="Turn right 90° (E)">90&deg; &#8631;</button>
   <button id="tU" title="Turn around (R)">&#10226; 180&deg;</button>
+  <button id="tK" title="Spook: spin round on the haunches (T)">Spook</button>
 </div>
 
 <div id="bar" class="glass">
@@ -786,6 +787,7 @@ const state = { x: 0, z: 0, yaw: 0, v: 0, omega: 0, accel: 0, gait: 0, steer: 0,
   dropF: 0, dropH: 0, time: 0, rear: -1, pendingRear: false, resume: -1, rearR: 0, rearOff: 0,
   lookYaw: 0, lookPitch: 0, wind: 0, swish: 9, nextSwish: 3, earT: [2, 3.5], earF: [9, 9], pitch: 0,
   headF: 0, omegaF: 0, bend: 0, bendRate: 0, turnTo: null, turnDir: 0, turnWait: false, turnResume: -1, skid: 0,
+  boost: 1, spook: 0, spookT: -1, spookGait: -1, cross: [0, 0], crossIn: [-1, -1],   // [front, hind]
   pivotFront: false, bendOn: true };
 const WX = 0.45, HX = -0.62, SPAN = WX - HX, BMAX = 22 * D2R, FRONT_SHARE = 0.5;   // withers / hips along the body, max bend
 
@@ -881,6 +883,9 @@ function homeWorld(L, out, tAhead = 0, lead = 0) {
     const b = (state.bend + state.bendRate * tAhead) * FRONT_SHARE, cb = Math.cos(b), sb = Math.sin(b), dx = lx - WX;
     lx = WX + cb * dx + sb * lz; lz = -sb * dx + cb * lz;
   }
+  // standing turns: the outside leg crosses over in front of the inside one, the inside leg steps out
+  const ce = state.cross[L.front ? 0 : 1], si = state.crossIn[L.front ? 0 : 1];
+  if (ce > 0.01) { if (L.s === si) lz += si * 0.03 * ce; else { lz += si * 0.13 * ce; lx += 0.04 * ce; } }
   return out.set(fx + c * lx + s * lz, 0, fz - s * lx + c * lz);
 }
 const bump = (p, duty, W) => { const x = frac(p - duty / 2 + 0.5) - 0.5; return Math.abs(x) > W / 2 ? 0 : 0.5 * (1 + Math.cos(TAU * x / W)); };
@@ -903,11 +908,11 @@ function updateLegStates(dt, moving) {
       if (!state.idle && state.rear < 0 && p >= G.duty && state.skid < 0.3) {
         const sExp = (p - G.duty) / (1 - G.duty);
         if (sExp < 0.4 && (moving || far > 0.045)) {
-          L.stance = false; L.sw = sExp; L.p0.copy(L.gNow); L.stepScale = state.v > 0.3 ? 1 : clamp(far / 0.3, 0.2, 1);
+          L.stance = false; L.sw = sExp; L.p0.copy(L.gNow); L.stepScale = state.v > 0.3 ? 1 : clamp(far / 0.3, 0.2 + 0.5 * state.spook, 1);
         }
       }
     } else {
-      L.sw += dt / ((1 - G.duty) * G.T);
+      L.sw += dt * state.boost / ((1 - G.duty) * G.T);
       if (L.sw >= 1) { L.stance = true; L.sw = 0; L.u = 0;
         homeWorld(L, L.lock, 0, state.v * G.duty * G.T * 0.5);
         hoofSound(0.25 + 0.75 * clamp(state.v / 9, 0, 1) * L.stepScale + (moving ? 0 : -0.1)); }
@@ -920,7 +925,7 @@ function poseTrunk() {
   const a = state.act; let bf = 0, bh = 0;
   for (const L of legs) { const b = bump(L.p, G.duty, G.W); if (L.front) bf += b; else bh += b; }
   const k = state.skid;
-  const offF = a * (G.base + G.amp * bf) * (1 - k) - state.dropF + state.rearOff - 0.02 * k, offH = a * (G.base + G.amp * bh) * (1 - k) - state.dropH - 0.16 * k;
+  const offF = a * (G.base + G.amp * bf) * (1 - k) - state.dropF + state.rearOff - 0.02 * k, offH = a * (G.base + G.amp * bh) * (1 - k) - state.dropH - 0.16 * k - 0.07 * state.spook;
   const r = state.rearR;
   const pitch = Math.asin(clamp((offF - offH) / 1.08, -0.4, 0.4)) + r * 50 * D2R - clamp(state.accel, -4, 4) * 0.006 * a;
   state.pitch = pitch;
@@ -953,7 +958,9 @@ function solveAllLegs() {
       if (L.front) kappa = G.knee * D2R * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.85)), 1.1) * L.stepScale;
       homeWorld(L, _t, (1 - s) * (1 - G.duty) * G.T, state.v * G.duty * G.T * 0.5);
       _g.lerpVectors(L.p0, _t, e);
-      _g.y = lerp(L.p0.y, 0, e) + (L.front ? G.hF : G.hH) * L.stepScale * Math.sin(Math.PI * s) * (1 + 0.35 * Math.cos(Math.PI * s));
+      const ce = state.cross[L.front ? 0 : 1], outside = ce > 0.01 && L.s !== state.crossIn[L.front ? 0 : 1];
+      if (outside) { const fw = 0.05 * ce * Math.sin(Math.PI * s); _g.x += Math.cos(state.yaw) * fw; _g.z -= Math.sin(state.yaw) * fw; }
+      _g.y = lerp(L.p0.y, 0, e) + (L.front ? G.hF : G.hH) * Math.max(L.stepScale, 0.6 * ce) * (1 + (outside ? 0.5 * ce : 0)) * Math.sin(Math.PI * s) * (1 + 0.35 * Math.cos(Math.PI * s));
       L.gNow.copy(_g); horse.worldToLocal(_g);
     }
     L.glideW = 1;
@@ -992,7 +999,7 @@ function poseSecondary(dt) {
   state.lookYaw = damp(state.lookYaw, ty, 4, dt); state.lookPitch = damp(state.lookPitch, tp, 4, dt);
   const ly = state.lookYaw, lp = state.lookPitch, low = G.neck * D2R * a, idle = (1 - a) * Math.sin(t * 0.6) * 0.012;
   const comp = -state.pitch * 0.5;
-  B.neck1.rotation.set(0, ly * 0.22 + state.bend * 0.3, -low * 0.55 + nod + lp * 0.3 + comp * 0.6 - r * 0.3 + idle);
+  B.neck1.rotation.set(0, ly * 0.22 + state.bend * 0.3, -low * 0.55 + nod + lp * 0.3 + comp * 0.6 - r * 0.3 - state.spook * 0.35 + idle);
   B.neck2.rotation.set(0, ly * 0.24 + state.bend * 0.25, -low * 0.3 + nod * 0.4 + lp * 0.25 - r * 0.2);
   B.neck3.rotation.set(0, ly * 0.24, -low * 0.15 + lp * 0.2 - r * 0.1);
   B.head.rotation.set(ly * 0.12, ly * 0.3 + state.bend * 0.1, low * 0.75 - nod * 0.9 + lp * 0.25 + comp * 0.4 - r * 0.08);
@@ -1045,11 +1052,11 @@ function updateHorse(dt) {
   let cmd = state.steer * 0.95 * sstep(0.05, 1.2, state.v) * (1 - 0.4 * sstep(4, 11, state.v));
   if (state.turnTo !== null && !state.turnWait) {
     const err = state.turnTo - state.headF;                  // unwrapped, so the turn keeps its direction
-    const rate = lerp(1.15, 1.25 * (1 - 0.45 * sstep(4, 11, state.v)), mv);
-    cmd = Math.sign(err) * rate * clamp(Math.abs(err) / 0.5, 0.15, 1);
+    const rate = state.spookT >= 0 ? 3.1 : lerp(1.15, 1.25 * (1 - 0.45 * sstep(4, 11, state.v)), mv);
+    cmd = Math.sign(err) * rate * clamp(Math.abs(err) / (state.spookT >= 0 ? 0.35 : 0.5), 0.15, 1);
     if (Math.abs(err) < 0.004) { state.headF = state.turnTo; cmd = 0; state.omegaF = 0; state.turnWait = 'settle'; }
   }
-  state.omegaF = damp(state.omegaF, cmd, 3.5, dt);
+  state.omegaF = damp(state.omegaF, cmd, state.spookT >= 0 ? 9 : 3.5, dt);
   const y0 = state.yaw, b0 = state.bend;
   let yawRate;
   if (!state.bendOn) {                                       // fallback: rigid body, front and body turn together
@@ -1060,30 +1067,40 @@ function updateHorse(dt) {
     const trail = state.v * Math.sin(b) / SPAN;                // hips trail the withers like a trailer
     const standFront = 2.6 * b;                                // "Front first": body catches up once the front has stepped round
     const standBack = state.omegaF + 3 * b;                    // "Back pivots": body turns with the front, bend stays small
-    yawRate = mv * trail + (1 - mv) * (state.pivotFront ? standFront : standBack);
+    yawRate = mv * trail + (1 - mv) * (state.pivotFront && state.spookT < 0 ? standFront : standBack);
   }
   state.yaw += yawRate * dt;
   if (state.bendOn) state.headF = state.yaw + clamp(state.headF - state.yaw, -BMAX, BMAX);
   state.bend = state.headF - state.yaw; state.bendRate = (state.bend - b0) / dt;
   state.omega = yawRate;
   // standing turns pivot about the hips (Back pivots) or the withers (Front first): move the root so that point stays put
-  const px = (1 - mv) * (state.pivotFront ? WX : HX);
+  const pf = state.pivotFront && state.spookT < 0, px = (1 - mv) * (pf ? WX : HX);
+  // how fast each end is moving sideways (body frame) decides how much its legs cross
+  const latF = yawRate * (WX - px) + state.bendRate * FRONT_SHARE * 0.6, latH = yawRate * (HX - px);
+  for (const [k, lat] of [[0, latF], [1, latH]]) {
+    state.cross[k] = damp(state.cross[k], (1 - mv) * clamp((Math.abs(lat) - 0.08) / 0.5, 0, 1) * (1 - 0.35 * state.spook), 6, dt);
+    if (Math.abs(lat) > 0.05) state.crossIn[k] = lat > 0 ? -1 : 1;     // moving left (-z): left legs are inside
+  }
+  state.boost = 1 + (1 - mv) * clamp(Math.max(Math.abs(latF), Math.abs(latH)) / 0.6, 0, 1) * (0.8 + 1.6 * state.spook);
   state.x += px * (Math.cos(y0) - Math.cos(state.yaw)); state.z -= px * (Math.sin(y0) - Math.sin(state.yaw));
   state.x += Math.cos(state.yaw) * state.v * dt; state.z -= Math.sin(state.yaw) * state.v * dt;
   if (state.turnWait === 'settle' && Math.abs(state.bend) < 0.003) {   // turn finished: square the body exactly
     state.yaw = state.headF = state.turnTo; state.bend = 0; state.turnTo = null; state.turnWait = false;
     if (state.turnResume >= 0) { setGait(state.turnResume); state.turnResume = -1; }
+    if (state.spookT >= 0) { state.spookT = -1; if (state.spookGait === 0) { setGait(2); setTimeout(() => { if (state.gait === 2 && state.spookGait === 0) setGait(0); state.spookGait = -1; }, 1600); } else state.spookGait = -1; }
     turnUI();
   }
   if (state.turnWait === 'slow' && state.v < 0.3) state.turnWait = false;   // 180 at speed: stopped, now turn
   horse.position.set(state.x, 0, state.z); horse.rotation.y = state.yaw;
   horse.updateMatrixWorld(true); _gqi.copy(horse.quaternion).invert();
   state.skid = damp(state.skid, state.turnWait === 'slow' && state.v > 0.4 ? 1 : 0, state.turnWait === 'slow' ? 9 : 4, dt);
+  state.spook = damp(state.spook, state.spookT >= 0 ? 1 : 0, state.spookT >= 0 ? 12 : 3, dt);
   state.act = sstep(0.1, 1.0, state.v);
   state.wind = damp(state.wind, clamp(state.v / 11, 0, 1), 3, dt);
   sampleGait(state.v);
+  G.duty = lerp(G.duty, 0.5, (1 - state.act) * clamp(state.boost - 1, 0, 1));   // turning on the spot: hooves spend less time down so they keep up
   const moving = target > 0 || state.v > 0.03 || state.turnTo !== null || Math.abs(state.bend) > 0.01;
-  if (!state.idle) state.phase = frac(state.phase + dt / G.T);
+  if (!state.idle) state.phase = frac(state.phase + dt * state.boost / G.T);
   updateLegStates(dt, moving);
 
   poseTrunk(); poseSecondary(dt); horse.updateMatrixWorld(true);
@@ -1151,7 +1168,7 @@ function setGait(i, user) {
   if (state.rear >= 0 || state.pendingRear) state.resume = -1;
   gaitButtons.forEach(b => b.classList.toggle('on', +b.dataset.g === state.gait));
 }
-const Q = Math.PI / 2, turnBtns = { '1': 'tL', '-1': 'tR', '2': 'tU' };
+const Q = Math.PI / 2, turnBtns = { '1': 'tL', '-1': 'tR', '2': 'tU', '3': 'tK' };
 // Like Mixmo: every turn lands on one of the four main directions (exact 90/180 when square on,
 // otherwise the nearest main direction that way).
 function turnBy(dir) {          // 1 = left 90, -1 = right 90, 2 = turn around
@@ -1170,7 +1187,16 @@ function turnBy(dir) {          // 1 = left 90, -1 = right 90, 2 = turn around
 }
 function turnUI(dir) { if (dir !== undefined) state.turnDir = dir;
   for (const [d, id] of Object.entries(turnBtns)) document.getElementById(id).classList.toggle('busy', state.turnTo !== null && state.turnDir === +d); }
-function cancelTurn() { if (state.turnTo === null) return; state.turnTo = null; state.turnWait = false;
+function spook() {             // startle: whip round 180 on the haunches, then trot off if he was standing
+  if (state.rear >= 0 || state.pendingRear || state.spookT >= 0) return;
+  if (state.v > 2) { turnBy(2); return; }          // at speed a spook is just the skid 180
+  const k = state.headF / Q, side = Math.random() < 0.5 ? 1 : -1;
+  state.turnTo = Math.round(k) * Q + side * 2 * Q; state.turnWait = false; state.spookT = 0; state.spookGait = state.gait;
+  if (state.gait !== 0) { state.turnResume = state.gait; setGait(0); }
+  hoofSound(1); setTimeout(() => hoofSound(0.8), 90); turnUI(3);
+}
+document.getElementById('tK').addEventListener('click', () => { initAudio(); spook(); });
+function cancelTurn() { if (state.turnTo === null) return; state.turnTo = null; state.turnWait = false; state.spookT = -1;
   if (state.turnResume >= 0) { const g = state.turnResume; state.turnResume = -1; setGait(g); } turnUI(); }
 document.getElementById('tL').addEventListener('click', () => { initAudio(); turnBy(1); });
 document.getElementById('tR').addEventListener('click', () => { initAudio(); turnBy(-1); });
@@ -1211,6 +1237,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyQ') { turnBy(1); return; }
   if (e.code === 'KeyE') { turnBy(-1); return; }
   if (e.code === 'KeyR') { turnBy(2); return; }
+  if (e.code === 'KeyT') { spook(); return; }
   if (e.code === 'KeyW' || e.code === 'ArrowUp') setGait(state.gait + 1, true);
   else if (e.code === 'KeyS' || e.code === 'ArrowDown') setGait(state.gait - 1, true);
   else if (e.code === 'KeyX') toggleWire();
