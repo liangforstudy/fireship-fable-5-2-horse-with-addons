@@ -75,6 +75,7 @@
 
 <div id="opts">
   <button id="pivot" class="glass pill" title="Standing turns: back legs pivot (turn on the haunches) or front steps first">Back pivots</button>
+  <button id="tack" class="glass pill" title="Loose horse or ridden (saddle, rider, reins)">Loose</button>
   <button id="bendBtn" class="glass pill on" title="Spine bends into turns (off = rigid body)">Bend</button>
 </div>
 
@@ -788,7 +789,7 @@ const state = { x: 0, z: 0, yaw: 0, v: 0, omega: 0, accel: 0, gait: 0, steer: 0,
   lookYaw: 0, lookPitch: 0, wind: 0, swish: 9, nextSwish: 3, earT: [2, 3.5], earF: [9, 9], pitch: 0,
   headF: 0, omegaF: 0, bend: 0, bendRate: 0, turnTo: null, turnDir: 0, turnWait: false, turnResume: -1, skid: 0,
   boost: 1, spook: 0, spookT: -1, spookGait: -1, cross: [0, 0], crossIn: [-1, -1],   // [front, hind]
-  pivotFront: false, bendOn: true };
+  pivotFront: false, bendOn: true, ridden: false };
 const WX = 0.45, HX = -0.62, SPAN = WX - HX, BMAX = 22 * D2R, FRONT_SHARE = 0.5;   // withers / hips along the body, max bend
 
 const HOOF_H = 0.08, G_X = 0.012, TOE_X = 0.078, HEEL_X = -0.05;
@@ -987,7 +988,7 @@ function poseSecondary(dt) {
   if (state.v < 2.6) nod = a * 3.5 * D2R * Math.sin(2 * TAU * (state.phase - G.off[0]) + 0.6);
   else nod = a * (2 + G.neck * 0.25) * D2R * Math.sin(TAU * (state.phase - 0.5));
   let ty = 0, tp = 0;
-  if (t - pointerTime < 5 && r < 0.05) {
+  if (t - pointerTime < 5 && r < 0.05 && !state.ridden) {
     raycaster.setFromCamera(pointer, camera);
     B.head.getWorldPosition(_t);
     lookTarget.copy(raycaster.ray.direction).multiplyScalar(Math.max(2, camera.position.distanceTo(_t) * 0.85)).add(raycaster.ray.origin);
@@ -997,12 +998,14 @@ function poseSecondary(dt) {
     tp = clamp(Math.atan2(lookTarget.y, Math.hypot(lookTarget.x, lookTarget.z)) + 0.1, -0.5, 0.42) * k;
   }
   state.lookYaw = damp(state.lookYaw, ty, 4, dt); state.lookPitch = damp(state.lookPitch, tp, 4, dt);
-  const ly = state.lookYaw, lp = state.lookPitch, low = G.neck * D2R * a, idle = (1 - a) * Math.sin(t * 0.6) * 0.012;
+  state.rein = damp(state.rein || 0, state.ridden ? 1 : 0, 3, dt);
+  state.flex = damp(state.flex || 0, state.ridden ? clamp(state.omegaF / 0.7, -1, 1) : 0, 4, dt);   // rider asks for the head toward the turn
+  const ly = state.lookYaw + state.flex * 0.35, lp = state.lookPitch + state.rein * 0.12, low = G.neck * D2R * a, idle = (1 - a) * Math.sin(t * 0.6) * 0.012;
   const comp = -state.pitch * 0.5;
   B.neck1.rotation.set(0, ly * 0.22 + state.bend * 0.3, -low * 0.55 + nod + lp * 0.3 + comp * 0.6 - r * 0.3 - state.spook * 0.35 + idle);
   B.neck2.rotation.set(0, ly * 0.24 + state.bend * 0.25, -low * 0.3 + nod * 0.4 + lp * 0.25 - r * 0.2);
   B.neck3.rotation.set(0, ly * 0.24, -low * 0.15 + lp * 0.2 - r * 0.1);
-  B.head.rotation.set(ly * 0.12, ly * 0.3 + state.bend * 0.1, low * 0.75 - nod * 0.9 + lp * 0.25 + comp * 0.4 - r * 0.08);
+  B.head.rotation.set(ly * 0.12, ly * 0.3 + state.bend * 0.1, -state.rein * 0.32 + low * 0.75 - nod * 0.9 + lp * 0.25 + comp * 0.4 - r * 0.08);
   // ears: track the cursor, pin back at speed, flick now and then
   for (let i = 0; i < 2; i++) {
     const s = i ? -1 : 1, bone = i ? B.earL : B.earR;
@@ -1040,6 +1043,91 @@ function updateRear(dt) {
     if (state.resume >= 0) { setGait(state.resume); state.resume = -1; } }
 }
 
+/* ───────────────────────────── tack + rider ───────────────────────────── */
+let tack = null, riderUp = null, reins = [], handMk = [], bitMk = [];
+function buildTack() {
+  const P = (x, y, z) => new V3(x - REST.body[0], y - REST.body[1], z);
+  const M = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 });
+  const mJacket = M(0x2b3a55), mBreech = M(0xe6decb), mBoot = M(0x18181a), mHelm = M(0x1c1e24), mSkin = M(0x70401d), mMuz = M(0x2e1c10), mHair = M(0x141010), mWhite = M(0xf4f1ea), mEye = new THREE.MeshStandardMaterial({ color: 0x0c0806, roughness: 0.2 }),
+    mSaddle = M(0x4a2a14), mPad = M(0xf1efe8), mSteel = new THREE.MeshStandardMaterial({ color: 0xbfc4c9, metalness: 0.9, roughness: 0.3 });
+  const mesh = (g, m, parent) => { const o = new THREE.Mesh(g, m); o.castShadow = true; parent.add(o); return o; };
+  const limb = (a, b, r, m, parent) => { const d = b.clone().sub(a), o = mesh(new THREE.CapsuleGeometry(r, Math.max(0.001, d.length()), 4, 10), m, parent);
+    o.position.copy(a).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize()); return o; };
+  const blob = (p, sc, m, parent) => { const o = mesh(new THREE.SphereGeometry(1, 20, 14), m, parent); o.position.copy(p); o.scale.set(...sc); return o; };
+  tack = new THREE.Group(); B.body.add(tack);
+  const T = topY(0.0), sw = y => sideZ(0.02, y);
+  // pad, saddle seat, flaps
+  blob(P(0.0, T - 0.012, 0), [0.30, 0.03, sw(T - 0.05) + 0.01], mPad, tack);
+  blob(P(-0.01, T + 0.012, 0), [0.24, 0.045, 0.17], mSaddle, tack);
+  blob(P(0.17, T + 0.04, 0), [0.05, 0.05, 0.12], mSaddle, tack);          // pommel
+  blob(P(-0.19, T + 0.05, 0), [0.05, 0.06, 0.15], mSaddle, tack);         // cantle
+  for (const s of [1, -1]) {
+    const y0 = T - 0.04, y1 = T - 0.32, z0 = sw(y0) + 0.012, z1 = sw(y1) + 0.012;
+    const f = mesh(new THREE.BoxGeometry(0.30, Math.hypot(y0 - y1, z0 - z1), 0.012), mSaddle, tack);
+    f.position.copy(P(0.04, (y0 + y1) / 2, s * (z0 + z1) / 2)); f.rotation.x = s * Math.atan2(z0 - z1, y0 - y1);
+    // girth under the belly
+    const g = limb(P(0.06, y1, s * z1), P(0.06, y1 - 0.18, s * sideZ(0.06, y1 - 0.18) * 0.9), 0.022, mSaddle, tack);
+  }
+  // rider legs (fixed to the horse), stirrups
+  for (const s of [1, -1]) {
+    const hip = P(-0.02, T + 0.09, s * 0.12), kneeY = T - 0.17, knee = P(0.24, kneeY, s * (sideZ(0.24, kneeY) + 0.07)),
+      ankY = T - 0.58, ank = P(0.02, ankY, s * (sideZ(0.02, ankY) + 0.065)), toe = ank.clone().add(new V3(0.13, -0.02, 0));
+    limb(hip, knee, 0.062, mBreech, tack); limb(knee, ank, 0.048, mBoot, tack); limb(ank, toe, 0.042, mBoot, tack);
+    limb(P(0.0, T - 0.02, s * (sw(T - 0.02) + 0.02)), ank.clone().add(new V3(0.02, -0.03, 0)), 0.007, mSaddle, tack);  // leather
+    const st = mesh(new THREE.TorusGeometry(0.045, 0.007, 6, 16), mSteel, tack); st.position.copy(ank).add(new V3(0.04, -0.035, 0)); st.rotation.y = Math.PI / 2;
+  }
+  // upper body pivots at the seat (posting, leaning)
+  riderUp = new THREE.Group(); riderUp.position.copy(P(-0.04, T + 0.08, 0)); riderUp.scale.setScalar(1.15); tack.add(riderUp);
+  const U = (x, y, z) => new V3(x, y, z);
+  blob(U(0, 0.02, 0), [0.13, 0.09, 0.15], mBreech, riderUp);
+  limb(U(0, 0.06, 0), U(0.03, 0.40, 0), 0.125, mJacket, riderUp).scale.set(1, 1, 0.82);
+  // anthro bay head: same coat, black mane / forelock, white star like the horse he rides
+  limb(U(0.02, 0.42, 0), U(0.06, 0.60, 0), 0.058, mSkin, riderUp);                     // neck
+  blob(U(0.05, 0.67, 0), [0.072, 0.075, 0.066], mSkin, riderUp);                         // cranium
+  limb(U(0.09, 0.665, 0), U(0.22, 0.585, 0), 0.043, mSkin, riderUp);                    // face
+  blob(U(0.235, 0.575, 0), [0.045, 0.04, 0.043], mMuz, riderUp);                        // muzzle
+  blob(U(0.115, 0.70, 0), [0.02, 0.018, 0.012], mWhite, riderUp).rotation.z = -0.5;       // star
+  for (const s of [1, -1]) {
+    blob(U(0.105, 0.685, s * 0.05), [0.013, 0.013, 0.01], mEye, riderUp);
+    const ear = mesh(new THREE.ConeGeometry(0.022, 0.085, 8), mSkin, riderUp); ear.position.set(0.035, 0.775, s * 0.04); ear.rotation.set(s * -0.25, 0, -0.15);
+    blob(U(0.255, 0.565, s * 0.022), [0.008, 0.008, 0.006], mEye, riderUp);              // nostril
+  }
+  for (let i = 0; i < 6; i++) { const u = i / 5;                                          // mane down the back of the neck
+    const m = mesh(new THREE.BoxGeometry(0.035, 0.07, 0.02), mHair, riderUp); m.position.set(lerp(0.0, -0.035, u), lerp(0.74, 0.46, u), 0); m.rotation.z = 0.25; }
+  const fl = mesh(new THREE.BoxGeometry(0.025, 0.06, 0.03), mHair, riderUp); fl.position.set(0.1, 0.725, 0); fl.rotation.z = -0.6;   // forelock
+  const helm = mesh(new THREE.SphereGeometry(0.085, 20, 10, 0, TAU, 0, Math.PI * 0.5), mHelm, riderUp); helm.position.set(0.035, 0.705, 0); helm.scale.set(1.05, 0.8, 0.95);
+  // tail out the back of the breeches, hanging behind the cantle
+  limb(U(-0.13, 0.02, 0), U(-0.24, -0.16, 0), 0.03, mHair, riderUp); limb(U(-0.24, -0.16, 0), U(-0.27, -0.42, 0), 0.036, mHair, riderUp);
+  for (const s of [1, -1]) {
+    const sh = U(0.02, 0.42, s * 0.17), el = U(0.12, 0.22, s * 0.18), hd = U(0.31, 0.24, s * 0.075);
+    limb(sh, el, 0.045, mJacket, riderUp); limb(el, hd, 0.04, mJacket, riderUp); blob(hd, [0.04, 0.04, 0.035], mBoot, riderUp);
+    const hm = new THREE.Object3D(); hm.position.copy(hd); riderUp.add(hm); handMk.push(hm);
+    const bm = new THREE.Object3D(); bm.position.set(...HP(0.52, 0.10, s * 0.065)).sub(new V3(...REST.head)); B.head.add(bm); bitMk.push(bm);
+    const ring = mesh(new THREE.TorusGeometry(0.022, 0.004, 6, 12), mSteel, bm);
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), new V3(), new V3(), new V3()]), new THREE.LineBasicMaterial({ color: 0x2a170b }));
+    ln.frustumCulled = false; scene.add(ln); reins.push(ln);
+  }
+  setTack(false);
+}
+function setTack(on) { if (!tack) return; tack.visible = on; for (const l of reins) l.visible = on; for (const m of bitMk) m.visible = on; }
+const _h = new V3(), _b = new V3();
+function updateTack() {
+  if (!tack || !tack.visible) return;
+  // keep the upper body roughly upright (counter the horse's pitch), lean into turns and back in a skid, post at the trot
+  const post = sstep(2.4, 3.0, state.v) * (1 - sstep(4.6, 5.6, state.v)) * Math.max(0, Math.sin(TAU * 2 * state.phase));
+  riderUp.position.y = riderUp.userData.y0 ?? (riderUp.userData.y0 = riderUp.position.y);
+  riderUp.position.y += 0.06 * post - 0.01 * state.act;
+  riderUp.position.x = (riderUp.userData.x0 ?? (riderUp.userData.x0 = riderUp.position.x)) + 0.04 * post;
+  riderUp.rotation.set(-state.omega * state.v * 0.02, 0, -B.body.rotation.z * 0.75 - 0.12 * state.act * (state.v > 7 ? 1 : 0.4) + 0.3 * state.skid);
+  tack.updateMatrixWorld(true); B.head.updateMatrixWorld(true);
+  for (let i = 0; i < 2; i++) {
+    handMk[i].getWorldPosition(_h); bitMk[i].getWorldPosition(_b);
+    const a = reins[i].geometry.attributes.position, sag = 0.04 * (1 - 0.5 * state.rein);
+    for (let k = 0; k < 4; k++) { const u = k / 3; a.setXYZ(k, lerp(_h.x, _b.x, u), lerp(_h.y, _b.y, u) - sag * Math.sin(Math.PI * u), lerp(_h.z, _b.z, u)); }
+    a.needsUpdate = true;
+  }
+}
+
 function updateHorse(dt) {
   state.time += dt;
   updateRear(dt);
@@ -1052,7 +1140,7 @@ function updateHorse(dt) {
   let cmd = state.steer * 0.95 * sstep(0.05, 1.2, state.v) * (1 - 0.4 * sstep(4, 11, state.v));
   if (state.turnTo !== null && !state.turnWait) {
     const err = state.turnTo - state.headF;                  // unwrapped, so the turn keeps its direction
-    const rate = state.spookT >= 0 ? 3.1 : lerp(1.15, 1.25 * (1 - 0.45 * sstep(4, 11, state.v)), mv);
+    const rate = state.spookT >= 0 ? (state.ridden ? 2.4 : 3.1) : (state.ridden ? 0.8 : 1) * lerp(1.15, 1.25 * (1 - 0.45 * sstep(4, 11, state.v)), mv);
     cmd = Math.sign(err) * rate * clamp(Math.abs(err) / (state.spookT >= 0 ? 0.35 : 0.5), 0.15, 1);
     if (Math.abs(err) < 0.004) { state.headF = state.turnTo; cmd = 0; state.omegaF = 0; state.turnWait = 'settle'; }
   }
@@ -1078,16 +1166,16 @@ function updateHorse(dt) {
   // how fast each end is moving sideways (body frame) decides how much its legs cross
   const latF = yawRate * (WX - px) + state.bendRate * FRONT_SHARE * 0.6, latH = yawRate * (HX - px);
   for (const [k, lat] of [[0, latF], [1, latH]]) {
-    state.cross[k] = damp(state.cross[k], (1 - mv) * clamp((Math.abs(lat) - 0.08) / 0.5, 0, 1) * (1 - 0.35 * state.spook), 6, dt);
+    state.cross[k] = damp(state.cross[k], (1 - mv) * clamp((Math.abs(lat) - 0.08) / (state.ridden ? 0.35 : 0.5), 0, 1) * (1 - 0.35 * state.spook), 6, dt);
     if (Math.abs(lat) > 0.05) state.crossIn[k] = lat > 0 ? -1 : 1;     // moving left (-z): left legs are inside
   }
-  state.boost = 1 + (1 - mv) * clamp(Math.max(Math.abs(latF), Math.abs(latH)) / 0.6, 0, 1) * (0.8 + 1.6 * state.spook);
+  state.boost = 1 + (1 - mv) * clamp(Math.max(Math.abs(latF), Math.abs(latH)) / 0.6, 0, 1) * ((state.ridden ? 0.55 : 0.8) + 1.6 * state.spook);
   state.x += px * (Math.cos(y0) - Math.cos(state.yaw)); state.z -= px * (Math.sin(y0) - Math.sin(state.yaw));
   state.x += Math.cos(state.yaw) * state.v * dt; state.z -= Math.sin(state.yaw) * state.v * dt;
   if (state.turnWait === 'settle' && Math.abs(state.bend) < 0.003) {   // turn finished: square the body exactly
     state.yaw = state.headF = state.turnTo; state.bend = 0; state.turnTo = null; state.turnWait = false;
     if (state.turnResume >= 0) { setGait(state.turnResume); state.turnResume = -1; }
-    if (state.spookT >= 0) { state.spookT = -1; if (state.spookGait === 0) { setGait(2); setTimeout(() => { if (state.gait === 2 && state.spookGait === 0) setGait(0); state.spookGait = -1; }, 1600); } else state.spookGait = -1; }
+    if (state.spookT >= 0) { state.spookT = -1; if (state.spookGait === 0 && !state.ridden) { setGait(2); setTimeout(() => { if (state.gait === 2 && state.spookGait === 0) setGait(0); state.spookGait = -1; }, 1600); } else state.spookGait = -1; }
     turnUI();
   }
   if (state.turnWait === 'slow' && state.v < 0.3) state.turnWait = false;   // 180 at speed: stopped, now turn
@@ -1110,6 +1198,7 @@ function updateHorse(dt) {
   state.dropF = clamp(state.dropF + dF, 0, 0.2); state.dropH = clamp(state.dropH + dH, 0, 0.2);
   if (oF > 0 || oH > 0) { poseTrunk(); horse.updateMatrixWorld(true); solveAllLegs(); }
   for (const u of hairU) { u.uTime.value = state.time; u.uWind.value = state.wind; }
+  updateTack();
 }
 
 /* ───────────────────────────── sound ───────────────────────────── */
@@ -1203,6 +1292,8 @@ document.getElementById('tR').addEventListener('click', () => { initAudio(); tur
 document.getElementById('tU').addEventListener('click', () => { initAudio(); turnBy(2); });
 const pivotBtn = document.getElementById('pivot'), bendBtn = document.getElementById('bendBtn');
 pivotBtn.addEventListener('click', () => { state.pivotFront = !state.pivotFront; pivotBtn.textContent = state.pivotFront ? 'Front first' : 'Back pivots'; });
+const tackBtn = document.getElementById('tack');
+tackBtn.addEventListener('click', () => { state.ridden = !state.ridden; tackBtn.textContent = state.ridden ? 'Ridden' : 'Loose'; tackBtn.classList.toggle('on', state.ridden); setTack(state.ridden); });
 bendBtn.addEventListener('click', () => { state.bendOn = !state.bendOn; bendBtn.classList.toggle('on', state.bendOn); });
 function rearUp() {
   if (state.rear >= 0 || state.pendingRear) return;
@@ -1295,7 +1386,7 @@ renderer.render(scene, camera);
 setTimeout(() => {
   try {
     const t0 = performance.now();
-    buildHorse();
+    buildHorse(); buildTack();
     legs.push(makeLeg(0, true, -1), makeLeg(1, true, 1), makeLeg(2, false, -1), makeLeg(3, false, 1));
     horse.updateMatrixWorld(true);
     for (const L of legs) { homeWorld(L, L.lock); L.gNow.copy(L.lock); }
