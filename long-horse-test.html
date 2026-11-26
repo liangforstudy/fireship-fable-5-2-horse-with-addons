@@ -237,9 +237,13 @@ const hills = (() => {
   m.frustumCulled = false; scene.add(m); return m;
 })();
 
-// grass: 3×3 identical instanced tiles that leapfrog around the horse
-const GRASS_S = 16, GRASS_N = 60000;
+// grass: a grid of small cells around the horse that leapfrog as he moves. All cells share one set of blades.
+// Cheap tricks: cells past the fade circle aren't drawn, far cells draw fewer blades (dense near, sparse far),
+// cells out of view are skipped (frustum culling), and clump height/colour come from the world position in the
+// shader, so the small repeated cells don't show a pattern.
+const GRASS_CELL = 8, GRASS_GRID = 7, GRASS_N = 15000;   // same density as before (60k per 16 m)
 const grassU = { uTime: { value: 0 }, uCenter: { value: new THREE.Vector2() }, uFade: { value: new THREE.Vector2(15, 24) } };
+const grassQ = { density: 1 };   // overall factor (auto quality)
 const grassTiles = (() => {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, -.33, .5, .07, .33, .5, .07, 0, 1, .24], 3));
@@ -250,10 +254,19 @@ const grassTiles = (() => {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, grassU);
-    sh.vertexShader = 'uniform float uTime; uniform vec2 uCenter; uniform vec2 uFade;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
+    sh.vertexShader = `uniform float uTime; uniform vec2 uCenter; uniform vec2 uFade;
+      float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float gn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+        return mix(mix(gh(i), gh(i+vec2(1,0)), f.x), mix(gh(i+vec2(0,1)), gh(i+vec2(1,1)), f.x), f.y); }\n` +
+      sh.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>
       #ifdef USE_INSTANCING
         vec3 ipos = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;
+        float gpatch = gn(ipos.xz * 0.35 + 40.0);
+        transformed.yz *= 0.6 + 0.9 * gpatch;                       // taller clumps
+        #ifdef USE_COLOR
+          vColor *= 0.75 + 0.5 * gpatch;                            // ...that are also brighter
+        #endif
         float ph = ipos.x * 0.55 + ipos.z * 0.4;
         float sway = (sin(uTime * 1.5 + ph) + 0.5 * sin(uTime * 2.7 + ph * 1.9)) * 0.09 * position.y * position.y;
         transformed.x += sway; transformed.z += sway * 0.5;
@@ -265,24 +278,39 @@ const grassTiles = (() => {
   const first = new THREE.InstancedMesh(g, mat, GRASS_N);
   const r = mulberry(99), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new V3(), s = new V3(), up = new V3(0, 1, 0);
   const c = new THREE.Color(), cA = new THREE.Color(0x6a9236), cB = new THREE.Color(0x98b550), cC = new THREE.Color(0xc4bd6a);
-  for (let i = 0; i < GRASS_N; i++) {
-    p.set((r() - .5) * GRASS_S, 0, (r() - .5) * GRASS_S);
-    const patch = vnoise(p.x * 0.35 + 40, p.z * 0.35 + 40, 1);
-    const h = (0.045 + 0.12 * r() * r()) * (0.6 + 0.9 * patch);
+  for (let i = 0; i < GRASS_N; i++) {      // random order, so drawing only the first k blades is an even thinning
+    p.set((r() - .5) * GRASS_CELL, 0, (r() - .5) * GRASS_CELL);
+    const h = 0.045 + 0.12 * r() * r();
     q.setFromAxisAngle(up, r() * TAU); s.set(0.018 + r() * 0.02, h, h * 0.9);
     first.setMatrixAt(i, m4.compose(p, q, s));
     c.copy(cA).lerp(cB, r()); if (r() < 0.14) c.lerp(cC, 0.4 + r() * 0.5);
-    c.multiplyScalar(0.75 + 0.5 * patch); first.setColorAt(i, c);
+    first.setColorAt(i, c);
   }
-  const tiles = [];
-  for (let i = 0; i < 9; i++) {
+  first.computeBoundingSphere(); first.boundingSphere.radius += 0.3;
+  const tiles = [], half = (GRASS_GRID - 1) / 2;
+  for (let i = 0; i < GRASS_GRID * GRASS_GRID; i++) {
     const t = i === 0 ? first : new THREE.InstancedMesh(g, mat, GRASS_N);
-    if (i) { t.instanceMatrix = first.instanceMatrix; t.instanceColor = first.instanceColor; }
-    t.receiveShadow = true; t.userData.o = [(i % 3) - 1, ((i / 3) | 0) - 1];
+    if (i) { t.instanceMatrix = first.instanceMatrix; t.instanceColor = first.instanceColor; t.boundingSphere = first.boundingSphere.clone(); }
+    t.receiveShadow = true; t.userData.o = [(i % GRASS_GRID) - half, ((i / GRASS_GRID) | 0) - half];
     scene.add(t); tiles.push(t);
   }
   return tiles;
 })();
+let grassDrawn = 0;
+function updateGrass(hx, hz) {
+  const bx = Math.round(hx / GRASS_CELL) * GRASS_CELL, bz = Math.round(hz / GRASS_CELL) * GRASS_CELL, H = GRASS_CELL / 2, fadeEnd = grassU.uFade.value.y;
+  grassDrawn = 0;
+  for (const t of grassTiles) {
+    const cx = bx + t.userData.o[0] * GRASS_CELL, cz = bz + t.userData.o[1] * GRASS_CELL;
+    t.position.set(cx, 0, cz);
+    // distance from the horse to the nearest point of this cell
+    const dx = Math.max(0, Math.abs(hx - cx) - H), dz = Math.max(0, Math.abs(hz - cz) - H), d = Math.hypot(dx, dz);
+    if (d > fadeEnd) { t.visible = false; continue; }
+    const f = d < 6 ? 1 : lerp(1, 0.35, clamp((d - 6) / 14, 0, 1));
+    t.count = Math.max(1, Math.floor(GRASS_N * f * grassQ.density)); t.visible = true; grassDrawn += t.count;
+  }
+}
+
 
 /* ───────────────────────────── horse: skeleton layout ─────────────────────────────
    Rest pose, metres. +X = forward, +Y = up, +Z = the horse's right. Withers ≈ 1.63 m (16 hands). */
@@ -1412,7 +1440,7 @@ function updateLong(dt) {
   }
 }
 // automatic quality, cheapest-to-lose first: grass density, then render resolution (and back up in reverse)
-function setGrass(f) { LONG.grass = f; for (const t of grassTiles) t.count = Math.floor(GRASS_N * f); }
+function setGrass(f) { LONG.grass = f; grassQ.density = f; }
 function autoQuality() {
   if (LONG.fps < 50) {
     LONG.good = 0;
@@ -1431,7 +1459,7 @@ function updatePerf(dt) {
   if (perfAcc < 0.5) return;
   const fps = perfFrames / perfAcc; perfAcc = 0; perfFrames = 0;
   const r = renderer.info.render;
-  document.getElementById('perfTxt').textContent = `${fps.toFixed(0)} fps · ${(r.triangles / 1000).toFixed(0)}k tris · ${r.calls} draws · res ×${renderer.getPixelRatio().toFixed(2)} · grass ${Math.round(LONG.grass * 100)}%`;
+  document.getElementById('perfTxt').textContent = `${fps.toFixed(0)} fps · ${(r.triangles / 1000).toFixed(0)}k tris · ${r.calls} draws · res ×${renderer.getPixelRatio().toFixed(2)} · grass ${Math.round(LONG.grass * 100)}% (${(grassDrawn / 1000).toFixed(0)}k blades)`;
 }
 
 function updateHorse(dt) {
@@ -1687,8 +1715,7 @@ function frame(now) {
   sun.target.position.set(hx, 0.9, hz); sun.position.copy(sun.target.position).addScaledVector(sunDir, 40);
   ground.position.set(Math.round(hx / GROUND_TILE) * GROUND_TILE, 0, Math.round(hz / GROUND_TILE) * GROUND_TILE);
   hills.position.set(hx, 0, hz); sky.position.set(hx, 0, hz);
-  const bx = Math.round(hx / GRASS_S) * GRASS_S, bz = Math.round(hz / GRASS_S) * GRASS_S;
-  for (const t of grassTiles) t.position.set(bx + t.userData.o[0] * GRASS_S, 0, bz + t.userData.o[1] * GRASS_S);
+  updateGrass(hx, hz);
   grassU.uTime.value = state.time; grassU.uCenter.value.set(hx, hz);
   const kmh = Math.round(state.v * 3.6);
   if (kmh !== shownKmh) { shownKmh = kmh; speedEl.textContent = kmh + ' km/h'; }
