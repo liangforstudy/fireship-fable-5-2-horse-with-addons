@@ -1219,20 +1219,24 @@ function crunch(v = 1, wet = 0) {
   for (let i = 0; i < n; i++) {
     const t = t0 + span * Math.pow(Math.random(), 1.6), src = actx.createBufferSource(); src.buffer = noiseBuf;
     src.playbackRate.value = 0.9 + Math.random() * 0.6;
-    const hp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1700 - 900 * wet;
-    const bp = actx.createBiquadFilter(); bp.type = 'peaking'; bp.frequency.value = 3200 + Math.random() * 2600 - 1800 * wet; bp.Q.value = 1.2; bp.gain.value = 9;
-    const g = actx.createGain(), len = 0.004 + Math.random() * 0.012 + 0.012 * wet;
-    g.gain.setValueAtTime(v * (0.22 + Math.random() * 0.4), t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
-    src.connect(hp).connect(bp).connect(g).connect(master); src.start(t, Math.random() * 0.9, len + 0.01);
+    const hp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900 - 500 * wet;
+    const bp = actx.createBiquadFilter(); bp.type = 'peaking'; bp.frequency.value = 1900 + Math.random() * 1300 - 900 * wet; bp.Q.value = 0.9; bp.gain.value = 5;
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200 - 1500 * wet; lp.Q.value = 0.5;   // no harsh top end
+    const g = actx.createGain(), len = 0.012 + Math.random() * 0.02 + 0.015 * wet, pk = v * (0.08 + Math.random() * 0.14);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(pk, t + 0.003);   // soft attack, no click
+    g.gain.exponentialRampToValueAtTime(0.0005, t + len);
+    src.connect(hp).connect(bp).connect(lp).connect(g).connect(master); src.start(t, Math.random() * 0.9, len + 0.02);
   }
   const src = actx.createBufferSource(); src.buffer = noiseBuf; src.playbackRate.value = 0.5;   // juicy body
   const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520 - 200 * wet; lp.Q.value = 2.5;
-  const g = actx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.5 * v, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.07 + 0.05 * wet);
+  const g = actx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35 * v, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.07 + 0.05 * wet);
   src.connect(lp).connect(g).connect(master); src.start(t0, Math.random() * 0.5, 0.15);
 }
 const NOFEED = { w: 0, tgt: null, twist: 0, lean: 0, roll: 0, look: 0 }, FD = { ...NOFEED };
+const feedBtnEl = document.getElementById('feedBtn');
 function updateFeed(dt) {
-  const F = FEED;
+  const F = FEED, can = basketOn || cartReachable();
+  if (feedBtnEl.disabled === can) { feedBtnEl.disabled = !can; feedBtnEl.title = can ? 'Give the horse an apple now (he also does it by himself when standing)' : 'No apples in reach: turn the basket on or hitch the cart'; }
   // idle: every so often, when he's standing still with a rider, it's apple time
   const calm = state.ridden && state.idle && state.v < 0.05 && state.turnTo === null && state.rear < 0 && (basketOn || cartReachable());
   if (F.t < 0) { F.next = calm ? F.next - dt : Math.max(F.next, 4); if (F.next <= 0) { if (!startFeed()) F.next = 4; } }
@@ -1241,9 +1245,9 @@ function updateFeed(dt) {
   if ((state.v > 0.3 || state.rear >= 0 || state.turnTo !== null) && t < 2.6 + o) { F.t = 2.6 + o; F.eaten = true; F.apple.visible = false; }   // moved off: he gives up
   const reach = sstep(0, 0.8 + o, F.t), bring = sstep(1.05 + o, 2.1 + o, F.t), back = sstep(2.6 + o, 3.5 + o, F.t);
   if (F.t > 0.85 + o && !F.grabbed) { F.grabbed = true; F.apple.visible = true; }          // hand is down inside: an apple appears in it
-  if (F.t > 2.45 + o && !F.eaten) { F.eaten = true; F.apple.visible = false; crunch(1, 0); setTimeout(() => crunch(0.75, 0.05), 95); F.chewT = F.t + 0.38; F.chewN = 0; }
+  if (F.t > 2.45 + o && !F.eaten) { F.eaten = true; F.apple.visible = false; crunch(0.7, 0.1); setTimeout(() => crunch(0.5, 0.15), 110); F.chewT = F.t + 0.38; F.chewN = 0; }
   if (F.eaten && F.chewT && F.t >= F.chewT && F.t < 4.3 + o) {             // chewing: one crunch per jaw cycle, softer and wetter each time
-    crunch(Math.max(0.18, 0.6 - 0.08 * F.chewN), Math.min(1, 0.15 * F.chewN)); F.chewN++; F.chewT += TAU / 15; }
+    crunch(Math.max(0.16, 0.42 - 0.05 * F.chewN), Math.min(1, 0.2 + 0.15 * F.chewN)); F.chewN++; F.chewT += TAU / 15; }
   feedSource(_fS); F.mouth.getWorldPosition(_fM);
   FD.tgt = _fS.lerp(_fM, bring); FD.w = reach * (1 - back);
   FD.twist = (F.far ? -0.85 : -0.6) * reach * (1 - bring) - 0.12 * bring * (1 - back);
