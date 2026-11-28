@@ -1205,12 +1205,14 @@ function skinLegs(lo) {
   const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), root = new THREE.Bone(), bones = [root];
   for (const L of LP) { const th = new THREE.Bone(), sh = new THREE.Bone(), ft = new THREE.Bone();
     th.position.set(...L.hip); sh.position.set(...L.knee); ft.position.set(...L.ank); root.add(th, sh, ft); bones.push(th, sh, ft); }
+  const pelvis = new THREE.Bone(); pelvis.matrixAutoUpdate = false; root.add(pelvis); bones.push(pelvis);   // follows the upper body
   const seg = (x, y, z, a, b) => { const abx = b[0] - a[0], aby = b[1] - a[1], abz = b[2] - a[2], l2 = abx * abx + aby * aby + abz * abz;
     const u = ((x - a[0]) * abx + (y - a[1]) * aby + (z - a[2]) * abz) / l2, c = clamp(u, 0, 1);
     return [u, Math.hypot(x - a[0] - abx * c, y - a[1] - aby * c, z - a[2] - abz * c)]; };
   for (let v = 0; v < n; v++) {
     const t = tag[v], x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v), o = v * 4;
-    if (t === 'tail') { si[o] = 0; sw[o] = 1; continue; }
+    if (t === 'tail') {   // tail base moves with his hips, the rest lies on the horse's rump
+      const wp = sstep(-0.44, -0.2, x); si[o] = 7; sw[o] = wp; si[o + 1] = 0; sw[o + 1] = 1 - wp; continue; }
     const k = z > 0 ? 0 : 1, L = LP[k], b = 1 + 3 * k;
     let wT = 0, wS = 0, wF = 0;
     if (t === 'foot' || t === 'hoof') wF = 1;
@@ -1228,9 +1230,16 @@ function skinLegs(lo) {
   return { mesh: sm, bones };
 }
 const _A = new V3(), _Bk = new V3(), _C = new V3(), _dir = new V3(), _pd = new V3(), _w = new V3(), _tmp = new V3();
+const _Mu = new THREE.Matrix4(), _Mt = new THREE.Matrix4();
 function solveRiderLegs(jk) {
   const lg = riderLegs; if (!lg) return;
   const loPos = riderCtx.P(0, 0, 0);
+  // pelvis bone: the upper body's move from its rest place, seen from the legs mesh (Tlo^-1 * U * Trest^-1 * Tlo)
+  riderUp.updateMatrix();
+  _Mt.makeTranslation(-loPos.x, -loPos.y, -loPos.z).multiply(riderUp.matrix)
+    .multiply(_Mu.makeTranslation(-riderCtx.upRest.x, -riderCtx.upRest.y, -riderCtx.upRest.z))
+    .multiply(_Mu.makeTranslation(loPos.x, loPos.y, loPos.z));
+  lg.bones[7].matrix.copy(_Mt); lg.bones[7].matrixWorldNeedsUpdate = true;
   riderCtx.legPts.forEach((L, k) => {
     riderCtx.hipMk[k].getWorldPosition(_w); lg.mesh.worldToLocal(_A.copy(_w));
     _C.set(L.ank[0] + 0.03 * jk, L.ank[1] + 0.13 * jk, L.ank[2]);             // jockey: shorter stirrups, knees up
@@ -1317,7 +1326,7 @@ function buildTack() {
   riderCtx = { T, legPts, croup, P, mHelm, stir };
   riderUp = new THREE.Group(); riderUp.position.copy(P(-0.04, T + 0.06, 0)); tack.add(riderUp);
   // hip markers ride on the upper body (so posting and the crouch lift them); the legs reach from them to the stirrups
-  const loPos = P(0, 0, 0);
+  const loPos = P(0, 0, 0); riderCtx.upRest = riderUp.position.clone();
   riderCtx.hipMk = legPts.map(L => { const m = new THREE.Object3D(); m.position.set(...L.hip).add(loPos).sub(riderUp.position); riderUp.add(m); return m; });
   for (const s of [1, -1]) {
     const bm = new THREE.Object3D(); bm.position.set(...HP(0.52, 0.10, s * 0.065)).sub(new V3(...REST.head)); B.head.add(bm); bitMk.push(bm);
@@ -1332,14 +1341,18 @@ const _h = new V3(), _b = new V3();
 function updateTack() {
   if (!tack || !tack.visible) return;
   // keep the upper body roughly upright (counter the horse's pitch), lean into turns and back in a skid, post at the trot
-  const post = sstep(2.4, 3.0, state.v) * (1 - sstep(4.6, 5.6, state.v)) * Math.max(0, Math.sin(TAU * 2 * state.phase));
+  // rising trot: ONE rise per stride, timed to the diagonal with the outside foreleg swinging forward.
+  // The horse's push lifts him: hips go forward and up in an arc, hover briefly, then a soft sit.
+  const trot = sstep(2.4, 3.0, state.v) * (1 - sstep(4.6, 5.6, state.v));
+  const u = frac(state.phase - G.off[1] + 0.12);
+  const post = trot * sstep(0.0, 0.32, u) * (1 - sstep(0.5, 0.9, u));
   riderUp.position.y = riderUp.userData.y0 ?? (riderUp.userData.y0 = riderUp.position.y);
-  riderUp.position.y += 0.06 * post - 0.01 * state.act;
-  riderUp.position.x = (riderUp.userData.x0 ?? (riderUp.userData.x0 = riderUp.position.x)) + 0.04 * post;
+  riderUp.position.y += 0.065 * post - 0.01 * state.act;
+  riderUp.position.x = (riderUp.userData.x0 ?? (riderUp.userData.x0 = riderUp.position.x)) + 0.07 * post;
   // gallop: jockey crouch - up out of the saddle, body folded forward, head up looking ahead, hands low on the neck
   const jk = sstep(7, 10.5, state.v) * (1 - state.skid);
   riderUp.position.y += 0.06 * jk; riderUp.position.x += 0.07 * jk;
-  riderUp.rotation.set(-state.omega * state.v * 0.02, 0, -B.body.rotation.z * 0.75 - 0.05 * state.act - 0.62 * jk + 0.3 * state.skid);
+  riderUp.rotation.set(-state.omega * state.v * 0.02, 0, -B.body.rotation.z * 0.75 - 0.05 * state.act - 0.17 * trot - 0.04 * post - 0.62 * jk + 0.3 * state.skid);   // slight forward lean in the trot
   if (riderHead) riderHead.rotation.z = 0.5 * jk - 0.12 * state.skid;
   tack.updateMatrixWorld(true); B.head.updateMatrixWorld(true);
   solveRiderLegs(jk);
