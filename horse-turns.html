@@ -247,7 +247,7 @@ const hills = (() => {
 // shader, so the small repeated cells don't show a pattern.
 const GRASS_CELL = 8, GRASS_GRID = 7, GRASS_N = 15000;   // same density as before (60k per 16 m)
 const grassU = { uTime: { value: 0 }, uCenter: { value: new THREE.Vector2() }, uFade: { value: new THREE.Vector2(15, 24) } };
-const grassQ = { density: 1 };   // overall factor (auto quality)
+const grassQ = { density: 1, target: 1 };   // overall factor (auto quality); density eases toward target
 const grassTiles = (() => {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, -.33, .5, .07, .33, .5, .07, 0, 1, .24], 3));
@@ -303,6 +303,7 @@ const grassTiles = (() => {
 let grassDrawn = 0;
 function updateGrass(hx, hz) {
   const bx = Math.round(hx / GRASS_CELL) * GRASS_CELL, bz = Math.round(hz / GRASS_CELL) * GRASS_CELL, H = GRASS_CELL / 2, fadeEnd = grassU.uFade.value.y;
+  grassQ.density += (grassQ.target - grassQ.density) * 0.03;   // ease thinning in and out (~2 s), no sudden change
   grassDrawn = 0;
   for (const t of grassTiles) {
     const cx = bx + t.userData.o[0] * GRASS_CELL, cz = bz + t.userData.o[1] * GRASS_CELL;
@@ -1550,17 +1551,26 @@ function updateLong(dt) {
 }
 
 /* ───────────────────────────── performance dashboard + automatic quality ───────────────────────────── */
-const PERF = { auto: true, pr: Math.min(window.devicePixelRatio, 2), prMax: Math.min(window.devicePixelRatio, 2), acc: 0, frames: 0, good: 0, shown: true };
-// cheapest-to-lose first: grass density (down to 25%), then render resolution; back up in reverse
+const PERF = { auto: true, pr: Math.min(window.devicePixelRatio, 2), prMax: Math.min(window.devicePixelRatio, 2), acc: 0, frames: 0, good: 0, slow: 0, cool: 0, lastUp: -99, lockUntil: 0, t: 0, shown: true };
+// cheapest-to-lose first: grass density (down to 25%), then render resolution; back up in reverse.
+// Calm by design, so it doesn't flicker: lower only after 3 s of low fps, raise only after 8 s of high fps,
+// rest 4 s after any change, and if raising made fps drop straight away, stay down for a minute.
 function autoQuality(fps) {
-  if (fps < 50) {
-    PERF.good = 0;
-    if (grassQ.density > 0.25) grassQ.density /= 2;
+  PERF.t += 1;
+  if (PERF.cool > 0) { PERF.cool--; return; }
+  PERF.slow = fps < 48 ? PERF.slow + 1 : 0;
+  PERF.good = fps > 57 ? PERF.good + 1 : 0;
+  if (PERF.slow >= 3) {
+    if (grassQ.target > 0.25) grassQ.target /= 2;
     else if (PERF.pr > 1) { PERF.pr = Math.max(1, PERF.pr - 0.25); renderer.setPixelRatio(PERF.pr); }
-  } else if (fps > 58 && ++PERF.good >= 3) {
-    PERF.good = 0;
+    else return;
+    if (PERF.t - PERF.lastUp < 10) PERF.lockUntil = PERF.t + 60;   // that raise was too much: stay put
+    PERF.slow = PERF.good = 0; PERF.cool = 4;
+  } else if (PERF.good >= 8 && PERF.t >= PERF.lockUntil) {
     if (PERF.pr < PERF.prMax) { PERF.pr = Math.min(PERF.prMax, PERF.pr + 0.25); renderer.setPixelRatio(PERF.pr); }
-    else if (grassQ.density < 1) grassQ.density = Math.min(1, grassQ.density * 2);
+    else if (grassQ.target < 1) grassQ.target = Math.min(1, grassQ.target * 2);
+    else return;
+    PERF.lastUp = PERF.t; PERF.slow = PERF.good = 0; PERF.cool = 4;
   }
 }
 function updatePerf(dt) {
@@ -1570,7 +1580,7 @@ function updatePerf(dt) {
   if (PERF.auto) autoQuality(fps);
   if (!PERF.shown) return;
   const r = renderer.info.render;
-  document.getElementById('perfTxt').textContent = `${fps.toFixed(0)} fps · ${(r.triangles / 1000).toFixed(0)}k tris · ${r.calls} draws · res ×${renderer.getPixelRatio().toFixed(2)} · grass ${Math.round(grassQ.density * 100)}% (${(grassDrawn / 1000).toFixed(0)}k blades)`;
+  document.getElementById('perfTxt').textContent = `${fps.toFixed(0)} fps · ${(r.triangles / 1000).toFixed(0)}k tris · ${r.calls} draws · res ×${renderer.getPixelRatio().toFixed(2)} · grass ${Math.round(grassQ.target * 100)}% (${(grassDrawn / 1000).toFixed(0)}k blades)`;
 }
 
 function updateHorse(dt) {
@@ -1741,7 +1751,7 @@ for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) do
 const tgL = (id, key, after) => document.getElementById(id).addEventListener('click', e => { LONG[key] = !LONG[key]; e.currentTarget.classList.toggle('on', LONG[key]); after && after(); });
 tgL('lodB', 'lod', () => LONG.sections.forEach(S => S.lod = -1)); tgL('shB', 'farShadow');
 document.getElementById('autoQ').addEventListener('click', e => { PERF.auto = !PERF.auto; e.currentTarget.classList.toggle('on', PERF.auto);
-  if (!PERF.auto) { PERF.pr = PERF.prMax; renderer.setPixelRatio(PERF.pr); grassQ.density = 1; } });
+  if (!PERF.auto) { PERF.pr = PERF.prMax; renderer.setPixelRatio(PERF.pr); grassQ.target = 1; } });
 const perfEl = document.getElementById('perf'), perfShow = document.getElementById('perfShow');
 document.getElementById('perfHide').addEventListener('click', () => { PERF.shown = false; perfEl.style.display = 'none'; perfShow.style.display = 'block'; });
 perfShow.addEventListener('click', () => { PERF.shown = true; perfEl.style.display = ''; perfShow.style.display = 'none'; });
