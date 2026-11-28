@@ -10,43 +10,59 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #b7c9d9;
     font: 13px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff;
     -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; }
-  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; outline: none; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
   .glass { background: rgba(18, 22, 26, .46); backdrop-filter: blur(14px) saturate(140%);
     -webkit-backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(255,255,255,.14);
     box-shadow: 0 8px 30px rgba(0,0,0,.18); }
-  #info { position: fixed; top: 16px; left: 16px; padding: 12px 14px; border-radius: 14px; max-width: 250px; }
-  #info h1 { margin: 0 0 4px; font-size: 15px; letter-spacing: .14em; font-weight: 700; }
-  #info p { margin: 0; opacity: .78; }
-  #info .keys { margin-top: 8px; opacity: .92; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
   kbd { font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; background: rgba(255,255,255,.14);
     border-radius: 5px; padding: 1px 5px; white-space: nowrap; align-self: start; justify-self: start; }
-  #meta { position: fixed; top: 16px; right: 16px; display: flex; gap: 8px; align-items: center; }
-  #speed { padding: 8px 12px; border-radius: 999px; font-variant-numeric: tabular-nums; min-width: 74px; text-align: center; }
-  #bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 6px;
-    padding: 6px; border-radius: 999px; align-items: center; max-width: calc(100vw - 24px); }
-  button { font: inherit; font-weight: 600; color: #fff; background: transparent; border: 0; border-radius: 999px;
-    padding: 9px 14px; cursor: pointer; transition: background .15s, color .15s; white-space: nowrap; }
+  button { font: inherit; font-weight: 600; color: #fff; background: rgba(255,255,255,.06); border: 0; border-radius: 999px;
+    padding: 9px 13px; cursor: pointer; transition: background .15s, color .15s; white-space: nowrap; }
   button:hover { background: rgba(255,255,255,.14); }
   button.on { background: #fff; color: #14181c; }
   button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  #turns { position: fixed; left: 50%; bottom: 74px; transform: translateX(-50%); display: flex; gap: 6px;
-    padding: 6px; border-radius: 999px; align-items: center; }
-  #turns button.busy { background: rgba(255,255,255,.28); }
-  #opts { position: fixed; top: 62px; right: 16px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100vw - 32px); }
+  #turns button.busy { background: rgba(255,255,255,.32); }
   .rideOnly { display: none; } body.riding .rideOnly { display: block; }
-  #perf { position: fixed; left: 16px; bottom: 132px; padding: 8px 10px; border-radius: 14px; font-size: 13px; font-variant-numeric: tabular-nums; max-width: calc(100vw - 32px); }
-  #perf .row { display: flex; gap: 4px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
-  #perf .row button { padding: 5px 9px; font-size: 13px; }
-  #perf b { min-width: 28px; text-align: center; }
-  #perfShow { position: fixed; left: 16px; bottom: 132px; display: none; font-size: 13px; padding: 6px 10px; }
-  .sep { width: 1px; height: 22px; background: rgba(255,255,255,.2); margin: 0 2px; }
+  /* viewer + drawer (collapsing split drawer) */
+  #view { position: fixed; inset: 0 calc(var(--pw, 360px) + 10px) 0 0; touch-action: none; background: #b7c9d9; }
+  #speed { position: absolute; top: 12px; right: 12px; padding: 7px 11px; border-radius: 999px; font-variant-numeric: tabular-nums; min-width: 70px; text-align: center; pointer-events: none; }
+  #split { position: fixed; top: 0; bottom: 0; right: var(--pw, 360px); width: 10px; z-index: 6; background: #232733;
+    border-left: 1px solid #2a2e3a; border-right: 1px solid #2a2e3a; cursor: col-resize; touch-action: none; }
+  #split::before { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 36px; margin: -18px 0 0 -2px; border-radius: 2px; background: #6b7286;
+    transition: width .25s cubic-bezier(.32,.72,0,1), height .25s cubic-bezier(.32,.72,0,1), margin .25s cubic-bezier(.32,.72,0,1); }
+  html.mini #split::before { transition-duration: .42s; transition-timing-function: cubic-bezier(.1,.9,.2,1); }
+  #split.dragging::before { background: #3a8ee8; }
+  #panel { position: fixed; top: 0; right: 0; bottom: 0; width: var(--pw, 360px); overflow-y: auto; overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch; padding-bottom: calc(12px + env(safe-area-inset-bottom)); background: #171b21; }
+  #panel section { padding: 10px 14px 12px; border-bottom: 1px solid #262b35; }
+  #panel h2 { margin: 0 0 8px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .6; font-weight: 700; }
+  #panel .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+  #panel h2 + .row { margin-top: 0; }
+  #panel b { min-width: 28px; text-align: center; }
+  #perfTxt { font-variant-numeric: tabular-nums; opacity: .9; margin-bottom: 6px; }
+  #info p { margin: 0; opacity: .75; }
+  #info .keys { margin-top: 8px; opacity: .9; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
+  @media (max-width: 760px) {
+    #view { inset: 0 0 auto 0; height: 46vh; height: var(--sp, 46dvh); }
+    #split { top: var(--sp, 46dvh); bottom: auto; left: 0; right: 0; width: auto; height: 44px; cursor: row-resize; border: 0;
+      border-top: 1px solid #2a2e3a; border-bottom: 1px solid #2a2e3a; }
+    #split::before { width: 36px; height: 4px; margin: -2px 0 0 -18px; }
+    #split, #view, #panel { transition: top .25s cubic-bezier(.32,.72,0,1), height .25s cubic-bezier(.32,.72,0,1); }
+    html.mini #split { top: calc(var(--sp, 46dvh) + 16px); height: 12px; }
+    html.mini #view { height: calc(var(--sp, 46dvh) + 16px); }
+    html.mini #panel { top: calc(var(--sp, 46dvh) + 28px); }
+    html.mini #split, html.mini #view, html.mini #panel { transition-duration: .42s; transition-timing-function: cubic-bezier(.1,.9,.2,1); }
+    html.mini #split::before { height: 3px; margin-top: -1.5px; width: 28px; margin-left: -14px; }
+    html.mini #split::after { content: ''; position: absolute; left: 0; right: 0; top: -16px; bottom: -16px; }
+    html.splitDrag #split, html.splitDrag #panel, html.splitDrag #view { transition: none; }
+    #panel { top: calc(46vh + 44px); top: calc(var(--sp, 46dvh) + 44px); left: 0; width: auto; border-top: 1px solid #2a2e3a; }
+    button { padding: 9px 11px; }
+  }
   .pill { border-radius: 999px; padding: 8px 12px; }
   #loader { position: fixed; inset: 0; display: grid; place-items: center; background: #b7c9d9; color: #1c2630;
     font-size: 15px; letter-spacing: .08em; transition: opacity .6s; z-index: 5; text-align: center; }
   #loader.done { opacity: 0; pointer-events: none; }
   #loader small { display: block; opacity: .6; margin-top: 6px; letter-spacing: .02em; }
-  @media (max-width: 720px) { #info .keys, #info p { display: none; } #info { padding: 9px 12px; }
-    button { padding: 9px 10px; } }
 </style>
 <script type="importmap">
 { "imports": {
@@ -56,63 +72,73 @@
 </script>
 </head>
 <body>
-<canvas id="c" tabindex="0"></canvas>
-
 <div id="loader"><div>SCULPTING A HORSE FROM MATH<small id="loaderSub">no models · no textures · just distance fields</small></div></div>
 
-<div id="info" class="glass">
-  <h1>HORSE</h1>
-  <p>100% procedural. Meshed from signed-distance fields and auto-rigged when the page loads.</p>
-  <div class="keys">
-    <kbd>1–5</kbd><span>stand · walk · trot · canter · gallop</span>
-    <kbd>A / D</kbd><span>steer</span>
-    <kbd>Space</kbd><span>rear up (or click the horse)</span>
-    <kbd>Q E R T</kbd><span>turn 90° left / right, 180°, spook</span>
-    <kbd>X</kbd><span>x-ray the skeleton</span>
-    <kbd>drag</kbd><span>orbit · scroll to zoom</span>
-  </div>
-</div>
-
-<div id="meta">
+<div id="view">
+  <canvas id="c" tabindex="0"></canvas>
   <div id="speed" class="glass">0 km/h</div>
-  <button id="wire" class="glass pill" title="X-ray the skeleton (X)">X-ray</button>
-  <button id="sound" class="glass pill on" title="Sound">Sound</button>
 </div>
-
-<div id="perf" class="glass">
-  <div id="perfTxt">-- fps</div>
-  <div class="row"><span>Body sections</span><button id="lm10">−10</button><button id="lm1">−</button><b id="longN">0</b><button id="lp1">+</button><button id="lp10">+10</button></div>
-  <div class="row"><button id="lodB" class="on">Detail by distance</button><button id="shB">Far shadows</button></div>
-  <div class="row"><button id="autoQ" class="on" title="Thin the grass, then lower the resolution, when fps drops below 50">Auto quality</button><button id="perfHide" title="Hide the dashboard">Hide</button></div>
-</div>
-<button id="perfShow" class="glass pill" title="Show the performance dashboard">FPS</button>
-
-<div id="opts">
-  <button id="pivot" class="glass pill" title="Standing turns: back legs pivot (turn on the haunches) or front steps first">Back pivots</button>
-  <button id="tack" class="glass pill" title="Saddle up and add a rider, or take him off">+ Add rider</button>
-  <button id="clothes" class="glass pill on rideOnly" title="Rider's clothes on / off">Clothes</button>
-  <button id="trotBtn" class="glass pill rideOnly" title="How he rides the trot">Rising trot</button>
-  <button id="bodyType" class="glass pill rideOnly" title="Rider's body: anthro, or shaped like his horse">Anthro</button>
-  <button id="bendBtn" class="glass pill on" title="Spine bends into turns (off = rigid body)">Bend</button>
-</div>
-
-<div id="turns" class="glass">
-  <button id="tL" title="Turn left 90° (Q)">&#8630; 90&deg;</button>
-  <button id="tR" title="Turn right 90° (E)">90&deg; &#8631;</button>
-  <button id="tU" title="Turn around (R)">&#10226; 180&deg;</button>
-  <button id="tK" title="Spook: spin round on the haunches (T)">Spook</button>
-</div>
-
-<div id="bar" class="glass">
-  <button id="left" title="Steer left (A)">◀</button>
-  <button data-g="0" class="on">Stand</button>
-  <button data-g="1">Walk</button>
-  <button data-g="2">Trot</button>
-  <button data-g="3">Canter</button>
-  <button data-g="4">Gallop</button>
-  <button id="right" title="Steer right (D)">▶</button>
-  <div class="sep"></div>
-  <button id="rear" title="Rear up (Space)">Rear</button>
+<div id="split" role="separator" aria-label="Drag to resize the viewer"></div>
+<div id="panel">
+  <section>
+    <h2>Move</h2>
+    <div id="bar" class="row">
+      <button id="left" title="Steer left (A)">◀</button>
+      <button data-g="0" class="on">Stand</button>
+      <button data-g="1">Walk</button>
+      <button data-g="2">Trot</button>
+      <button data-g="3">Canter</button>
+      <button data-g="4">Gallop</button>
+      <button id="right" title="Steer right (D)">▶</button>
+      <button id="rear" title="Rear up (Space)">Rear</button>
+    </div>
+    <div id="turns" class="row">
+      <button id="tL" title="Turn left 90° (Q)">&#8630; 90&deg;</button>
+      <button id="tR" title="Turn right 90° (E)">90&deg; &#8631;</button>
+      <button id="tU" title="Turn around (R)">&#10226; 180&deg;</button>
+      <button id="tK" title="Spook: spin round on the haunches (T)">Spook</button>
+    </div>
+  </section>
+  <section>
+    <h2>Horse</h2>
+    <div class="row">
+      <button id="pivot" class="pill" title="Standing turns: back legs pivot (turn on the haunches) or front steps first">Back pivots</button>
+      <button id="bendBtn" class="pill on" title="Spine bends into turns (off = rigid body)">Bend</button>
+      <button id="wire" class="pill" title="X-ray the skeleton (X)">X-ray</button>
+      <button id="sound" class="pill on" title="Sound">Sound</button>
+    </div>
+  </section>
+  <section>
+    <h2>Rider</h2>
+    <div class="row">
+      <button id="tack" class="pill" title="Saddle up and add a rider, or take him off">+ Add rider</button>
+      <button id="clothes" class="pill on rideOnly" title="Rider's clothes on / off">Clothes</button>
+      <button id="trotBtn" class="pill rideOnly" title="How he rides the trot">Rising trot</button>
+      <button id="bodyType" class="pill rideOnly" title="Rider's body: anthro, or shaped like his horse">Anthro</button>
+    </div>
+  </section>
+  <section>
+    <h2>Long horse</h2>
+    <div class="row"><span>Body sections</span><button id="lm10">−10</button><button id="lm1">−</button><b id="longN">0</b><button id="lp1">+</button><button id="lp10">+10</button></div>
+    <div class="row"><button id="lodB" class="pill on">Detail by distance</button><button id="shB" class="pill">Far shadows</button></div>
+  </section>
+  <section id="perf">
+    <h2>Performance</h2>
+    <div id="perfTxt">-- fps</div>
+    <div class="row"><button id="autoQ" class="pill on" title="Thin the grass, then lower the resolution, when fps drops below 50">Auto quality</button></div>
+  </section>
+  <section id="info">
+    <h2>About</h2>
+    <p>100% procedural horse, meshed from signed-distance fields and auto-rigged when the page loads.</p>
+    <div class="keys">
+      <kbd>1–5</kbd><span>stand · walk · trot · canter · gallop</span>
+      <kbd>A / D</kbd><span>steer</span>
+      <kbd>Space</kbd><span>rear up (or tap the horse)</span>
+      <kbd>Q E R T</kbd><span>turn 90° left / right, 180°, spook</span>
+      <kbd>X</kbd><span>x-ray the skeleton</span>
+      <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
+    </div>
+  </section>
 </div>
 
 <script type="module">
@@ -153,14 +179,15 @@ function keys(k, x) {
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
+const viewEl = document.getElementById('view');
+renderer.setSize(viewEl.clientWidth || innerWidth, viewEl.clientHeight || innerHeight, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.56;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.1, 8000);
+const camera = new THREE.PerspectiveCamera(34, (viewEl.clientWidth || innerWidth) / (viewEl.clientHeight || innerHeight), 0.1, 8000);
 camera.position.set(4.9, 1.75, 5.6);
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(0.15, 1.12, 0);
@@ -1562,12 +1589,12 @@ function autoQuality(fps) {
   PERF.good = fps > 57 ? PERF.good + 1 : 0;
   if (PERF.slow >= 3) {
     if (grassQ.target > 0.25) grassQ.target /= 2;
-    else if (PERF.pr > 1) { PERF.pr = Math.max(1, PERF.pr - 0.25); renderer.setPixelRatio(PERF.pr); }
+    else if (PERF.pr > 1) { PERF.pr = Math.max(1, PERF.pr - 0.25); renderer.setPixelRatio(PERF.pr); renderer.render(scene, camera); }
     else return;
     if (PERF.t - PERF.lastUp < 10) PERF.lockUntil = PERF.t + 60;   // that raise was too much: stay put
     PERF.slow = PERF.good = 0; PERF.cool = 4;
   } else if (PERF.good >= 8 && PERF.t >= PERF.lockUntil) {
-    if (PERF.pr < PERF.prMax) { PERF.pr = Math.min(PERF.prMax, PERF.pr + 0.25); renderer.setPixelRatio(PERF.pr); }
+    if (PERF.pr < PERF.prMax) { PERF.pr = Math.min(PERF.prMax, PERF.pr + 0.25); renderer.setPixelRatio(PERF.pr); renderer.render(scene, camera); }
     else if (grassQ.target < 1) grassQ.target = Math.min(1, grassQ.target * 2);
     else return;
     PERF.lastUp = PERF.t; PERF.slow = PERF.good = 0; PERF.cool = 4;
@@ -1751,10 +1778,35 @@ for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) do
 const tgL = (id, key, after) => document.getElementById(id).addEventListener('click', e => { LONG[key] = !LONG[key]; e.currentTarget.classList.toggle('on', LONG[key]); after && after(); });
 tgL('lodB', 'lod', () => LONG.sections.forEach(S => S.lod = -1)); tgL('shB', 'farShadow');
 document.getElementById('autoQ').addEventListener('click', e => { PERF.auto = !PERF.auto; e.currentTarget.classList.toggle('on', PERF.auto);
-  if (!PERF.auto) { PERF.pr = PERF.prMax; renderer.setPixelRatio(PERF.pr); grassQ.target = 1; } });
-const perfEl = document.getElementById('perf'), perfShow = document.getElementById('perfShow');
-document.getElementById('perfHide').addEventListener('click', () => { PERF.shown = false; perfEl.style.display = 'none'; perfShow.style.display = 'block'; });
-perfShow.addEventListener('click', () => { PERF.shown = true; perfEl.style.display = ''; perfShow.style.display = 'none'; });
+  if (!PERF.auto) { PERF.pr = PERF.prMax; renderer.setPixelRatio(PERF.pr); renderer.render(scene, camera); grassQ.target = 1; } });
+// ---- collapsing split drawer (viewer + controls) ----
+(function () {
+  const sp = document.getElementById('split'), root = document.documentElement, PREFIX = 'horseTurns';
+  const mobile = () => matchMedia('(max-width: 760px)').matches, key = () => PREFIX + (mobile() ? '.splitPct' : '.splitPctW');
+  let drag = false, pct = null;
+  function setPct(p) {
+    if (mobile()) { root.style.setProperty('--sp', p + 'dvh'); root.style.removeProperty('--pw'); }
+    else { root.style.setProperty('--pw', Math.max(280, innerWidth * (1 - p / 100) - 10) + 'px'); root.style.removeProperty('--sp'); }
+  }
+  const kick = () => dispatchEvent(new Event('resize'));   // the 3D view follows its new size
+  function apply() { root.style.removeProperty('--sp'); root.style.removeProperty('--pw');
+    let s = NaN; try { s = parseFloat(localStorage.getItem(key())); } catch (e) {}
+    pct = s >= 15 && s <= 85 ? s : null; if (pct !== null) setPct(pct); }
+  apply(); setTimeout(kick, 0);
+  let wasMobile = mobile();
+  addEventListener('resize', e => { if (!e.isTrusted) return; if (mobile() !== wasMobile) { wasMobile = mobile(); apply(); kick(); } else if (pct !== null && !mobile()) { setPct(pct); kick(); } });
+  let animT = 0;
+  const follow = () => { const t0 = performance.now(); animT = t0;
+    const step = () => { if (animT !== t0) return; kick(); if (performance.now() - t0 < 480) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+  const setMini = on => { if (root.classList.contains('mini') === on) return; root.classList.toggle('mini', on); follow(); };
+  if (mobile()) root.classList.add('mini');
+  document.addEventListener('pointerdown', e => { if (mobile() && !sp.contains(e.target)) setMini(true); }, true);
+  sp.addEventListener('pointerdown', e => { setMini(false); drag = true; sp.classList.add('dragging'); sp.setPointerCapture(e.pointerId); e.preventDefault(); });
+  sp.addEventListener('pointermove', e => { if (!drag) return; root.classList.add('splitDrag');
+    pct = Math.max(15, Math.min(85, mobile() ? e.clientY / innerHeight * 100 : e.clientX / innerWidth * 100)); setPct(pct); kick(); });
+  const end = () => { if (!drag) return; drag = false; sp.classList.remove('dragging'); root.classList.remove('splitDrag'); try { localStorage.setItem(key(), pct); } catch (e) {} };
+  sp.addEventListener('pointerup', end); sp.addEventListener('pointercancel', end);
+})();
 const tackBtn = document.getElementById('tack');
 const clothesBtn = document.getElementById('clothes');
 clothesBtn.addEventListener('click', () => { clothesOn = !clothesOn; clothesBtn.classList.toggle('on', clothesOn); showRider(); });
@@ -1816,17 +1868,21 @@ function overHorse() {
   return false;
 }
 let downAt = null;
-const setPointer = e => { pointer.set(e.clientX / window.innerWidth * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1); pointerTime = state.time; };
+const setPointer = e => { const r = canvas.getBoundingClientRect(); pointer.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); pointerTime = state.time; };
 canvas.addEventListener('pointermove', e => { setPointer(e); if (e.pointerType === 'mouse' && !e.buttons) canvas.style.cursor = overHorse() ? 'pointer' : 'grab'; });
 canvas.addEventListener('pointerdown', e => { initAudio(); setPointer(e); downAt = [e.clientX, e.clientY]; });
 canvas.addEventListener('pointerup', e => {
   if (!downAt) return; const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); downAt = null;
   if (moved < 6) { setPointer(e); if (overHorse()) rearUp(); }
 });
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+// size from the viewer, and draw straight away: setSize clears the canvas, so without this it blinks on every resize
+function resizeView() {
+  const w = viewEl.clientWidth || innerWidth, h = viewEl.clientHeight || innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+}
+window.addEventListener('resize', resizeView);
+if (window.ResizeObserver) new ResizeObserver(resizeView).observe(viewEl);
 
 /* ───────────────────────────── main loop ───────────────────────────── */
 const speedEl = document.getElementById('speed');
