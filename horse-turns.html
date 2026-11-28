@@ -78,6 +78,7 @@
   <button id="pivot" class="glass pill" title="Standing turns: back legs pivot (turn on the haunches) or front steps first">Back pivots</button>
   <button id="tack" class="glass pill" title="Saddle up and add a rider, or take him off">+ Add rider</button>
   <button id="clothes" class="glass pill on rideOnly" title="Rider's clothes on / off">Clothes</button>
+  <button id="trotBtn" class="glass pill rideOnly" title="How he rides the trot">Rising trot</button>
   <button id="bodyType" class="glass pill rideOnly" title="Rider's body: anthro, or shaped like his horse">Anthro</button>
   <button id="bendBtn" class="glass pill on" title="Spine bends into turns (off = rigid body)">Bend</button>
 </div>
@@ -1047,7 +1048,7 @@ function updateRear(dt) {
 }
 
 /* ───────────────────────────── tack + rider ───────────────────────────── */
-let riderLegs = null, riderHead = null, tack = null, riderUp = null, reins = [], handMk = [], bitMk = [], clothesOn = true, riderBody = 'anthro', riderCtx = null;
+let trotStyle = 0, riderLegs = null, riderHead = null, tack = null, riderUp = null, reins = [], handMk = [], bitMk = [], clothesOn = true, riderBody = 'anthro', riderCtx = null;
 const riderVariants = {};
 const tagLast = t => { prims[prims.length - 1].tag = t; };
 // Mesh a separate set of distance-field shapes (the horse's own shapes are set aside meanwhile).
@@ -1345,20 +1346,26 @@ function updateTack() {
   // The horse's push lifts him: hips go forward and up in an arc, hover briefly, then a soft sit.
   const trot = sstep(2.4, 3.0, state.v) * (1 - sstep(4.6, 5.6, state.v));
   const u = frac(state.phase - G.off[1] + 0.12);
-  const post = trot * sstep(0.0, 0.32, u) * (1 - sstep(0.5, 0.9, u));
+  const mode = trotStyle;   // 0 rising, 1 sitting, 2 bouncing (a beginner who doesn't rise)
+  const post = mode === 0 ? trot * sstep(0.0, 0.32, u) * (1 - sstep(0.5, 0.9, u)) : 0;
+  // bouncing: thrown up on EVERY beat (twice a stride), lands a little late with a thump
+  const ub = frac(2 * (state.phase - G.off[1]) - 0.1), hop = mode === 2 ? trot * 4 * ub * (1 - ub) : 0;
+  const thump = mode === 2 ? trot * Math.exp(-ub * 9) : 0;                  // jolt right after landing
+  // sitting: the hips absorb it - only a small rock with the beat
+  const rock = mode === 1 ? trot * Math.sin(TAU * 2 * (state.phase - G.off[1])) : 0;
   riderUp.position.y = riderUp.userData.y0 ?? (riderUp.userData.y0 = riderUp.position.y);
-  riderUp.position.y += 0.065 * post - 0.01 * state.act;
-  riderUp.position.x = (riderUp.userData.x0 ?? (riderUp.userData.x0 = riderUp.position.x)) + 0.07 * post;
+  riderUp.position.y += 0.065 * post + 0.05 * hop - 0.012 * thump + 0.004 * rock - 0.01 * state.act;
+  riderUp.position.x = (riderUp.userData.x0 ?? (riderUp.userData.x0 = riderUp.position.x)) + 0.07 * post - 0.015 * hop;
   // gallop: jockey crouch - up out of the saddle, body folded forward, head up looking ahead, hands low on the neck
   const jk = sstep(7, 10.5, state.v) * (1 - state.skid);
   riderUp.position.y += 0.06 * jk; riderUp.position.x += 0.07 * jk;
-  riderUp.rotation.set(-state.omega * state.v * 0.02, 0, -B.body.rotation.z * 0.75 - 0.05 * state.act - 0.17 * trot - 0.04 * post - 0.62 * jk + 0.3 * state.skid);   // slight forward lean in the trot
-  if (riderHead) riderHead.rotation.z = 0.5 * jk - 0.12 * state.skid;
+  riderUp.rotation.set(-state.omega * state.v * 0.02, 0, -B.body.rotation.z * 0.75 - 0.05 * state.act - (mode === 2 ? 0.02 : mode === 1 ? 0.06 : 0.17) * trot - 0.04 * post + 0.1 * thump - 0.03 * hop + 0.025 * rock - 0.62 * jk + 0.3 * state.skid);   // slight forward lean in the trot
+  if (riderHead) riderHead.rotation.z = 0.5 * jk - 0.12 * state.skid - 0.22 * thump + 0.06 * hop;   // head nods with each thump
   tack.updateMatrixWorld(true); B.head.updateMatrixWorld(true);
   solveRiderLegs(jk);
   for (let i = 0; i < 2; i++) {
     handMk[i].getWorldPosition(_h); bitMk[i].getWorldPosition(_b);
-    const a = reins[i].geometry.attributes.position, sag = 0.04 * (1 - 0.5 * state.rein);
+    const a = reins[i].geometry.attributes.position, sag = 0.04 * (1 - 0.5 * state.rein) + (trotStyle === 2 ? 0.03 * Math.sin(TAU * 2 * state.phase) * sstep(2.4, 3, state.v) : 0);
     for (let k = 0; k < 4; k++) { const u = k / 3; a.setXYZ(k, lerp(_h.x, _b.x, u), lerp(_h.y, _b.y, u) - sag * Math.sin(Math.PI * u), lerp(_h.z, _b.z, u)); }
     a.needsUpdate = true;
   }
@@ -1531,6 +1538,8 @@ pivotBtn.addEventListener('click', () => { state.pivotFront = !state.pivotFront;
 const tackBtn = document.getElementById('tack');
 const clothesBtn = document.getElementById('clothes');
 clothesBtn.addEventListener('click', () => { clothesOn = !clothesOn; clothesBtn.classList.toggle('on', clothesOn); showRider(); });
+const trotBtn = document.getElementById('trotBtn');
+trotBtn.addEventListener('click', () => { trotStyle = (trotStyle + 1) % 3; trotBtn.textContent = ['Rising trot', 'Sitting trot', 'Bouncing (beginner)'][trotStyle]; });
 const bodyBtn = document.getElementById('bodyType');
 bodyBtn.addEventListener('click', () => { riderBody = riderBody === 'anthro' ? 'equine' : 'anthro'; bodyBtn.textContent = riderBody === 'anthro' ? 'Anthro' : 'Horse-like'; showRider(); });
 tackBtn.addEventListener('click', () => { state.ridden = !state.ridden; tackBtn.textContent = state.ridden ? 'Delete rider' : '+ Add rider'; tackBtn.classList.toggle('on', state.ridden); setTack(state.ridden); });
