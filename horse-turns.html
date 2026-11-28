@@ -2027,6 +2027,7 @@ function whinny() {
 /* ───────────────────────────── input / UI ───────────────────────────── */
 const gaitButtons = [...document.querySelectorAll('[data-g]')];
 function setGait(i, user) {
+  if (user && i <= 0 && state.turnTo !== null && CART.on) { state.turnResume = -1; cancelTurn(); }   // Stand always stops a cart turn
   state.gait = clamp(i, 0, 4);
   if (user && state.turnResume >= 0) state.turnResume = state.gait;
   if (state.rear >= 0 || state.pendingRear) state.resume = -1;
@@ -2037,6 +2038,7 @@ const Q = Math.PI / 2, turnBtns = { '1': 'tL', '-1': 'tR', '2': 'tU', '3': 'tK' 
 // otherwise the nearest main direction that way).
 function turnBy(dir) {          // 1 = left 90, -1 = right 90, 2 = turn around
   if (state.rear >= 0 || state.pendingRear) return;
+  if (state.turnTo !== null && state.turnDir === dir && state.spookT < 0) { cancelTurn(); return; }   // press the lit button again to call the turn off
   const base = state.turnTo !== null ? state.turnTo : state.headF, k = base / Q, eps = 0.05;
   if (dir === 1) state.turnTo = (Math.floor(k + eps) + 1) * Q;
   else if (dir === -1) state.turnTo = (Math.ceil(k - eps) - 1) * Q;
