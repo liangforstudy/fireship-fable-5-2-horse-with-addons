@@ -126,7 +126,7 @@
       <button id="clothes" class="pill on rideOnly" title="Rider's clothes on / off">Clothes</button>
       <button id="trotBtn" class="pill rideOnly" title="How he rides the trot">Rising trot</button>
       <button id="bodyType" class="pill rideOnly" title="Rider's body: anthro, or shaped like his horse">Anthro</button>
-      <button id="basketBtn" class="pill on rideOnly" title="Apple basket behind the saddle (off: he reaches to the cart)">Basket</button>
+      <button id="basketBtn" class="pill rideOnly" title="Apple basket behind the saddle (off: he reaches to the cart)">Basket</button>
       <button id="feedBtn" class="pill rideOnly" title="Give the horse an apple now (he also does it by himself when standing)">Give apple</button>
     </div>
   </section>
@@ -1203,7 +1203,7 @@ const cartReachable = () => CART.on && CART.built && CART.group.visible && LONG.
 function startFeed() {
   if (FEED.t >= 0 || !state.ridden || !riderArms || !tack || !tack.visible || state.v > 0.2 || state.rear >= 0 || state.turnTo !== null) return false;
   if (basketOn) FEED.far = false; else if (cartReachable()) FEED.far = true; else return false;
-  Object.assign(FEED, { t: 0, grabbed: false, eaten: false }); return true;
+  Object.assign(FEED, { t: 0, grabbed: false, eaten: false, chewT: 0 }); return true;
 }
 function endFeed() { FEED.t = -1; FEED.next = 7 + Math.random() * 8; if (FEED.apple) FEED.apple.visible = false; }
 // where the hand dips in: deep in the basket, or into the front of the cart's heap
@@ -1211,14 +1211,24 @@ function feedSource(out) {
   if (!FEED.far) return BASKET.inside.getWorldPosition(out);
   return CART.inner.localToWorld(out.set(BX1 - 0.12, FLOOR + moundH(BX1 - 0.12, 0.12) - 0.03, 0.12));
 }
-function crunch() {
+// apple crunch: a burst of tiny sharp cracks (the flesh fracturing) over a short juicy thump.
+// v = how hard (the bite is 1, chews get softer), wet = 0 crisp .. 1 mushy (later chews are duller and wetter)
+function crunch(v = 1, wet = 0) {
   if (!actx || !soundOn) return;
-  for (const [dt, v] of [[0, 0.5], [0.16, 0.35], [0.31, 0.25], [0.6, 0.2], [0.85, 0.16]]) {
-    const t = actx.currentTime + dt, src = actx.createBufferSource(); src.buffer = noiseBuf; src.playbackRate.value = 1.2 + Math.random() * 0.4;
-    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800 + Math.random() * 900; bp.Q.value = 1.3;
-    const g = actx.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
-    src.connect(bp).connect(g).connect(master); src.start(t, Math.random() * 0.5, 0.1);
+  const t0 = actx.currentTime + 0.005, n = Math.round(6 + 10 * v * (1 - 0.5 * wet)), span = 0.03 + 0.07 * v;
+  for (let i = 0; i < n; i++) {
+    const t = t0 + span * Math.pow(Math.random(), 1.6), src = actx.createBufferSource(); src.buffer = noiseBuf;
+    src.playbackRate.value = 0.9 + Math.random() * 0.6;
+    const hp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1700 - 900 * wet;
+    const bp = actx.createBiquadFilter(); bp.type = 'peaking'; bp.frequency.value = 3200 + Math.random() * 2600 - 1800 * wet; bp.Q.value = 1.2; bp.gain.value = 9;
+    const g = actx.createGain(), len = 0.004 + Math.random() * 0.012 + 0.012 * wet;
+    g.gain.setValueAtTime(v * (0.22 + Math.random() * 0.4), t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    src.connect(hp).connect(bp).connect(g).connect(master); src.start(t, Math.random() * 0.9, len + 0.01);
   }
+  const src = actx.createBufferSource(); src.buffer = noiseBuf; src.playbackRate.value = 0.5;   // juicy body
+  const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520 - 200 * wet; lp.Q.value = 2.5;
+  const g = actx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.5 * v, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.07 + 0.05 * wet);
+  src.connect(lp).connect(g).connect(master); src.start(t0, Math.random() * 0.5, 0.15);
 }
 const NOFEED = { w: 0, tgt: null, twist: 0, lean: 0, roll: 0, look: 0 }, FD = { ...NOFEED };
 function updateFeed(dt) {
@@ -1231,7 +1241,9 @@ function updateFeed(dt) {
   if ((state.v > 0.3 || state.rear >= 0 || state.turnTo !== null) && t < 2.6 + o) { F.t = 2.6 + o; F.eaten = true; F.apple.visible = false; }   // moved off: he gives up
   const reach = sstep(0, 0.8 + o, F.t), bring = sstep(1.05 + o, 2.1 + o, F.t), back = sstep(2.6 + o, 3.5 + o, F.t);
   if (F.t > 0.85 + o && !F.grabbed) { F.grabbed = true; F.apple.visible = true; }          // hand is down inside: an apple appears in it
-  if (F.t > 2.45 + o && !F.eaten) { F.eaten = true; F.apple.visible = false; crunch(); }
+  if (F.t > 2.45 + o && !F.eaten) { F.eaten = true; F.apple.visible = false; crunch(1, 0); setTimeout(() => crunch(0.75, 0.05), 95); F.chewT = F.t + 0.38; F.chewN = 0; }
+  if (F.eaten && F.chewT && F.t >= F.chewT && F.t < 4.3 + o) {             // chewing: one crunch per jaw cycle, softer and wetter each time
+    crunch(Math.max(0.18, 0.6 - 0.08 * F.chewN), Math.min(1, 0.15 * F.chewN)); F.chewN++; F.chewT += TAU / 15; }
   feedSource(_fS); F.mouth.getWorldPosition(_fM);
   FD.tgt = _fS.lerp(_fM, bring); FD.w = reach * (1 - back);
   FD.twist = (F.far ? -0.85 : -0.6) * reach * (1 - bring) - 0.12 * bring * (1 - back);
@@ -1266,7 +1278,7 @@ async function compileQuiet(objs) {
     await nextFrame();
   }
 }
-let riderArms = null, basketOn = true;
+let riderArms = null, basketOn = false;
 let trotStyle = 0, riderLegs = null, riderHead = null, tack = null, riderUp = null, reins = [], handMk = [], bitMk = [], clothesOn = true, riderBody = 'anthro', riderCtx = null;
 const riderVariants = {};
 const tagLast = t => { prims[prims.length - 1].tag = t; };
@@ -1545,17 +1557,19 @@ function riderVariant(body, bare, onP = () => {}) {   // async: built in steps, 
   const upFn = keep => eq ? equineUpper(keep) : anthroUpper(bare, keep);
   onP(0.05); await nextFrame();
   const lo = riderLower(o.hoofed, eq ? 1.12 : 1); onP(0.32); await nextFrame();
-  const up0 = upFn(t => !HEAD.has(t) || false); onP(0.55); await nextFrame();
+  const ARM = new Set(['arm', 'hand', 'handhoof']);
+  const up = upFn(t => !HEAD.has(t) && !ARM.has(t)); onP(0.45); await nextFrame();
+  const arm0 = upFn(t => ARM.has(t)); onP(0.55); await nextFrame();
   const hd = upFn(t => HEAD.has(t)); onP(0.68); await nextFrame();
-  for (const m of [lo, up0, hd]) paintMesh(m, !bare, o);
-  const arms = skinUpper(up0, o), up = arms.mesh;
+  for (const m of [lo, up, arm0, hd]) paintMesh(m, !bare, o);
+  const arms = skinUpper(arm0, o), am = arms.mesh; am.visible = false; riderUp.add(am);
   const legs = skinLegs(lo), lm = legs.mesh; onP(0.76); await nextFrame();
   lm.visible = up.visible = false;
   lm.position.copy(riderCtx.P(0, 0, 0)); tack.add(lm); riderUp.add(up);
   lm.updateMatrixWorld(true); lm.bind(new THREE.Skeleton(legs.bones));
-  up.updateMatrixWorld(true); up.bind(new THREE.Skeleton(arms.bones));
+  am.updateMatrixWorld(true); am.bind(new THREE.Skeleton(arms.bones));
   const head = new THREE.Group(); head.visible = false; head.position.set(...o.pivot); hd.position.set(-o.pivot[0], -o.pivot[1], 0); head.add(hd); riderUp.add(head);
-  const v = { parts: [lm, up, head], hands: [], head, legs, arms };
+  const v = { parts: [lm, up, am, head], hands: [], head, legs, arms };
   if (!bare) {   // helmet sits on the cranium, ears through it
     const hp = eq ? (() => { const c = EQ(0.035, 0.08); return [c[0] - 0.01, c[1] + 0.035, 0]; })() : o.helmet;
     const h = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 10, 0, TAU, 0, Math.PI * 0.5), riderCtx.mHelm);

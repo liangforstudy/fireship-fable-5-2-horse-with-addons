@@ -15,3 +15,4 @@ Run: `sh make-test-page.sh` in one terminal, then `node <script>.js` (Chrome at 
 | tailshot.js | before/after renders of the tail against the cart with the hair collider off/on |
 | feed.js | apple idle from the basket: renders reach, bring, horse takes it, chews |
 | feed_cart.js | apple idle with the basket off: stretchy reach into the cart (cart hitched before frames are stubbed) |
+| feed_top.js | top-view renders of the basket and cart reaches (checks for the armpit web); basket off by default |
