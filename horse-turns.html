@@ -20,6 +20,7 @@
     padding: 9px 13px; cursor: pointer; transition: background .15s, color .15s; white-space: nowrap; }
   button:hover { background: rgba(255,255,255,.14); }
   button.on { background: #fff; color: #14181c; }
+  button:disabled { opacity: .35; cursor: default; background: rgba(255,255,255,.06); }
   button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   #turns button.busy { background: rgba(255,255,255,.32); }
   .rideOnly { display: none; } body.riding .rideOnly { display: block; }
@@ -1862,6 +1863,9 @@ async function setCart() {
   const on = cartWant;                                   // the latest choice, even if it changed while building
   if (on === CART.on && CART.group.visible) return;
   CART.on = on;
+  for (const b of gaitButtons) if (+b.dataset.g > 2) { b.disabled = on; b.title = on ? 'Not in the shafts: carts go at walk and trot' : ''; }
+  if (on && state.gait > 2) setGait(2);
+  if (on && state.turnResume > 2) state.turnResume = 2;
   if (on) { CART.group.visible = true; cancelTurn(); updateCart(1 / 60, true); }   // hitch: put it straight behind him
   // unhitched, the cart stays parked where it is
 }
@@ -2028,7 +2032,7 @@ function whinny() {
 const gaitButtons = [...document.querySelectorAll('[data-g]')];
 function setGait(i, user) {
   if (user && i <= 0 && state.turnTo !== null && CART.on) { state.turnResume = -1; cancelTurn(); }   // Stand always stops a cart turn
-  state.gait = clamp(i, 0, 4);
+  state.gait = clamp(i, 0, CART.on ? 2 : 4);        // in the shafts: walk and trot only
   if (user && state.turnResume >= 0) state.turnResume = state.gait;
   if (state.rear >= 0 || state.pendingRear) state.resume = -1;
   gaitButtons.forEach(b => b.classList.toggle('on', +b.dataset.g === state.gait));

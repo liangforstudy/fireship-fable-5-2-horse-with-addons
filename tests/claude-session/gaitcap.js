@@ -1,0 +1,15 @@
+const {chromium}=require('/tmp/node_modules/playwright-core');
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:500,height:400}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://localhost:8765/index.html');await p.waitForFunction(()=>window.horse,null,{timeout:90000});
+const r=await p.evaluate(async()=>{const h=horse,s=h.state,out=[];const g=n=>document.querySelector(`[data-g="${n}"]`).click();
+ const dis=()=>[3,4].map(n=>document.querySelector(`[data-g="${n}"]`).disabled);
+ g(4); out.push('gallop before cart: gait='+s.gait);
+ h.toggleCart(); await new Promise(r=>{const t=setInterval(()=>{if(h.CART.on){clearInterval(t);r()}},100)});
+ out.push('hitched: gait='+s.gait+' disabled='+dis());
+ g(3); out.push('click canter: gait='+s.gait);
+ window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'})); window.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit5'}));
+ out.push('W and 5 keys: gait='+s.gait);
+ h.toggleCart(); await new Promise(r=>setTimeout(r,50)); out.push('unhitched: disabled='+dis()); g(4); out.push('gallop: gait='+s.gait);
+ return out});
+console.log(r.join('\n'),'\nerrors',errs);await b.close()})();
