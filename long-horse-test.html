@@ -1350,7 +1350,9 @@ function buildLongShapes() {
     for (const s of [1, -1]) { RC('body', [0.462, 0.13, s * 0.15], [0.5, 0.03, s * 0.15], 0.045, 0.058, { k: 0.01 }); tagLast('pas' + (s > 0 ? 'R' : 'L')); }
   };
   const box = [SEC_X0, 0.02, SEC_X1, 1.78, 0.40];
-  const mats = [makeCoatMaterial(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), new THREE.MeshLambertMaterial({ vertexColors: true })];
+  // same coat material at every detail level, so a section doesn't change colour as it switches level
+  // (far sections cover few pixels, so the richer material costs little there)
+  const coat = makeCoatMaterial(), mats = [coat, coat, coat];
   LONG.lods = [0.011, 0.019, 0.034].map((h, i) => {
     const m = sculpt(define, box, h), g = m.geometry, pos = g.attributes.position, n = pos.count, tag = m.userData.tag;
     const col = g.attributes.color.array, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), BI = { root: 0 };
