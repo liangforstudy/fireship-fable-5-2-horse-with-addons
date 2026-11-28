@@ -1047,7 +1047,7 @@ function updateRear(dt) {
 }
 
 /* ───────────────────────────── tack + rider ───────────────────────────── */
-let riderHead = null, tack = null, riderUp = null, reins = [], handMk = [], bitMk = [], clothesOn = true, riderBody = 'anthro', riderCtx = null;
+let riderLegs = null, riderHead = null, tack = null, riderUp = null, reins = [], handMk = [], bitMk = [], clothesOn = true, riderBody = 'anthro', riderCtx = null;
 const riderVariants = {};
 const tagLast = t => { prims[prims.length - 1].tag = t; };
 // Mesh a separate set of distance-field shapes (the horse's own shapes are set aside meanwhile).
@@ -1199,6 +1199,57 @@ const VARIANT_OPTS = {
   anthro: { armBlack: [0.17, 0.27], cuff: 0.27, collar: 0.535, earTip: 0.86, hands: [0.33, 0.28, 0.075], helmet: [0.05, 0.75, 0], pivot: [0.055, 0.58, 0] },
   equine: { armBlack: [0.17, 0.245], cuff: 0.215, collar: 0.52, earTip: 0.92, hands: [0.32, 0.26, 0.103], helmet: null, pivot: [0.12, 0.63, 0] },
 };
+// Turn the sculpted legs into a skinned mesh: thigh, shin and foot bones per leg (the tail stays on the root).
+function skinLegs(lo) {
+  const g = lo.geometry, pos = g.attributes.position, n = pos.count, tag = lo.userData.tag, LP = riderCtx.legPts;
+  const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), root = new THREE.Bone(), bones = [root];
+  for (const L of LP) { const th = new THREE.Bone(), sh = new THREE.Bone(), ft = new THREE.Bone();
+    th.position.set(...L.hip); sh.position.set(...L.knee); ft.position.set(...L.ank); root.add(th, sh, ft); bones.push(th, sh, ft); }
+  const seg = (x, y, z, a, b) => { const abx = b[0] - a[0], aby = b[1] - a[1], abz = b[2] - a[2], l2 = abx * abx + aby * aby + abz * abz;
+    const u = ((x - a[0]) * abx + (y - a[1]) * aby + (z - a[2]) * abz) / l2, c = clamp(u, 0, 1);
+    return [u, Math.hypot(x - a[0] - abx * c, y - a[1] - aby * c, z - a[2] - abz * c)]; };
+  for (let v = 0; v < n; v++) {
+    const t = tag[v], x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v), o = v * 4;
+    if (t === 'tail') { si[o] = 0; sw[o] = 1; continue; }
+    const k = z > 0 ? 0 : 1, L = LP[k], b = 1 + 3 * k;
+    let wT = 0, wS = 0, wF = 0;
+    if (t === 'foot' || t === 'hoof') wF = 1;
+    else {
+      const [u1, d1] = seg(x, y, z, L.hip, L.knee), [u2, d2] = seg(x, y, z, L.knee, L.ank);
+      if (d1 < d2) { wS = sstep(0.82, 1.1, u1); wT = 1 - wS; }
+      else { wT = sstep(0.15, -0.1, u2); wF = sstep(0.9, 1.04, u2); wS = Math.max(0, 1 - wT - wF); }
+    }
+    const sum = wT + wS + wF || 1;
+    si[o] = b; sw[o] = wT / sum; si[o + 1] = b + 1; sw[o + 1] = wS / sum; si[o + 2] = b + 2; sw[o + 2] = wF / sum;
+  }
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  const sm = new THREE.SkinnedMesh(g, lo.material); sm.userData = lo.userData; sm.castShadow = sm.receiveShadow = true; sm.frustumCulled = false;
+  sm.add(root);
+  return { mesh: sm, bones };
+}
+const _A = new V3(), _Bk = new V3(), _C = new V3(), _dir = new V3(), _pd = new V3(), _w = new V3(), _tmp = new V3();
+function solveRiderLegs(jk) {
+  const lg = riderLegs; if (!lg) return;
+  const loPos = riderCtx.P(0, 0, 0);
+  riderCtx.legPts.forEach((L, k) => {
+    riderCtx.hipMk[k].getWorldPosition(_w); lg.mesh.worldToLocal(_A.copy(_w));
+    _C.set(L.ank[0] + 0.03 * jk, L.ank[1] + 0.13 * jk, L.ank[2]);             // jockey: shorter stirrups, knees up
+    const a = L.l1, b = L.l2, d = clamp(_C.distanceTo(_A), Math.abs(a - b) + 0.01, (a + b) * 0.999);
+    _dir.subVectors(_C, _A).normalize(); _C.copy(_A).addScaledVector(_dir, d);  // foot as close to its stirrup as the leg allows
+    const x = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - x * x));
+    _pd.copy(L.pole).addScaledVector(_dir, -L.pole.dot(_dir)).normalize();
+    _Bk.copy(_A).addScaledVector(_dir, x).addScaledVector(_pd, h);
+    const th = lg.bones[1 + 3 * k], sh = lg.bones[2 + 3 * k], ft = lg.bones[3 + 3 * k];
+    th.position.copy(_A); th.quaternion.setFromUnitVectors(L.r1, _tmp.subVectors(_Bk, _A).normalize());
+    sh.position.copy(_Bk); sh.quaternion.setFromUnitVectors(L.r2, _tmp.subVectors(_C, _Bk).normalize());
+    ft.position.copy(_C);
+    // stirrup and leather follow the foot
+    const S = riderCtx.stir[k], foot = _tmp.copy(_C).add(loPos);
+    S.st.position.copy(foot).add(new V3(0.045, -0.045, 0));
+    const bot = foot.clone().add(new V3(0.02, -0.035, 0)), dv = bot.clone().sub(S.top), len = dv.length();
+    S.lea.position.copy(S.top).addScaledVector(dv, 0.5); S.lea.quaternion.setFromUnitVectors(new V3(0, 1, 0), dv.normalize()); S.lea.scale.y = len / S.len0;
+  });
+}
 function riderVariant(body, bare) {
   const key = body + (bare ? '-bare' : '-dressed');
   if (riderVariants[key]) return riderVariants[key];
@@ -1207,9 +1258,11 @@ function riderVariant(body, bare) {
   const upFn = keep => eq ? equineUpper(keep) : anthroUpper(bare, keep);
   const lo = riderLower(o.hoofed, eq ? 1.12 : 1), up = upFn(t => !HEAD.has(t) || false), hd = upFn(t => HEAD.has(t));
   for (const m of [lo, up, hd]) paintMesh(m, !bare, o);
-  lo.position.copy(riderCtx.P(0, 0, 0)); tack.add(lo); riderUp.add(up);
+  const legs = skinLegs(lo), lm = legs.mesh;
+  lm.position.copy(riderCtx.P(0, 0, 0)); tack.add(lm); riderUp.add(up);
+  lm.updateMatrixWorld(true); lm.bind(new THREE.Skeleton(legs.bones));
   const head = new THREE.Group(); head.position.set(...o.pivot); hd.position.set(-o.pivot[0], -o.pivot[1], 0); head.add(hd); riderUp.add(head);
-  const v = { parts: [lo, up, head], hands: [], head };
+  const v = { parts: [lm, up, head], hands: [], head, legs };
   if (!bare) {   // helmet sits on the cranium, ears through it
     const hp = eq ? (() => { const c = EQ(0.035, 0.08); return [c[0] - 0.01, c[1] + 0.035, 0]; })() : o.helmet;
     const h = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 10, 0, TAU, 0, Math.PI * 0.5), riderCtx.mHelm);
@@ -1223,7 +1276,7 @@ function showRider() {
   if (!tack) return;
   const v = riderVariant(riderBody, !clothesOn);
   for (const k in riderVariants) for (const p of riderVariants[k].parts) p.visible = riderVariants[k] === v;
-  handMk = v.hands; riderHead = v.head;
+  handMk = v.hands; riderHead = v.head; riderLegs = v.legs;
 }
 function buildTack() {
   const P = (x, y, z) => new V3(x - REST.body[0], y - REST.body[1], z);
@@ -1248,14 +1301,24 @@ function buildTack() {
   const legPts = [1, -1].map(s => { const kneeY = T - 0.17, ankY = T - 0.58;
     return { s, hip: [-0.02, T + 0.09, s * 0.115], knee: [0.24, kneeY, s * (sideZ(0.24, kneeY) + 0.075)],
       ank: [0.02, ankY, s * (sideZ(0.02, ankY) + 0.07)], leather: [0.0, T - 0.02, s * (sw(T - 0.02) + 0.02)] }; });
-  for (const L of legPts) {                       // stirrups + leathers stay simple
-    const ank = P(...L.ank);
-    limb(P(...L.leather), ank.clone().add(new V3(0.02, -0.035, 0)), 0.007, mSaddle, tack);
+  const stir = [];
+  for (const L of legPts) {                       // stirrups + leathers: follow the feet (shorter for the jockey crouch)
+    const ank = P(...L.ank), top = P(...L.leather), bot = ank.clone().add(new V3(0.02, -0.035, 0));
+    const lea = limb(top, bot, 0.007, mSaddle, tack);
     const st = mesh(new THREE.TorusGeometry(0.045, 0.007, 6, 16), mSteel, tack); st.position.copy(ank).add(new V3(0.045, -0.045, 0)); st.rotation.y = Math.PI / 2;
+    stir.push({ lea, st, top, len0: top.distanceTo(bot) });
+    // two-bone leg: rest lengths, rest directions, and which way the knee points
+    const h = new V3(...L.hip), k = new V3(...L.knee), a = new V3(...L.ank);
+    L.l1 = h.distanceTo(k); L.l2 = k.distanceTo(a);
+    L.r1 = k.clone().sub(h).normalize(); L.r2 = a.clone().sub(k).normalize();
+    L.pole = k.clone().sub(h.clone().add(a).multiplyScalar(0.5));
   }
   const croup = [-0.24, -0.34, -0.46, -0.58, -0.68].map(x => [x, topY(x)]);   // measured on the horse before the rider's shapes take over
-  riderCtx = { T, legPts, croup, P, mHelm };
+  riderCtx = { T, legPts, croup, P, mHelm, stir };
   riderUp = new THREE.Group(); riderUp.position.copy(P(-0.04, T + 0.06, 0)); tack.add(riderUp);
+  // hip markers ride on the upper body (so posting and the crouch lift them); the legs reach from them to the stirrups
+  const loPos = P(0, 0, 0);
+  riderCtx.hipMk = legPts.map(L => { const m = new THREE.Object3D(); m.position.set(...L.hip).add(loPos).sub(riderUp.position); riderUp.add(m); return m; });
   for (const s of [1, -1]) {
     const bm = new THREE.Object3D(); bm.position.set(...HP(0.52, 0.10, s * 0.065)).sub(new V3(...REST.head)); B.head.add(bm); bitMk.push(bm);
     mesh(new THREE.TorusGeometry(0.022, 0.004, 6, 12), mSteel, bm);
@@ -1279,6 +1342,7 @@ function updateTack() {
   riderUp.rotation.set(-state.omega * state.v * 0.02, 0, -B.body.rotation.z * 0.75 - 0.05 * state.act - 0.62 * jk + 0.3 * state.skid);
   if (riderHead) riderHead.rotation.z = 0.5 * jk - 0.12 * state.skid;
   tack.updateMatrixWorld(true); B.head.updateMatrixWorld(true);
+  solveRiderLegs(jk);
   for (let i = 0; i < 2; i++) {
     handMk[i].getWorldPosition(_h); bitMk[i].getWorldPosition(_b);
     const a = reins[i].geometry.attributes.position, sag = 0.04 * (1 - 0.5 * state.rein);
