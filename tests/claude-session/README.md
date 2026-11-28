@@ -13,3 +13,5 @@ Run: `sh make-test-page.sh` in one terminal, then `node <script>.js` (Chrome at 
 | gaitcap.js | hitched: gait capped at trot (buttons, W and 5 keys), Canter/Gallop disabled, restored on unhitch |
 | tailclip.js | measures how many tail vertices end up inside the cart at stand/walk/trot (found up to ~25% before the fix) |
 | tailshot.js | before/after renders of the tail against the cart with the hair collider off/on |
+| feed.js | apple idle from the basket: renders reach, bring, horse takes it, chews |
+| feed_cart.js | apple idle with the basket off: stretchy reach into the cart (cart hitched before frames are stubbed) |
