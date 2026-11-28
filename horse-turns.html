@@ -128,6 +128,10 @@
     </div>
   </section>
   <section>
+    <h2>Cart</h2>
+    <div class="row"><button id="cartBtn" class="pill" title="Hitch a two-wheel cart full of apples, or unhitch and park it (C)">+ Hitch cart</button></div>
+  </section>
+  <section>
     <h2>Long horse</h2>
     <div class="row"><span>Body sections</span><button id="lm10">−10</button><button id="lm1">−</button><b id="longN">0</b><button id="lp1">+</button><button id="lp10">+10</button></div>
     <div class="row"><button id="lodB" class="pill on">Detail by distance</button><button id="shB" class="pill">Far shadows</button></div>
@@ -145,6 +149,7 @@
       <kbd>A / D</kbd><span>steer</span>
       <kbd>Space</kbd><span>rear up (or tap the horse)</span>
       <kbd>Q E R T</kbd><span>turn 90° left / right, 180°, spook</span>
+      <kbd>C</kbd><span>hitch / unhitch the cart</span>
       <kbd>X</kbd><span>x-ray the skeleton</span>
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
@@ -1637,6 +1642,230 @@ function updateLong(dt) {
 
 }
 
+/* ───────────────────────────── cart (two wheels, shafts, full of apples) ───────────────────────────── */
+// Cart frame: origin on the ground under the axle, +X toward the horse, +Z the horse's right.
+// It trails like a trailer from a hitch point at the tugs, but the shafts only let it swing a little,
+// and the horse in the shafts turns wide (CART_R), bends less, can't turn on the spot or rear.
+const CART = { on: false, built: false, group: null, pivot: null, inner: null, wheels: [], ax: 0, az: 0, yaw: 0, pitch: 0, dist: 0,
+  harness: [], top: null, traces: [], tug: null, shaftY: null, rumble: null };
+const CART_R = 6, CART_BMAX = 11 * D2R, CART_REL = 12 * D2R;     // min turn radius (m), max spine bend, max cart swing in the shafts
+const WHEEL_R = 0.62, WHEEL_Z = 0.72, SHAFT_Z = 0.5, HITCH_X = -0.08, RUMP_HORSE = -0.95, RUMP_SEC = -0.48;
+const CART_L = 1.64, TUG_H = 1.05;                                // tug to axle, tug height at rest
+// parked: tipped forward until the shaft tips rest on the ground
+const CART_PARK = (() => { const A = CART_L + 0.45, Bv = TUG_H + 0.05 - WHEEL_R; return Math.asin((0.03 - WHEEL_R) / Math.hypot(A, Bv)) - Math.atan2(Bv, A); })();
+function makeWoodMaterial() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vRest;
+      float h31(vec3 p){ p = fract(p * 0.3183099 + vec3(.1,.2,.3)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
+        return mix(mix(mix(h31(i), h31(i+vec3(1,0,0)), f.x), mix(h31(i+vec3(0,1,0)), h31(i+vec3(1,1,0)), f.x), f.y),
+                   mix(mix(h31(i+vec3(0,0,1)), h31(i+vec3(1,0,1)), f.x), mix(h31(i+vec3(0,1,1)), h31(i+vec3(1,1,1)), f.x), f.y), f.z); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      float grain = vn(vRest * vec3(5.0, 80.0, 80.0)) * 0.6 + vn(vRest * vec3(1.5, 22.0, 22.0)) * 0.4;
+      diffuseColor.rgb *= 0.72 + 0.56 * grain;`);
+  };
+  return m;
+}
+// merge simple parts into one vertex-coloured geometry (one draw call)
+function mergeParts(parts) {
+  const pos = [], nor = [], col = [];
+  for (const { g, m, c } of parts) {
+    const gg = g.index ? g.toNonIndexed() : g.clone(); if (m) gg.applyMatrix4(m);
+    const p = gg.attributes.position.array, n = gg.attributes.normal.array;
+    for (let i = 0; i < p.length; i += 3) { pos.push(p[i], p[i + 1], p[i + 2]); nor.push(n[i], n[i + 1], n[i + 2]); col.push(c.r, c.g, c.b); }
+    gg.dispose(); g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return out;
+}
+const at = (x, y, z, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new V3(1, 1, 1));
+const boxP = (c, x, y, z, sx, sy, sz) => ({ g: new THREE.BoxGeometry(sx, sy, sz), m: at(x, y, z), c });
+const rodP = (c, a, b, r1, r2 = r1, seg = 8) => { const A = new V3(...a), d = new V3(...b).sub(A), L = d.length();
+  return { g: new THREE.CylinderGeometry(r2, r1, L, seg), m: new THREE.Matrix4().compose(A.clone().addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.normalize()), new V3(1, 1, 1)), c }; };
+// a flat strap through points; wdir is the strap's width direction
+function ribbon(pts, wdir, w) {
+  const pos = [], idx = [], W = new V3(...wdir).multiplyScalar(w / 2);
+  pts.forEach((p, i) => { pos.push(p[0] - W.x, p[1] - W.y, p[2] - W.z, p[0] + W.x, p[1] + W.y, p[2] + W.z);
+    if (i) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+// march in from outside along dir until we touch the horse's skin (plus a margin)
+function skinPoint(center, dir, margin) {
+  for (let r = 0.7; r > 0; r -= 0.003) { const p = [center[0] + dir[0] * r, center[1] + dir[1] * r, center[2] + dir[2] * r]; if (field(p[0], p[1], p[2]) < margin) return p; }
+  return center.slice();
+}
+const C_WOOD = new THREE.Color(0x8d5c33), C_WOOD_D = new THREE.Color(0x684224), C_IRON = new THREE.Color(0x2a2a2c), C_LEATHER = new THREE.Color(0x26170d);
+function cartBody() {
+  const parts = [];
+  parts.push(boxP(C_WOOD_D, -0.15, 0.80, 0, 1.32, 0.04, 1.18));                                  // floor
+  for (const s of [1, -1]) {
+    parts.push(boxP(C_WOOD, -0.15, 0.895, s * 0.575, 1.32, 0.13, 0.03), boxP(C_WOOD, -0.15, 1.04, s * 0.575, 1.32, 0.13, 0.03));   // side planks
+    parts.push(boxP(C_WOOD_D, -0.15, 1.12, s * 0.585, 1.36, 0.03, 0.05));                        // top rail
+    for (const x of [-0.79, -0.15, 0.49]) parts.push(boxP(C_WOOD_D, x, 0.93, s * 0.6, 0.045, 0.40, 0.035));   // stakes
+  }
+  parts.push(boxP(C_WOOD, 0.495, 0.965, 0, 0.03, 0.29, 1.15), boxP(C_WOOD, -0.795, 0.93, 0, 0.03, 0.22, 1.15));   // front board, tailgate
+  parts.push(boxP(C_WOOD_D, 0, 0.71, 0, 0.12, 0.14, 1.22));                                      // axle block
+  parts.push(rodP(C_IRON, [0, WHEEL_R, -0.84], [0, WHEEL_R, 0.84], 0.028));                      // axle
+  // shafts: under the floor, out past the front, rising to the tugs and on to the shoulders
+  const shaftPts = [[-0.82, 0.755], [0.5, 0.765], [0.95, 0.86], [CART_L, TUG_H], [CART_L + 0.45, TUG_H + 0.05]];
+  const prof = new THREE.CatmullRomCurve3(shaftPts.map(([x, y]) => new V3(x, y, 0))).getPoints(200);
+  CART.shaftY = x => { let b = prof[0]; for (const p of prof) if (Math.abs(p.x - x) < Math.abs(b.x - x)) b = p; return b.y; };
+  for (const s of [1, -1]) {
+    const curve = new THREE.CatmullRomCurve3(shaftPts.map(([x, y], i) => new V3(x, y, s * (SHAFT_Z - (i === 4 ? 0.015 : 0)))));
+    parts.push({ g: new THREE.TubeGeometry(curve, 48, 0.03, 8), c: C_WOOD });
+    parts.push({ g: new THREE.SphereGeometry(0.034, 10, 8), m: at(CART_L + 0.45, TUG_H + 0.05, s * (SHAFT_Z - 0.015)), c: C_IRON });   // tip cap
+    parts.push({ g: new THREE.TorusGeometry(0.045, 0.011, 6, 14), m: at(CART_L, TUG_H, s * SHAFT_Z, 0, Math.PI / 2, 0), c: C_LEATHER });   // tug loop
+  }
+  parts.push(rodP(C_WOOD_D, [0.62, 0.785, -SHAFT_Z], [0.62, 0.785, SHAFT_Z], 0.026));            // front cross bar
+  return mergeParts(parts);
+}
+function cartWheel() {
+  const R = WHEEL_R, parts = [];
+  parts.push({ g: new THREE.TorusGeometry(R - 0.018, 0.019, 6, 40), c: C_IRON });                // iron tyre
+  parts.push({ g: new THREE.TorusGeometry(R - 0.062, 0.036, 6, 30), c: C_WOOD });                // felloe
+  parts.push({ g: new THREE.CylinderGeometry(0.075, 0.075, 0.2, 14), m: at(0, 0, 0, Math.PI / 2, 0, 0), c: C_WOOD_D });   // hub
+  for (const z of [-0.075, 0.075]) parts.push({ g: new THREE.CylinderGeometry(0.081, 0.081, 0.025, 14), m: at(0, 0, z, Math.PI / 2, 0, 0), c: C_IRON });
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, c = Math.cos(a), s = Math.sin(a);
+    parts.push(rodP(C_WOOD, [c * 0.07, s * 0.07, 0], [c * (R - 0.08), s * (R - 0.08), 0], 0.021, 0.014, 6)); }
+  return mergeParts(parts);
+}
+// a heaped load: a dark-red mound with a layer of apples on its surface (the hidden inside isn't modelled)
+const BX0 = -0.77, BX1 = 0.47, BZ = 0.55, FLOOR = 0.82;
+const moundH = (x, z) => { const u = (x - (BX0 + BX1) / 2) / ((BX1 - BX0) / 2), w = z / BZ;
+  return 0.13 + 0.2 * Math.max(0, 1 - u * u) * Math.max(0, 1 - w * w) + (vnoise(x * 9, z * 9, 4) - 0.5) * 0.04; };
+function cartApples(parent) {
+  const r = mulberry(4242), AR = 0.038;
+  const ag = new THREE.SphereGeometry(AR, 12, 9), p = ag.attributes.position;
+  for (let i = 0; i < p.count; i++) {                                   // apple shape: a bit squat, dimpled top and bottom
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), rr = Math.min(1, Math.hypot(x, z) / AR);
+    p.setY(i, y * 0.88 - Math.sign(y) * 0.012 * Math.pow(1 - rr, 2));
+  }
+  ag.computeVertexNormals();
+  const spots = [], step = 0.072;
+  for (let x = BX0 + 0.04; x < BX1 - 0.02; x += step) for (let z = -BZ + 0.04; z < BZ - 0.02; z += step) {
+    const px = x + (r() - 0.5) * 0.036, pz = z + (r() - 0.5) * 0.036;
+    spots.push([px, FLOOR + moundH(px, pz) + 0.012 + r() * 0.012, pz]);
+  }
+  const apples = new THREE.InstancedMesh(ag, new THREE.MeshStandardMaterial({ roughness: 0.38, metalness: 0 }), spots.length);
+  const stemGeo = new THREE.CylinderGeometry(0.0025, 0.0035, 0.022, 5).translate(0, AR * 0.88 + 0.004, 0);
+  const stems = new THREE.InstancedMesh(stemGeo, new THREE.MeshStandardMaterial({ color: 0x4a3018, roughness: 0.9 }), spots.length);
+  const reds = [0xb3201a, 0x8e1414, 0xc8361f, 0xa52a18, 0xd0802a, 0x9fb22a].map(h => new THREE.Color(h)), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
+  spots.forEach((s, i) => {
+    e.set((r() - 0.5) * 1.6, r() * TAU, (r() - 0.5) * 1.6); q.setFromEuler(e);
+    const sc = 0.9 + r() * 0.22; m4.compose(new V3(...s), q, new V3(sc, sc, sc));
+    apples.setMatrixAt(i, m4); stems.setMatrixAt(i, m4);
+    const k = r(); c.copy(reds[k < 0.3 ? 0 : k < 0.5 ? 1 : k < 0.68 ? 2 : k < 0.8 ? 3 : k < 0.9 ? 4 : 5]).multiplyScalar(0.85 + 0.3 * r());
+    apples.setColorAt(i, c);
+  });
+  apples.castShadow = apples.receiveShadow = true; stems.castShadow = true;
+  apples.computeBoundingSphere(); stems.computeBoundingSphere();
+  const fill = new THREE.PlaneGeometry(BX1 - BX0, 2 * BZ, 24, 20).rotateX(-Math.PI / 2).translate((BX0 + BX1) / 2, 0, 0), fp = fill.attributes.position, fc = [];
+  for (let i = 0; i < fp.count; i++) { const x = fp.getX(i), z = fp.getZ(i); fp.setY(i, FLOOR + moundH(x, z) - 0.014);
+    c.set(0x5a0f0c).lerp(new THREE.Color(0x7d1a12), vnoise(x * 20, z * 20, 1)); fc.push(c.r, c.g, c.b); }
+  fill.setAttribute('color', new THREE.Float32BufferAttribute(fc, 3)); fill.computeVertexNormals();
+  const fm = new THREE.Mesh(fill, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })); fm.receiveShadow = true;
+  parent.add(apples, stems, fm);
+  CART.appleCount = spots.length;
+}
+// harness on the horse: a breast collar on the chest, a backband with tug loops holding the shafts, traces to the shafts
+function cartHarness() {
+  const mat = new THREE.MeshStandardMaterial({ color: C_LEATHER, roughness: 0.6, side: THREE.DoubleSide });
+  const cPts = [];
+  for (let a = -95; a <= 95; a += 5) cPts.push(skinPoint([0.50, 1.17, 0], [Math.cos(a * D2R), 0, Math.sin(a * D2R)], 0.012));
+  const collar = new THREE.Mesh(ribbon(cPts, [0, 1, 0], 0.055), mat); collar.castShadow = true;
+  collar.position.set(-REST.chest[0], -REST.chest[1], -REST.chest[2]); B.chest.add(collar);
+  const ends = [-80, 80].map(a => { const m = new THREE.Object3D(), p = skinPoint([0.50, 1.17, 0], [Math.cos(a * D2R), 0, Math.sin(a * D2R)], 0.016);
+    m.position.set(p[0] - REST.chest[0], p[1] - REST.chest[1], p[2] - REST.chest[2]); B.chest.add(m); return m; });
+  const band = th => skinPoint([HITCH_X, 1.12, 0], [0, Math.cos(th * D2R), Math.sin(th * D2R)], 0.012);
+  const sides = [-1, 1].map(s => { const pts = [[HITCH_X, TUG_H + 0.045, s * SHAFT_Z]]; for (let t = 64; t >= 38; t -= 6) pts.push(band(s * t)); if (s < 0) pts.reverse();
+    const m = new THREE.Mesh(ribbon(pts, [1, 0, 0], 0.05), mat); m.position.set(-REST.body[0], -REST.body[1], 0); m.castShadow = true; B.body.add(m); return m; });
+  const topPts = []; for (let t = -40; t <= 40; t += 5) topPts.push(band(t));
+  const top = new THREE.Mesh(ribbon(topPts, [1, 0, 0], 0.075), mat); top.position.set(-REST.body[0], -REST.body[1], 0); top.castShadow = true; B.body.add(top);
+  CART.tug = new THREE.Object3D(); CART.tug.position.set(HITCH_X - REST.body[0], TUG_H - REST.body[1], 0); B.body.add(CART.tug);
+  CART.traces = ends.map(from => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1, 6), mat); m.castShadow = true; m.frustumCulled = false; scene.add(m); return { m, from }; });
+  CART.harness = [collar, ...sides, top, ...CART.traces.map(t => t.m)]; CART.top = top;
+}
+async function buildCart() {
+  toast.show('Building the cart…', 0.05); await nextFrame();
+  const wood = makeWoodMaterial();
+  const g = new THREE.Group(), pivot = new THREE.Group(), inner = new THREE.Group();
+  pivot.position.y = WHEEL_R; inner.position.y = -WHEEL_R; pivot.add(inner); g.add(pivot);
+  const body = new THREE.Mesh(cartBody(), wood); body.castShadow = body.receiveShadow = true; inner.add(body);
+  toast.set(0.3); await nextFrame();
+  const wg = cartWheel();
+  for (const s of [1, -1]) {
+    const holder = new THREE.Group(); holder.position.set(0, WHEEL_R, s * WHEEL_Z);
+    const spin = new THREE.Mesh(wg, wood); spin.castShadow = spin.receiveShadow = true; holder.add(spin); g.add(holder);
+    CART.wheels.push({ holder, spin, prev: new V3() });
+  }
+  toast.set(0.45); await nextFrame();
+  cartApples(inner); toast.set(0.6); await nextFrame();
+  cartHarness(); toast.set(0.75); await nextFrame();
+  Object.assign(CART, { group: g, pivot, inner });
+  g.visible = false; for (const m of CART.harness) m.visible = false; scene.add(g);
+  await compileQuiet([g, ...CART.harness]);
+  CART.built = true; toast.hide();
+}
+const _hw = new V3(), _ht = new V3();
+function updateCart(dt, snap = false) {
+  if (!CART.built || !CART.group.visible) return;
+  const g = CART.group, ox = CART.ax, oz = CART.az;
+  const harnessOn = CART.on && LONG.n === 0;
+  if (CART.on) {
+    let bx, bz, fyaw, hx, ty;
+    if (LONG.n > 0) { const S = LONG.sections[LONG.n - 1]; bx = S.group.position.x; bz = S.group.position.z; fyaw = S.group.rotation.y; hx = RUMP_SEC + (HITCH_X - RUMP_HORSE); ty = TUG_H; }
+    else { bx = state.x; bz = state.z; fyaw = state.yaw; hx = HITCH_X; CART.tug.getWorldPosition(_hw); ty = _hw.y; }
+    const c = Math.cos(fyaw), s = Math.sin(fyaw), Hx = bx + c * hx, Hz = bz - s * hx;
+    let yaw = snap ? fyaw : Math.atan2(-(Hz - CART.az), Hx - CART.ax);            // trailer: the axle is dragged toward the hitch...
+    yaw = fyaw + clamp(wrapPi(yaw - fyaw), -CART_REL, CART_REL);                  // ...but the shafts only let it swing so far
+    CART.ax = Hx - Math.cos(yaw) * CART_L; CART.az = Hz + Math.sin(yaw) * CART_L; CART.yaw = yaw;
+    const tp = Math.asin(clamp((ty - TUG_H) / CART_L, -0.3, 0.3));                // the shafts ride up and down with the horse
+    CART.pitch = snap ? tp : damp(CART.pitch, tp, 25, dt);
+  } else CART.pitch = damp(CART.pitch, CART_PARK, 3, dt);                          // unhitched: tips forward onto the shaft tips
+  const moved = snap ? 0 : Math.hypot(CART.ax - ox, CART.az - oz);
+  CART.dist += moved;
+  const roll = (0.006 * Math.sin(CART.dist * 2.3) + 0.004 * Math.sin(CART.dist * 5.1 + 1)) * clamp(CART.speed || 0, 0, 1);
+  CART.speed = damp(CART.speed || 0, moved / Math.max(dt, 1e-3), 5, dt);
+  g.position.set(CART.ax, 0, CART.az); g.rotation.y = CART.yaw;
+  CART.pivot.rotation.set(roll, 0, CART.pitch);
+  g.updateMatrixWorld(true);
+  const fx = Math.cos(CART.yaw), fz = -Math.sin(CART.yaw);
+  for (const W of CART.wheels) {                                                 // each wheel rolls its own distance (they differ in turns)
+    W.holder.getWorldPosition(_ht);
+    if (!snap) { const d = (_ht.x - W.prev.x) * fx + (_ht.z - W.prev.z) * fz; if (Math.abs(d) < 1) W.spin.rotation.z -= d / WHEEL_R; }
+    W.prev.copy(_ht);
+  }
+  for (const m of CART.harness) m.visible = harnessOn;
+  CART.top.visible = harnessOn && !(tack && tack.visible);                        // the saddle covers the top of the backband
+  if (harnessOn) CART.traces.forEach((T, k) => {
+    T.from.getWorldPosition(_hw); const sx = CART_L + 0.38;
+    CART.inner.localToWorld(_ht.set(sx, CART.shaftY(sx), (k ? 1 : -1) * SHAFT_Z));
+    const d = _ht.clone().sub(_hw), L = d.length();
+    T.m.position.copy(_hw).addScaledVector(d, 0.5); T.m.quaternion.setFromUnitVectors(YA, d.normalize()); T.m.scale.set(1, L, 1);
+  });
+  // wheels rumbling on the grass
+  if (actx && !CART.rumble) {
+    const src = actx.createBufferSource(); src.buffer = noiseBuf; src.loop = true; src.playbackRate.value = 0.4;
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 150; const gn = actx.createGain(); gn.gain.value = 0;
+    src.connect(lp).connect(gn).connect(master); src.start(); CART.rumble = gn;
+  }
+  if (CART.rumble) CART.rumble.gain.setTargetAtTime(soundOn ? 0.35 * clamp(CART.speed / 5, 0, 1) : 0, actx.currentTime, 0.1);
+}
+let cartBuilding = null, cartWant = false;
+async function setCart() {
+  if (!CART.built) { if (!cartBuilding) cartBuilding = buildCart(); await cartBuilding; }
+  const on = cartWant;                                   // the latest choice, even if it changed while building
+  if (on === CART.on && CART.group.visible) return;
+  CART.on = on;
+  if (on) { CART.group.visible = true; cancelTurn(); updateCart(1 / 60, true); }   // hitch: put it straight behind him
+  // unhitched, the cart stays parked where it is
+}
+
 /* ───────────────────────────── performance dashboard + automatic quality ───────────────────────────── */
 const PERF = { auto: true, pr: Math.min(window.devicePixelRatio, 2), prMax: Math.min(window.devicePixelRatio, 2), acc: 0, frames: 0, good: 0, slow: 0, cool: 0, lastUp: -99, lockUntil: 0, t: 0, shown: true };
 // cheapest-to-lose first: grass density (down to 25%), then render resolution; back up in reverse.
@@ -1686,6 +1915,10 @@ function updateHorse(dt) {
     cmd = Math.sign(err) * rate * clamp(Math.abs(err) / (state.spookT >= 0 ? 0.35 : 0.5), 0.15, 1);
     if (Math.abs(err) < 0.004) { state.headF = state.turnTo; cmd = 0; state.omegaF = 0; state.turnWait = 'settle'; }
   }
+  if (CART.on) {                                             // in the shafts: wide turns only, never on the spot
+    if (state.turnTo !== null && !state.turnWait && state.gait === 0) { if (state.turnResume < 0) state.turnResume = 0; setGait(1); }
+    const cap = Math.max(0, state.v) / CART_R; cmd = clamp(cmd, -cap, cap);
+  }
   state.omegaF = damp(state.omegaF, cmd, state.spookT >= 0 ? 9 : 3.5, dt);
   const y0 = state.yaw, b0 = state.bend;
   let yawRate;
@@ -1700,7 +1933,7 @@ function updateHorse(dt) {
     yawRate = mv * trail + (1 - mv) * (state.pivotFront && state.spookT < 0 ? standFront : standBack);
   }
   state.yaw += yawRate * dt;
-  if (state.bendOn) state.headF = state.yaw + clamp(state.headF - state.yaw, -BMAX, BMAX);
+  if (state.bendOn) { const bm = CART.on ? CART_BMAX : BMAX; state.headF = state.yaw + clamp(state.headF - state.yaw, -bm, bm); }
   state.bend = state.headF - state.yaw; state.bendRate = (state.bend - b0) / dt;
   state.omega = yawRate;
   // standing turns pivot about the hips (Back pivots) or the withers (Front first): move the root so that point stays put
@@ -1809,18 +2042,19 @@ function turnBy(dir) {          // 1 = left 90, -1 = right 90, 2 = turn around
   else if (dir === -1) state.turnTo = (Math.ceil(k - eps) - 1) * Q;
   else {
     state.turnTo = Math.round(k) * Q + 2 * Q;
-    if (state.v > 2 && state.turnResume < 0) {            // too fast to whip round: slow to a stand first, then carry on
+    if (state.v > 2 && state.turnResume < 0 && !CART.on) { // too fast to whip round: slow to a stand first, then carry on (a cart just goes wide)
       state.turnResume = state.gait; setGait(0); state.turnWait = 'slow'; skidSound(clamp(state.v / 7, 0.5, 1.3)); hoofSound(1); turnUI(dir); return;
     }
   }
   if (state.turnWait !== 'slow') state.turnWait = false;
+  if (CART.on && state.gait === 0 && state.turnResume < 0) { state.turnResume = 0; setGait(1); }   // walk the turn, then stop
   turnUI(dir);
 }
 function turnUI(dir) { if (dir !== undefined) state.turnDir = dir;
   for (const [d, id] of Object.entries(turnBtns)) document.getElementById(id).classList.toggle('busy', state.turnTo !== null && state.turnDir === +d); }
 function spook() {             // startle: whip round 180 on the haunches, then trot off if he was standing
   if (state.rear >= 0 || state.pendingRear || state.spookT >= 0) return;
-  if (state.v > 2) { turnBy(2); return; }          // at speed a spook is just the skid 180
+  if (state.v > 2 || CART.on) { turnBy(2); return; }   // at speed (or in the shafts) a spook is just the 180
   const k = state.headF / Q, side = Math.random() < 0.5 ? 1 : -1;
   state.turnTo = Math.round(k) * Q + side * 2 * Q; state.turnWait = false; state.spookT = 0; state.spookGait = state.gait;
   if (state.gait !== 0) { state.turnResume = state.gait; setGait(0); }
@@ -1879,6 +2113,9 @@ document.getElementById('autoQ').addEventListener('click', e => { PERF.auto = !P
   const end = () => { if (!drag) return; drag = false; sp.classList.remove('dragging'); root.classList.remove('splitDrag'); try { localStorage.setItem(key(), pct); } catch (e) {} };
   sp.addEventListener('pointerup', end); sp.addEventListener('pointercancel', end);
 })();
+const cartBtn = document.getElementById('cartBtn');
+function toggleCart() { cartWant = !cartWant; cartBtn.textContent = cartWant ? 'Unhitch cart' : '+ Hitch cart'; cartBtn.classList.toggle('on', cartWant); setCart(); }
+cartBtn.addEventListener('click', () => { initAudio(); toggleCart(); });
 const tackBtn = document.getElementById('tack');
 const clothesBtn = document.getElementById('clothes');
 clothesBtn.addEventListener('click', () => { clothesOn = !clothesOn; clothesBtn.classList.toggle('on', clothesOn); showRider(clothesOn ? 'Dressing rider…' : 'Undressing rider…'); });
@@ -1889,7 +2126,7 @@ bodyBtn.addEventListener('click', () => { riderBody = riderBody === 'anthro' ? '
 tackBtn.addEventListener('click', () => { state.ridden = !state.ridden; tackBtn.textContent = state.ridden ? 'Delete rider' : '+ Add rider'; tackBtn.classList.toggle('on', state.ridden); setTack(state.ridden); });
 bendBtn.addEventListener('click', () => { state.bendOn = !state.bendOn; bendBtn.classList.toggle('on', state.bendOn); });
 function rearUp() {
-  if (state.rear >= 0 || state.pendingRear) return;
+  if (state.rear >= 0 || state.pendingRear || CART.on) return;   // no rearing in the shafts
   if (state.gait !== 0) { const g = state.gait; setGait(0); state.resume = g; }
   state.pendingRear = true;
 }
@@ -1936,6 +2173,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyW' || e.code === 'ArrowUp') setGait(state.gait + 1, true);
   else if (e.code === 'KeyS' || e.code === 'ArrowDown') setGait(state.gait - 1, true);
   else if (e.code === 'KeyX') toggleWire();
+  else if (e.code === 'KeyC') toggleCart();
   else { keysDown.add(e.code); if (/^(KeyA|KeyD|ArrowLeft|ArrowRight)$/.test(e.code)) cancelTurn(); syncSteer(); }
 });
 window.addEventListener('keyup', e => { keysDown.delete(e.code); syncSteer(); });
@@ -1978,7 +2216,9 @@ function frame(now) {
   // the world follows the horse: camera, light, ground, grass, hills
   _t.subVectors(horse.position, prev); camera.position.add(_t); controls.target.add(_t); controls.update();
   const hx = horse.position.x, hz = horse.position.z;
-  sun.target.position.set(hx, 0.9, hz); sun.position.copy(sun.target.position).addScaledVector(sunDir, 40);
+  // shadows: centre the shadow area between horse and cart when hitched, so both get shadows
+  const sx = CART.on && CART.group && CART.group.visible && !LONG.n ? (hx + CART.ax) / 2 : hx, sz = CART.on && CART.group && CART.group.visible && !LONG.n ? (hz + CART.az) / 2 : hz;
+  sun.target.position.set(sx, 0.9, sz); sun.position.copy(sun.target.position).addScaledVector(sunDir, 40);
   ground.position.set(Math.round(hx / GROUND_TILE) * GROUND_TILE, 0, Math.round(hz / GROUND_TILE) * GROUND_TILE);
   hills.position.set(hx, 0, hz); sky.position.set(hx, 0, hz);
   updateGrass(hx, hz);
@@ -1986,6 +2226,7 @@ function frame(now) {
   const kmh = Math.round(state.v * 3.6);
   if (kmh !== shownKmh) { shownKmh = kmh; speedEl.textContent = kmh + ' km/h'; }
   updateLong(dt);
+  updateCart(dt);
   renderer.render(scene, camera);
   updatePerf(dt);
   requestAnimationFrame(frame);
@@ -2000,7 +2241,7 @@ setTimeout(() => {
     horse.updateMatrixWorld(true);
     for (const L of legs) { homeWorld(L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${bodyMesh.geometry.attributes.position.count} vertices, ${bodyMesh.geometry.index.count / 3} triangles, ${boneList.length} bones`);
-    window.horse = { state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
+    window.horse = { CART, toggleCart, updCart: updateCart, updLong: updateLong, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
     document.getElementById('loader').classList.add('done');
     last = performance.now(); requestAnimationFrame(frame);
   } catch (err) {
