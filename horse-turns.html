@@ -643,13 +643,22 @@ function makeCoatMaterial() {
   return m;
 }
 function makeHairMaterial(amount) {
-  const u = { uTime: { value: 0 }, uWind: { value: 0 }, uAmt: { value: amount } };
+  const u = { uTime: { value: 0 }, uWind: { value: 0 }, uAmt: { value: amount },
+    uCartOn: { value: 0 }, uToCart: { value: new THREE.Matrix4() }, uFromCart: { value: new THREE.Matrix4() } };   // soft collider: hair can't enter the cart
   hairU.push(u);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0, envMapIntensity: 0.2, side: THREE.DoubleSide });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = 'attribute vec2 hair; uniform float uTime; uniform float uWind; uniform float uAmt;\n' +
-      sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.vertexShader = 'attribute vec2 hair; uniform float uTime; uniform float uWind; uniform float uAmt; uniform float uCartOn; uniform mat4 uToCart; uniform mat4 uFromCart;\n' +
+      sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+      if (uCartOn > 0.5) {               // hair that would end up inside the cart is pushed out: onto the front board, or over the top
+        vec3 cp = (uToCart * vec4(transformed, 1.0)).xyz;
+        if (cp.x < 0.515 && cp.x > -0.85 && cp.y > 0.70 && cp.y < 1.21 && abs(cp.z) < 0.64) {
+          float dx = 0.515 - cp.x, dy = 1.21 - cp.y;
+          if (dy < dx) cp.y = 1.21; else cp.x = 0.515;
+          transformed = (uFromCart * vec4(cp, 1.0)).xyz;
+        }
+      }`).replace('#include <begin_vertex>', `#include <begin_vertex>
       { float tip = hair.x * hair.x * uAmt, ph = hair.y * 6.2831;
         transformed.x -= tip * (0.13 * uWind * (0.8 + 0.2 * sin(uTime * 9.0 + ph)) + 0.006 * sin(uTime * 1.1 + ph));
         transformed.y += tip * 0.10 * uWind * (0.65 + 0.35 * sin(uTime * 12.0 + ph + position.x * 8.0));
@@ -1841,6 +1850,9 @@ function updateCart(dt, snap = false) {
     if (!snap) { const d = (_ht.x - W.prev.x) * fx + (_ht.z - W.prev.z) * fz; if (Math.abs(d) < 1) W.spin.rotation.z -= d / WHEEL_R; }
     W.prev.copy(_ht);
   }
+  const col = LONG.n === 0;                                                       // tail and mane collide with the cart
+  for (const u of hairU) { u.uCartOn.value = col ? 1 : 0;
+    if (col) { u.uToCart.value.copy(CART.inner.matrixWorld).invert().multiply(horse.matrixWorld); u.uFromCart.value.copy(horse.matrixWorld).invert().multiply(CART.inner.matrixWorld); } }
   for (const m of CART.harness) m.visible = harnessOn;
   CART.top.visible = harnessOn && !(tack && tack.visible);                        // the saddle covers the top of the backband
   if (harnessOn) CART.traces.forEach((T, k) => {
