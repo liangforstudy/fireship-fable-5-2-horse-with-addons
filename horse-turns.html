@@ -35,9 +35,12 @@
   /* viewer + drawer (collapsing split drawer) */
   #view { position: fixed; inset: 0 calc(var(--pw, 360px) + 10px) 0 0; touch-action: none; background: #b7c9d9; }
   #speed { position: absolute; top: 12px; right: 12px; padding: 7px 11px; border-radius: 999px; font-variant-numeric: tabular-nums; min-width: 70px; text-align: center; pointer-events: none; }
-  #bar { position: absolute; top: 12px; left: 12px; z-index: 3; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 16px;
-    max-width: calc(100% - 120px); }
+  /* gait bar: desktop = bottom of the viewer, every gait that fits; phone = top-left, current gait only, arrows step it */
+  #bar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 3; display: flex; flex-wrap: wrap; justify-content: center;
+    gap: 6px; padding: 6px; border-radius: 16px; max-width: calc(100% - 24px); }
   #bar button { min-height: 44px; min-width: 44px; }
+  #bar .gArrow { display: none; }
+  #ver { padding: 10px 14px 4px; font-size: 11px; opacity: .45; font-variant-numeric: tabular-nums; }
   #left, #right { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   #split { position: fixed; top: 0; bottom: 0; right: var(--pw, 360px); width: 10px; z-index: 6; background: #232733;
     border-left: 1px solid #2a2e3a; border-right: 1px solid #2a2e3a; cursor: col-resize; touch-action: none; }
@@ -56,6 +59,10 @@
   #info p { margin: 0; opacity: .75; }
   #info .keys { margin-top: 8px; opacity: .9; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
   @media (max-width: 760px) {
+    #bar { left: 12px; top: 12px; bottom: auto; transform: none; flex-wrap: nowrap; align-items: center; max-width: none; }
+    #bar .gArrow { display: block; }
+    #bar [data-g]:not(.on) { display: none; }
+    #bar [data-g].on { background: transparent; color: inherit; min-width: 76px; pointer-events: none; }
     #view { inset: 0 0 auto 0; height: 46vh; height: var(--sp, 46dvh); }
     #split { top: var(--sp, 46dvh); bottom: auto; left: 0; right: 0; width: auto; height: 44px; cursor: row-resize; border: 0;
       border-top: 1px solid #2a2e3a; border-bottom: 1px solid #2a2e3a; }
@@ -93,14 +100,13 @@
   <canvas id="c" tabindex="0"></canvas>
   <div id="speed" class="glass">0 km/h</div>
   <div id="bar" class="glass">
-    <button id="left" title="Steer left (A)">◀</button>
+    <button id="slower" class="gArrow" title="Slower (S)" aria-label="Slower">◀</button>
     <button data-g="0" class="on">Stand</button>
     <button data-g="1">Walk</button>
     <button data-g="2">Trot</button>
     <button data-g="3">Canter</button>
     <button data-g="4">Gallop</button>
-    <button id="right" title="Steer right (D)">▶</button>
-    <button id="rear" title="Rear up (Space)">Rear</button>
+    <button id="faster" class="gArrow" title="Faster (W)" aria-label="Faster">▶</button>
   </div>
 </div>
 <div id="split" role="separator" aria-label="Drag to resize the viewer"></div>
@@ -108,10 +114,13 @@
   <section>
     <h2>Move</h2>
     <div id="turns" class="row">
+      <button id="left" title="Steer left, hold (A)">◀</button>
+      <button id="right" title="Steer right, hold (D)">▶</button>
       <button id="tL" title="Turn left 90° (Q)">&#8630; 90&deg;</button>
       <button id="tR" title="Turn right 90° (E)">90&deg; &#8631;</button>
       <button id="tU" title="Turn around (R)">&#10226; 180&deg;</button>
       <button id="tK" title="Spook: spin round on the haunches (T)">Spook</button>
+      <button id="rear" title="Rear up (Space)">Rear</button>
     </div>
   </section>
   <section>
@@ -161,6 +170,7 @@
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
+  <div id="ver">Version 1.1</div>
 </div>
 
 <script type="module">
@@ -2345,6 +2355,8 @@ function rearUp() {
   state.pendingRear = true;
 }
 gaitButtons.forEach(b => b.addEventListener('click', () => { initAudio(); setGait(+b.dataset.g, true); }));
+document.getElementById('slower').addEventListener('click', () => { initAudio(); setGait(state.gait - 1, true); });
+document.getElementById('faster').addEventListener('click', () => { initAudio(); setGait(state.gait + 1, true); });
 document.getElementById('rear').addEventListener('click', () => { initAudio(); rearUp(); });
 const hold = (id, dir) => { const el = document.getElementById(id);
   el.addEventListener('pointerdown', e => { initAudio(); cancelTurn(); state.steer = dir; el.setPointerCapture(e.pointerId); });
