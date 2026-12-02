@@ -1999,10 +1999,16 @@ function buildLongShapes() {
     EL('body', [-0.06, 1.10, 0], [0.24, 0.27, 0.30], { k: 0.09 }); tagLast('trunk');   // his ribcage carries on into the join
     RC('body', [0.0, SEC_TOP - 0.05, 0], [J_CUT, SEC_TOP, 0], 0.07, 0.075, { sz: 1.6, k: 0.08 }); tagLast('trunk');   // rises from under his back to the section topline
   }, [J_CUT - 0.08, 0.7, 0.42, 1.75, 0.40]);   // the rounded ends reach into the first section, like sections into each other
-  LONG.joinB = join('hips', () => {
+  // two versions of the back join: with a belly bulge in front of his own hind legs (used when a front pair is in
+  // front of them) and without (when a back pair is: B B at the end has no belly between them)
+  const joinBdef = belly => () => {
     RC('body', [J_CUT, 1.21, 0], [-0.64, 1.27, 0], 0.33, 0.29, { sz: 0.86, k: 0.06 }); tagLast('trunk');
     RC('body', [J_CUT, SEC_TOP, 0], [-0.62, 1.525, 0], 0.075, 0.08, { sz: 1.6, k: 0.08 }); tagLast('trunk');
-  }, [-0.95, 0.7, J_CUT + 0.08, 1.75, 0.40]);
+    if (belly) { EL('body', [-0.40, 1.10, 0], [0.18, 0.30, 0.30], { k: 0.10 }); tagLast('trunk'); }
+  };
+  LONG.joinBplain = join('hips', joinBdef(false), [-0.95, 0.7, J_CUT + 0.08, 1.75, 0.40]);
+  LONG.joinBbelly = join('hips', joinBdef(true), [-0.95, 0.7, J_CUT + 0.08, 1.75, 0.40]);
+  LONG.joinB = LONG.joinBbelly;
   LONG.built = true;
 }
 function makeKind(kind) {
@@ -2040,6 +2046,10 @@ function layoutLong() {
     S.F.group.visible = i < LONG.n && S.type === 'F'; S.B.group.visible = i < LONG.n && S.type === 'B';
   });
   layoutPitch();
+  if (LONG.joinF) {   // belly in front of his own hind legs only when a front pair is in front of them
+    const n = LONG.n, lastB = n > 0 && sectionType(n - 1, n) === 'B';
+    LONG.joinF.visible = n > 0; LONG.joinBplain.visible = n > 0 && lastB; LONG.joinBbelly.visible = n > 0 && !lastB;
+  }
   const el = document.getElementById('longOrder'); if (el) el.textContent = LONG.n ? longOrder(LONG.n).split('').join(' ') : 'F B';
 }
 function setLongCount(n) {
@@ -2048,7 +2058,6 @@ function setLongCount(n) {
   while (LONG.sections.length < n) LONG.sections.push(makeSection());
   if (n === 0 && LONG.n > 0) { LONG.path.length = 0; restoreHips(); }
   LONG.n = n; layoutLong();
-  if (LONG.joinF) LONG.joinF.visible = LONG.joinB.visible = n > 0;
   if (LONG.skin) { const k = LONG.skin[n > 0 ? 'cut' : 'whole'], g = bodyMesh.geometry; if (g.index !== k.ix) { g.setAttribute('skinIndex', k.si); g.setAttribute('position', k.pos); g.setIndex(k.ix); } }
   controls.maxDistance = 28 + LONG.sAt[n] * 0.9;
   document.getElementById('longN').textContent = n;
