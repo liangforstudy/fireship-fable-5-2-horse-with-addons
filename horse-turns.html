@@ -35,6 +35,10 @@
   /* viewer + drawer (collapsing split drawer) */
   #view { position: fixed; inset: 0 calc(var(--pw, 360px) + 10px) 0 0; touch-action: none; background: #b7c9d9; }
   #speed { position: absolute; top: 12px; right: 12px; padding: 7px 11px; border-radius: 999px; font-variant-numeric: tabular-nums; min-width: 70px; text-align: center; pointer-events: none; }
+  #bar { position: absolute; top: 12px; left: 12px; z-index: 3; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 16px;
+    max-width: calc(100% - 120px); }
+  #bar button { min-height: 44px; min-width: 44px; }
+  #left, #right { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   #split { position: fixed; top: 0; bottom: 0; right: var(--pw, 360px); width: 10px; z-index: 6; background: #232733;
     border-left: 1px solid #2a2e3a; border-right: 1px solid #2a2e3a; cursor: col-resize; touch-action: none; }
   #split::before { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 36px; margin: -18px 0 0 -2px; border-radius: 2px; background: #6b7286;
@@ -88,21 +92,21 @@
 <div id="view">
   <canvas id="c" tabindex="0"></canvas>
   <div id="speed" class="glass">0 km/h</div>
+  <div id="bar" class="glass">
+    <button id="left" title="Steer left (A)">◀</button>
+    <button data-g="0" class="on">Stand</button>
+    <button data-g="1">Walk</button>
+    <button data-g="2">Trot</button>
+    <button data-g="3">Canter</button>
+    <button data-g="4">Gallop</button>
+    <button id="right" title="Steer right (D)">▶</button>
+    <button id="rear" title="Rear up (Space)">Rear</button>
+  </div>
 </div>
 <div id="split" role="separator" aria-label="Drag to resize the viewer"></div>
 <div id="panel">
   <section>
     <h2>Move</h2>
-    <div id="bar" class="row">
-      <button id="left" title="Steer left (A)">◀</button>
-      <button data-g="0" class="on">Stand</button>
-      <button data-g="1">Walk</button>
-      <button data-g="2">Trot</button>
-      <button data-g="3">Canter</button>
-      <button data-g="4">Gallop</button>
-      <button id="right" title="Steer right (D)">▶</button>
-      <button id="rear" title="Rear up (Space)">Rear</button>
-    </div>
     <div id="turns" class="row">
       <button id="tL" title="Turn left 90° (Q)">&#8630; 90&deg;</button>
       <button id="tR" title="Turn right 90° (E)">90&deg; &#8631;</button>
@@ -2107,6 +2111,11 @@ function updateHorse(dt) {
   state.accel = damp(state.accel, (state.v - v0) / dt, 6, dt);
   // The FRONT steers (headF); the body (yaw = hips->withers line) follows. bend = headF - yaw.
   const mv = sstep(0.1, 1.0, state.v);                       // 0 standing .. 1 moving
+  // arrows / A-D held while standing: step round on the spot (reuses the standing-turn footwork)
+  const canSpot = state.gait === 0 && state.v < 0.3 && !CART.on && state.rear < 0 && !state.pendingRear;
+  if (state.steer && canSpot && (state.turnTo === null || state.steerSpot)) { state.turnTo = state.headF + state.steer * 0.5; state.turnWait = false; state.steerSpot = true; }
+  else if (state.steerSpot) { state.steerSpot = false;
+    if (state.turnTo !== null) { const e = state.turnTo - state.headF; state.turnTo = state.headF + Math.sign(e) * Math.min(Math.abs(e), 0.06); } }
   let cmd = state.steer * 0.95 * sstep(0.05, 1.2, state.v) * (1 - 0.4 * sstep(4, 11, state.v));
   if (state.turnTo !== null && !state.turnWait) {
     const err = state.turnTo - state.headF;                  // unwrapped, so the turn keeps its direction
