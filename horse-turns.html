@@ -1629,6 +1629,10 @@ function skinUpper(up, o) {
 const _aT = new V3(), _aD = new V3(), _aP = new V3(), _aE = new V3(), _aW = new V3(), _aV = new V3(), _aQ = new THREE.Quaternion(), _aQ2 = new THREE.Quaternion();
 function poseArm(S, T, w, out) {
   _aT.copy(S.wr); if (T && w > 0) _aT.lerp(T, w);
+  if (T && w > 0) {                  // keep the hand outside his chest: a straight basket -> mouth path cuts through it
+    const m = 0.075, rx = 0.135 + m, rz = 0.17 + m, dx = (_aT.x - 0.03) / rx, sd = Math.sign(S.s) || 1;
+    if (_aT.y > -0.05 && _aT.y < 0.62 && Math.abs(dx) < 1) { const zMin = rz * Math.sqrt(1 - dx * dx); if (_aT.z * sd < zMin) _aT.z = sd * zMin; }
+  }
   const d0 = Math.max(1e-4, _aT.distanceTo(S.sh)), k = Math.max(1, d0 / ((S.a + S.b) * 0.985)), a = S.a * k, b = S.b * k;
   const d = clamp(d0, Math.abs(a - b) + 1e-3, (a + b) * 0.999);
   _aD.subVectors(_aT, S.sh).normalize();
