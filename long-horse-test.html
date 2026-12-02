@@ -1906,6 +1906,10 @@ function buildLongShapes() {
     RC('body', [SEC_X0 + SEC_OV, 1.21, 0], [SEC_X1 - SEC_OV, 1.21, 0], 0.33, 0.33, { sz: 0.86, k: 0.06 }); tagLast('trunk');
     RC('body', [SEC_X0 + SEC_OV, SEC_TOP, 0], [SEC_X1 - SEC_OV, SEC_TOP, 0], 0.075, 0.075, { sz: 1.6, k: 0.08 }); tagLast('trunk');
     if (front) for (const s of [1, -1]) { RC('body', [0.462, 0.13, s * 0.15], [0.5, 0.03, s * 0.15], 0.045, 0.058, { k: 0.01 }); tagLast('pas' + (s > 0 ? 'R' : 'L')); }
+    if (front) {   // shoulders showing on the back: a withers ridge and a shoulder blade each side that slides with its leg
+      RC('body', [0.52, SEC_TOP + 0.03, 0], [0.24, SEC_TOP + 0.005, 0], 0.10, 0.06, { sz: 0.55, k: 0.09 }); tagLast('trunk');
+      for (const s of [1, -1]) { EL('body', [0.48, 1.40, s * 0.165], [0.12, 0.17, 0.07], { rot: -28, k: 0.07 }); tagLast('scap' + (s > 0 ? 'R' : 'L')); }
+    }
   };
   const box = [SEC_X0, 0.02, SEC_X1, 1.78, 0.40];
   // same coat material at every detail level, so a section doesn't change colour as it switches level
@@ -1919,6 +1923,14 @@ function buildLongShapes() {
       const hind = kind === 'B' && tag[v] !== 'trunk';     // hind legs take the colours of where they came from
       coatColor(pos.getX(v) - (hind ? HIND_DX : 0), pos.getY(v), pos.getZ(v), col, v * 3);
       si[v * 4] = BI[tag[v]] ?? 0; sw[v * 4] = 1;
+      // the skin near each cut end also rides an end bone, which is pulled onto the neighbour each frame, so the
+      // skin stretches across the joint instead of showing a seam when the sections tilt in the gallop wave
+      if (tag[v] === 'trunk') {
+        const x = pos.getX(v), nb = kind === 'F' ? 7 : 9;
+        const wf = sstep(SEC_X1 - 0.30, SEC_X1 - 0.02, x), wb = sstep(SEC_X0 + 0.30, SEC_X0 + 0.02, x);
+        if (wf > 0) { si[v * 4 + 1] = nb; sw[v * 4 + 1] = wf; sw[v * 4] = 1 - wf; }
+        else if (wb > 0) { si[v * 4 + 1] = nb + 1; sw[v * 4 + 1] = wb; sw[v * 4] = 1 - wb; }
+      }
     }
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
     g.boundingSphere = new THREE.Sphere(new V3(0.34, 0.85, 0), 1.05);
@@ -1984,11 +1996,12 @@ function makeKind(kind) {
       }
     }
   }
-  const group = new THREE.Group(); group.add(root); root.updateMatrixWorld(true);
+  const endF = new THREE.Bone(), endB = new THREE.Bone(); bones.push(endF, endB);
+  const group = new THREE.Group(); group.add(root, endF, endB); root.updateMatrixWorld(true);
   const skel = new THREE.Skeleton(bones);
   const meshes = LONG.lods[kind].map(L => { const m = new THREE.SkinnedMesh(L.geo, L.mat); m.bind(skel); m.boundingSphere = L.geo.boundingSphere.clone(); m.castShadow = true; m.receiveShadow = false; group.add(m); return m; });
   group.visible = false; scene.add(group);
-  return { group, bones, meshes, lod: -1 };
+  return { group, bones, meshes, lod: -1, endF, endB };
 }
 function makeSection() {
   return { F: makeKind('F'), B: makeKind('B'), type: 'F', get group() { return this[this.type].group; },
@@ -2039,6 +2052,34 @@ function replayHind(S, delay) {
     S.bones[1 + k].quaternion.copy(_qa);
   }
 }
+// Stretch the skin over each joint: both cut ends meet in the frame halfway between the two neighbours (at the
+// very front, the frame of his own body; at the very back, his moved hips), so neighbouring ends always coincide.
+const _M = [], _Mi = new THREE.Matrix4(), _Mj = new THREE.Matrix4(), _p1 = new V3(), _p2 = new V3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _sc = new V3();
+function bodyFrame(bone, dx, out) {   // where a section would sit if it were part of his body at this bone
+  B[bone].updateWorldMatrix(true, false);
+  return out.copy(B[bone].matrixWorld).multiply(_Mj.makeTranslation(-REST[bone][0] + dx, -REST[bone][1], -REST[bone][2]));
+}
+function setEnd(bone, M, target) {    // end bone's local transform = M^-1 * target
+  _Mi.copy(M).invert().multiply(target); _Mi.decompose(bone.position, bone.quaternion, _sc);
+}
+function halfway(A, C, out) {
+  A.decompose(_p1, _q1, _sc); C.decompose(_p2, _q2, _sc);
+  return out.compose(_p1.lerp(_p2, 0.5), _q1.slerp(_q2, 0.5), _sc.set(1, 1, 1));
+}
+function stretchJoints() {
+  const n = LONG.n;
+  while (_M.length < n + 2) _M.push(new THREE.Matrix4());
+  for (let i = 0; i < n; i++) { const g = LONG.sections[i].group; g.updateMatrixWorld(true); _M[i].copy(g.matrixWorld); }
+  // frames are compared in the coordinates of the section in front: the one behind sits SEC_LEN further back
+  const tgt = new THREE.Matrix4(), tgtF = new THREE.Matrix4(), back = new THREE.Matrix4().makeTranslation(-SEC_LEN, 0, 0), fwd = new THREE.Matrix4().makeTranslation(SEC_LEN, 0, 0);
+  for (let i = 0; i <= n; i++) {        // joint i: between section i-1 (or his front) and section i (or his hips)
+    if (i === 0) bodyFrame('loin', J_CUT + SEC_OV - SEC_X1, tgtF);
+    else if (i === n) bodyFrame('hips', J_CUT - SEC_X1 + SEC_LEN + SEC_OV, tgt);
+    else { halfway(_M[i - 1], _Mj.copy(_M[i]).multiply(fwd), tgt); tgtF.copy(tgt).multiply(back); }
+    if (i < n) { const K = LONG.sections[i][LONG.sections[i].type]; setEnd(K.endF, _M[i], tgtF); }
+    if (i > 0) { const K = LONG.sections[i - 1][LONG.sections[i - 1].type]; setEnd(K.endB, _M[i - 1], tgt); }
+  }
+}
 // hips: back to rest before his legs are solved, moved to the end of the line afterwards
 const HIPS_REST = new V3(REST.hips[0] - REST.loin[0], REST.hips[1] - REST.loin[1], 0);
 function restoreHips() { if (!LONG.hipsMoved) return; B.hips.position.copy(HIPS_REST); B.hips.quaternion.identity(); B.hips.updateMatrixWorld(true); LONG.hipsMoved = false; }
@@ -2057,12 +2098,25 @@ function updateLong(dt) {
   camera.getWorldPosition(_cp);
   const a = state.act, amp = 0.38 * a, knee = G.knee * D2R * 0.7 * a;
   const bob = _jw.y - J_Y;          // sections rise and fall with his back, so the joins stay lined up
+  // gallop wave: a hump runs along the back from his croup toward his withers, once per stride (half size at the
+  // canter). It is held at zero at both joins, so the front and his own hindquarters stay lined up.
+  const wTarget = state.gait === 4 ? 1 : state.gait === 3 ? 0.5 : 0;
+  LONG.wave = (LONG.wave ?? 0) + (wTarget * a - (LONG.wave ?? 0)) * Math.min(1, dt / 0.4);
+  const Ltot = LONG.n * SEC_LEN, WAVE_A = 0.045, WAVE_L = 3.2;   // height and length of the hump
+  const waveY = s => { if (Ltot <= 0) return 0; const e = Math.sin(Math.PI * clamp(s / Ltot, 0, 1)); return LONG.wave * WAVE_A * e * Math.sin(TAU * (state.phase + s / WAVE_L)); };
   for (let i = 0; i < LONG.n; i++) {
     const S = LONG.sections[i], s0 = i * SEC_LEN - SEC_OV, K = S[S.type];
     pathAt(Math.max(s0, 0), _pa); pathAt(s0 + SEC_LEN, _pb);
     if (s0 < 0) _pa.addScaledVector(_pa.clone().sub(_pb).normalize(), -s0);
     const yaw = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
-    K.group.position.set(_pa.x - Math.cos(yaw) * SEC_X1, bob, _pa.z + Math.sin(yaw) * SEC_X1); K.group.rotation.y = yaw;
+    const sm = s0 + (SEC_X1 - 0.34), wy = waveY(sm), slope = (waveY(sm + 0.3) - waveY(sm - 0.3)) / 0.6;
+    K.group.position.set(_pa.x - Math.cos(yaw) * SEC_X1, bob + wy, _pa.z + Math.sin(yaw) * SEC_X1);
+    const tilt = -Math.atan(slope);                   // s runs backward: back end higher = front end down
+    K.group.rotation.set(0, yaw, tilt);
+    // the section turns about its own origin; shift it so its middle rides the wave height
+    { const c0 = Math.cos(tilt), s1 = Math.sin(tilt), mx = 0.34, my = 1.21;
+      const dx = mx - (mx * c0 - my * s1), dy = my - (mx * s1 + my * c0);
+      K.group.position.x += Math.cos(yaw) * dx; K.group.position.z -= Math.sin(yaw) * dx; K.group.position.y += dy; }
     // detail level by distance from the camera
     const d = _cp.distanceTo(K.group.position), lod = !LONG.lod ? 0 : d < 7 ? 0 : d < 16 ? 1 : 2;
     if (lod !== K.lod) { K.meshes.forEach((m, k) => m.visible = k === lod); K.lod = lod; }
@@ -2088,6 +2142,7 @@ function updateLong(dt) {
   _hp.set(REST.hips[0] - J_CUT, REST.hips[1] - REST.loin[1], 0).applyQuaternion(_hq).add(_jw.set(_pa.x, LONG.end.y, _pa.z));
   B.loin.worldToLocal(_hp); B.hips.position.copy(_hp);
   B.hips.quaternion.copy(_lq.invert().multiply(_hq)); LONG.hipsMoved = true;
+  stretchJoints();
 }
 
 /* ───────────────────────────── cart (two wheels, shafts, full of apples) ───────────────────────────── */
