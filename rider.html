@@ -218,7 +218,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out.</p>
   </section>
-  <div id="ver">Rider fork of 1.2</div>
+  <div id="ver">rider-1.3</div>
 </div>
 
 <script type="module">
@@ -710,8 +710,8 @@ function makeCoatMaterial() {
   };
   return m;
 }
-function makeHairMaterial(amount) {
-  const u = { uTime: { value: 0 }, uWind: { value: 0 }, uAmt: { value: amount }, uClump: { value: CLUMP.off }, uWindV: { value: CLUMP.wind }, uStrand: { value: 1 }, uGust: { value: 1 },
+function makeHairMaterial(amount, clumpOff = CLUMP.off) {   // clumpOff: whose lock offsets drive it (the rider's tail has its own)
+  const u = { uTime: { value: 0 }, uWind: { value: 0 }, uAmt: { value: amount }, uClump: { value: clumpOff }, uWindV: { value: CLUMP.wind }, uStrand: { value: 1 }, uGust: { value: 1 },
     uCartOn: { value: 0 }, uToCart: { value: new THREE.Matrix4() }, uFromCart: { value: new THREE.Matrix4() } };   // soft collider: hair can't enter the cart
   hairU.push(u);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0, envMapIntensity: 0.2, side: THREE.DoubleSide });
@@ -769,7 +769,7 @@ class Strands {                                       // hair as skinned ribbons
       if (j) { const a = base + (j - 1) * 2; this.idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     }
   }
-  mesh(mat) {
+  mesh(mat, parent = horse, skel = skeleton) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
@@ -780,7 +780,7 @@ class Strands {                                       // hair as skinned ribbons
     g.setAttribute('strand', new THREE.Float32BufferAttribute(this.str, 4));
     g.setIndex(this.idx);
     const m = new THREE.SkinnedMesh(g, mat); m.castShadow = true; m.frustumCulled = false;
-    horse.add(m); m.bind(skeleton); return m;
+    parent.add(m); if (skel) m.bind(skel); return m;
   }
 }
 function pushOut(p, margin) {
@@ -1493,9 +1493,8 @@ function riderLower(hoofed, f) {
       RC('body', [ank[0] + 0.065, ank[1] - 0.075, ank[2]], [ank[0] + 0.09, ank[1] - 0.12, ank[2]], 0.04 * f, 0.05 * f, { k: 0.012 }); tagLast('hoof');
     }
     // tail: from behind the seat, over the cantle, lying along the top of the horse's croup (not through it)
-    const rr = [0.035, 0.044, 0.046, 0.042, 0.034, 0.024].map(r => r * f);
-    const pts = [[-0.17, T + 0.12, 0], ...croup.map(([x, top], i) => [x, Math.max(top + rr[i + 1] + 0.015, x > -0.28 ? T + 0.1 : -9), 0])];
-    for (let i = 0; i < pts.length - 1; i++) { RC('body', pts[i], pts[i + 1], rr[i], rr[i + 1], { sz: 0.85, k: 0.02 }); tagLast('tail'); }
+    // rider-1.3: only the dock is sculpted; the hair is the horse's hair system (buildRiderTail)
+    RC('body', [-0.15, T + 0.13, 0], [-0.245, T + 0.1, 0], 0.036 * f, 0.026 * f, { sz: 0.9, k: 0.02 }); tagLast('tail');
   }, [-0.82, T - 0.82, 0.45, T + 0.26, 0.5], 0.009);
 }
 function anthroUpper(bare, keep) {
@@ -1778,7 +1777,8 @@ function buildTack() {
   }
   const croup = [-0.24, -0.34, -0.46, -0.58, -0.68].map(x => [x, topY(x)]);
   buildBasket();   // measured on the horse before the rider's shapes take over
-  riderCtx = { T, legPts, croup, P, mHelm, stir, Lsum: legPts[0].l1 + legPts[0].l2, hipC: P(-0.02, T + 0.09, 0),
+  const topline = []; for (let x = -0.24; x > -1.0; x -= 0.05) topline.push([x, topY(x)]);   // the horse's back from the cantle to the tail head, for the rider's tail to lie on
+  riderCtx = { T, legPts, croup, topline, P, mHelm, stir, Lsum: legPts[0].l1 + legPts[0].l2, hipC: P(-0.02, T + 0.09, 0),
     over: P(-0.5, T + 0.62, 0), grabW: P(0.22, T + 0.02, -0.07), grabS: P(-0.1, T + 0.07, -0.05),
     pommel: [P(0.16, T + 0.05, 0.07), P(0.16, T + 0.05, -0.07)] };
   // riderRoot: everything of the rider. On the saddle at rest while riding; moves into the world when he gets off.
@@ -1789,6 +1789,7 @@ function buildTack() {
   // hip markers ride on the upper body (so posting and the crouch lift them); the legs reach from them to the stirrups
   const loPos = P(0, 0, 0); riderCtx.upRest = riderUp.position.clone();
   riderCtx.hipMk = legPts.map(L => { const m = new THREE.Object3D(); m.position.set(...L.hip).add(loPos).sub(riderUp.position); riderUp.add(m); return m; });
+  buildRiderTail();
   for (const s of [1, -1]) {
     const bm = new THREE.Object3D(); bm.position.set(...HP(0.52, 0.10, s * 0.065)).sub(new V3(...REST.head)); B.head.add(bm); bitMk.push(bm);
     mesh(new THREE.TorusGeometry(0.022, 0.004, 6, 12), mSteel, bm);
@@ -1817,7 +1818,7 @@ function updateTack(dt = 1 / 60) {
   if (BASKET.g) BASKET.g.visible = !!(tack && tack.visible && basketOn);
   if (!tack || !tack.visible) { if (FEED.t >= 0) endFeed(); state.feedF = damp(state.feedF || 0, 0, 3, dt); return; }
   if (RF.mode === 'seated' && RF.pendingOff && riderUp) { if (!state.ridden) RF.pendingOff = false; else if (state.v < 0.15) { RF.pendingOff = false; rfStartDismount(); } }
-  if (RF.mode !== 'seated' && riderUp) { state.feedF = damp(state.feedF || 0, 0, 3, dt); rfUpdate(dt); return; }
+  if (RF.mode !== 'seated' && riderUp) { state.feedF = damp(state.feedF || 0, 0, 3, dt); rfUpdate(dt); rtUpdate(dt, RF.mode === 'mount' || RF.mode === 'dismount' ? RF.t > 0.85 : false, RF.mode === 'jump' ? Math.hypot(RF.vel.x, RF.vel.z) : RF.v); return; }
   const fd = updateFeed(dt);
   // keep the upper body roughly upright (counter the horse's pitch), lean into turns and back in a skid, post at the trot
   // rising trot: ONE rise per stride, timed to the diagonal with the outside foreleg swinging forward.
@@ -1864,6 +1865,7 @@ function updateTack(dt = 1 / 60) {
   if (riderHead) riderHead.rotation.z = 0.5 * jk - 0.12 * state.skid - 0.22 * thump + 0.06 * hop + rd.h;   // head nods with each thump (and snaps about as a rag doll)
   tack.updateMatrixWorld(true); B.head.updateMatrixWorld(true);
   solveRiderLegs(jk);
+  rtUpdate(dt, true, state.v);
   if (riderArms) {                    // arms: the right one does the feeding, both hold the reins otherwise
     let T = null; if (fd.w > 0) { T = riderUp.worldToLocal(_fT.copy(fd.tgt)); }
     riderArms.sides.forEach((S, k) => { poseArm(S, k === 0 ? T : null, k === 0 ? fd.w : 0, _fH); if (handMk[k]) handMk[k].position.copy(_fH); if (k === 0) FEED.hand.copy(_fH); });
@@ -1879,6 +1881,105 @@ function updateTack(dt = 1 / 60) {
   }
 }
 
+
+
+/* ═══════════════ RIDER TAIL: the main horse's hair system (rider-1.3) ═══════════════
+   A short sculpted dock on his body, then real hair: ~600 skinned ribbons on a 5-bone spring chain, split into
+   16 locks that swing on their own, with the same hair shader (per-strand wind flick, gusts, Strands / Stiffness /
+   Push sliders) as the horse's tail. Riding: it lies along the croup and drops off the rump. Off the horse: hangs
+   behind him and streams out as he runs. */
+const RT = { mesh: null, dock: null, bones: [], u: null, off: Array.from({ length: CLUMP.n * 3 }, () => new V3()), vel: Array.from({ length: CLUMP.n * 3 }, () => new V3()),
+  phi: [0, 0, 0, 0, 0], vphi: [0, 0, 0, 0, 0], sig: [0, 0, 0, 0, 0], vsig: [0, 0, 0, 0, 0], hp: null, hv: new V3(), ha: new V3(), init: false, swish: 9, next: 4 };
+const RT_SEG = 0.12, RT_NC = 16, _tq = new THREE.Quaternion(), _tv = new V3(), _tw = new V3();
+function buildRiderTail() {
+  const dock = new THREE.Object3D(); dock.position.copy(riderCtx.P(-0.24, riderCtx.T + 0.1, 0)).sub(riderUp.position); riderUp.add(dock); RT.dock = dock;
+  const bones = []; for (let k = 0; k < 5; k++) { const b = new THREE.Bone(); if (k) { b.position.set(-RT_SEG, 0, 0); bones[k - 1].add(b); } bones.push(b); }
+  const r = mulberry(4242), tail = new Strands(), cH = new THREE.Color(), hA = new THREE.Color(0x0b0908), hB = new THREE.Color(0x35251a);
+  const skin = p => { const f = clamp(-p[0] / RT_SEG, 0, 4.999), i = Math.floor(f), t = f - i;
+    return i >= 4 ? [4, 0, 0, 0, 1, 0, 0, 0] : [i, i + 1, 0, 0, 1 - t, t, 0, 0]; };
+  for (let i = 0; i < 600; i++) {
+    const be = r() * TAU, cb = Math.cos(be), sb = Math.sin(be), len = 0.42 + 0.2 * Math.sqrt(r()), Rm = 0.012 + 0.05 * Math.sqrt(r()), ph = r() * TAU, kink = (r() - 0.5) * 0.04;
+    const pts = [], sides = [], nrm = [];
+    for (let j = 0; j <= 10; j++) {
+      const s = j / 10, R = 0.022 + Rm * sstep(0, 0.45, s) * (1 - 0.3 * sstep(0.7, 1, s));
+      pts.push([-s * len, cb * R + 0.006 * Math.sin(s * 5 + ph) * s + kink * s * s, sb * R]);
+      sides.push([0, -sb, cb]); nrm.push([-0.2, cb, sb]);
+    }
+    cH.copy(hA).lerp(hB, r() * r());
+    const clump = Math.floor(((be / TAU) % 1) * (RT_NC / 2)) + (Rm > 0.04 ? RT_NC / 2 : 0);
+    tail.add(pts, sides, nrm, 0.016, 0.006, cH, r(), skin, s => s * 0.45, clump);
+  }
+  const mat = makeHairMaterial(0.25, RT.off); RT.u = hairU.pop();   // own uniforms: not the horse's cart collider
+  RT.mesh = tail.mesh(mat, dock, null); RT.mesh.add(bones[0]); RT.mesh.bind(new THREE.Skeleton(bones)); RT.bones = bones;
+}
+// target droop per segment (radians below horizontal, along his backward direction), in the saddle's frame when seated
+function rtTargets(seated, speed, t, out) {
+  if (seated) {   // along the croup: each segment's end sits on the horse's topline, then over the rump and down
+    const { topline: croup, T } = riderCtx; let x = -0.24, y = T + 0.1;
+    for (let k = 0; k < 5; k++) {
+      const nx = x - RT_SEG * 0.97; let top = -9;
+      for (let i = 0; i < croup.length - 1; i++) { const [x0, y0] = croup[i], [x1, y1] = croup[i + 1]; if (nx <= x0 && nx >= x1) top = lerp(y0, y1, (x0 - nx) / (x0 - x1)); }
+      const want = top > -9 ? top + 0.035 : y - 0.2;
+      out[k] = clamp(Math.asin(clamp((y - want) / RT_SEG, -0.6, 1)), -0.1, 1.5); x -= RT_SEG * Math.cos(out[k]); y -= RT_SEG * Math.sin(out[k]);
+    }
+  } else {        // hanging behind him; carried out behind as he goes faster, the odd lazy swish when standing
+    const w = sstep(0.3, 4, speed), lift = [0.7, 0.55, 0.45, 0.35, 0.3];
+    const base = [0.55, 0.95, 1.25, 1.4, 1.5];
+    for (let k = 0; k < 5; k++) out[k] = base[k] - lift[k] * w * (0.9 + 0.1 * Math.sin(t * 9 - k));
+  }
+  return out;
+}
+const _tT = [0, 0, 0, 0, 0];
+function rtUpdate(dt, seated, speed) {
+  if (!RT.mesh) return;
+  const t = state.time;
+  // the dock's pitch in the frame we steer in (saddle when seated, world when off), and its acceleration in his frame
+  RT.dock.updateMatrixWorld(true); RT.dock.getWorldQuaternion(_tq);
+  _tv.set(-1, 0, 0).applyQuaternion(_tq);                         // world direction the tail leaves the dock
+  if (seated) { tack.getWorldQuaternion(_rq).invert(); _tv.applyQuaternion(_rq); }
+  const rho = Math.atan2(-_tv.y, Math.hypot(_tv.x, _tv.z));
+  RT.dock.getWorldPosition(_tw);
+  if (RT.hp && dt > 0) {
+    const vx = (_tw.x - RT.hp.x) / dt, vy = (_tw.y - RT.hp.y) / dt, vz = (_tw.z - RT.hp.z) / dt;
+    const fwd = _tv.set(1, 0, 0).applyQuaternion(_tq); const c = Math.hypot(fwd.x, fwd.z) || 1, fx = fwd.x / c, fz = fwd.z / c;
+    const ax = (vx - RT.hv.x) / dt, ay = (vy - RT.hv.y) / dt, az = (vz - RT.hv.z) / dt, k = 1 - Math.exp(-dt * 20);
+    RT.ha.x += (clamp(ax * fx + az * fz, -30, 30) - RT.ha.x) * k; RT.ha.y += (clamp(ay, -30, 30) - RT.ha.y) * k; RT.ha.z += (clamp(-ax * fz + az * fx, -30, 30) - RT.ha.z) * k;
+    RT.hv.set(vx, vy, vz);
+  }
+  RT.hp = (RT.hp || new V3()).copy(_tw);
+  rtTargets(seated, speed, t, _tT);
+  RT.next -= dt; RT.swish += dt; if (RT.next < 0) { RT.next = 3 + Math.random() * 6; RT.swish = 0; RT.sd = Math.random() < 0.5 ? -1 : 1; }
+  const sw = (RT.sd || 1) * 0.35 * Math.sin(TAU * 1.5 * RT.swish) * Math.exp(-2.4 * RT.swish) * (seated ? 0.4 : 1);
+  if (!HAIR.on || !RT.init || dt > 0.25) { for (let k = 0; k < 5; k++) { RT.phi[k] = _tT[k]; RT.sig[k] = 0; RT.vphi[k] = RT.vsig[k] = 0; } RT.init = true; }
+  const K0 = [200, 140, 100, 80, 65].map(v => v * HAIR.k), G = [0.3, 0.7, 1.0, 1.2, 1.4].map(v => v * HAIR.g);
+  const n = HAIR.on ? Math.min(8, Math.ceil(dt * 120)) : 0, h = dt / Math.max(1, n);
+  const pushF = RT.ha.x * 0.01 - Math.max(0, -RT.ha.y) * 0.004, pushS = -RT.ha.z * 0.012;   // braking flings it up/forward, turns swing it out
+  for (let i = 0; i < n; i++) for (let k = 0; k < 5; k++) {
+    const K = K0[k], C = 2 * Math.sqrt(K) * (k < 2 ? 0.8 : 0.45), g = G[k] * K;
+    RT.vphi[k] += h * (K * (_tT[k] - RT.phi[k]) - C * RT.vphi[k] + g * pushF); RT.phi[k] += h * RT.vphi[k];
+    RT.vsig[k] += h * (K * (sw * (k ? 0.6 : 0.8) - RT.sig[k]) - C * RT.vsig[k] + g * pushS); RT.sig[k] += h * RT.vsig[k];
+    RT.phi[k] = clamp(RT.phi[k], -0.6, 1.7); RT.sig[k] = clamp(RT.sig[k], -1.0, 1.0);
+    if (seated && k < 4) RT.phi[k] = Math.min(RT.phi[k], _tT[k] + 0.06);   // can't sink into the croup
+  }
+  for (let k = 0; k < 5; k++) RT.bones[k].rotation.set(k ? RT.sig[k] * 0.5 : RT.sig[0], 0, RT.phi[k] - (k ? RT.phi[k - 1] : rho));
+  // locks: 3-node chains shoved by inertia, air and a fan-out that grows with speed (same model as the horse's tail)
+  const air = speed + 0.6 * HAIR.breeze, swing = Math.min(1, Math.abs(RT.vsig[4]) * 0.15 + Math.abs(RT.vphi[4]) * 0.1), fan = 0.008 + 0.02 * sstep(0.3, 4, speed) + 0.03 * swing;
+  for (let c = 0; c < RT_NC; c++) {
+    const gust = 1 + HAIR.gust * 0.8 * Math.sin(t * (1.3 + 0.4 * CLUMP.k[c]) + CLUMP.gp[c]) * Math.min(1, air / 1.5), gg = CLUMP.g[c] * HAIR.g;
+    for (let nn = 0; nn < 3; nn++) {
+      const o = RT.off[c * 3 + nn], v = RT.vel[c * 3 + nn], sN = (nn + 1) / 3, K = 140 * CLUMP.k[c] * HAIR.k / (1 + nn * 0.6), C = 2 * Math.sqrt(K) * 0.35;
+      if (!HAIR.on || dt > 0.25) { o.set(0, 0, 0); v.set(0, 0, 0); continue; }
+      const par = nn ? RT.off[c * 3 + nn - 1] : null, a = CLUMP.dir[c];
+      const tx = sN * gg * (RT.ha.x * 0.003 - air * 0.008 * gust) + (par ? par.x * 0.7 : 0);
+      const ty = sN * (gg * (-RT.ha.y * 0.003) + a[0] * fan * 0.6) + (par ? par.y * 0.7 : 0);
+      const tz = sN * (gg * (-RT.ha.z * 0.004) + a[1] * fan) + (par ? par.z * 0.7 : 0);
+      const st = Math.min(8, Math.ceil(dt * 120)), hh = dt / st;
+      for (let i = 0; i < st; i++) { v.x += hh * (K * (tx - o.x) - C * v.x); v.y += hh * (K * (ty - o.y) - C * v.y); v.z += hh * (K * (tz - o.z) - C * v.z); o.addScaledVector(v, hh); }
+      const L = o.length(), M = 0.12 * sN; if (L > M) o.multiplyScalar(M / L);
+    }
+  }
+  const u = RT.u; u.uTime.value = t; u.uWind.value = clamp(speed / 11, 0, 1); u.uStrand.value = HAIR.on ? HAIR.strand : 0; u.uGust.value = HAIR.gust;
+}
 
 /* ═══════════════ RIDER ON FOOT + GETTING ON / OFF (rider.html, v1.3 / v1.4) ═══════════════
    Seated: riderRoot is a child of the saddle (tack) at rest, so he rides every move of the horse, as before.
@@ -2912,7 +3013,7 @@ setTimeout(() => {
     horse.updateMatrixWorld(true);
     for (const L of legs) { homeWorld(L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${bodyMesh.geometry.attributes.position.count} vertices, ${bodyMesh.geometry.index.count / 3} triangles, ${boneList.length} bones`);
-    window.horse = { RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
+    window.horse = { RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
     document.getElementById('loader').classList.add('done');
     last = performance.now(); requestAnimationFrame(frame);
   } catch (err) {
