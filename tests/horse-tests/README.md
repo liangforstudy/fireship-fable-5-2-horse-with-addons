@@ -28,6 +28,11 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
 - bounce.js  - Rising / Sitting / Bouncing: rises per stride and height range
 - rag.js     - Rag doll: max height, pitch, roll, head snap, horse annoyance + filmstrip
 
+## Hair (self-contained: no server or setup copy needed)
+- springs.js - tail springs stepped at 60 fps (stop swing, turn fling, settling, no blow-up) at default / Push 0 / floppy
+  settings, plus the Hair panel, Show hidden, no tooltips and Far shadows default. Prints timings for each part and
+  the total. `node springs.js`; env `PW` = path to playwright-core, `GPU=1` to render on the graphics card.
+
 ## Long horse and grass
 - long2.js, long4.js - triangle counts with N body sections, with the whole body in view
 - grass.js, grass2.js, grass3.js - old vs new grass triangles, side-by-side look, cell visibility/counts

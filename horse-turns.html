@@ -24,6 +24,13 @@
   button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   #turns button.busy { background: rgba(255,255,255,.32); }
   .rideOnly { display: none; } body.riding .rideOnly { display: block; }
+  /* "Show hidden": controls that don't apply right now are shown greyed out instead of hidden */
+  body.showAll:not(.riding) .rideOnly { display: block; }
+  body.showAll:not(.riding) .rideOnly, .off-now { opacity: .35; pointer-events: none; }
+  .hint { margin: 6px 0 0; font-size: 11px; line-height: 1.35; opacity: .55; }
+  .slide { display: grid; grid-template-columns: 92px 1fr 40px; gap: 8px; align-items: center; margin-top: 6px; }
+  .slide input { width: 100%; accent-color: #fff; }
+  .slide output { text-align: right; font-variant-numeric: tabular-nums; }
   /* background-loading toast */
   #toast { position: fixed; left: 50%; top: 12px; z-index: 8; min-width: 200px; max-width: calc(100vw - 32px); padding: 9px 14px 10px; border-radius: 12px;
     transform: translate(-50%, -160%); transition: transform .3s cubic-bezier(.32,.72,0,1); pointer-events: none; font-weight: 600; }
@@ -100,13 +107,13 @@
   <canvas id="c" tabindex="0"></canvas>
   <div id="speed" class="glass">0 km/h</div>
   <div id="bar" class="glass">
-    <button id="slower" class="gArrow" title="Slower (S)" aria-label="Slower">◀</button>
+    <button id="slower" class="gArrow" aria-label="Slower">◀</button>
     <button data-g="0" class="on">Stand</button>
     <button data-g="1">Walk</button>
     <button data-g="2">Trot</button>
     <button data-g="3">Canter</button>
     <button data-g="4">Gallop</button>
-    <button id="faster" class="gArrow" title="Faster (W)" aria-label="Faster">▶</button>
+    <button id="faster" class="gArrow" aria-label="Faster">▶</button>
   </div>
 </div>
 <div id="split" role="separator" aria-label="Drag to resize the viewer"></div>
@@ -114,48 +121,69 @@
   <section>
     <h2>Move</h2>
     <div id="turns" class="row">
-      <button id="left" title="Steer left, hold (A)">◀</button>
-      <button id="right" title="Steer right, hold (D)">▶</button>
-      <button id="tL" title="Turn left 90° (Q)">&#8630; 90&deg;</button>
-      <button id="tR" title="Turn right 90° (E)">90&deg; &#8631;</button>
-      <button id="tU" title="Turn around (R)">&#10226; 180&deg;</button>
-      <button id="tK" title="Spook: spin round on the haunches (T)">Spook</button>
-      <button id="rear" title="Rear up (Space)">Rear</button>
+      <button id="left">◀</button>
+      <button id="right">▶</button>
+      <button id="tL">&#8630; 90&deg;</button>
+      <button id="tR">90&deg; &#8631;</button>
+      <button id="tU">&#10226; 180&deg;</button>
+      <button id="tK">Spook</button>
+      <button id="rear">Rear</button>
     </div>
+    <p class="hint">◀ ▶ steer while held. 90° / 180° turn. Spook: spin round on the haunches. Rear: rear up (or tap the horse).</p>
   </section>
   <section>
     <h2>Horse</h2>
     <div class="row">
-      <button id="pivot" class="pill" title="Standing turns: back legs pivot (turn on the haunches) or front steps first">Back pivots</button>
-      <button id="bendBtn" class="pill on" title="Spine bends into turns (off = rigid body)">Bend</button>
-      <button id="wire" class="pill" title="X-ray the skeleton (X)">X-ray</button>
-      <button id="sound" class="pill on" title="Sound">Sound</button>
+      <button id="pivot" class="pill">Back pivots</button>
+      <button id="bendBtn" class="pill on">Bend</button>
+      <button id="wire" class="pill">X-ray</button>
+      <button id="sound" class="pill on">Sound</button>
     </div>
+    <p class="hint">Back pivots: standing turns pivot on the back legs (off: front legs step first). Bend: the spine bends into turns (off: rigid body). X-ray: shows the skeleton.</p>
+  </section>
+  <section>
+    <h2>Hair</h2>
+    <div class="row"><button id="tailSpr" class="pill on">Tail springs</button></div>
+    <p class="hint">The tail lags, bounces and flings out in turns. Off: the old fixed motion, and the sliders do nothing.</p>
+    <div class="slide tailOpt"><label for="tkS">Stiffness</label><input id="tkS" type="range" min="0.2" max="3" step="0.05" value="1"><output id="tkV">1.00</output></div>
+    <div class="slide tailOpt"><label for="tgS">Push</label><input id="tgS" type="range" min="0" max="3" step="0.05" value="1"><output id="tgV">1.00</output></div>
+    <p class="hint tailOpt">Stiffness (TK): how hard the tail is pulled back to its pose. Push (TG): how far braking, turns, bounce and breeze move it; 0 = none.</p>
+    <div class="slide tailOpt"><label for="stS">Strands</label><input id="stS" type="range" min="0" max="2" step="0.05" value="1"><output id="stV">1.00</output></div>
+    <p class="hint tailOpt">Strands: how much single hairs lift and flick on their own in the wind (mane and tail); 0 = they move only with their lock.</p>
+    <div class="slide"><label for="brS">Breeze</label><input id="brS" type="range" min="0" max="3" step="0.05" value="1"><output id="brV">1.00</output></div>
+    <div class="slide"><label for="guS">Gusts</label><input id="guS" type="range" min="0" max="2" step="0.05" value="1"><output id="guV">1.00</output></div>
+    <p class="hint">Breeze: strength of the wind (1 = about 1.2 m/s). Gusts: how much it comes and goes, rolling through the locks.</p>
   </section>
   <section>
     <h2>Rider</h2>
     <div class="row">
-      <button id="tack" class="pill" title="Saddle up and add a rider, or take him off">+ Add rider</button>
-      <button id="clothes" class="pill on rideOnly" title="Rider's clothes on / off">Clothes</button>
-      <button id="trotBtn" class="pill rideOnly" title="How he rides the trot">Rising trot</button>
-      <button id="bodyType" class="pill rideOnly" title="Rider's body: anthro, or shaped like his horse">Anthro</button>
-      <button id="basketBtn" class="pill rideOnly" title="Apple basket behind the saddle (off: he reaches to the cart)">Basket</button>
-      <button id="feedBtn" class="pill rideOnly" title="Give the horse an apple now (he also does it by himself when standing)">Give apple</button>
+      <button id="tack" class="pill">+ Add rider</button>
+      <button id="clothes" class="pill on rideOnly">Clothes</button>
+      <button id="trotBtn" class="pill rideOnly">Rising trot</button>
+      <button id="bodyType" class="pill rideOnly">Anthro</button>
+      <button id="basketBtn" class="pill rideOnly">Basket</button>
+      <button id="feedBtn" class="pill rideOnly">Give apple</button>
     </div>
+    <p class="hint">Add rider: saddles up and adds a rider, or takes him off.</p>
+    <p class="hint rideOnly" id="feedWhy"></p>
+    <p class="hint rideOnly">Clothes on / off. Trot: how he rides the trot. Anthro: his body, anthro or shaped like his horse. Basket: apples behind the saddle (off: he reaches to the cart). Give apple: feed the horse now (he also does it by himself when standing).</p>
   </section>
   <section>
     <h2>Cart</h2>
-    <div class="row"><button id="cartBtn" class="pill" title="Hitch a two-wheel cart full of apples, or unhitch and park it (C)">+ Hitch cart</button></div>
+    <div class="row"><button id="cartBtn" class="pill">+ Hitch cart</button></div>
+    <p class="hint">Hitch a two-wheel cart full of apples, or unhitch and park it.</p>
+    <p class="hint" id="cartWhy"></p>
   </section>
   <section>
     <h2>Long horse</h2>
     <div class="row"><span>Body sections</span><button id="lm10">−10</button><button id="lm1">−</button><b id="longN">0</b><button id="lp1">+</button><button id="lp10">+10</button></div>
-    <div class="row"><button id="lodB" class="pill on">Detail by distance</button><button id="shB" class="pill">Far shadows</button></div>
+    <div class="row"><button id="lodB" class="pill on">Detail by distance</button><button id="shB" class="pill on">Far shadows</button></div>
   </section>
   <section id="perf">
     <h2>Performance</h2>
     <div id="perfTxt">-- fps</div>
-    <div class="row"><button id="autoQ" class="pill on" title="Thin the grass, then lower the resolution, when fps drops below 50">Auto quality</button></div>
+    <div class="row"><button id="autoQ" class="pill on">Auto quality</button></div>
+    <p class="hint">Auto quality: when fps drops, thins the grass, then lowers the resolution, then turns off far shadows; and back up when fps recovers.</p>
   </section>
   <section id="info">
     <h2>About</h2>
@@ -169,6 +197,10 @@
       <kbd>X</kbd><span>x-ray the skeleton</span>
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
+  </section>
+  <section>
+    <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
+    <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out.</p>
   </section>
   <div id="ver">Version 1.1</div>
 </div>
@@ -186,6 +218,10 @@ const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t 
 const frac = x => x - Math.floor(x);
 const wrapPi = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
+// tail clumps: n spring chains of 3 nodes (1/3, 2/3, tip); offsets in the horse's frame, read by the hair shader
+const CLUMP = { n: 20, off: Array.from({ length: 60 }, () => new V3()), vel: Array.from({ length: 60 }, () => new V3()), wind: new V3(), k: [], g: [], dir: [], gp: [] };
+for (let c = 0; c < CLUMP.n; c++) { const a = (c % (CLUMP.n / 2) + 0.5) / (CLUMP.n / 2) * TAU, outer = c >= CLUMP.n / 2, h = frac(Math.sin(c * 12.9898 + 1) * 43758.5453);
+  CLUMP.k.push(0.75 + 0.5 * h); CLUMP.g.push((outer ? 1.25 : 0.8) * (0.8 + 0.4 * frac(h * 17.3))); CLUMP.dir.push([Math.cos(a), Math.sin(a)]); CLUMP.gp.push(frac(h * 31.7) * TAU); }
 function mulberry(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0;
   let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
   return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -659,14 +695,32 @@ function makeCoatMaterial() {
   return m;
 }
 function makeHairMaterial(amount) {
-  const u = { uTime: { value: 0 }, uWind: { value: 0 }, uAmt: { value: amount },
+  const u = { uTime: { value: 0 }, uWind: { value: 0 }, uAmt: { value: amount }, uClump: { value: CLUMP.off }, uWindV: { value: CLUMP.wind }, uStrand: { value: 1 }, uGust: { value: 1 },
     uCartOn: { value: 0 }, uToCart: { value: new THREE.Matrix4() }, uFromCart: { value: new THREE.Matrix4() } };   // soft collider: hair can't enter the cart
   hairU.push(u);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0, envMapIntensity: 0.2, side: THREE.DoubleSide });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = 'attribute vec2 hair; uniform float uTime; uniform float uWind; uniform float uAmt; uniform float uCartOn; uniform mat4 uToCart; uniform mat4 uFromCart;\n' +
+      'attribute vec4 strand; uniform vec3 uClump[' + CLUMP.n * 3 + ']; uniform vec3 uWindV; uniform float uStrand; uniform float uGust;\n' +
       sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+      {                                  // clumps (tail): each strand follows its clump's spring chain, loose strands more than tight ones
+        float s = strand.z, loose = strand.y, ph = hair.y * 6.2831;
+        if (strand.x >= 0.0) {
+          float f = s * 3.0; int c = int(strand.x) * 3, n = int(min(f, 2.999));
+          vec3 a = n == 0 ? vec3(0.0) : uClump[c + n - 1], b = uClump[c + n];
+          transformed += mix(a, b, f - float(n)) * (0.7 + 0.6 * loose);
+        }
+        // every strand on its own: a gusty wind field that rolls across the hair, plus a flick at the tip
+        float wl = length(uWindV);
+        if (uStrand > 0.0 && wl > 0.01) {
+          vec3 wd = uWindV / wl, side = normalize(vec3(-wd.z, 0.35, wd.x) + 1e-4);
+          float g = 0.5 + 0.5 * sin(dot(transformed, vec3(5.1, 3.7, 4.3)) - uTime * (2.0 + 0.4 * wl) + ph * 0.5);
+          g = mix(0.6, g * g * 1.6, clamp(uGust, 0.0, 2.0) * 0.5);
+          float amt = pow(s, 1.6) * (0.3 + 1.4 * loose * loose) * uStrand;
+          transformed += amt * (wd * min(wl, 6.0) * 0.006 * g + side * 0.003 * min(wl, 4.0) * sin(uTime * (7.0 + 9.0 * loose) + ph * 3.0) * g);
+        }
+      }
       if (uCartOn > 0.5) {               // hair that would end up inside the cart is pushed out: onto the front board, or over the top
         vec3 cp = (uToCart * vec4(transformed, 1.0)).xyz;
         if (cp.x < 0.515 && cp.x > -0.85 && cp.y > 0.70 && cp.y < 1.21 && abs(cp.z) < 0.64) {
@@ -683,8 +737,9 @@ function makeHairMaterial(amount) {
   return m;
 }
 class Strands {                                       // hair as skinned ribbons
-  constructor() { this.pos = []; this.nor = []; this.col = []; this.si = []; this.sw = []; this.hair = []; this.idx = []; }
-  add(pts, side, nrm, w0, w1, color, phase, skin, tipOf) {
+  constructor() { this.pos = []; this.nor = []; this.col = []; this.si = []; this.sw = []; this.hair = []; this.str = []; this.idx = []; }
+  add(pts, side, nrm, w0, w1, color, phase, skin, tipOf, clump = -1) {
+    const loose = frac(phase * 7.31 + 0.17);   // from the phase, so no extra random draws (keeps the hair layout identical)
     const base = this.pos.length / 3, n = pts.length;
     for (let j = 0; j < n; j++) {
       const s = j / (n - 1), w = lerp(w0, w1, s * s) * 0.5 * (0.35 + 0.65 * Math.min(1, s * 5)), p = pts[j], sd = side[j] || side, nm = nrm[j] || nrm, sk = skin(p, s);
@@ -693,7 +748,7 @@ class Strands {                                       // hair as skinned ribbons
         this.nor.push(nm[0], nm[1], nm[2]);
         const sh = 0.75 + 0.5 * s; this.col.push(color.r * sh, color.g * sh, color.b * sh);
         this.si.push(sk[0], sk[1], sk[2], sk[3]); this.sw.push(sk[4], sk[5], sk[6], sk[7]);
-        this.hair.push(tipOf ? tipOf(s) : s, phase);
+        this.hair.push(tipOf ? tipOf(s) : s, phase); this.str.push(clump, loose, s, 0);
       }
       if (j) { const a = base + (j - 1) * 2; this.idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     }
@@ -706,6 +761,7 @@ class Strands {                                       // hair as skinned ribbons
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4));
     g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.sw, 4));
     g.setAttribute('hair', new THREE.Float32BufferAttribute(this.hair, 2));
+    g.setAttribute('strand', new THREE.Float32BufferAttribute(this.str, 4));
     g.setIndex(this.idx);
     const m = new THREE.SkinnedMesh(g, mat); m.castShadow = true; m.frustumCulled = false;
     horse.add(m); m.bind(skeleton); return m;
@@ -876,7 +932,8 @@ function buildHorse() {
       const tw = be + s * 1.2 * (kink * 20); sides.push([-Math.sin(tw), 0, Math.cos(tw)]);
     }
     cHair.copy(hA).lerp(hB, rnd() * rnd());
-    tail.add(pts, sides, [cb * 0.8 - 0.25, 0.2, sb * 0.9], 0.019, 0.007, cHair, rnd(), tailSkin, s => s * 0.45);
+    const clump = Math.floor(((be / TAU) % 1) * (CLUMP.n / 2)) + (Rm > 0.075 ? CLUMP.n / 2 : 0);   // 10 around the tail x inner / outer
+    tail.add(pts, sides, [cb * 0.8 - 0.25, 0.2, sb * 0.9], 0.019, 0.007, cHair, rnd(), tailSkin, s => s * 0.45, clump);
   }
   tail.mesh(makeHairMaterial(0.25));
 }
@@ -1093,6 +1150,7 @@ function solveAllLegs() {
   return [oF, oH];
 }
 
+const HAIR = { on: true, k: 1, g: 1, strand: 1, breeze: 1, gust: 1 };   // tail springs on/off, stiffness (TK) and push (TG) multipliers; per-strand motion, breeze, gusts
 const lookTarget = new V3(), pointer = new THREE.Vector2(0, 0), raycaster = new THREE.Raycaster();
 let pointerTime = -99;
 function poseSecondary(dt) {
@@ -1146,13 +1204,57 @@ function poseSecondary(dt) {
   if ((state.annoy || 0) > 0.5 && state.nextSwish > 1.4) state.nextSwish = 0.5 + Math.random() * 0.9;   // irritated swishing
   if (state.nextSwish < 0) { state.nextSwish = 3 + Math.random() * 6; state.swish = 0; state.swishDir = Math.random() < 0.5 ? -1 : 1; }
   const lift = [0.62, 0.16, 0.02, -0.05, -0.07], wv = TAU * state.phase, hang = -(state.pitch + B.loin.rotation.z);
-  for (let k = 0; k < 5; k++) {
+  // what pushes the tail: the breeze (running air is already in the lift) and inertia, i.e. the hips' acceleration felt backwards
+  const TS = state.tailS || (state.tailS = { ax: [0, 0, 0, 0, 0], az: [0, 0, 0, 0, 0], vx: [0, 0, 0, 0, 0], vz: [0, 0, 0, 0, 0], hp: null, hv: new V3(), ha: new V3(), init: false });
+  B.hips.getWorldPosition(_t);
+  if (TS.hp && dt > 0) {
+    const vx = (_t.x - TS.hp.x) / dt, vy = (_t.y - TS.hp.y) / dt, vz = (_t.z - TS.hp.z) / dt;
+    if (TS.hv.lengthSq() || vx || vz) {   // world accel -> horse frame, smoothed so frame-time noise doesn't shake it
+      const ax = (vx - TS.hv.x) / dt, ay = (vy - TS.hv.y) / dt, az = (vz - TS.hv.z) / dt, c = Math.cos(state.yaw), s = Math.sin(state.yaw);
+      const k = 1 - Math.exp(-dt * 20);
+      TS.ha.x += (clamp(ax * c - az * s, -30, 30) - TS.ha.x) * k; TS.ha.y += (clamp(ay, -30, 30) - TS.ha.y) * k; TS.ha.z += (clamp(ax * s + az * c, -30, 30) - TS.ha.z) * k;
+    }
+    TS.hv.set(vx, vy, vz);
+  }
+  TS.hp = (TS.hp || new V3()).copy(_t);
+  const Wv = state.windV || { x: 0, z: 0 }, bx = Wv.x + state.v, bz = Wv.z;   // breeze only, in his frame
+  const fx = -TS.ha.x * 0.012 + bx * 0.025 + Math.max(0, -TS.ha.y) * 0.004, fz = -TS.ha.z * 0.012 + bz * 0.03;   // where the tail gets shoved (+x forward, +z his right)
+  const TK = [260, 170, 120, 90, 70].map(v => v * HAIR.k), TG = [0.5, 0.8, 1.0, 1.2, 1.4].map(v => v * HAIR.g);   // stiff at the dock, floppy at the end; scaled by the Hair sliders
+  const tgt = (k) => {
     const tau = Math.max(0, state.swish - k * 0.09);
     const sw = (state.swishDir || 1) * 0.5 * (1 + 0.8 * (state.annoy || 0)) * Math.sin(TAU * 1.5 * tau) * Math.exp(-2.4 * tau) * (1 - 0.6 * w);
     const wave = Math.sin(2 * wv - k * 0.9) * (0.02 + 0.06 * w) * (k ? 1 : 0.4) * a;
-    B['tail' + k].rotation.set(sw * (k ? 0.5 : 0.7) + 0.02 * Math.sin(t * 0.9 + k) * (1 - a), 0,
-      -lift[k] * w + (k ? 0 : hang) + wave);
+    return [sw * (k ? 0.5 : 0.7) + 0.02 * Math.sin(t * 0.9 + k) * (1 - a), -lift[k] * w + (k ? 0 : hang) + wave];
+  };
+  const T = [0, 1, 2, 3, 4].map(tgt);
+  if (!HAIR.on || !TS.init || dt > 0.25) { for (let k = 0; k < 5; k++) { TS.ax[k] = T[k][0]; TS.az[k] = T[k][1]; TS.vx[k] = TS.vz[k] = 0; } TS.init = true; }
+  const n = HAIR.on ? Math.min(8, Math.ceil(dt * 120)) : 0, h = dt / Math.max(1, n);
+  for (let i = 0; i < n; i++) for (let k = 0; k < 5; k++) {
+    const K = TK[k], C = 2 * Math.sqrt(K) * 0.45, g = TG[k] * K;   // under-damped: a little swing after a stop or turn
+    TS.vx[k] += h * (K * (T[k][0] - TS.ax[k]) - C * TS.vx[k] - g * fz); TS.ax[k] += h * TS.vx[k];   // +x rotation swings him to -z
+    TS.vz[k] += h * (K * (T[k][1] - TS.az[k]) - C * TS.vz[k] + g * fx); TS.az[k] += h * TS.vz[k];
+    TS.ax[k] = clamp(TS.ax[k], -1.2, 1.2); TS.az[k] = clamp(TS.az[k], -1.4, 1.2);
   }
+  for (let k = 0; k < 5; k++) B['tail' + k].rotation.set(TS.ax[k], 0, TS.az[k]);
+  // clumps: each a 3-node chain pulled toward the node above it, shoved by inertia, the breeze (with its own gusts) and a fan-out
+  // that grows with speed and swishing, so the tail separates into locks instead of moving as one stick
+  const swing = Math.min(1, Math.abs(TS.vx[4]) * 0.15 + Math.abs(TS.vz[4]) * 0.1), fan = 0.012 + 0.035 * w + 0.05 * swing;
+  const bl = Math.hypot(bx, bz);
+  for (let c = 0; c < CLUMP.n; c++) {
+    const gust = 1 + HAIR.gust * 0.8 * Math.sin(t * (1.3 + 0.4 * CLUMP.k[c]) + CLUMP.gp[c]) * Math.min(1, bl / 1.5), gg = CLUMP.g[c] * HAIR.g;
+    for (let nn = 0; nn < 3; nn++) {
+      const o = CLUMP.off[c * 3 + nn], v = CLUMP.vel[c * 3 + nn], sN = (nn + 1) / 3, K = 140 * CLUMP.k[c] * HAIR.k / (1 + nn * 0.6), C = 2 * Math.sqrt(K) * 0.35;
+      if (!HAIR.on || dt > 0.25) { o.set(0, 0, 0); v.set(0, 0, 0); continue; }
+      const par = nn ? CLUMP.off[c * 3 + nn - 1] : null;
+      const tx = sN * (gg * (-TS.ha.x * 0.004 + bx * 0.012 * gust) + CLUMP.dir[c][0] * fan * 0.5) + (par ? par.x * 0.7 : 0);
+      const ty = sN * gg * (-TS.ha.y * 0.003) + (par ? par.y * 0.7 : 0);
+      const tz = sN * (gg * (-TS.ha.z * 0.004 + bz * 0.014 * gust) + CLUMP.dir[c][1] * fan) + (par ? par.z * 0.7 : 0);
+      const st = Math.min(8, Math.ceil(dt * 120)), hh = dt / st;
+      for (let i = 0; i < st; i++) { v.x += hh * (K * (tx - o.x) - C * v.x); v.y += hh * (K * (ty - o.y) - C * v.y); v.z += hh * (K * (tz - o.z) - C * v.z); o.addScaledVector(v, hh); }
+      const L = o.length(), M = 0.22 * sN; if (L > M) o.multiplyScalar(M / L);
+    }
+  }
+  CLUMP.wind.set(Wv.x || 0, 0, Wv.z || 0);   // air past him, for the per-strand motion in the shader
 }
 
 function updateRear(dt) {
@@ -1254,7 +1356,7 @@ const NOFEED = { w: 0, tgt: null, twist: 0, lean: 0, roll: 0, look: 0 }, FD = { 
 const feedBtnEl = document.getElementById('feedBtn');
 function updateFeed(dt) {
   const F = FEED, can = basketOn || cartReachable();
-  if (feedBtnEl.disabled === can) { feedBtnEl.disabled = !can; feedBtnEl.title = can ? 'Give the horse an apple now (he also does it by himself when standing)' : 'No apples in reach: turn the basket on or hitch the cart'; }
+  if (feedBtnEl.disabled === can) { feedBtnEl.disabled = !can; document.getElementById('feedWhy').textContent = can ? '' : 'Give apple is greyed out: no apples in reach. Turn the basket on or hitch the cart.'; }
   // idle: every so often, when he's standing still with a rider, it's apple time
   const calm = state.ridden && state.idle && state.v < 0.05 && state.turnTo === null && state.rear < 0 && (basketOn || cartReachable());
   if (F.t < 0) { F.next = calm ? F.next - dt : Math.max(F.next, 4); if (F.next <= 0) { if (!startFeed()) F.next = 4; } }
@@ -1746,7 +1848,7 @@ function updateTack(dt = 1 / 60) {
 // Extra body sections trail the horse along its path, each a barrel slice with a pair of forelegs.
 // Speed tricks: one shared shape per detail level, 3 detail levels by distance (cheaper materials far away),
 // no shadows from far sections, off-screen sections skipped, automatic render resolution.
-const LONG = { n: 0, built: false, lods: [], sections: [], path: [], cap: null, lod: true, farShadow: false };
+const LONG = { n: 0, built: false, lods: [], sections: [], path: [], cap: null, lod: true, farShadow: true };
 const SEC_LEN = 0.78, SEC_X0 = -0.12, SEC_X1 = 0.80, RUMP_X = -0.9;
 const LEG_BONES = ['scap', 'hum', 'rad', 'can', 'pas'];
 function buildLongShapes() {
@@ -2076,7 +2178,8 @@ async function setCart() {
   const on = cartWant;                                   // the latest choice, even if it changed while building
   if (on === CART.on && CART.group.visible) return;
   CART.on = on;
-  for (const b of gaitButtons) if (+b.dataset.g > 2) { b.disabled = on; b.title = on ? 'Not in the shafts: carts go at walk and trot' : ''; }
+  for (const b of gaitButtons) if (+b.dataset.g > 2) { b.disabled = on; }
+  document.getElementById('cartWhy').textContent = on ? 'Hitched: canter and gallop are greyed out, carts go at walk and trot.' : '';
   if (on && state.gait > 2) setGait(2);
   if (on && state.turnResume > 2) state.turnResume = 2;
   if (on) { CART.group.visible = true; cancelTurn(); updateCart(1 / 60, true); }   // hitch: put it straight behind him
@@ -2085,7 +2188,7 @@ async function setCart() {
 
 /* ───────────────────────────── performance dashboard + automatic quality ───────────────────────────── */
 const PERF = { auto: true, pr: Math.min(window.devicePixelRatio, 2), prMax: Math.min(window.devicePixelRatio, 2), acc: 0, frames: 0, good: 0, slow: 0, cool: 0, lastUp: -99, lockUntil: 0, t: 0, shown: true };
-// cheapest-to-lose first: grass density (down to 25%), then render resolution; back up in reverse.
+// cheapest-to-lose first: grass density (down to 25%), then render resolution, then far shadows (long horse); back up in reverse.
 // Calm by design, so it doesn't flicker: lower only after 3 s of low fps, raise only after 8 s of high fps,
 // rest 4 s after any change, and if raising made fps drop straight away, stay down for a minute.
 function autoQuality(fps) {
@@ -2096,11 +2199,13 @@ function autoQuality(fps) {
   if (PERF.slow >= 3) {
     if (grassQ.target > 0.25) grassQ.target /= 2;
     else if (PERF.pr > 1) { PERF.pr = Math.max(1, PERF.pr - 0.25); renderer.setPixelRatio(PERF.pr); renderer.render(scene, camera); }
+    else if (LONG.n && LONG.farShadow) { LONG.farShadow = false; PERF.shOff = true; document.getElementById('shB').classList.remove('on'); }   // grass and resolution already lowest: drop far shadows last
     else return;
     if (PERF.t - PERF.lastUp < 10) PERF.lockUntil = PERF.t + 60;   // that raise was too much: stay put
     PERF.slow = PERF.good = 0; PERF.cool = 4;
   } else if (PERF.good >= 8 && PERF.t >= PERF.lockUntil) {
-    if (PERF.pr < PERF.prMax) { PERF.pr = Math.min(PERF.prMax, PERF.pr + 0.25); renderer.setPixelRatio(PERF.pr); renderer.render(scene, camera); }
+    if (PERF.shOff) { PERF.shOff = false; LONG.farShadow = true; document.getElementById('shB').classList.add('on'); }   // back up in reverse: far shadows first
+    else if (PERF.pr < PERF.prMax) { PERF.pr = Math.min(PERF.prMax, PERF.pr + 0.25); renderer.setPixelRatio(PERF.pr); renderer.render(scene, camera); }
     else if (grassQ.target < 1) grassQ.target = Math.min(1, grassQ.target * 2);
     else return;
     PERF.lastUp = PERF.t; PERF.slow = PERF.good = 0; PERF.cool = 4;
@@ -2182,6 +2287,13 @@ function updateHorse(dt) {
   state.spook = damp(state.spook, state.spookT >= 0 ? 1 : 0, state.spookT >= 0 ? 12 : 3, dt);
   state.act = sstep(0.1, 1.0, state.v);
   state.wind = damp(state.wind, clamp(state.v / 11, 0, 1), 3, dt);
+  // wind as a direction, in the horse's frame (x forward, z to his right... as the bones see it): air from running plus a slow, gusty breeze
+  { const W = state.windV || (state.windV = { bx: 0, bz: 0, x: 0, z: 0 }), t = state.time;
+    const bAng = 0.8 + 0.5 * Math.sin(t * 0.05), bStr = 1.2 * HAIR.breeze * (0.6 + 0.4 * Math.sin(t * 0.31) * Math.sin(t * 0.17 + 1));   // breeze in world space, m/s
+    W.bx = Math.cos(bAng) * bStr; W.bz = Math.sin(bAng) * bStr;
+    const c = Math.cos(state.yaw), s = Math.sin(state.yaw);
+    W.x = -state.v + (W.bx * c - W.bz * s); W.z = W.bx * s + W.bz * c;   // air speed past him: forward motion blows backward (-x)
+  }
   sampleGait(state.v);
   G.duty = lerp(G.duty, 0.5, (1 - state.act) * clamp(state.boost - 1, 0, 1));   // turning on the spot: hooves spend less time down so they keep up
   const moving = target > 0 || state.v > 0.03 || state.turnTo !== null || Math.abs(state.bend) > 0.01;
@@ -2194,7 +2306,7 @@ function updateHorse(dt) {
   const dF = oF > 0 ? Math.min(oF * 1.2, 0.9 * dt) : -0.3 * dt, dH = oH > 0 ? Math.min(oH * 1.2, 0.9 * dt) : -0.3 * dt;
   state.dropF = clamp(state.dropF + dF, 0, 0.2); state.dropH = clamp(state.dropH + dH, 0, 0.2);
   if (oF > 0 || oH > 0) { poseTrunk(); horse.updateMatrixWorld(true); solveAllLegs(); }
-  for (const u of hairU) { u.uTime.value = state.time; u.uWind.value = state.wind; }
+  for (const u of hairU) { u.uTime.value = state.time; u.uWind.value = state.wind; u.uStrand.value = HAIR.on ? HAIR.strand : 0; u.uGust.value = HAIR.gust; }
   updateTack(dt);
 }
 
@@ -2305,8 +2417,16 @@ async function changeLong(d) {
   setLongCount(n);
 }
 for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => changeLong(d));
+// Hair: tail springs toggle + sliders (greyed out while springs are off, since they do nothing then)
+document.getElementById('tailSpr').addEventListener('click', e => { HAIR.on = !HAIR.on; e.currentTarget.classList.toggle('on', HAIR.on);
+  document.querySelectorAll('.tailOpt').forEach(el => el.classList.toggle('off-now', !HAIR.on)); });
+for (const [id, key] of [['tkS', 'k'], ['tgS', 'g'], ['stS', 'strand'], ['brS', 'breeze'], ['guS', 'gust']]) {
+  const inp = document.getElementById(id), out = document.getElementById(id.slice(0, 2) + 'V');
+  inp.addEventListener('input', () => { HAIR[key] = +inp.value; out.value = (+inp.value).toFixed(2); });
+}
+document.getElementById('showAll').addEventListener('click', e => e.currentTarget.classList.toggle('on', document.body.classList.toggle('showAll')));
 const tgL = (id, key, after) => document.getElementById(id).addEventListener('click', e => { LONG[key] = !LONG[key]; e.currentTarget.classList.toggle('on', LONG[key]); after && after(); });
-tgL('lodB', 'lod', () => LONG.sections.forEach(S => S.lod = -1)); tgL('shB', 'farShadow');
+tgL('lodB', 'lod', () => LONG.sections.forEach(S => S.lod = -1)); tgL('shB', 'farShadow', () => PERF.shOff = false);   // a hand choice wins over Auto quality
 document.getElementById('autoQ').addEventListener('click', e => { PERF.auto = !PERF.auto; e.currentTarget.classList.toggle('on', PERF.auto);
   if (!PERF.auto) { PERF.pr = PERF.prMax; renderer.setPixelRatio(PERF.pr); renderer.render(scene, camera); grassQ.target = 1; } });
 // ---- collapsing split drawer (viewer + controls) ----
@@ -2481,7 +2601,7 @@ setTimeout(() => {
     horse.updateMatrixWorld(true);
     for (const L of legs) { homeWorld(L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${bodyMesh.geometry.attributes.position.count} vertices, ${bodyMesh.geometry.index.count / 3} triangles, ${boneList.length} bones`);
-    window.horse = { FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
+    window.horse = { HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
     document.getElementById('loader').classList.add('done');
     last = performance.now(); requestAnimationFrame(frame);
   } catch (err) {
