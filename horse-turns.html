@@ -839,7 +839,8 @@ function buildHorse() {
     const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
     coatColor(x, y, z, col, i * 3); weightsAt(x, y, z, si, sw, i * 4);
     for (let n = 0; n < 4; n++) if (si[i * 4 + n] === boneIndex.tail0) {      // the dock is black on a bay
-      const k = 1 - sstep(0.25, 0.75, sw[i * 4 + n]); col[i * 3] = lerp(C_BLACK.r, col[i * 3], k);
+      const k = 1 - sstep(0.06, 0.4, sw[i * 4 + n]);   // dark from close to the croup, so no brown wedge shows above the hair when the tail lifts
+      col[i * 3] = lerp(C_BLACK.r, col[i * 3], k);
       col[i * 3 + 1] = lerp(C_BLACK.g, col[i * 3 + 1], k); col[i * 3 + 2] = lerp(C_BLACK.b, col[i * 3 + 2], k); }
   }
   const geo = new THREE.BufferGeometry();
@@ -921,7 +922,7 @@ function buildHorse() {
     for (let k = 0; k < 4; k++) if (y >= ty[k + 1]) { const t = (ty[k] - y) / (ty[k] - ty[k + 1]); return [tb[k], tb[k + 1], 0, 0, 1 - t, t, 0, 0]; }
     return [tb[4], 0, 0, 0, 1, 0, 0, 0]; };
   for (let i = 0; i < 1000; i++) {
-    const t = Math.pow(rnd(), 0.75), cx0 = lerp(-0.90, -0.98, t), cy0 = lerp(1.475, 1.26, t), be = rnd() * TAU;
+    const t = Math.pow(rnd(), 0.75), cx0 = lerp(-0.888, -0.98, t), cy0 = lerp(1.50, 1.26, t), be = rnd() * TAU;   // roots start right at the top of the dock
     const cb = Math.cos(be), sb = Math.sin(be), yEnd = 0.27 + 0.36 * rnd() * rnd(), Rm = 0.02 + 0.10 * Math.sqrt(rnd()), kink = (rnd() - 0.5) * 0.06;
     const pts = [], sides = [], ph = rnd() * TAU;
     for (let j = 0; j <= 13; j++) {
@@ -929,6 +930,7 @@ function buildHorse() {
       const xc = lerp(cx0, -1.04, sstep(0, 0.45, s)) - 0.02 * Math.sin(Math.PI * s);
       pts.push([Math.min(xc + cb * R * 0.85, lerp(-0.90, -0.955, sstep(0, 0.25, s)) - 0.0) + kink * s * s, lerp(cy0, yEnd, Math.pow(s, 0.95)),
         sb * R * 1.05 + 0.012 * Math.sin(s * 5 + ph) * s]);
+      if (s < 0.3) pushOut(pts[j], 0.002 + 0.004 * s / 0.3);   // the hair grows from the dock's skin, all round it, not from inside it (that left a bare stub on top)
       const tw = be + s * 1.2 * (kink * 20); sides.push([-Math.sin(tw), 0, Math.cos(tw)]);
     }
     cHair.copy(hA).lerp(hB, rnd() * rnd());
@@ -1219,7 +1221,7 @@ function poseSecondary(dt) {
   TS.hp = (TS.hp || new V3()).copy(_t);
   const Wv = state.windV || { x: 0, z: 0 }, bx = Wv.x + state.v, bz = Wv.z;   // breeze only, in his frame
   const fx = -TS.ha.x * 0.012 + bx * 0.025 + Math.max(0, -TS.ha.y) * 0.004, fz = -TS.ha.z * 0.012 + bz * 0.03;   // where the tail gets shoved (+x forward, +z his right)
-  const TK = [260, 170, 120, 90, 70].map(v => v * HAIR.k), TG = [0.5, 0.8, 1.0, 1.2, 1.4].map(v => v * HAIR.g);   // stiff at the dock, floppy at the end; scaled by the Hair sliders
+  const TK = [260, 170, 120, 90, 70].map(v => v * HAIR.k), TG = [0.3, 0.7, 1.0, 1.2, 1.4].map(v => v * HAIR.g);   // stiff at the dock, floppy at the end; scaled by the Hair sliders
   const tgt = (k) => {
     const tau = Math.max(0, state.swish - k * 0.09);
     const sw = (state.swishDir || 1) * 0.5 * (1 + 0.8 * (state.annoy || 0)) * Math.sin(TAU * 1.5 * tau) * Math.exp(-2.4 * tau) * (1 - 0.6 * w);
@@ -1230,7 +1232,7 @@ function poseSecondary(dt) {
   if (!HAIR.on || !TS.init || dt > 0.25) { for (let k = 0; k < 5; k++) { TS.ax[k] = T[k][0]; TS.az[k] = T[k][1]; TS.vx[k] = TS.vz[k] = 0; } TS.init = true; }
   const n = HAIR.on ? Math.min(8, Math.ceil(dt * 120)) : 0, h = dt / Math.max(1, n);
   for (let i = 0; i < n; i++) for (let k = 0; k < 5; k++) {
-    const K = TK[k], C = 2 * Math.sqrt(K) * 0.45, g = TG[k] * K;   // under-damped: a little swing after a stop or turn
+    const K = TK[k], C = 2 * Math.sqrt(K) * (k < 2 ? 0.85 : 0.45), g = TG[k] * K;   // the dock is well damped (else the gallop bounce rocks it up); the end swings a little after a stop or turn
     TS.vx[k] += h * (K * (T[k][0] - TS.ax[k]) - C * TS.vx[k] - g * fz); TS.ax[k] += h * TS.vx[k];   // +x rotation swings him to -z
     TS.vz[k] += h * (K * (T[k][1] - TS.az[k]) - C * TS.vz[k] + g * fx); TS.az[k] += h * TS.vz[k];
     TS.ax[k] = clamp(TS.ax[k], -1.2, 1.2); TS.az[k] = clamp(TS.az[k], -1.4, 1.2);

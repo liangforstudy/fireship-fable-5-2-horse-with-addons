@@ -13,7 +13,7 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   if (!src.includes('upd: updateHorse')) throw new Error('could not expose updateHorse');
   const page = path.join(os.tmpdir(), 'horse-springs-test.html'); fs.writeFileSync(page, src);
   const gpu = process.env.GPU === '1';
-  const b = await chromium.launch({ headless: !gpu, args: gpu ? ['--use-angle=d3d11', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ headless: true, args: gpu ? ['--use-angle=d3d11', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1000, height: 700 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   let t = Date.now();
