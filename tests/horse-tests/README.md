@@ -36,6 +36,9 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
 ## Long horse and grass
 - long2.js, long4.js - triangle counts with N body sections, with the whole body in view
 - grass.js, grass2.js, grass3.js - old vs new grass triangles, side-by-side look, cell visibility/counts
+- long5.js   - long-horse-test.html (saved as index.html with the same sed lines): leg order F B F B for 1-6 added
+               pairs in both odd modes, topline height along the whole back with the biggest step (expect < 2 cm),
+               side/top shots in /tmp/long5_*.png
 - lod.js     - detail-level colour match (mean RGB of the same section at each level)
 - aq.js      - Node-only simulation of the Auto quality controller on jittery fps (counts quality changes)
 

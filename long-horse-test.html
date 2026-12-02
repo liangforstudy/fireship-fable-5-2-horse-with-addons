@@ -3,49 +3,93 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Long horse test - Horse</title>
+<title>Horse</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%90%8E%3C/text%3E%3C/svg%3E">
 <style>
   :root { color-scheme: dark; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #b7c9d9;
     font: 13px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff;
     -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; }
-  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; outline: none; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
   .glass { background: rgba(18, 22, 26, .46); backdrop-filter: blur(14px) saturate(140%);
     -webkit-backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(255,255,255,.14);
     box-shadow: 0 8px 30px rgba(0,0,0,.18); }
-  #info { position: fixed; top: 16px; left: 16px; padding: 12px 14px; border-radius: 14px; max-width: 250px; }
-  #info h1 { margin: 0 0 4px; font-size: 15px; letter-spacing: .14em; font-weight: 700; }
-  #info p { margin: 0; opacity: .78; }
-  #info .keys { margin-top: 8px; opacity: .92; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
   kbd { font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; background: rgba(255,255,255,.14);
     border-radius: 5px; padding: 1px 5px; white-space: nowrap; align-self: start; justify-self: start; }
-  #meta { position: fixed; top: 16px; right: 16px; display: flex; gap: 8px; align-items: center; }
-  #speed { padding: 8px 12px; border-radius: 999px; font-variant-numeric: tabular-nums; min-width: 74px; text-align: center; }
-  #bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 6px;
-    padding: 6px; border-radius: 999px; align-items: center; max-width: calc(100vw - 24px); }
-  button { font: inherit; font-weight: 600; color: #fff; background: transparent; border: 0; border-radius: 999px;
-    padding: 9px 14px; cursor: pointer; transition: background .15s, color .15s; white-space: nowrap; }
+  button { font: inherit; font-weight: 600; color: #fff; background: rgba(255,255,255,.06); border: 0; border-radius: 999px;
+    padding: 9px 13px; cursor: pointer; transition: background .15s, color .15s; white-space: nowrap; }
   button:hover { background: rgba(255,255,255,.14); }
   button.on { background: #fff; color: #14181c; }
+  button:disabled { opacity: .35; cursor: default; background: rgba(255,255,255,.06); }
   button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  #turns { position: fixed; left: 50%; bottom: 74px; transform: translateX(-50%); display: flex; gap: 6px;
-    padding: 6px; border-radius: 999px; align-items: center; }
-  #turns button.busy { background: rgba(255,255,255,.28); }
-  #opts { position: fixed; top: 62px; right: 16px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100vw - 32px); }
+  #turns button.busy { background: rgba(255,255,255,.32); }
   .rideOnly { display: none; } body.riding .rideOnly { display: block; }
-  #perf { position: fixed; left: 16px; bottom: 132px; padding: 8px 10px; border-radius: 14px; font-size: 13px; font-variant-numeric: tabular-nums; max-width: calc(100vw - 32px); }
-  #perf .row { display: flex; gap: 4px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
-  #perf .row button { padding: 5px 9px; font-size: 13px; }
-  #perf b { min-width: 28px; text-align: center; }
-  .sep { width: 1px; height: 22px; background: rgba(255,255,255,.2); margin: 0 2px; }
+  /* "Show hidden": controls that don't apply right now are shown greyed out instead of hidden */
+  body.showAll:not(.riding) .rideOnly { display: block; }
+  body.showAll:not(.riding) .rideOnly, .off-now { opacity: .35; pointer-events: none; }
+  .hint { margin: 6px 0 0; font-size: 11px; line-height: 1.35; opacity: .55; }
+  .slide { display: grid; grid-template-columns: 92px 1fr 40px; gap: 8px; align-items: center; margin-top: 6px; }
+  .slide input { width: 100%; accent-color: #fff; }
+  .slide output { text-align: right; font-variant-numeric: tabular-nums; }
+  /* background-loading toast */
+  #toast { position: fixed; left: 50%; top: 12px; z-index: 8; min-width: 200px; max-width: calc(100vw - 32px); padding: 9px 14px 10px; border-radius: 12px;
+    transform: translate(-50%, -160%); transition: transform .3s cubic-bezier(.32,.72,0,1); pointer-events: none; font-weight: 600; }
+  #toast.show { transform: translate(-50%, 0); }
+  #toast .tbar { height: 4px; margin-top: 7px; border-radius: 2px; background: rgba(255,255,255,.18); overflow: hidden; }
+  #toastBar { display: block; height: 100%; width: 0; border-radius: 2px; background: #fff; transition: width .25s ease-out; }
+  #toast.indet #toastBar { width: 35%; animation: toastIndet 1.1s ease-in-out infinite; }
+  @keyframes toastIndet { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+  /* viewer + drawer (collapsing split drawer) */
+  #view { position: fixed; inset: 0 calc(var(--pw, 360px) + 10px) 0 0; touch-action: none; background: #b7c9d9; }
+  #speed { position: absolute; top: 12px; right: 12px; padding: 7px 11px; border-radius: 999px; font-variant-numeric: tabular-nums; min-width: 70px; text-align: center; pointer-events: none; }
+  /* gait bar: desktop = bottom of the viewer, every gait that fits; phone = top-left, current gait only, arrows step it */
+  #bar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 3; display: flex; flex-wrap: wrap; justify-content: center;
+    gap: 6px; padding: 6px; border-radius: 16px; max-width: calc(100% - 24px); }
+  #bar button { min-height: 44px; min-width: 44px; }
+  #bar .gArrow { display: none; }
+  #ver { padding: 10px 14px 4px; font-size: 11px; opacity: .45; font-variant-numeric: tabular-nums; }
+  #left, #right { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #split { position: fixed; top: 0; bottom: 0; right: var(--pw, 360px); width: 10px; z-index: 6; background: #232733;
+    border-left: 1px solid #2a2e3a; border-right: 1px solid #2a2e3a; cursor: col-resize; touch-action: none; }
+  #split::before { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 36px; margin: -18px 0 0 -2px; border-radius: 2px; background: #6b7286;
+    transition: width .25s cubic-bezier(.32,.72,0,1), height .25s cubic-bezier(.32,.72,0,1), margin .25s cubic-bezier(.32,.72,0,1); }
+  html.mini #split::before { transition-duration: .42s; transition-timing-function: cubic-bezier(.1,.9,.2,1); }
+  #split.dragging::before { background: #3a8ee8; }
+  #panel { position: fixed; top: 0; right: 0; bottom: 0; width: var(--pw, 360px); overflow-y: auto; overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch; padding-bottom: calc(12px + env(safe-area-inset-bottom)); background: #171b21; }
+  #panel section { padding: 10px 14px 12px; border-bottom: 1px solid #262b35; }
+  #panel h2 { margin: 0 0 8px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .6; font-weight: 700; }
+  #panel .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+  #panel h2 + .row { margin-top: 0; }
+  #panel b { min-width: 28px; text-align: center; }
+  #perfTxt { font-variant-numeric: tabular-nums; opacity: .9; margin-bottom: 6px; }
+  #info p { margin: 0; opacity: .75; }
+  #info .keys { margin-top: 8px; opacity: .9; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
+  @media (max-width: 760px) {
+    #bar { left: 12px; top: 12px; bottom: auto; transform: none; flex-wrap: nowrap; align-items: center; max-width: none; }
+    #bar .gArrow { display: block; }
+    #bar [data-g]:not(.on) { display: none; }
+    #bar [data-g].on { background: transparent; color: inherit; min-width: 76px; pointer-events: none; }
+    #view { inset: 0 0 auto 0; height: 46vh; height: var(--sp, 46dvh); }
+    #split { top: var(--sp, 46dvh); bottom: auto; left: 0; right: 0; width: auto; height: 44px; cursor: row-resize; border: 0;
+      border-top: 1px solid #2a2e3a; border-bottom: 1px solid #2a2e3a; }
+    #split::before { width: 36px; height: 4px; margin: -2px 0 0 -18px; }
+    #split, #view, #panel { transition: top .25s cubic-bezier(.32,.72,0,1), height .25s cubic-bezier(.32,.72,0,1); }
+    html.mini #split { top: calc(var(--sp, 46dvh) + 16px); height: 12px; }
+    html.mini #view { height: calc(var(--sp, 46dvh) + 16px); }
+    html.mini #panel { top: calc(var(--sp, 46dvh) + 28px); }
+    html.mini #split, html.mini #view, html.mini #panel { transition-duration: .42s; transition-timing-function: cubic-bezier(.1,.9,.2,1); }
+    html.mini #split::before { height: 3px; margin-top: -1.5px; width: 28px; margin-left: -14px; }
+    html.mini #split::after { content: ''; position: absolute; left: 0; right: 0; top: -16px; bottom: -16px; }
+    html.splitDrag #split, html.splitDrag #panel, html.splitDrag #view { transition: none; }
+    #panel { top: calc(46vh + 44px); top: calc(var(--sp, 46dvh) + 44px); left: 0; width: auto; border-top: 1px solid #2a2e3a; }
+    button { padding: 9px 11px; }
+  }
   .pill { border-radius: 999px; padding: 8px 12px; }
   #loader { position: fixed; inset: 0; display: grid; place-items: center; background: #b7c9d9; color: #1c2630;
-    font-size: 15px; letter-spacing: .08em; transition: opacity .6s; z-index: 5; text-align: center; }
+    font-size: 15px; letter-spacing: .08em; transition: opacity .6s; z-index: 20; text-align: center; }
   #loader.done { opacity: 0; pointer-events: none; }
   #loader small { display: block; opacity: .6; margin-top: 6px; letter-spacing: .02em; }
-  @media (max-width: 720px) { #info .keys, #info p { display: none; } #info { padding: 9px 12px; }
-    button { padding: 9px 10px; } }
 </style>
 <script type="importmap">
 { "imports": {
@@ -55,60 +99,113 @@
 </script>
 </head>
 <body>
-<canvas id="c" tabindex="0"></canvas>
-
 <div id="loader"><div>SCULPTING A HORSE FROM MATH<small id="loaderSub">no models · no textures · just distance fields</small></div></div>
 
-<div id="info" class="glass">
-  <h1>HORSE</h1>
-  <p>100% procedural. Meshed from signed-distance fields and auto-rigged when the page loads.</p>
-  <div class="keys">
-    <kbd>1–5</kbd><span>stand · walk · trot · canter · gallop</span>
-    <kbd>A / D</kbd><span>steer</span>
-    <kbd>Space</kbd><span>rear up (or click the horse)</span>
-    <kbd>Q E R T</kbd><span>turn 90° left / right, 180°, spook</span>
-    <kbd>X</kbd><span>x-ray the skeleton</span>
-    <kbd>drag</kbd><span>orbit · scroll to zoom</span>
+<div id="toast" class="glass" aria-live="polite"><span id="toastTxt"></span><div class="tbar"><i id="toastBar"></i></div></div>
+
+<div id="view">
+  <canvas id="c" tabindex="0"></canvas>
+  <div id="speed" class="glass">0 km/h</div>
+  <div id="bar" class="glass">
+    <button id="slower" class="gArrow" aria-label="Slower">◀</button>
+    <button data-g="0" class="on">Stand</button>
+    <button data-g="1">Walk</button>
+    <button data-g="2">Trot</button>
+    <button data-g="3">Canter</button>
+    <button data-g="4">Gallop</button>
+    <button id="faster" class="gArrow" aria-label="Faster">▶</button>
   </div>
 </div>
-
-<div id="meta">
-  <div id="speed" class="glass">0 km/h</div>
-  <button id="wire" class="glass pill" title="X-ray the skeleton (X)">X-ray</button>
-  <button id="sound" class="glass pill on" title="Sound">Sound</button>
-</div>
-
-<div id="perf" class="glass">
-  <div id="perfTxt">-- fps</div>
-  <div class="row"><span>Body sections</span><button id="lm10">−10</button><button id="lm1">−</button><b id="longN">0</b><button id="lp1">+</button><button id="lp10">+10</button></div>
-  <div class="row"><button id="lodB" class="on">Detail by distance</button><button id="shB">Far shadows</button><button id="resB" class="on">Auto quality</button></div>
-</div>
-
-<div id="opts">
-  <button id="pivot" class="glass pill" title="Standing turns: back legs pivot (turn on the haunches) or front steps first">Back pivots</button>
-  <button id="tack" class="glass pill" title="Saddle up and add a rider, or take him off">+ Add rider</button>
-  <button id="clothes" class="glass pill on rideOnly" title="Rider's clothes on / off">Clothes</button>
-  <button id="bodyType" class="glass pill rideOnly" title="Rider's body: anthro, or shaped like his horse">Anthro</button>
-  <button id="bendBtn" class="glass pill on" title="Spine bends into turns (off = rigid body)">Bend</button>
-</div>
-
-<div id="turns" class="glass">
-  <button id="tL" title="Turn left 90° (Q)">&#8630; 90&deg;</button>
-  <button id="tR" title="Turn right 90° (E)">90&deg; &#8631;</button>
-  <button id="tU" title="Turn around (R)">&#10226; 180&deg;</button>
-  <button id="tK" title="Spook: spin round on the haunches (T)">Spook</button>
-</div>
-
-<div id="bar" class="glass">
-  <button id="left" title="Steer left (A)">◀</button>
-  <button data-g="0" class="on">Stand</button>
-  <button data-g="1">Walk</button>
-  <button data-g="2">Trot</button>
-  <button data-g="3">Canter</button>
-  <button data-g="4">Gallop</button>
-  <button id="right" title="Steer right (D)">▶</button>
-  <div class="sep"></div>
-  <button id="rear" title="Rear up (Space)">Rear</button>
+<div id="split" role="separator" aria-label="Drag to resize the viewer"></div>
+<div id="panel">
+  <section>
+    <h2>Move</h2>
+    <div id="turns" class="row">
+      <button id="left">◀</button>
+      <button id="right">▶</button>
+      <button id="tL">&#8630; 90&deg;</button>
+      <button id="tR">90&deg; &#8631;</button>
+      <button id="tU">&#10226; 180&deg;</button>
+      <button id="tK">Spook</button>
+      <button id="rear">Rear</button>
+    </div>
+    <p class="hint">◀ ▶ steer while held. 90° / 180° turn. Spook: spin round on the haunches. Rear: rear up (or tap the horse).</p>
+  </section>
+  <section>
+    <h2>Horse</h2>
+    <div class="row">
+      <button id="pivot" class="pill">Back pivots</button>
+      <button id="bendBtn" class="pill on">Bend</button>
+      <button id="wire" class="pill">X-ray</button>
+      <button id="sound" class="pill on">Sound</button>
+    </div>
+    <p class="hint">Back pivots: standing turns pivot on the back legs (off: front legs step first). Bend: the spine bends into turns (off: rigid body). X-ray: shows the skeleton.</p>
+  </section>
+  <section>
+    <h2>Hair</h2>
+    <div class="row"><button id="tailSpr" class="pill on">Tail springs</button></div>
+    <p class="hint">The tail lags, bounces and flings out in turns. Off: the old fixed motion, and the sliders do nothing.</p>
+    <div class="slide tailOpt"><label for="tkS">Stiffness</label><input id="tkS" type="range" min="0.2" max="3" step="0.05" value="1"><output id="tkV">1.00</output></div>
+    <div class="slide tailOpt"><label for="tgS">Push</label><input id="tgS" type="range" min="0" max="3" step="0.05" value="1"><output id="tgV">1.00</output></div>
+    <p class="hint tailOpt">Stiffness (TK): how hard the tail is pulled back to its pose. Push (TG): how far braking, turns, bounce and breeze move it; 0 = none.</p>
+    <div class="slide tailOpt"><label for="stS">Strands</label><input id="stS" type="range" min="0" max="2" step="0.05" value="1"><output id="stV">1.00</output></div>
+    <p class="hint tailOpt">Strands: how much single hairs lift and flick on their own in the wind (mane and tail); 0 = they move only with their lock.</p>
+    <div class="slide"><label for="brS">Breeze</label><input id="brS" type="range" min="0" max="3" step="0.05" value="1"><output id="brV">1.00</output></div>
+    <div class="slide"><label for="guS">Gusts</label><input id="guS" type="range" min="0" max="2" step="0.05" value="1"><output id="guV">1.00</output></div>
+    <p class="hint">Breeze: strength of the wind (1 = about 1.2 m/s). Gusts: how much it comes and goes, rolling through the locks.</p>
+  </section>
+  <section>
+    <h2>Rider</h2>
+    <div class="row">
+      <button id="tack" class="pill">+ Add rider</button>
+      <button id="clothes" class="pill on rideOnly">Clothes</button>
+      <button id="trotBtn" class="pill rideOnly">Rising trot</button>
+      <button id="bodyType" class="pill rideOnly">Anthro</button>
+      <button id="basketBtn" class="pill rideOnly">Basket</button>
+      <button id="feedBtn" class="pill rideOnly">Give apple</button>
+    </div>
+    <p class="hint">Add rider: saddles up and adds a rider, or takes him off.</p>
+    <p class="hint rideOnly" id="feedWhy"></p>
+    <p class="hint rideOnly">Clothes on / off. Trot: how he rides the trot. Anthro: his body, anthro or shaped like his horse. Basket: apples behind the saddle (off: he reaches to the cart). Give apple: feed the horse now (he also does it by himself when standing).</p>
+  </section>
+  <section>
+    <h2>Cart</h2>
+    <div class="row"><button id="cartBtn" class="pill">+ Hitch cart</button></div>
+    <p class="hint">Hitch a two-wheel cart full of apples, or unhitch and park it.</p>
+    <p class="hint" id="cartWhy"></p>
+  </section>
+  <section>
+    <h2>Long horse</h2>
+    <div class="row"><span>Body sections</span><button id="lm10">−10</button><button id="lm1">−</button><b id="longN">0</b><button id="lp1">+</button><button id="lp10">+10</button></div>
+    <div class="row"><span>Legs</span><b id="longOrder">F B</b></div>
+    <div class="row"><span>Odd count</span><button id="oddB" class="pill">F B B</button></div>
+    <p class="hint">His own hind legs always stay at the back. With an odd number of added pairs, choose whether the extra pair is a back pair (F B B) or a front pair (F F B).</p>
+    <div class="row"><button id="lodB" class="pill on">Detail by distance</button><button id="shB" class="pill on">Far shadows</button></div>
+  </section>
+  <section id="perf">
+    <h2>Performance</h2>
+    <div id="perfTxt">-- fps</div>
+    <div class="row"><button id="autoQ" class="pill on">Auto quality</button></div>
+    <p class="hint">Auto quality: when fps drops, thins the grass, then lowers the resolution, then turns off far shadows; and back up when fps recovers.</p>
+  </section>
+  <section id="info">
+    <h2>About</h2>
+    <p>100% procedural horse, meshed from signed-distance fields and auto-rigged when the page loads.</p>
+    <div class="keys">
+      <kbd>1–5</kbd><span>stand · walk · trot · canter · gallop</span>
+      <kbd>A / D</kbd><span>steer</span>
+      <kbd>Space</kbd><span>rear up (or tap the horse)</span>
+      <kbd>Q E R T</kbd><span>turn 90° left / right, 180°, spook</span>
+      <kbd>C</kbd><span>hitch / unhitch the cart</span>
+      <kbd>X</kbd><span>x-ray the skeleton</span>
+      <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
+    </div>
+  </section>
+  <section>
+    <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
+    <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out.</p>
+  </section>
+  <div id="ver">Version 1.2</div>
 </div>
 
 <script type="module">
@@ -124,6 +221,10 @@ const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t 
 const frac = x => x - Math.floor(x);
 const wrapPi = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
+// tail clumps: n spring chains of 3 nodes (1/3, 2/3, tip); offsets in the horse's frame, read by the hair shader
+const CLUMP = { n: 20, off: Array.from({ length: 60 }, () => new V3()), vel: Array.from({ length: 60 }, () => new V3()), wind: new V3(), k: [], g: [], dir: [], gp: [] };
+for (let c = 0; c < CLUMP.n; c++) { const a = (c % (CLUMP.n / 2) + 0.5) / (CLUMP.n / 2) * TAU, outer = c >= CLUMP.n / 2, h = frac(Math.sin(c * 12.9898 + 1) * 43758.5453);
+  CLUMP.k.push(0.75 + 0.5 * h); CLUMP.g.push((outer ? 1.25 : 0.8) * (0.8 + 0.4 * frac(h * 17.3))); CLUMP.dir.push([Math.cos(a), Math.sin(a)]); CLUMP.gp.push(frac(h * 31.7) * TAU); }
 function mulberry(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0;
   let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
   return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -149,14 +250,15 @@ function keys(k, x) {
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
+const viewEl = document.getElementById('view');
+renderer.setSize(viewEl.clientWidth || innerWidth, viewEl.clientHeight || innerHeight, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.56;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.1, 8000);
+const camera = new THREE.PerspectiveCamera(34, (viewEl.clientWidth || innerWidth) / (viewEl.clientHeight || innerHeight), 0.1, 8000);
 camera.position.set(4.9, 1.75, 5.6);
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(0.15, 1.12, 0);
@@ -243,7 +345,7 @@ const hills = (() => {
 // shader, so the small repeated cells don't show a pattern.
 const GRASS_CELL = 8, GRASS_GRID = 7, GRASS_N = 15000;   // same density as before (60k per 16 m)
 const grassU = { uTime: { value: 0 }, uCenter: { value: new THREE.Vector2() }, uFade: { value: new THREE.Vector2(15, 24) } };
-const grassQ = { density: 1 };   // overall factor (auto quality)
+const grassQ = { density: 1, target: 1 };   // overall factor (auto quality); density eases toward target
 const grassTiles = (() => {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, -.33, .5, .07, .33, .5, .07, 0, 1, .24], 3));
@@ -299,6 +401,7 @@ const grassTiles = (() => {
 let grassDrawn = 0;
 function updateGrass(hx, hz) {
   const bx = Math.round(hx / GRASS_CELL) * GRASS_CELL, bz = Math.round(hz / GRASS_CELL) * GRASS_CELL, H = GRASS_CELL / 2, fadeEnd = grassU.uFade.value.y;
+  grassQ.density += (grassQ.target - grassQ.density) * 0.03;   // ease thinning in and out (~2 s), no sudden change
   grassDrawn = 0;
   for (const t of grassTiles) {
     const cx = bx + t.userData.o[0] * GRASS_CELL, cz = bz + t.userData.o[1] * GRASS_CELL;
@@ -595,13 +698,40 @@ function makeCoatMaterial() {
   return m;
 }
 function makeHairMaterial(amount) {
-  const u = { uTime: { value: 0 }, uWind: { value: 0 }, uAmt: { value: amount } };
+  const u = { uTime: { value: 0 }, uWind: { value: 0 }, uAmt: { value: amount }, uClump: { value: CLUMP.off }, uWindV: { value: CLUMP.wind }, uStrand: { value: 1 }, uGust: { value: 1 },
+    uCartOn: { value: 0 }, uToCart: { value: new THREE.Matrix4() }, uFromCart: { value: new THREE.Matrix4() } };   // soft collider: hair can't enter the cart
   hairU.push(u);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0, envMapIntensity: 0.2, side: THREE.DoubleSide });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = 'attribute vec2 hair; uniform float uTime; uniform float uWind; uniform float uAmt;\n' +
-      sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.vertexShader = 'attribute vec2 hair; uniform float uTime; uniform float uWind; uniform float uAmt; uniform float uCartOn; uniform mat4 uToCart; uniform mat4 uFromCart;\n' +
+      'attribute vec4 strand; uniform vec3 uClump[' + CLUMP.n * 3 + ']; uniform vec3 uWindV; uniform float uStrand; uniform float uGust;\n' +
+      sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+      {                                  // clumps (tail): each strand follows its clump's spring chain, loose strands more than tight ones
+        float s = strand.z, loose = strand.y, ph = hair.y * 6.2831;
+        if (strand.x >= 0.0) {
+          float f = s * 3.0; int c = int(strand.x) * 3, n = int(min(f, 2.999));
+          vec3 a = n == 0 ? vec3(0.0) : uClump[c + n - 1], b = uClump[c + n];
+          transformed += mix(a, b, f - float(n)) * (0.7 + 0.6 * loose);
+        }
+        // every strand on its own: a gusty wind field that rolls across the hair, plus a flick at the tip
+        float wl = length(uWindV);
+        if (uStrand > 0.0 && wl > 0.01) {
+          vec3 wd = uWindV / wl, side = normalize(vec3(-wd.z, 0.35, wd.x) + 1e-4);
+          float g = 0.5 + 0.5 * sin(dot(transformed, vec3(5.1, 3.7, 4.3)) - uTime * (2.0 + 0.4 * wl) + ph * 0.5);
+          g = mix(0.6, g * g * 1.6, clamp(uGust, 0.0, 2.0) * 0.5);
+          float amt = pow(s, 1.6) * (0.3 + 1.4 * loose * loose) * uStrand;
+          transformed += amt * (wd * min(wl, 6.0) * 0.006 * g + side * 0.003 * min(wl, 4.0) * sin(uTime * (7.0 + 9.0 * loose) + ph * 3.0) * g);
+        }
+      }
+      if (uCartOn > 0.5) {               // hair that would end up inside the cart is pushed out: onto the front board, or over the top
+        vec3 cp = (uToCart * vec4(transformed, 1.0)).xyz;
+        if (cp.x < 0.515 && cp.x > -0.85 && cp.y > 0.70 && cp.y < 1.21 && abs(cp.z) < 0.64) {
+          float dx = 0.515 - cp.x, dy = 1.21 - cp.y;
+          if (dy < dx) cp.y = 1.21; else cp.x = 0.515;
+          transformed = (uFromCart * vec4(cp, 1.0)).xyz;
+        }
+      }`).replace('#include <begin_vertex>', `#include <begin_vertex>
       { float tip = hair.x * hair.x * uAmt, ph = hair.y * 6.2831;
         transformed.x -= tip * (0.13 * uWind * (0.8 + 0.2 * sin(uTime * 9.0 + ph)) + 0.006 * sin(uTime * 1.1 + ph));
         transformed.y += tip * 0.10 * uWind * (0.65 + 0.35 * sin(uTime * 12.0 + ph + position.x * 8.0));
@@ -610,8 +740,9 @@ function makeHairMaterial(amount) {
   return m;
 }
 class Strands {                                       // hair as skinned ribbons
-  constructor() { this.pos = []; this.nor = []; this.col = []; this.si = []; this.sw = []; this.hair = []; this.idx = []; }
-  add(pts, side, nrm, w0, w1, color, phase, skin, tipOf) {
+  constructor() { this.pos = []; this.nor = []; this.col = []; this.si = []; this.sw = []; this.hair = []; this.str = []; this.idx = []; }
+  add(pts, side, nrm, w0, w1, color, phase, skin, tipOf, clump = -1) {
+    const loose = frac(phase * 7.31 + 0.17);   // from the phase, so no extra random draws (keeps the hair layout identical)
     const base = this.pos.length / 3, n = pts.length;
     for (let j = 0; j < n; j++) {
       const s = j / (n - 1), w = lerp(w0, w1, s * s) * 0.5 * (0.35 + 0.65 * Math.min(1, s * 5)), p = pts[j], sd = side[j] || side, nm = nrm[j] || nrm, sk = skin(p, s);
@@ -620,7 +751,7 @@ class Strands {                                       // hair as skinned ribbons
         this.nor.push(nm[0], nm[1], nm[2]);
         const sh = 0.75 + 0.5 * s; this.col.push(color.r * sh, color.g * sh, color.b * sh);
         this.si.push(sk[0], sk[1], sk[2], sk[3]); this.sw.push(sk[4], sk[5], sk[6], sk[7]);
-        this.hair.push(tipOf ? tipOf(s) : s, phase);
+        this.hair.push(tipOf ? tipOf(s) : s, phase); this.str.push(clump, loose, s, 0);
       }
       if (j) { const a = base + (j - 1) * 2; this.idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     }
@@ -633,6 +764,7 @@ class Strands {                                       // hair as skinned ribbons
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.si, 4));
     g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.sw, 4));
     g.setAttribute('hair', new THREE.Float32BufferAttribute(this.hair, 2));
+    g.setAttribute('strand', new THREE.Float32BufferAttribute(this.str, 4));
     g.setIndex(this.idx);
     const m = new THREE.SkinnedMesh(g, mat); m.castShadow = true; m.frustumCulled = false;
     horse.add(m); m.bind(skeleton); return m;
@@ -710,7 +842,8 @@ function buildHorse() {
     const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
     coatColor(x, y, z, col, i * 3); weightsAt(x, y, z, si, sw, i * 4);
     for (let n = 0; n < 4; n++) if (si[i * 4 + n] === boneIndex.tail0) {      // the dock is black on a bay
-      const k = 1 - sstep(0.25, 0.75, sw[i * 4 + n]); col[i * 3] = lerp(C_BLACK.r, col[i * 3], k);
+      const k = 1 - sstep(0.06, 0.4, sw[i * 4 + n]);   // dark from close to the croup, so no brown wedge shows above the hair when the tail lifts
+      col[i * 3] = lerp(C_BLACK.r, col[i * 3], k);
       col[i * 3 + 1] = lerp(C_BLACK.g, col[i * 3 + 1], k); col[i * 3 + 2] = lerp(C_BLACK.b, col[i * 3 + 2], k); }
   }
   const geo = new THREE.BufferGeometry();
@@ -792,7 +925,7 @@ function buildHorse() {
     for (let k = 0; k < 4; k++) if (y >= ty[k + 1]) { const t = (ty[k] - y) / (ty[k] - ty[k + 1]); return [tb[k], tb[k + 1], 0, 0, 1 - t, t, 0, 0]; }
     return [tb[4], 0, 0, 0, 1, 0, 0, 0]; };
   for (let i = 0; i < 1000; i++) {
-    const t = Math.pow(rnd(), 0.75), cx0 = lerp(-0.90, -0.98, t), cy0 = lerp(1.475, 1.26, t), be = rnd() * TAU;
+    const t = Math.pow(rnd(), 0.75), cx0 = lerp(-0.888, -0.98, t), cy0 = lerp(1.50, 1.26, t), be = rnd() * TAU;   // roots start right at the top of the dock
     const cb = Math.cos(be), sb = Math.sin(be), yEnd = 0.27 + 0.36 * rnd() * rnd(), Rm = 0.02 + 0.10 * Math.sqrt(rnd()), kink = (rnd() - 0.5) * 0.06;
     const pts = [], sides = [], ph = rnd() * TAU;
     for (let j = 0; j <= 13; j++) {
@@ -800,10 +933,12 @@ function buildHorse() {
       const xc = lerp(cx0, -1.04, sstep(0, 0.45, s)) - 0.02 * Math.sin(Math.PI * s);
       pts.push([Math.min(xc + cb * R * 0.85, lerp(-0.90, -0.955, sstep(0, 0.25, s)) - 0.0) + kink * s * s, lerp(cy0, yEnd, Math.pow(s, 0.95)),
         sb * R * 1.05 + 0.012 * Math.sin(s * 5 + ph) * s]);
+      if (s < 0.3) pushOut(pts[j], 0.002 + 0.004 * s / 0.3);   // the hair grows from the dock's skin, all round it, not from inside it (that left a bare stub on top)
       const tw = be + s * 1.2 * (kink * 20); sides.push([-Math.sin(tw), 0, Math.cos(tw)]);
     }
     cHair.copy(hA).lerp(hB, rnd() * rnd());
-    tail.add(pts, sides, [cb * 0.8 - 0.25, 0.2, sb * 0.9], 0.019, 0.007, cHair, rnd(), tailSkin, s => s * 0.45);
+    const clump = Math.floor(((be / TAU) % 1) * (CLUMP.n / 2)) + (Rm > 0.075 ? CLUMP.n / 2 : 0);   // 10 around the tail x inner / outer
+    tail.add(pts, sides, [cb * 0.8 - 0.25, 0.2, sb * 0.9], 0.019, 0.007, cHair, rnd(), tailSkin, s => s * 0.45, clump);
   }
   tail.mesh(makeHairMaterial(0.25));
 }
@@ -1020,6 +1155,7 @@ function solveAllLegs() {
   return [oF, oH];
 }
 
+const HAIR = { on: true, k: 1, g: 1, strand: 1, breeze: 1, gust: 1 };   // tail springs on/off, stiffness (TK) and push (TG) multipliers; per-strand motion, breeze, gusts
 const lookTarget = new V3(), pointer = new THREE.Vector2(0, 0), raycaster = new THREE.Raycaster();
 let pointerTime = -99;
 function poseSecondary(dt) {
@@ -1035,7 +1171,11 @@ function poseSecondary(dt) {
     lookTarget.copy(raycaster.ray.direction).multiplyScalar(Math.max(2, camera.position.distanceTo(_t) * 0.85)).add(raycaster.ray.origin);
     horse.worldToLocal(lookTarget); horse.worldToLocal(_t); lookTarget.sub(_t);
     const k = 1 - 0.75 * sstep(1, 8, state.v);
-    ty = clamp(Math.atan2(-lookTarget.z, lookTarget.x), -1.25, 1.25) * k;
+    // behind him the angle flips between +180° and -180°: keep the side he already turned to until the cursor clearly crosses to the other side
+    let yaw = Math.atan2(-lookTarget.z, lookTarget.x);
+    if (Math.abs(yaw) > 1.25) { const side = state.lookSide || Math.sign(yaw); if (Math.sign(yaw) !== side && Math.abs(yaw) > Math.PI - 0.6) yaw = side * Math.PI; }
+    state.lookSide = Math.abs(yaw) > 0.3 ? Math.sign(yaw) : state.lookSide;
+    ty = clamp(yaw, -1.25, 1.25) * k;
     tp = clamp(Math.atan2(lookTarget.y, Math.hypot(lookTarget.x, lookTarget.z)) + 0.1, -0.5, 0.42) * k;
   }
   state.lookYaw = damp(state.lookYaw, ty, 4, dt); state.lookPitch = damp(state.lookPitch, tp, 4, dt);
@@ -1043,17 +1183,22 @@ function poseSecondary(dt) {
   state.flex = damp(state.flex || 0, state.ridden ? clamp(state.omegaF / 0.7, -1, 1) : 0, 4, dt);   // rider asks for the head toward the turn
   const ly = state.lookYaw + state.flex * 0.35, lp = state.lookPitch + state.rein * 0.12, low = G.neck * D2R * a, idle = (1 - a) * Math.sin(t * 0.6) * 0.012;
   const comp = -state.pitch * 0.5;
-  B.neck1.rotation.set(0, ly * 0.22 + state.bend * 0.3, -low * 0.55 + nod + lp * 0.3 + comp * 0.6 - r * 0.3 - state.spook * 0.35 + idle);
-  B.neck2.rotation.set(0, ly * 0.24 + state.bend * 0.25, -low * 0.3 + nod * 0.4 + lp * 0.25 - r * 0.2);
-  B.neck3.rotation.set(0, ly * 0.24, -low * 0.15 + lp * 0.2 - r * 0.1);
-  B.head.rotation.set(ly * 0.12, ly * 0.3 + state.bend * 0.1, -state.rein * 0.32 + low * 0.75 - nod * 0.9 + lp * 0.25 + comp * 0.4 - r * 0.08);
+  // annoyed by a bad rider: now and then a sharp head toss
+  state.annoy = damp(state.annoy || 0, state.ridden && trotStyle >= 2 && state.v > 1.2 ? 1 : 0, 1.5, dt);
+  state.tossT = (state.tossT ?? 2) - dt; if (state.tossT < -0.6) state.tossT = state.annoy > 0.5 ? 1.5 + Math.random() * 2.5 : 3;
+  const toss = state.annoy * (state.tossT < 0 ? Math.sin(Math.PI * -state.tossT / 0.6) : 0);
+  const ff = state.feedF || 0, fy = -ff, chew = (state.chew || 0) * ff * Math.sin(t * 15) * 0.045;   // feeding: head round to his right
+  B.neck1.rotation.set(fy * 0.12, ly * 0.22 + state.bend * 0.3 + fy * 0.5, -low * 0.55 + nod + lp * 0.3 + comp * 0.6 - r * 0.3 - state.spook * 0.35 + 0.35 * toss + idle);
+  B.neck2.rotation.set(fy * 0.1, ly * 0.24 + state.bend * 0.25 + fy * 0.6, -low * 0.3 + nod * 0.4 + lp * 0.25 - r * 0.2);
+  B.neck3.rotation.set(0, ly * 0.24 + fy * 0.5, ff * 0.1 - low * 0.15 + lp * 0.2 - r * 0.1);
+  B.head.rotation.set(ly * 0.12 + fy * 0.3, ly * 0.3 + state.bend * 0.1 + fy * 0.45, chew - state.rein * 0.32 * (1 - 0.6 * ff) + low * 0.75 - nod * 0.9 + lp * 0.25 + comp * 0.4 - r * 0.08);
   // ears: track the cursor, pin back at speed, flick now and then
   for (let i = 0; i < 2; i++) {
     const s = i ? -1 : 1, bone = i ? B.earL : B.earR;
     state.earT[i] -= dt; state.earF[i] += dt;
     if (state.earT[i] < 0) { state.earT[i] = 1.5 + Math.random() * 5; state.earF[i] = 0; }
     const fl = state.earF[i] < 0.3 ? Math.sin(state.earF[i] / 0.3 * Math.PI) : 0;
-    const back = sstep(4.5, 10, state.v) * 0.75 + r * 0.5;
+    const back = Math.min(1.2, sstep(4.5, 10, state.v) * 0.75 + r * 0.5 + 0.9 * (state.annoy || 0)) * (1 - ff);   // pinned back when annoyed (pricked for an apple)
     bone.rotation.set(s * (0.1 * back - 0.12 * fl), ly * 0.35 + s * (0.55 * fl + 1.0 * back), back * 0.65 + 0.12 * fl);
   }
   // breathing
@@ -1061,15 +1206,60 @@ function poseSecondary(dt) {
   B.ribs.scale.set(1, 1 + br * 0.5, 1 + br);
   // tail: carried higher and streaming with speed, the odd swish when idle
   state.swish += dt; state.nextSwish -= dt;
+  if ((state.annoy || 0) > 0.5 && state.nextSwish > 1.4) state.nextSwish = 0.5 + Math.random() * 0.9;   // irritated swishing
   if (state.nextSwish < 0) { state.nextSwish = 3 + Math.random() * 6; state.swish = 0; state.swishDir = Math.random() < 0.5 ? -1 : 1; }
   const lift = [0.62, 0.16, 0.02, -0.05, -0.07], wv = TAU * state.phase, hang = -(state.pitch + B.loin.rotation.z);
-  for (let k = 0; k < 5; k++) {
-    const tau = Math.max(0, state.swish - k * 0.09);
-    const sw = (state.swishDir || 1) * 0.5 * Math.sin(TAU * 1.5 * tau) * Math.exp(-2.4 * tau) * (1 - 0.6 * w);
-    const wave = Math.sin(2 * wv - k * 0.9) * (0.02 + 0.06 * w) * (k ? 1 : 0.4) * a;
-    B['tail' + k].rotation.set(sw * (k ? 0.5 : 0.7) + 0.02 * Math.sin(t * 0.9 + k) * (1 - a), 0,
-      -lift[k] * w + (k ? 0 : hang) + wave);
+  // what pushes the tail: the breeze (running air is already in the lift) and inertia, i.e. the hips' acceleration felt backwards
+  const TS = state.tailS || (state.tailS = { ax: [0, 0, 0, 0, 0], az: [0, 0, 0, 0, 0], vx: [0, 0, 0, 0, 0], vz: [0, 0, 0, 0, 0], hp: null, hv: new V3(), ha: new V3(), init: false });
+  B.hips.getWorldPosition(_t);
+  if (TS.hp && dt > 0) {
+    const vx = (_t.x - TS.hp.x) / dt, vy = (_t.y - TS.hp.y) / dt, vz = (_t.z - TS.hp.z) / dt;
+    if (TS.hv.lengthSq() || vx || vz) {   // world accel -> horse frame, smoothed so frame-time noise doesn't shake it
+      const ax = (vx - TS.hv.x) / dt, ay = (vy - TS.hv.y) / dt, az = (vz - TS.hv.z) / dt, c = Math.cos(state.yaw), s = Math.sin(state.yaw);
+      const k = 1 - Math.exp(-dt * 20);
+      TS.ha.x += (clamp(ax * c - az * s, -30, 30) - TS.ha.x) * k; TS.ha.y += (clamp(ay, -30, 30) - TS.ha.y) * k; TS.ha.z += (clamp(ax * s + az * c, -30, 30) - TS.ha.z) * k;
+    }
+    TS.hv.set(vx, vy, vz);
   }
+  TS.hp = (TS.hp || new V3()).copy(_t);
+  const Wv = state.windV || { x: 0, z: 0 }, bx = Wv.x + state.v, bz = Wv.z;   // breeze only, in his frame
+  const fx = -TS.ha.x * 0.012 + bx * 0.025 + Math.max(0, -TS.ha.y) * 0.004, fz = -TS.ha.z * 0.012 + bz * 0.03;   // where the tail gets shoved (+x forward, +z his right)
+  const TK = [260, 170, 120, 90, 70].map(v => v * HAIR.k), TG = [0.3, 0.7, 1.0, 1.2, 1.4].map(v => v * HAIR.g);   // stiff at the dock, floppy at the end; scaled by the Hair sliders
+  const tgt = (k) => {
+    const tau = Math.max(0, state.swish - k * 0.09);
+    const sw = (state.swishDir || 1) * 0.5 * (1 + 0.8 * (state.annoy || 0)) * Math.sin(TAU * 1.5 * tau) * Math.exp(-2.4 * tau) * (1 - 0.6 * w);
+    const wave = Math.sin(2 * wv - k * 0.9) * (0.02 + 0.06 * w) * (k ? 1 : 0.4) * a;
+    return [sw * (k ? 0.5 : 0.7) + 0.02 * Math.sin(t * 0.9 + k) * (1 - a), -lift[k] * w + (k ? 0 : hang) + wave];
+  };
+  const T = [0, 1, 2, 3, 4].map(tgt);
+  if (!HAIR.on || !TS.init || dt > 0.25) { for (let k = 0; k < 5; k++) { TS.ax[k] = T[k][0]; TS.az[k] = T[k][1]; TS.vx[k] = TS.vz[k] = 0; } TS.init = true; }
+  const n = HAIR.on ? Math.min(8, Math.ceil(dt * 120)) : 0, h = dt / Math.max(1, n);
+  for (let i = 0; i < n; i++) for (let k = 0; k < 5; k++) {
+    const K = TK[k], C = 2 * Math.sqrt(K) * (k < 2 ? 0.85 : 0.45), g = TG[k] * K;   // the dock is well damped (else the gallop bounce rocks it up); the end swings a little after a stop or turn
+    TS.vx[k] += h * (K * (T[k][0] - TS.ax[k]) - C * TS.vx[k] - g * fz); TS.ax[k] += h * TS.vx[k];   // +x rotation swings him to -z
+    TS.vz[k] += h * (K * (T[k][1] - TS.az[k]) - C * TS.vz[k] + g * fx); TS.az[k] += h * TS.vz[k];
+    TS.ax[k] = clamp(TS.ax[k], -1.2, 1.2); TS.az[k] = clamp(TS.az[k], -1.4, 1.2);
+  }
+  for (let k = 0; k < 5; k++) B['tail' + k].rotation.set(TS.ax[k], 0, TS.az[k]);
+  // clumps: each a 3-node chain pulled toward the node above it, shoved by inertia, the breeze (with its own gusts) and a fan-out
+  // that grows with speed and swishing, so the tail separates into locks instead of moving as one stick
+  const swing = Math.min(1, Math.abs(TS.vx[4]) * 0.15 + Math.abs(TS.vz[4]) * 0.1), fan = 0.012 + 0.035 * w + 0.05 * swing;
+  const bl = Math.hypot(bx, bz);
+  for (let c = 0; c < CLUMP.n; c++) {
+    const gust = 1 + HAIR.gust * 0.8 * Math.sin(t * (1.3 + 0.4 * CLUMP.k[c]) + CLUMP.gp[c]) * Math.min(1, bl / 1.5), gg = CLUMP.g[c] * HAIR.g;
+    for (let nn = 0; nn < 3; nn++) {
+      const o = CLUMP.off[c * 3 + nn], v = CLUMP.vel[c * 3 + nn], sN = (nn + 1) / 3, K = 140 * CLUMP.k[c] * HAIR.k / (1 + nn * 0.6), C = 2 * Math.sqrt(K) * 0.35;
+      if (!HAIR.on || dt > 0.25) { o.set(0, 0, 0); v.set(0, 0, 0); continue; }
+      const par = nn ? CLUMP.off[c * 3 + nn - 1] : null;
+      const tx = sN * (gg * (-TS.ha.x * 0.004 + bx * 0.012 * gust) + CLUMP.dir[c][0] * fan * 0.5) + (par ? par.x * 0.7 : 0);
+      const ty = sN * gg * (-TS.ha.y * 0.003) + (par ? par.y * 0.7 : 0);
+      const tz = sN * (gg * (-TS.ha.z * 0.004 + bz * 0.014 * gust) + CLUMP.dir[c][1] * fan) + (par ? par.z * 0.7 : 0);
+      const st = Math.min(8, Math.ceil(dt * 120)), hh = dt / st;
+      for (let i = 0; i < st; i++) { v.x += hh * (K * (tx - o.x) - C * v.x); v.y += hh * (K * (ty - o.y) - C * v.y); v.z += hh * (K * (tz - o.z) - C * v.z); o.addScaledVector(v, hh); }
+      const L = o.length(), M = 0.22 * sN; if (L > M) o.multiplyScalar(M / L);
+    }
+  }
+  CLUMP.wind.set(Wv.x || 0, 0, Wv.z || 0);   // air past him, for the per-strand motion in the shader
 }
 
 function updateRear(dt) {
@@ -1085,7 +1275,140 @@ function updateRear(dt) {
 }
 
 /* ───────────────────────────── tack + rider ───────────────────────────── */
-let riderHead = null, tack = null, riderUp = null, reins = [], handMk = [], bitMk = [], clothesOn = true, riderBody = 'anthro', riderCtx = null;
+/* apple feeding idle: he takes an apple from the basket (or reaches all the way to the cart), holds it out,
+   the horse turns his head round, takes it with a crunch and chews. The apple appears in his hand where the
+   basket walls (or the heap) hide it, so the basket and the cart never run out. */
+const FEED = { t: -1, next: 6, far: false, grabbed: false, eaten: false, apple: null, mouth: null, hand: new V3() };
+const BASKET = { g: null, RX: 0.13, RZ: 0.15, H: 0.13 };
+const _fT = new V3(), _fH = new V3(), _fS = new V3(), _fM = new V3();
+function buildBasket() {
+  const { RX, RZ, H } = BASKET, parts = [], cA = new THREE.Color(0xc39558), cB = new THREE.Color(0xae7f45), cS = new THREE.Color(0x94673a);
+  const ell = (th, y, off = 0) => { const f = 1 + 0.14 * y / H; return new V3(Math.cos(th) * (RX * f + off), y, Math.sin(th) * (RZ * f + off)); };
+  for (let i = 0; i < 18; i++) { const th = i / 18 * TAU, a = ell(th, 0), b = ell(th, H + 0.012);
+    parts.push(rodP(cS, [a.x, a.y, a.z], [b.x, b.y, b.z], 0.0045, 0.004, 5)); }                          // stakes
+  let row = 0;
+  for (let y = 0.008; y < H; y += 0.0115, row++) {                                                       // weavers go in and out of the stakes
+    const pts = []; for (let i = 0; i < 96; i++) { const th = i / 96 * TAU; pts.push(ell(th, y, 0.0055 * Math.sin(9 * th + row * Math.PI))); }
+    parts.push({ g: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 96, 0.0058, 5, true), c: row % 2 ? cA : cB });
+  }
+  { const pts = []; for (let i = 0; i < 64; i++) pts.push(ell(i / 64 * TAU, H + 0.008));                // rim
+    parts.push({ g: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 64, 0.011, 6, true), c: cS }); }
+  parts.push({ g: new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2).scale(RX, 1, RZ).translate(0, 0.004, 0), c: cB });   // base
+  const pitch = Math.atan2((topY(-0.31) - topY(-0.59)), 0.28), cx = -0.45, cy = topY(cx) + 0.125;
+  const holder = new THREE.Group(); holder.position.set(cx - REST.hips[0], cy - REST.hips[1], -REST.hips[2]); holder.rotation.z = pitch;
+  const m = new THREE.Mesh(mergeParts(parts), makeWoodMaterial()); m.castShadow = m.receiveShadow = true; holder.add(m);
+  // two leather thongs tie it to the cantle
+  const lm = new THREE.MeshStandardMaterial({ color: C_LEATHER, roughness: 0.6 });
+  for (const s of [1, -1]) { const p = rodP(C_LEATHER, [RX * 0.9, H * 0.9, s * 0.05], [RX + 0.07, H * 0.55, s * 0.07], 0.006);
+    const t = new THREE.Mesh(p.g, lm); t.applyMatrix4(p.m); holder.add(t); }
+  // the apples you can see on top (they never run out: new ones come from deep inside)
+  const ag = appleGeometry(), am = new THREE.MeshStandardMaterial({ roughness: 0.38 }), ap = [[0.06, 0], [-0.06, 0.01], [0.0, 0.075], [0.005, -0.075], [-0.07, -0.07], [0.07, 0.07], [0, 0, 0.03]];
+  const apples = new THREE.InstancedMesh(ag, am, ap.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), r = mulberry(77), c = new THREE.Color();
+  ap.forEach(([x, z, dy = 0], i) => { q.setFromEuler(new THREE.Euler((r() - 0.5) * 1.2, r() * TAU, (r() - 0.5) * 1.2));
+    apples.setMatrixAt(i, m4.compose(new V3(x, H - 0.012 + dy, z), q, new V3(1, 1, 1)));
+    apples.setColorAt(i, c.set([0xb3201a, 0xc8361f, 0x8e1414, 0xd0802a][i % 4])); });
+  apples.castShadow = true; apples.computeBoundingSphere(); holder.add(apples);
+  BASKET.g = holder; BASKET.inside = new THREE.Object3D(); BASKET.inside.position.set(0.0, H * 0.35, 0.05); holder.add(BASKET.inside);
+  holder.visible = false; B.hips.add(holder);
+  // the apple in his hand, and the spot at the horse's lips where it goes
+  FEED.apple = new THREE.Mesh(ag, new THREE.MeshStandardMaterial({ color: 0xb3201a, roughness: 0.38 })); FEED.apple.castShadow = true; FEED.apple.visible = false;
+  FEED.mouth = new THREE.Object3D(); const mp = HP(0.66, 0.085); FEED.mouth.position.set(mp[0] - REST.head[0], mp[1] - REST.head[1], 0); B.head.add(FEED.mouth);
+}
+let _appleGeo = null;
+function appleGeometry() {
+  if (_appleGeo) return _appleGeo;
+  const AR = 0.038, ag = new THREE.SphereGeometry(AR, 12, 9), p = ag.attributes.position;
+  for (let i = 0; i < p.count; i++) {                                   // apple shape: a bit squat, dimpled top and bottom
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), rr = Math.min(1, Math.hypot(x, z) / AR);
+    p.setY(i, y * 0.88 - Math.sign(y) * 0.012 * Math.pow(1 - rr, 2));
+  }
+  ag.computeVertexNormals(); return (_appleGeo = ag);
+}
+const cartReachable = () => CART.on && CART.built && CART.group.visible && LONG.n === 0;
+function startFeed() {
+  if (FEED.t >= 0 || !state.ridden || !riderArms || !tack || !tack.visible || state.v > 0.2 || state.rear >= 0 || state.turnTo !== null) return false;
+  if (basketOn) FEED.far = false; else if (cartReachable()) FEED.far = true; else return false;
+  Object.assign(FEED, { t: 0, grabbed: false, eaten: false, chewT: 0 }); return true;
+}
+function endFeed() { FEED.t = -1; FEED.next = 7 + Math.random() * 8; if (FEED.apple) FEED.apple.visible = false; }
+// where the hand dips in: deep in the basket, or into the front of the cart's heap
+function feedSource(out) {
+  if (!FEED.far) return BASKET.inside.getWorldPosition(out);
+  return CART.inner.localToWorld(out.set(BX1 - 0.12, FLOOR + moundH(BX1 - 0.12, 0.12) - 0.03, 0.12));
+}
+// apple crunch: a burst of tiny sharp cracks (the flesh fracturing) over a short juicy thump.
+// v = how hard (the bite is 1, chews get softer), wet = 0 crisp .. 1 mushy (later chews are duller and wetter)
+function crunch(v = 1, wet = 0) {
+  if (!actx || !soundOn) return;
+  const t0 = actx.currentTime + 0.005, n = Math.round(6 + 10 * v * (1 - 0.5 * wet)), span = 0.03 + 0.07 * v;
+  for (let i = 0; i < n; i++) {
+    const t = t0 + span * Math.pow(Math.random(), 1.6), src = actx.createBufferSource(); src.buffer = noiseBuf;
+    src.playbackRate.value = 0.9 + Math.random() * 0.6;
+    const hp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900 - 500 * wet;
+    const bp = actx.createBiquadFilter(); bp.type = 'peaking'; bp.frequency.value = 1900 + Math.random() * 1300 - 900 * wet; bp.Q.value = 0.9; bp.gain.value = 5;
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200 - 1500 * wet; lp.Q.value = 0.5;   // no harsh top end
+    const g = actx.createGain(), len = 0.012 + Math.random() * 0.02 + 0.015 * wet, pk = v * (0.08 + Math.random() * 0.14);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(pk, t + 0.003);   // soft attack, no click
+    g.gain.exponentialRampToValueAtTime(0.0005, t + len);
+    src.connect(hp).connect(bp).connect(lp).connect(g).connect(master); src.start(t, Math.random() * 0.9, len + 0.02);
+  }
+  const src = actx.createBufferSource(); src.buffer = noiseBuf; src.playbackRate.value = 0.5;   // juicy body
+  const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520 - 200 * wet; lp.Q.value = 2.5;
+  const g = actx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35 * v, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.07 + 0.05 * wet);
+  src.connect(lp).connect(g).connect(master); src.start(t0, Math.random() * 0.5, 0.15);
+}
+const NOFEED = { w: 0, tgt: null, twist: 0, lean: 0, roll: 0, look: 0 }, FD = { ...NOFEED };
+const feedBtnEl = document.getElementById('feedBtn');
+function updateFeed(dt) {
+  const F = FEED, can = basketOn || cartReachable();
+  if (feedBtnEl.disabled === can) { feedBtnEl.disabled = !can; document.getElementById('feedWhy').textContent = can ? '' : 'Give apple is greyed out: no apples in reach. Turn the basket on or hitch the cart.'; }
+  // idle: every so often, when he's standing still with a rider, it's apple time
+  const calm = state.ridden && state.idle && state.v < 0.05 && state.turnTo === null && state.rear < 0 && (basketOn || cartReachable());
+  if (F.t < 0) { F.next = calm ? F.next - dt : Math.max(F.next, 4); if (F.next <= 0) { if (!startFeed()) F.next = 4; } }
+  if (F.t < 0) { state.feedF = damp(state.feedF || 0, 0, 3, dt); state.chew = 0; return NOFEED; }
+  F.t += dt; const t = F.t, o = F.far ? 0.7 : 0;                   // the long reach to the cart takes a bit longer
+  if ((state.v > 0.3 || state.rear >= 0 || state.turnTo !== null) && t < 2.6 + o) { F.t = 2.6 + o; F.eaten = true; F.apple.visible = false; }   // moved off: he gives up
+  const reach = sstep(0, 0.8 + o, F.t), bring = sstep(1.05 + o, 2.1 + o, F.t), back = sstep(2.6 + o, 3.5 + o, F.t);
+  if (F.t > 0.85 + o && !F.grabbed) { F.grabbed = true; F.apple.visible = true; }          // hand is down inside: an apple appears in it
+  if (F.t > 2.45 + o && !F.eaten) { F.eaten = true; F.apple.visible = false; crunch(0.7, 0.1); setTimeout(() => crunch(0.5, 0.15), 110); F.chewT = F.t + 0.38; F.chewN = 0; }
+  if (F.eaten && F.chewT && F.t >= F.chewT && F.t < 4.3 + o) {             // chewing: one crunch per jaw cycle, softer and wetter each time
+    crunch(Math.max(0.16, 0.42 - 0.05 * F.chewN), Math.min(1, 0.2 + 0.15 * F.chewN)); F.chewN++; F.chewT += TAU / 15; }
+  feedSource(_fS); F.mouth.getWorldPosition(_fM);
+  FD.tgt = _fS.lerp(_fM, bring); FD.w = reach * (1 - back);
+  FD.twist = (F.far ? -0.85 : -0.6) * reach * (1 - bring) - 0.12 * bring * (1 - back);
+  FD.lean = (F.far ? 0.32 : 0.14) * reach * (1 - bring);
+  FD.roll = (F.far ? 0.2 : 0.1) * reach * (1 - bring) + 0.16 * bring * (1 - back);
+  FD.look = -0.3 * bring * (1 - back);
+  // the horse turns his head round to take it, chews, then turns back
+  state.feedF = sstep(1.05 + o, 2.2 + o, F.t) * (1 - sstep(3.7 + o, 4.9 + o, F.t));
+  state.chew = F.t > 2.45 + o && F.t < 4.4 + o ? 1 : 0;
+  if (F.t > 5.1 + o) endFeed();
+  return FD;
+}
+const ragdoll = { y: 0, vy: 0, p: 0, vp: 0, r: 0, vr: 0, h: 0, vh: 0, lastBeat: 0 };
+// ---- background loading: a toast with a progress bar, work split into steps so the page keeps animating ----
+const toast = (() => {
+  const el = document.getElementById('toast'), txt = document.getElementById('toastTxt'), bar = document.getElementById('toastBar');
+  let hideT = 0;
+  return {
+    show(t, p) { clearTimeout(hideT); txt.textContent = t; el.classList.add('show'); this.set(p); },
+    set(p) { const ind = p == null; el.classList.toggle('indet', ind); bar.style.width = ind ? '' : Math.round(clamp(p, 0, 1) * 100) + '%'; },
+    hide() { this.set(1); hideT = setTimeout(() => el.classList.remove('show'), 350); },
+  };
+})();
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+// compile objects' shaders without drawing them (they stay hidden meanwhile), so they don't stall a frame later
+async function compileQuiet(objs) {
+  for (const o of objs) {
+    const was = o.visible; o.visible = true;
+    let pr; try { pr = renderer.compileAsync(o, camera, scene); } catch (e) { pr = null; }
+    o.visible = was;
+    if (pr) { try { await pr; } catch (e) {} }
+    await nextFrame();
+  }
+}
+let riderArms = null, basketOn = false;
+let trotStyle = 0, riderLegs = null, riderHead = null, tack = null, riderUp = null, reins = [], handMk = [], bitMk = [], clothesOn = true, riderBody = 'anthro', riderCtx = null;
 const riderVariants = {};
 const tagLast = t => { prims[prims.length - 1].tag = t; };
 // Mesh a separate set of distance-field shapes (the horse's own shapes are set aside meanwhile).
@@ -1234,34 +1557,175 @@ function equineUpper(keep) {
   }, [-0.36, -0.2, 0.5, 1.02, 0.3], 0.008, keep);
 }
 const VARIANT_OPTS = {
-  anthro: { armBlack: [0.17, 0.27], cuff: 0.27, collar: 0.535, earTip: 0.86, hands: [0.33, 0.28, 0.075], helmet: [0.05, 0.75, 0], pivot: [0.055, 0.58, 0] },
-  equine: { armBlack: [0.17, 0.245], cuff: 0.215, collar: 0.52, earTip: 0.92, hands: [0.32, 0.26, 0.103], helmet: null, pivot: [0.12, 0.63, 0] },
+  anthro: { armBlack: [0.17, 0.27], cuff: 0.27, collar: 0.535, earTip: 0.86, hands: [0.33, 0.28, 0.075], arm: { sh: [0.02, 0.465, 0.18], el: [0.11, 0.27, 0.19], wr: [0.30, 0.28, 0.085] }, helmet: [0.05, 0.75, 0], pivot: [0.055, 0.58, 0] },
+  equine: { armBlack: [0.17, 0.245], cuff: 0.215, collar: 0.52, earTip: 0.92, hands: [0.32, 0.26, 0.103], arm: { sh: [0.04, 0.46, 0.19], el: [0.11, 0.25, 0.205], wr: [0.255, 0.28, 0.115] }, helmet: null, pivot: [0.12, 0.63, 0] },
 };
-function riderVariant(body, bare) {
+// Turn the sculpted legs into a skinned mesh: thigh, shin and foot bones per leg (the tail stays on the root).
+function skinLegs(lo) {
+  const g = lo.geometry, pos = g.attributes.position, n = pos.count, tag = lo.userData.tag, LP = riderCtx.legPts;
+  const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), root = new THREE.Bone(), bones = [root];
+  for (const L of LP) { const th = new THREE.Bone(), sh = new THREE.Bone(), ft = new THREE.Bone();
+    th.position.set(...L.hip); sh.position.set(...L.knee); ft.position.set(...L.ank); root.add(th, sh, ft); bones.push(th, sh, ft); }
+  const pelvis = new THREE.Bone(); pelvis.matrixAutoUpdate = false; root.add(pelvis); bones.push(pelvis);   // follows the upper body
+  const seg = (x, y, z, a, b) => { const abx = b[0] - a[0], aby = b[1] - a[1], abz = b[2] - a[2], l2 = abx * abx + aby * aby + abz * abz;
+    const u = ((x - a[0]) * abx + (y - a[1]) * aby + (z - a[2]) * abz) / l2, c = clamp(u, 0, 1);
+    return [u, Math.hypot(x - a[0] - abx * c, y - a[1] - aby * c, z - a[2] - abz * c)]; };
+  for (let v = 0; v < n; v++) {
+    const t = tag[v], x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v), o = v * 4;
+    if (t === 'tail') {   // tail base moves with his hips, the rest lies on the horse's rump
+      const wp = sstep(-0.44, -0.2, x); si[o] = 7; sw[o] = wp; si[o + 1] = 0; sw[o + 1] = 1 - wp; continue; }
+    const k = z > 0 ? 0 : 1, L = LP[k], b = 1 + 3 * k;
+    let wT = 0, wS = 0, wF = 0;
+    if (t === 'foot' || t === 'hoof') wF = 1;
+    else {
+      const [u1, d1] = seg(x, y, z, L.hip, L.knee), [u2, d2] = seg(x, y, z, L.knee, L.ank);
+      if (d1 < d2) { wS = sstep(0.82, 1.1, u1); wT = 1 - wS; }
+      else { wT = sstep(0.15, -0.1, u2); wF = sstep(0.9, 1.04, u2); wS = Math.max(0, 1 - wT - wF); }
+    }
+    const sum = wT + wS + wF || 1;
+    si[o] = b; sw[o] = wT / sum; si[o + 1] = b + 1; sw[o + 1] = wS / sum; si[o + 2] = b + 2; sw[o + 2] = wF / sum;
+  }
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  const sm = new THREE.SkinnedMesh(g, lo.material); sm.userData = lo.userData; sm.castShadow = sm.receiveShadow = true; sm.frustumCulled = false;
+  sm.add(root);
+  return { mesh: sm, bones };
+}
+// Give the upper body arm bones: shoulder, elbow and wrist per side (the rest of the body stays on the root).
+// Bones rest with their local +Y along the limb, so scale.y stretches the arm.
+function skinUpper(up, o) {
+  const g = up.geometry, pos = g.attributes.position, n = pos.count, tag = up.userData.tag;
+  const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), root = new THREE.Bone(), bones = [root], sides = [];
+  for (const s of [1, -1]) {
+    const J = p => new V3(p[0], p[1], s * p[2]), sh = J(o.arm.sh), el = J(o.arm.el), wr = J(o.arm.wr);
+    const qU0 = new THREE.Quaternion().setFromUnitVectors(YA, el.clone().sub(sh).normalize());
+    const qL0 = new THREE.Quaternion().setFromUnitVectors(YA, wr.clone().sub(el).normalize());
+    const bU = new THREE.Bone(), bL = new THREE.Bone(), bH = new THREE.Bone();
+    bU.position.copy(sh); bU.quaternion.copy(qU0); bL.position.copy(el); bL.quaternion.copy(qL0); bH.position.copy(wr); bH.quaternion.copy(qL0);
+    root.add(bU, bL, bH); bones.push(bU, bL, bH);
+    const dir = wr.clone().sub(sh).normalize(), pole = el.clone().sub(sh); pole.addScaledVector(dir, -pole.dot(dir)).normalize();
+    sides.push({ s, sh, el, wr, a: sh.distanceTo(el), b: el.distanceTo(wr), qL0, pole, bU, bL, bH, hoff: J(o.hands).sub(wr) });
+  }
+  const seg = (x, y, z, a, b) => { const abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z, l2 = abx * abx + aby * aby + abz * abz;
+    const u = ((x - a.x) * abx + (y - a.y) * aby + (z - a.z) * abz) / l2, c = clamp(u, 0, 1);
+    return [u, Math.hypot(x - a.x - abx * c, y - a.y - aby * c, z - a.z - abz * c)]; };
+  for (let v = 0; v < n; v++) {
+    const t = tag[v], o4 = v * 4;
+    if (t !== 'arm' && t !== 'hand' && t !== 'handhoof') { si[o4] = 0; sw[o4] = 1; continue; }
+    const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v), k = z > 0 ? 0 : 1, S = sides[k], b = 1 + 3 * k;
+    let wR = 0, wU = 0, wL = 0, wH = 0;
+    if (t !== 'arm') wH = 1;
+    else {
+      const [u1, d1] = seg(x, y, z, S.sh, S.el), [u2, d2] = seg(x, y, z, S.el, S.wr);
+      if (d1 <= d2) { wR = sstep(0.28, 0.0, u1); wL = sstep(0.8, 1.05, u1); wU = Math.max(0, 1 - wR - wL); }
+      else { wU = sstep(0.18, -0.05, u2); wH = sstep(0.92, 1.1, u2); wL = Math.max(0, 1 - wU - wH); }
+    }
+    const sum = wR + wU + wL + wH || 1;
+    si[o4] = 0; sw[o4] = wR / sum; si[o4 + 1] = b; sw[o4 + 1] = wU / sum; si[o4 + 2] = b + 1; sw[o4 + 2] = wL / sum; si[o4 + 3] = b + 2; sw[o4 + 3] = wH / sum;
+  }
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  const sm = new THREE.SkinnedMesh(g, up.material); sm.userData = up.userData; sm.castShadow = sm.receiveShadow = true; sm.frustumCulled = false;
+  sm.add(root);
+  return { mesh: sm, bones, sides };
+}
+// Two-bone arm toward T (rider-upper-body space), blended by w from the rest pose. Past full reach the arm
+// stretches smoothly (both bones scale), so he can always get there. Returns the hand centre.
+const _aT = new V3(), _aD = new V3(), _aP = new V3(), _aE = new V3(), _aW = new V3(), _aV = new V3(), _aQ = new THREE.Quaternion(), _aQ2 = new THREE.Quaternion();
+function poseArm(S, T, w, out) {
+  _aT.copy(S.wr); if (T && w > 0) _aT.lerp(T, w);
+  if (T && w > 0) {                  // keep the hand outside his chest: a straight basket -> mouth path cuts through it
+    const m = 0.075, rx = 0.135 + m, rz = 0.17 + m, dx = (_aT.x - 0.03) / rx, sd = Math.sign(S.s) || 1;
+    if (_aT.y > -0.05 && _aT.y < 0.62 && Math.abs(dx) < 1) { const zMin = rz * Math.sqrt(1 - dx * dx); if (_aT.z * sd < zMin) _aT.z = sd * zMin; }
+  }
+  const d0 = Math.max(1e-4, _aT.distanceTo(S.sh)), k = Math.max(1, d0 / ((S.a + S.b) * 0.985)), a = S.a * k, b = S.b * k;
+  const d = clamp(d0, Math.abs(a - b) + 1e-3, (a + b) * 0.999);
+  _aD.subVectors(_aT, S.sh).normalize();
+  _aP.copy(S.pole).lerp(_aV.set(0, -0.35, S.s), w); _aP.addScaledVector(_aD, -_aP.dot(_aD));   // elbow swings out to the side when reaching
+  if (_aP.lengthSq() < 1e-6) _aP.copy(S.pole); _aP.normalize();
+  const x = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - x * x));
+  _aE.copy(S.sh).addScaledVector(_aD, x).addScaledVector(_aP, h);
+  _aW.copy(S.sh).addScaledVector(_aD, d);
+  S.bU.position.copy(S.sh); S.bU.quaternion.setFromUnitVectors(YA, _aV.subVectors(_aE, S.sh).normalize()); S.bU.scale.set(1, k, 1);
+  S.bL.position.copy(_aE); S.bL.quaternion.setFromUnitVectors(YA, _aV.subVectors(_aW, _aE).normalize()); S.bL.scale.set(1, k, 1);
+  S.bH.position.copy(_aW); S.bH.quaternion.copy(S.bL.quaternion);
+  _aQ.copy(S.bL.quaternion).multiply(_aQ2.copy(S.qL0).invert());
+  return out.copy(S.hoff).applyQuaternion(_aQ).add(_aW);
+}
+const _A = new V3(), _Bk = new V3(), _C = new V3(), _dir = new V3(), _pd = new V3(), _w = new V3(), _tmp = new V3();
+const _Mu = new THREE.Matrix4(), _Mt = new THREE.Matrix4();
+function solveRiderLegs(jk) {
+  const lg = riderLegs; if (!lg) return;
+  const loPos = riderCtx.P(0, 0, 0);
+  // pelvis bone: the upper body's move from its rest place, seen from the legs mesh (Tlo^-1 * U * Trest^-1 * Tlo)
+  riderUp.updateMatrix();
+  _Mt.makeTranslation(-loPos.x, -loPos.y, -loPos.z).multiply(riderUp.matrix)
+    .multiply(_Mu.makeTranslation(-riderCtx.upRest.x, -riderCtx.upRest.y, -riderCtx.upRest.z))
+    .multiply(_Mu.makeTranslation(loPos.x, loPos.y, loPos.z));
+  lg.bones[7].matrix.copy(_Mt); lg.bones[7].matrixWorldNeedsUpdate = true;
+  riderCtx.legPts.forEach((L, k) => {
+    riderCtx.hipMk[k].getWorldPosition(_w); lg.mesh.worldToLocal(_A.copy(_w));
+    _C.set(L.ank[0] + 0.03 * jk, L.ank[1] + 0.13 * jk, L.ank[2]);             // jockey: shorter stirrups, knees up
+    const a = L.l1, b = L.l2, d = clamp(_C.distanceTo(_A), Math.abs(a - b) + 0.01, (a + b) * 0.999);
+    _dir.subVectors(_C, _A).normalize(); _C.copy(_A).addScaledVector(_dir, d);  // foot as close to its stirrup as the leg allows
+    const x = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - x * x));
+    _pd.copy(L.pole).addScaledVector(_dir, -L.pole.dot(_dir)).normalize();
+    _Bk.copy(_A).addScaledVector(_dir, x).addScaledVector(_pd, h);
+    const th = lg.bones[1 + 3 * k], sh = lg.bones[2 + 3 * k], ft = lg.bones[3 + 3 * k];
+    th.position.copy(_A); th.quaternion.setFromUnitVectors(L.r1, _tmp.subVectors(_Bk, _A).normalize());
+    sh.position.copy(_Bk); sh.quaternion.setFromUnitVectors(L.r2, _tmp.subVectors(_C, _Bk).normalize());
+    ft.position.copy(_C);
+    // stirrup and leather follow the foot
+    const S = riderCtx.stir[k], foot = _tmp.copy(_C).add(loPos);
+    S.st.position.copy(foot).add(new V3(0.045, -0.045, 0));
+    const bot = foot.clone().add(new V3(0.02, -0.035, 0)), dv = bot.clone().sub(S.top), len = dv.length();
+    S.lea.position.copy(S.top).addScaledVector(dv, 0.5); S.lea.quaternion.setFromUnitVectors(new V3(0, 1, 0), dv.normalize()); S.lea.scale.y = len / S.len0;
+  });
+}
+const riderBuilding = {};
+function riderVariant(body, bare, onP = () => {}) {   // async: built in steps, shaders compiled quietly, parts hidden until ready
   const key = body + (bare ? '-bare' : '-dressed');
-  if (riderVariants[key]) return riderVariants[key];
+  if (riderVariants[key]) return Promise.resolve(riderVariants[key]);
+  return riderBuilding[key] || (riderBuilding[key] = (async () => {
   const t0 = performance.now(), eq = body === 'equine', o = { ...VARIANT_OPTS[body], hoofed: bare || eq };
   const HEAD = new Set(['head', 'ear', 'eye', 'nostril', 'muzzle', 'star', 'forelock', 'neckTop']);
   const upFn = keep => eq ? equineUpper(keep) : anthroUpper(bare, keep);
-  const lo = riderLower(o.hoofed, eq ? 1.12 : 1), up = upFn(t => !HEAD.has(t) || false), hd = upFn(t => HEAD.has(t));
-  for (const m of [lo, up, hd]) paintMesh(m, !bare, o);
-  lo.position.copy(riderCtx.P(0, 0, 0)); tack.add(lo); riderUp.add(up);
-  const head = new THREE.Group(); head.position.set(...o.pivot); hd.position.set(-o.pivot[0], -o.pivot[1], 0); head.add(hd); riderUp.add(head);
-  const v = { parts: [lo, up, head], hands: [], head };
+  onP(0.05); await nextFrame();
+  const lo = riderLower(o.hoofed, eq ? 1.12 : 1); onP(0.32); await nextFrame();
+  const ARM = new Set(['arm', 'hand', 'handhoof']);
+  const up = upFn(t => !HEAD.has(t) && !ARM.has(t)); onP(0.45); await nextFrame();
+  const arm0 = upFn(t => ARM.has(t)); onP(0.55); await nextFrame();
+  const hd = upFn(t => HEAD.has(t)); onP(0.68); await nextFrame();
+  for (const m of [lo, up, arm0, hd]) paintMesh(m, !bare, o);
+  const arms = skinUpper(arm0, o), am = arms.mesh; am.visible = false; riderUp.add(am);
+  const legs = skinLegs(lo), lm = legs.mesh; onP(0.76); await nextFrame();
+  lm.visible = up.visible = false;
+  lm.position.copy(riderCtx.P(0, 0, 0)); tack.add(lm); riderUp.add(up);
+  lm.updateMatrixWorld(true); lm.bind(new THREE.Skeleton(legs.bones));
+  am.updateMatrixWorld(true); am.bind(new THREE.Skeleton(arms.bones));
+  const head = new THREE.Group(); head.visible = false; head.position.set(...o.pivot); hd.position.set(-o.pivot[0], -o.pivot[1], 0); head.add(hd); riderUp.add(head);
+  const v = { parts: [lm, up, am, head], hands: [], head, legs, arms };
   if (!bare) {   // helmet sits on the cranium, ears through it
     const hp = eq ? (() => { const c = EQ(0.035, 0.08); return [c[0] - 0.01, c[1] + 0.035, 0]; })() : o.helmet;
     const h = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 10, 0, TAU, 0, Math.PI * 0.5), riderCtx.mHelm);
     h.castShadow = true; h.position.set(hp[0] - o.pivot[0], hp[1] - o.pivot[1], 0); h.scale.set(1.08, 0.8, 1.0); head.add(h);
   }
   for (const s of [1, -1]) { const hm = new THREE.Object3D(); hm.position.set(o.hands[0], o.hands[1], s * o.hands[2]); riderUp.add(hm); v.hands.push(hm); }
+  onP(0.82); riderUp.updateMatrixWorld(true);
+  await compileQuiet(v.parts); onP(1);
   console.log(`rider ${key} built in ${Math.round(performance.now() - t0)} ms`);
+  delete riderBuilding[key];
   return (riderVariants[key] = v);
+  })());
 }
-function showRider() {
+let riderReq = 0;
+async function showRider(label) {
   if (!tack) return;
-  const v = riderVariant(riderBody, !clothesOn);
+  const my = ++riderReq, key = riderBody + (!clothesOn ? '-bare' : '-dressed'), fresh = !riderVariants[key];
+  if (fresh) toast.show(label || 'Building rider…', 0);
+  const v = await riderVariant(riderBody, !clothesOn, p => fresh && toast.set(p));
+  if (fresh) toast.hide();
+  if (my !== riderReq) return;               // a newer choice came in while this one was building
   for (const k in riderVariants) for (const p of riderVariants[k].parts) p.visible = riderVariants[k] === v;
-  handMk = v.hands; riderHead = v.head;
+  handMk = v.hands; riderHead = v.head; riderLegs = v.legs; riderArms = v.arms;
 }
 function buildTack() {
   const P = (x, y, z) => new V3(x - REST.body[0], y - REST.body[1], z);
@@ -1286,115 +1750,270 @@ function buildTack() {
   const legPts = [1, -1].map(s => { const kneeY = T - 0.17, ankY = T - 0.58;
     return { s, hip: [-0.02, T + 0.09, s * 0.115], knee: [0.24, kneeY, s * (sideZ(0.24, kneeY) + 0.075)],
       ank: [0.02, ankY, s * (sideZ(0.02, ankY) + 0.07)], leather: [0.0, T - 0.02, s * (sw(T - 0.02) + 0.02)] }; });
-  for (const L of legPts) {                       // stirrups + leathers stay simple
-    const ank = P(...L.ank);
-    limb(P(...L.leather), ank.clone().add(new V3(0.02, -0.035, 0)), 0.007, mSaddle, tack);
+  const stir = [];
+  for (const L of legPts) {                       // stirrups + leathers: follow the feet (shorter for the jockey crouch)
+    const ank = P(...L.ank), top = P(...L.leather), bot = ank.clone().add(new V3(0.02, -0.035, 0));
+    const lea = limb(top, bot, 0.007, mSaddle, tack);
     const st = mesh(new THREE.TorusGeometry(0.045, 0.007, 6, 16), mSteel, tack); st.position.copy(ank).add(new V3(0.045, -0.045, 0)); st.rotation.y = Math.PI / 2;
+    stir.push({ lea, st, top, len0: top.distanceTo(bot) });
+    // two-bone leg: rest lengths, rest directions, and which way the knee points
+    const h = new V3(...L.hip), k = new V3(...L.knee), a = new V3(...L.ank);
+    L.l1 = h.distanceTo(k); L.l2 = k.distanceTo(a);
+    L.r1 = k.clone().sub(h).normalize(); L.r2 = a.clone().sub(k).normalize();
+    L.pole = k.clone().sub(h.clone().add(a).multiplyScalar(0.5));
   }
-  const croup = [-0.24, -0.34, -0.46, -0.58, -0.68].map(x => [x, topY(x)]);   // measured on the horse before the rider's shapes take over
-  riderCtx = { T, legPts, croup, P, mHelm };
+  const croup = [-0.24, -0.34, -0.46, -0.58, -0.68].map(x => [x, topY(x)]);
+  buildBasket();   // measured on the horse before the rider's shapes take over
+  riderCtx = { T, legPts, croup, P, mHelm, stir };
   riderUp = new THREE.Group(); riderUp.position.copy(P(-0.04, T + 0.06, 0)); tack.add(riderUp);
+  // hip markers ride on the upper body (so posting and the crouch lift them); the legs reach from them to the stirrups
+  const loPos = P(0, 0, 0); riderCtx.upRest = riderUp.position.clone();
+  riderCtx.hipMk = legPts.map(L => { const m = new THREE.Object3D(); m.position.set(...L.hip).add(loPos).sub(riderUp.position); riderUp.add(m); return m; });
   for (const s of [1, -1]) {
     const bm = new THREE.Object3D(); bm.position.set(...HP(0.52, 0.10, s * 0.065)).sub(new V3(...REST.head)); B.head.add(bm); bitMk.push(bm);
     mesh(new THREE.TorusGeometry(0.022, 0.004, 6, 12), mSteel, bm);
     const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), new V3(), new V3(), new V3()]), new THREE.LineBasicMaterial({ color: 0x2a170b }));
     ln.frustumCulled = false; scene.add(ln); reins.push(ln);
   }
-  showRider();
 }
-function setTack(on) { document.body.classList.toggle('riding', on); if (!tack) { if (!on) return; buildTack(); } tack.visible = on; for (const l of reins) l.visible = on; for (const m of bitMk) m.visible = on; }
+let tackBuilding = null;
+async function setTack(on) {
+  document.body.classList.toggle('riding', on);
+  if (!tack) {
+    if (!on) return;
+    if (!tackBuilding) tackBuilding = (async () => {
+      toast.show('Adding rider…', 0.02); await nextFrame();
+      buildTack(); tack.visible = false; for (const l of reins) l.visible = false; for (const m of bitMk) m.visible = false;
+      await compileQuiet([tack, BASKET.g]);
+    })();
+    await tackBuilding;
+  }
+  const show = state.ridden;                 // follow the latest choice, even if it changed while building
+  tack.visible = show; for (const l of reins) l.visible = show; for (const m of bitMk) m.visible = show;
+  if (show) await showRider('Adding rider…');
+}
 const _h = new V3(), _b = new V3();
-function updateTack() {
-  if (!tack || !tack.visible) return;
+function updateTack(dt = 1 / 60) {
+  if (BASKET.g) BASKET.g.visible = !!(tack && tack.visible && basketOn);
+  if (!tack || !tack.visible) { if (FEED.t >= 0) endFeed(); state.feedF = damp(state.feedF || 0, 0, 3, dt); return; }
+  const fd = updateFeed(dt);
   // keep the upper body roughly upright (counter the horse's pitch), lean into turns and back in a skid, post at the trot
-  const post = sstep(2.4, 3.0, state.v) * (1 - sstep(4.6, 5.6, state.v)) * Math.max(0, Math.sin(TAU * 2 * state.phase));
+  // rising trot: ONE rise per stride, timed to the diagonal with the outside foreleg swinging forward.
+  // The horse's push lifts him: hips go forward and up in an arc, hover briefly, then a soft sit.
+  const trot = sstep(2.4, 3.0, state.v) * (1 - sstep(4.6, 5.6, state.v));
+  const u = frac(state.phase - G.off[1] + 0.12);
+  const mode = trotStyle;   // 0 rising, 1 sitting, 2 bouncing (a beginner who doesn't rise), 3 rag doll
+  const post = mode === 0 ? trot * sstep(0.0, 0.32, u) * (1 - sstep(0.5, 0.9, u)) : 0;
+  // bouncing: thrown up on EVERY beat (twice a stride), lands a little late with a thump
+  const ub = frac(2 * (state.phase - G.off[1]) - 0.1), hop = mode === 2 ? trot * 4 * ub * (1 - ub) : 0;
+  const thump = mode === 2 ? trot * Math.exp(-ub * 9) : 0;                  // jolt right after landing
+  // sitting: the hips absorb it - only a small rock with the beat
+  const rock = mode === 1 ? trot * Math.sin(TAU * 2 * (state.phase - G.off[1])) : 0;
   riderUp.position.y = riderUp.userData.y0 ?? (riderUp.userData.y0 = riderUp.position.y);
-  riderUp.position.y += 0.06 * post - 0.01 * state.act;
-  riderUp.position.x = (riderUp.userData.x0 ?? (riderUp.userData.x0 = riderUp.position.x)) + 0.04 * post;
+  riderUp.position.y += 0.065 * post + 0.05 * hop - 0.012 * thump + 0.004 * rock - 0.01 * state.act;
+  riderUp.position.x = (riderUp.userData.x0 ?? (riderUp.userData.x0 = riderUp.position.x)) + 0.07 * post - 0.015 * hop;
+  // rag doll: a limp dummy flung by every beat - springy bounces, wobbling body, snapping head, legs dangling
+  const rd = ragdoll, rag = mode === 3;
+  if (rag) {
+    const beat = frac(2 * (state.phase - G.off[1]));
+    if (beat < rd.lastBeat && state.v > 0.3) {          // a new beat: the saddle kicks him
+      const kick = (0.8 + 0.6 * Math.random()) * sstep(0.5, 3.5, state.v) * (1 + 0.25 * sstep(5, 11, state.v));
+      rd.vy += 1.35 * kick; rd.vp += (Math.random() - 0.5) * 4 * kick; rd.vr += (Math.random() - 0.5) * 5 * kick;
+    }
+    rd.lastBeat = beat;
+    const h = Math.min(dt, 1 / 30);
+    rd.vy -= 9.8 * h; rd.y += rd.vy * h;
+    if (rd.y < 0) { const imp = -rd.vy; rd.y = 0; if (imp > 0) { rd.vy = imp * 0.38; rd.vh -= imp * 7; rd.vp += imp * 1.2; } }
+    rd.vp += (-38 * rd.p - 2.2 * rd.vp) * h; rd.p += rd.vp * h;      // loose springs: he flops and wobbles
+    rd.vr += (-30 * rd.r - 2.0 * rd.vr) * h; rd.r += rd.vr * h;
+    rd.vh += (-55 * rd.h - 3.0 * rd.vh) * h; rd.h += rd.vh * h;
+    rd.p = clamp(rd.p, -0.7, 0.7); rd.r = clamp(rd.r, -0.5, 0.5); rd.h = clamp(rd.h, -0.6, 0.6);
+  } else { rd.y = rd.vy = rd.p = rd.vp = rd.r = rd.vr = rd.h = rd.vh = 0; }
+  riderUp.position.y += rd.y; riderUp.position.x -= 0.35 * rd.y;
   // gallop: jockey crouch - up out of the saddle, body folded forward, head up looking ahead, hands low on the neck
-  const jk = sstep(7, 10.5, state.v) * (1 - state.skid);
+  const jk = sstep(7, 10.5, state.v) * (1 - state.skid) * (rag ? 0 : 1);
   riderUp.position.y += 0.06 * jk; riderUp.position.x += 0.07 * jk;
-  riderUp.rotation.set(-state.omega * state.v * 0.02, 0, -B.body.rotation.z * 0.75 - 0.05 * state.act - 0.62 * jk + 0.3 * state.skid);
-  if (riderHead) riderHead.rotation.z = 0.5 * jk - 0.12 * state.skid;
+  riderUp.rotation.set(-state.omega * state.v * 0.02, 0, -B.body.rotation.z * 0.75 - 0.05 * state.act - (mode === 2 ? 0.02 : mode === 1 ? 0.06 : 0.17) * trot - 0.04 * post + 0.1 * thump - 0.03 * hop + 0.025 * rock - 0.62 * jk + 0.3 * state.skid + rd.p);
+  riderUp.rotation.x += rd.r + fd.roll; riderUp.rotation.y = fd.twist; riderUp.rotation.z += fd.lean;   // feeding: twist round, lean back / out
+  // anthro feeding: rather than stretch his arm out to the mouth, he leans forward until he can reach (FEED.fwd follows last frame's shortfall)
+  if (riderBody !== 'anthro' || fd.w <= 0) FEED.fwd = damp(FEED.fwd || 0, 0, 4, dt);
+  riderUp.rotation.z -= FEED.fwd || 0;
+  if (riderHead) riderHead.rotation.y = fd.twist * 0.7 + fd.look;
+  if (riderHead) riderHead.rotation.z = 0.5 * jk - 0.12 * state.skid - 0.22 * thump + 0.06 * hop + rd.h;   // head nods with each thump (and snaps about as a rag doll)
   tack.updateMatrixWorld(true); B.head.updateMatrixWorld(true);
-  for (let i = 0; i < 2; i++) {
+  solveRiderLegs(jk);
+  if (riderArms) {                    // arms: the right one does the feeding, both hold the reins otherwise
+    let T = null; if (fd.w > 0) { T = riderUp.worldToLocal(_fT.copy(fd.tgt)); }
+    riderArms.sides.forEach((S, k) => { poseArm(S, k === 0 ? T : null, k === 0 ? fd.w : 0, _fH); if (handMk[k]) handMk[k].position.copy(_fH); if (k === 0) FEED.hand.copy(_fH); });
+    if (riderBody === 'anthro' && fd.w > 0 && T) { const S = riderArms.sides[0], need = T.x > S.sh.x ? T.distanceTo(S.sh) - (S.a + S.b) * 1.0 : -0.2;   // only for the forward reach to the mouth
+      FEED.fwd = damp(FEED.fwd || 0, clamp((FEED.fwd || 0) + need * 2.2, 0, 0.6), 5, dt); }
+    if (FEED.apple) { if (FEED.apple.parent !== riderUp) riderUp.add(FEED.apple); FEED.apple.position.copy(FEED.hand); }
+  }
+  for (let i = 0; i < 2 && handMk.length; i++) {
     handMk[i].getWorldPosition(_h); bitMk[i].getWorldPosition(_b);
-    const a = reins[i].geometry.attributes.position, sag = 0.04 * (1 - 0.5 * state.rein);
+    const a = reins[i].geometry.attributes.position, sag = 0.04 * (1 - 0.5 * state.rein) + Math.max(0, 0.05 - ragdoll.y * 0.3) * (trotStyle === 3 ? 1 : 0) + (trotStyle === 2 ? 0.03 * Math.sin(TAU * 2 * state.phase) * sstep(2.4, 3, state.v) : 0);
     for (let k = 0; k < 4; k++) { const u = k / 3; a.setXYZ(k, lerp(_h.x, _b.x, u), lerp(_h.y, _b.y, u) - sag * Math.sin(Math.PI * u), lerp(_h.z, _b.z, u)); }
     a.needsUpdate = true;
   }
 }
 
-/* ───────────────────────────── long horse (stress test) ───────────────────────────── */
-// Extra body sections trail the horse along its path, each a barrel slice with a pair of forelegs.
-// Speed tricks: one shared shape per detail level, 3 detail levels by distance (cheaper materials far away),
-// no shadows from far sections, off-screen sections skipped, automatic render resolution.
-const LONG = { n: 0, built: false, lods: [], sections: [], path: [], cap: null, lod: true, farShadow: false, autoRes: true,
-  grass: 1, pr: Math.min(window.devicePixelRatio, 2), prMax: Math.min(window.devicePixelRatio, 2), fps: 60, acc: 0, frames: 0, good: 0 };
-const SEC_LEN = 0.78, SEC_X0 = -0.12, SEC_X1 = 0.80, RUMP_X = -0.9;
-const LEG_BONES = ['scap', 'hum', 'rad', 'can', 'pas'];
+/* long horse */
+/* ───────────────────────────── long horse (body sections) ───────────────────────────── */
+// The horse's own front (head, neck, withers, saddle, forelegs) stays as it is. Body sections are inserted behind
+// it, and his own hindquarters (croup, hind legs, tail) are moved to the very end of the line: the 'hips' bone is
+// re-placed each frame at the end of the path the loin has travelled, after the legs have been solved, so the hind
+// legs keep their own gait and the skin between loin and hips stretches through the inside of the sections.
+// Leg order (user's rule): front-type and back-type pairs alternate, his own hind legs are always last:
+//   2 pairs = F B, 4 = F B F B, 6 = F B F B F B. Odd counts: toggle F B B (extra back pair) or F F B (extra front).
+// Speed tricks: one shared shape per type and detail level, 3 detail levels by distance, no shadows from far
+// sections, off-screen sections skipped, automatic render resolution.
+const LONG = { n: 0, built: false, lods: { F: [], B: [] }, sections: [], path: [], cap: null, lod: true, farShadow: true,
+  odd: 'FBB', table: null, hipsMoved: false, end: { x: 0, z: 0, yaw: 0, y: 0 } };
+const SEC_LEN = 0.78, SEC_X0 = -0.12, SEC_X1 = 0.80, SEC_OV = 0.07;   // section pitch, slice extent, overlap into the front
+const J_CUT = -0.35, J_Y = 1.34;   // where the body is opened up (horse space x, his slimmest point): sections go in behind it
+const HIND_DX = 1.10;          // back-type legs are the horse's own hind legs moved forward into the slice
+const SEC_TOP = 1.52;          // height of the even topline through the sections (meets his back at the cut)
+const LEG_BONES = ['scap', 'hum', 'rad', 'can', 'pas'], HIND_BONES = ['fem', 'tib', 'hcan', 'hpas', 'hhoof'];
+// type of added pair i (0 = right behind his forelegs) when n pairs are added
+function sectionType(i, n) {
+  const startF = (n % 2 === 1) && LONG.odd === 'FFB';
+  return (i % 2 === 0) === startF ? 'F' : 'B';
+}
+function longOrder(n) { let s = 'F'; for (let i = 0; i < n; i++) s += sectionType(i, n); return s + 'B'; }
+function shiftPrim(P, dx) {
+  const c = { ...P, bb: P.bb.slice() };
+  if (c.t === 0) c.ax += dx; else c.cx += dx;
+  c.bb[0] += dx; c.bb[3] += dx; return c;
+}
 function buildLongShapes() {
-  const pick = [];
+  const pickF = [], pickB = [];
   for (const P of prims) {
     if (P.sub) continue;
     const name = boneList[P.bone].name || '', cx = (P.bb[0] + P.bb[3]) / 2, cy = (P.bb[1] + P.bb[4]) / 2;
-    const leg = LEG_BONES.some(b => name.startsWith(b));
+    const fleg = LEG_BONES.some(b => name.startsWith(b)), hleg = HIND_BONES.some(b => name === b + 'L' || name === b + 'R');
     const trunk = ['body', 'ribs', 'chest', 'loin'].includes(name) && cx > -0.2 && cx < 0.55 && cy < 1.42;
-    if (leg || trunk) { const c = { ...P, bb: P.bb.slice() }; c.tag = leg ? name.slice(0, -1) + name.slice(-1) : 'trunk'; pick.push(c); }
+    // only ribs and muscles that stay clear of the slice ends: the ends are the plain even barrel, so the overlap
+    // between neighbours (and with the joins) has nothing sticking out of it
+    const inside = P.bb[0] > SEC_X0 + 0.16 && P.bb[3] < SEC_X1 - 0.16;
+    if (trunk && inside) { const c = { ...P, bb: P.bb.slice() }; c.tag = 'trunk'; pickF.push(c); pickB.push({ ...c }); }
+    if (fleg) { const c = { ...P, bb: P.bb.slice() }; c.tag = name; pickF.push(c); }
+    if (hleg) { const c = shiftPrim(P, HIND_DX); c.tag = name.startsWith('hhoof') ? 'hpas' + name.slice(-1) : name; pickB.push(c); }
   }
-  const define = () => {
+  const define = (pick, front) => () => {
     for (const P of pick) prims.push(P);
-    // an even barrel and topline through the whole slice, so neighbouring sections join without dips
-    RC('body', [-0.5, 1.21, 0], [1.1, 1.21, 0], 0.33, 0.33, { sz: 0.86, k: 0.06 }); tagLast('trunk');
-    RC('body', [-0.5, 1.45, 0], [1.1, 1.45, 0], 0.075, 0.075, { sz: 1.6, k: 0.08 }); tagLast('trunk');
-    for (const s of [1, -1]) { RC('body', [0.462, 0.13, s * 0.15], [0.5, 0.03, s * 0.15], 0.045, 0.058, { k: 0.01 }); tagLast('pas' + (s > 0 ? 'R' : 'L')); }
+    // an even barrel and topline through the slice. Their rounded ends start SEC_OV in from each cut, so every cut
+    // end is slightly smaller than the full barrel of the neighbour it overlaps and stays hidden inside it
+    RC('body', [SEC_X0 + SEC_OV, 1.21, 0], [SEC_X1 - SEC_OV, 1.21, 0], 0.33, 0.33, { sz: 0.86, k: 0.06 }); tagLast('trunk');
+    RC('body', [SEC_X0 + SEC_OV, SEC_TOP, 0], [SEC_X1 - SEC_OV, SEC_TOP, 0], 0.075, 0.075, { sz: 1.6, k: 0.08 }); tagLast('trunk');
+    if (front) for (const s of [1, -1]) { RC('body', [0.462, 0.13, s * 0.15], [0.5, 0.03, s * 0.15], 0.045, 0.058, { k: 0.01 }); tagLast('pas' + (s > 0 ? 'R' : 'L')); }
   };
   const box = [SEC_X0, 0.02, SEC_X1, 1.78, 0.40];
   // same coat material at every detail level, so a section doesn't change colour as it switches level
-  // (far sections cover few pixels, so the richer material costs little there)
-  const coat = makeCoatMaterial(), mats = [coat, coat, coat];
-  LONG.lods = [0.011, 0.019, 0.034].map((h, i) => {
-    const m = sculpt(define, box, h), g = m.geometry, pos = g.attributes.position, n = pos.count, tag = m.userData.tag;
+  const coat = makeCoatMaterial();
+  const build = (kind) => [0.011, 0.019, 0.034].map(h => {
+    const m = sculpt(define(kind === 'F' ? pickF : pickB, kind === 'F'), box, h), g = m.geometry, pos = g.attributes.position, n = pos.count, tag = m.userData.tag;
     const col = g.attributes.color.array, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), BI = { root: 0 };
-    ['L', 'R'].forEach((x, k) => { BI['scap' + x] = BI['hum' + x] = 1 + 3 * k; BI['rad' + x] = 2 + 3 * k; BI['can' + x] = BI['pas' + x] = 3 + 3 * k; });
+    if (kind === 'F') ['L', 'R'].forEach((x, k) => { BI['scap' + x] = BI['hum' + x] = 1 + 3 * k; BI['rad' + x] = 2 + 3 * k; BI['can' + x] = BI['pas' + x] = 3 + 3 * k; });
+    else ['L', 'R'].forEach((x, k) => { BI['fem' + x] = 1 + 4 * k; BI['tib' + x] = 2 + 4 * k; BI['hcan' + x] = 3 + 4 * k; BI['hpas' + x] = 4 + 4 * k; });
     for (let v = 0; v < n; v++) {
-      coatColor(pos.getX(v), pos.getY(v), pos.getZ(v), col, v * 3);
+      const hind = kind === 'B' && tag[v] !== 'trunk';     // hind legs take the colours of where they came from
+      coatColor(pos.getX(v) - (hind ? HIND_DX : 0), pos.getY(v), pos.getZ(v), col, v * 3);
       si[v * 4] = BI[tag[v]] ?? 0; sw[v * 4] = 1;
     }
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
     g.boundingSphere = new THREE.Sphere(new V3(0.34, 0.85, 0), 1.05);
-    return { geo: g, mat: mats[i], tris: g.index.count / 3 };
+    return { geo: g, mat: coat, tris: g.index.count / 3 };
   });
-  // a rounded end so the last section isn't open
-  LONG.cap = sculpt(() => { EL('body', [-0.12, 1.2, 0], [0.34, 0.32, 0.28], { k: 0.05 }); tagLast('trunk'); EL('body', [-0.36, 1.32, 0], [0.12, 0.12, 0.1], { k: 0.05 }); tagLast('trunk'); },
-    [-0.6, 0.7, 0.1, 1.7, 0.4], 0.016);
-  { const g = LONG.cap.geometry, p = g.attributes.position; for (let v = 0; v < p.count; v++) coatColor(-0.5, p.getY(v), p.getZ(v), g.attributes.color.array, v * 3); }
-  LONG.cap.visible = false; scene.add(LONG.cap);
+  LONG.lods.F = build('F'); LONG.lods.B = build('B');
+  // his own skin, cut in two at J: in front of the cut everything rides his front bones, behind it his hips, and
+  // the ring of triangles across the cut is left out - otherwise that skin stretches into a tube through the sections
+  {
+    const g = bodyMesh.geometry, pos = g.attributes.position, si = g.attributes.skinIndex.array, ix = g.index.array;
+    const back = new Set(); B.hips.traverse(o => { if (o.isBone) back.add(boneIndex[o.name]); });
+    const si2 = si.slice(), side = new Uint8Array(pos.count);
+    for (let v = 0; v < pos.count; v++) {
+      const x = pos.getX(v), b = x < J_CUT, edge = x < J_CUT + 0.15; side[v] = b ? 1 : 0;
+      // just in front of the cut the skin rides the loin only, like the join that covers it, so the cut edge can't
+      // flex out past the join at the gallop (behind the cut everything already rides the hips, like its join)
+      for (let k = 0; k < 4; k++) { const i = si2[v * 4 + k], inB = back.has(i);
+        if (b && !inB) si2[v * 4 + k] = boneIndex.hips;
+        else if (!b && (inB || edge)) si2[v * 4 + k] = boneIndex.loin; }
+    }
+    // and the skin right at the cut is drawn in a little (up to 3 cm), so its ragged edge tucks inside the joins
+    const p2 = pos.array.slice();
+    for (let v = 0; v < pos.count; v++) {
+      const f = 1 - Math.abs(pos.getX(v) - J_CUT) / 0.09; if (f <= 0) continue;
+      const dy = p2[v * 3 + 1] - 1.28, dz = p2[v * 3 + 2], r = Math.hypot(dy, dz) || 1, k = Math.max(0, 1 - 0.03 * f * f / r);
+      p2[v * 3 + 1] = 1.28 + dy * k; p2[v * 3 + 2] = dz * k;
+    }
+    const keep = []; for (let t = 0; t < ix.length; t += 3) if (side[ix[t]] === side[ix[t + 1]] && side[ix[t]] === side[ix[t + 2]]) keep.push(ix[t], ix[t + 1], ix[t + 2]);
+    LONG.skin = { whole: { si: g.attributes.skinIndex, ix: g.index, pos }, cut: { si: new THREE.BufferAttribute(si2, 4), ix: new THREE.BufferAttribute(new Uint32Array(keep), 1), pos: new THREE.BufferAttribute(p2, 3) } };
+  }
+  // joins: a short barrel from his ribs into the first section (rides the loin), and one from the last section
+  // up into his croup (rides the hips), so neither cut end of a section shows and the back runs through smoothly
+  const join = (bone, def, box) => {
+    const m = sculpt(def, box, 0.012), g = m.geometry, p = g.attributes.position;
+    for (let v = 0; v < p.count; v++) coatColor(p.getX(v), p.getY(v), p.getZ(v), g.attributes.color.array, v * 3);
+    const mesh = new THREE.Mesh(g, coat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.visible = false;
+    mesh.position.set(-REST[bone][0], -REST[bone][1], -REST[bone][2]); B[bone].add(mesh); return mesh;
+  };
+  LONG.joinF = join('loin', () => {
+    RC('body', [0.02, 1.21, 0], [J_CUT, 1.21, 0], 0.33, 0.33, { sz: 0.86, k: 0.06 }); tagLast('trunk');
+    RC('body', [0.0, SEC_TOP - 0.05, 0], [J_CUT, SEC_TOP, 0], 0.07, 0.075, { sz: 1.6, k: 0.08 }); tagLast('trunk');   // rises from under his back to the section topline
+  }, [J_CUT - 0.08, 0.7, 0.42, 1.75, 0.40]);   // the rounded ends reach into the first section, like sections into each other
+  LONG.joinB = join('hips', () => {
+    RC('body', [J_CUT, 1.21, 0], [-0.64, 1.27, 0], 0.33, 0.29, { sz: 0.86, k: 0.06 }); tagLast('trunk');
+    RC('body', [J_CUT, SEC_TOP, 0], [-0.62, 1.525, 0], 0.075, 0.08, { sz: 1.6, k: 0.08 }); tagLast('trunk');
+  }, [-0.95, 0.7, J_CUT + 0.08, 1.75, 0.40]);
   LONG.built = true;
 }
-function makeSection() {
+function makeKind(kind) {
   const root = new THREE.Bone(), bones = [root];
   for (const s of [-1, 1]) {
-    const up = new THREE.Bone(), mid = new THREE.Bone(), lo = new THREE.Bone();
-    up.position.set(0.50, 1.30, s * 0.17); mid.position.set(0.47 - 0.50, 0.92 - 1.30, 0); lo.position.set(0.455 - 0.47, 0.50 - 0.92, 0);
-    root.add(up); up.add(mid); mid.add(lo); bones.push(up, mid, lo);
+    const x = s > 0 ? 'R' : 'L';
+    if (kind === 'F') {
+      const up = new THREE.Bone(), mid = new THREE.Bone(), lo = new THREE.Bone();
+      up.position.set(0.50, 1.30, s * 0.17); mid.position.set(0.47 - 0.50, 0.92 - 1.30, 0); lo.position.set(0.455 - 0.47, 0.50 - 0.92, 0);
+      root.add(up); up.add(mid); mid.add(lo); bones.push(up, mid, lo);
+    } else {      // same joints as his own hind leg, moved forward by HIND_DX
+      let parent = root, pp = null;
+      for (const b of ['fem', 'tib', 'hcan', 'hpas']) {
+        const r = REST[b + x], bone = new THREE.Bone();
+        if (pp) bone.position.set(r[0] - pp[0], r[1] - pp[1], r[2] - pp[2]); else bone.position.set(r[0] + HIND_DX, r[1], r[2]);
+        parent.add(bone); bones.push(bone); parent = bone; pp = r;
+      }
+    }
   }
   const group = new THREE.Group(); group.add(root); root.updateMatrixWorld(true);
   const skel = new THREE.Skeleton(bones);
-  const meshes = LONG.lods.map(L => { const m = new THREE.SkinnedMesh(L.geo, L.mat); m.bind(skel); m.castShadow = true; m.receiveShadow = false; group.add(m); return m; });
-  scene.add(group);
+  const meshes = LONG.lods[kind].map(L => { const m = new THREE.SkinnedMesh(L.geo, L.mat); m.bind(skel); m.boundingSphere = L.geo.boundingSphere.clone(); m.castShadow = true; m.receiveShadow = false; group.add(m); return m; });
+  group.visible = false; scene.add(group);
   return { group, bones, meshes, lod: -1 };
+}
+function makeSection() {
+  return { F: makeKind('F'), B: makeKind('B'), type: 'F', get group() { return this[this.type].group; },
+    get bones() { return this[this.type].bones; }, get meshes() { return this[this.type].meshes; },
+    get lod() { return this[this.type].lod; }, set lod(v) { this.F.lod = this.B.lod = v; } };
+}
+function layoutLong() {
+  LONG.sections.forEach((S, i) => {
+    S.type = sectionType(i, LONG.n);
+    S.F.group.visible = i < LONG.n && S.type === 'F'; S.B.group.visible = i < LONG.n && S.type === 'B';
+  });
+  const el = document.getElementById('longOrder'); if (el) el.textContent = LONG.n ? longOrder(LONG.n).split('').join(' ') : 'F B';
 }
 function setLongCount(n) {
   n = clamp(Math.round(n), 0, 200);
-  if (n > 0 && !LONG.built) { const t0 = performance.now(); buildLongShapes(); console.log(`long sections built in ${Math.round(performance.now() - t0)} ms - tris per section ${LONG.lods.map(l => l.tris).join(' / ')}`); }
+  if (n > 0 && !LONG.built) { const t0 = performance.now(); buildLongShapes(); console.log(`long sections built in ${Math.round(performance.now() - t0)} ms - tris per section F ${LONG.lods.F.map(l => l.tris).join(' / ')}, B ${LONG.lods.B.map(l => l.tris).join(' / ')}`); }
   while (LONG.sections.length < n) LONG.sections.push(makeSection());
-  LONG.sections.forEach((S, i) => S.group.visible = i < n);
-  LONG.n = n; if (LONG.cap) LONG.cap.visible = n > 0;
+  if (n === 0 && LONG.n > 0) { LONG.path.length = 0; restoreHips(); }
+  LONG.n = n; layoutLong();
+  if (LONG.joinF) LONG.joinF.visible = LONG.joinB.visible = n > 0;
+  if (LONG.skin) { const k = LONG.skin[n > 0 ? 'cut' : 'whole'], g = bodyMesh.geometry; if (g.index !== k.ix) { g.setAttribute('skinIndex', k.si); g.setAttribute('position', k.pos); g.setIndex(k.ix); } }
   controls.maxDistance = 28 + n * SEC_LEN * 0.9;
   document.getElementById('longN').textContent = n;
 }
-// path of the rump: arc-length samples, newest first
+// path of the cut point J: arc-length samples, newest first
 function pathAt(s, out) {
   const P = LONG.path; let acc = 0;
   for (let i = 1; i < P.length; i++) {
@@ -1404,67 +2023,341 @@ function pathAt(s, out) {
   }
   const L = P[P.length - 1]; return out.set(L[0], 0, L[1]);
 }
-const _pa = new V3(), _pb = new V3(), _cp = new V3();
+// his own hind legs, recorded over one stride (64 phase bins), so back-type pairs can replay them a little later
+const HIND_REC = ['femL', 'tibL', 'hcanL', 'hpasL', 'femR', 'tibR', 'hcanR', 'hpasR'], NBIN = 64;
+function recordHind() {
+  if (!LONG.table) LONG.table = Array.from({ length: NBIN }, () => ({ t: -99, q: HIND_REC.map(() => new THREE.Quaternion()) }));
+  const b = LONG.table[Math.floor(frac(state.phase) * NBIN) % NBIN];
+  HIND_REC.forEach((n, k) => b.q[k].copy(B[n].quaternion)); b.t = state.time;
+}
+const _qa = new THREE.Quaternion();
+function replayHind(S, delay) {
+  const ph = frac(state.phase - delay) * NBIN, i0 = Math.floor(ph) % NBIN, i1 = (i0 + 1) % NBIN, u = ph - Math.floor(ph);
+  const A = LONG.table[i0], C = LONG.table[i1], fresh = state.time - Math.min(A.t, C.t) < 1.2;
+  for (let k = 0; k < 8; k++) {
+    if (fresh) _qa.slerpQuaternions(A.q[k], C.q[k], u); else _qa.copy(B[HIND_REC[k]].quaternion);   // stale (standing): copy him now
+    S.bones[1 + k].quaternion.copy(_qa);
+  }
+}
+// hips: back to rest before his legs are solved, moved to the end of the line afterwards
+const HIPS_REST = new V3(REST.hips[0] - REST.loin[0], REST.hips[1] - REST.loin[1], 0);
+function restoreHips() { if (!LONG.hipsMoved) return; B.hips.position.copy(HIPS_REST); B.hips.quaternion.identity(); B.hips.updateMatrixWorld(true); LONG.hipsMoved = false; }
+const _pa = new V3(), _pb = new V3(), _cp = new V3(), _jw = new V3(), _hq = new THREE.Quaternion(), _rq = new THREE.Quaternion(), _lq = new THREE.Quaternion(), _hp = new V3();
 function updateLong(dt) {
   if (!LONG.n) return;
-  const c = Math.cos(state.yaw), s = Math.sin(state.yaw), rx = state.x + c * RUMP_X, rz = state.z - s * RUMP_X, P = LONG.path;
-  if (!P.length) for (let i = 0; i < 400; i++) P.push([rx - c * i * 0.05, rz + s * i * 0.05]);   // start straight behind him
-  if (Math.hypot(rx - P[0][0], rz - P[0][1]) > 0.02) { P.unshift([rx, rz]); if (P.length > 6000) P.length = 6000; }
-  else P[0] = [rx, rz];
-  const need = (LONG.n + 2) * SEC_LEN + 1;   // trim far history
+  B.loin.updateWorldMatrix(true, false);
+  _jw.set(J_CUT - REST.loin[0], 0, 0); B.loin.localToWorld(_jw);         // the cut point on his back, in the world
+  const P = LONG.path, c = Math.cos(state.yaw), s = Math.sin(state.yaw);
+  if (!P.length) for (let i = 0; i < 400; i++) P.push([_jw.x - c * i * 0.05, _jw.z + s * i * 0.05]);   // start straight behind him
+  if (Math.hypot(_jw.x - P[0][0], _jw.z - P[0][1]) > 0.02) { P.unshift([_jw.x, _jw.z]); if (P.length > 6000) P.length = 6000; }
+  else P[0] = [_jw.x, _jw.z];
+  const need = (LONG.n + 2) * SEC_LEN + 2;   // trim far history
   { let acc = 0; for (let i = 1; i < P.length; i++) { acc += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (acc > need) { P.length = i + 1; break; } } }
+  recordHind();
   camera.getWorldPosition(_cp);
   const a = state.act, amp = 0.38 * a, knee = G.knee * D2R * 0.7 * a;
+  const bob = _jw.y - J_Y;          // sections rise and fall with his back, so the joins stay lined up
   for (let i = 0; i < LONG.n; i++) {
-    const S = LONG.sections[i], s0 = 0.06 + i * SEC_LEN;
-    pathAt(s0, _pa); pathAt(s0 + SEC_LEN, _pb);
+    const S = LONG.sections[i], s0 = i * SEC_LEN - SEC_OV, K = S[S.type];
+    pathAt(Math.max(s0, 0), _pa); pathAt(s0 + SEC_LEN, _pb);
+    if (s0 < 0) _pa.addScaledVector(_pa.clone().sub(_pb).normalize(), -s0);
     const yaw = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
-    S.group.position.set(_pa.x - Math.cos(yaw) * SEC_X1, 0, _pa.z + Math.sin(yaw) * SEC_X1); S.group.rotation.y = yaw;
+    K.group.position.set(_pa.x - Math.cos(yaw) * SEC_X1, bob, _pa.z + Math.sin(yaw) * SEC_X1); K.group.rotation.y = yaw;
     // detail level by distance from the camera
-    const d = _cp.distanceTo(S.group.position), lod = !LONG.lod ? 0 : d < 7 ? 0 : d < 16 ? 1 : 2;
-    if (lod !== S.lod) { S.meshes.forEach((m, k) => m.visible = k === lod); S.lod = lod; }
-    S.meshes[lod].castShadow = LONG.farShadow || (lod === 0 && i < 4);
-    // legs: a wave running down the body, timed to his gait
+    const d = _cp.distanceTo(K.group.position), lod = !LONG.lod ? 0 : d < 7 ? 0 : d < 16 ? 1 : 2;
+    if (lod !== K.lod) { K.meshes.forEach((m, k) => m.visible = k === lod); K.lod = lod; }
+    K.meshes[lod].castShadow = LONG.farShadow || (lod === 0 && i < 4);
+    const delay = 0.17 * (i + 1);
+    if (S.type === 'B') { replayHind(K, delay); continue; }
+    // front-type legs: a wave running down the body, timed to his gait
     for (let k = 0; k < 2; k++) {
-      const p = frac(state.phase - G.off[k] - 0.17 * (i + 1)), sw = Math.sin(TAU * p);
+      const p = frac(state.phase - G.off[k] - delay), sw = Math.sin(TAU * p);
       const swing = p > G.duty ? Math.sin(Math.PI * (p - G.duty) / (1 - G.duty)) : 0;
-      S.bones[1 + 3 * k].rotation.z = amp * sw;
-      S.bones[2 + 3 * k].rotation.z = -knee * 0.25 * swing;
-      S.bones[3 + 3 * k].rotation.z = knee * swing;
+      K.bones[1 + 3 * k].rotation.z = amp * sw;
+      K.bones[2 + 3 * k].rotation.z = -knee * 0.25 * swing;
+      K.bones[3 + 3 * k].rotation.z = knee * swing;
     }
   }
-  if (LONG.cap) { const S = LONG.sections[LONG.n - 1]; LONG.cap.position.copy(S.group.position); LONG.cap.rotation.y = S.group.rotation.y; LONG.cap.position.y = 0; }
-  // automatic render resolution: step down when slow, back up when there's headroom
-  LONG.acc += dt; LONG.frames++;
-  if (LONG.acc >= 1) {
-    LONG.fps = LONG.frames / LONG.acc; LONG.acc = 0; LONG.frames = 0;
-    if (LONG.autoRes) autoQuality();
+  // his own hindquarters at the end: J sits on the path n sections back, facing along the path
+  const sE = LONG.n * SEC_LEN; pathAt(sE, _pa); pathAt(sE + 0.4, _pb);
+  const eyaw = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
+  LONG.end.x = _pa.x; LONG.end.z = _pa.z; LONG.end.yaw = eyaw; LONG.end.y = _jw.y;
+  horse.getWorldQuaternion(_rq); B.loin.getWorldQuaternion(_lq);
+  _hq.copy(_rq).invert().multiply(_lq);                       // loin's own tilt and bend relative to his body
+  _rq.setFromAxisAngle(YA, eyaw); _hq.premultiply(_rq);       // ...carried over to the end of the line
+  _hp.set(REST.hips[0] - J_CUT, REST.hips[1] - REST.loin[1], 0).applyQuaternion(_hq).add(_jw.set(_pa.x, LONG.end.y, _pa.z));
+  B.loin.worldToLocal(_hp); B.hips.position.copy(_hp);
+  B.hips.quaternion.copy(_lq.invert().multiply(_hq)); LONG.hipsMoved = true;
+}
+
+/* ───────────────────────────── cart (two wheels, shafts, full of apples) ───────────────────────────── */
+// Cart frame: origin on the ground under the axle, +X toward the horse, +Z the horse's right.
+// It trails like a trailer from a hitch point at the tugs, but the shafts only let it swing a little,
+// and the horse in the shafts turns wide (CART_R), bends less, can't turn on the spot or rear.
+const CART = { on: false, built: false, group: null, pivot: null, inner: null, wheels: [], ax: 0, az: 0, yaw: 0, pitch: 0, dist: 0,
+  harness: [], top: null, traces: [], tug: null, shaftY: null, rumble: null };
+const CART_R = 6, CART_BMAX = 11 * D2R, CART_REL = 12 * D2R;     // min turn radius (m), max spine bend, max cart swing in the shafts
+const WHEEL_R = 0.62, WHEEL_Z = 0.72, SHAFT_Z = 0.5, HITCH_X = -0.08, RUMP_HORSE = -0.95, RUMP_SEC = -0.48;
+const CART_L = 1.64, TUG_H = 1.05;                                // tug to axle, tug height at rest
+// parked: tipped forward until the shaft tips rest on the ground
+const CART_PARK = (() => { const A = CART_L + 0.45, Bv = TUG_H + 0.05 - WHEEL_R; return Math.asin((0.03 - WHEEL_R) / Math.hypot(A, Bv)) - Math.atan2(Bv, A); })();
+function makeWoodMaterial() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vRest;
+      float h31(vec3 p){ p = fract(p * 0.3183099 + vec3(.1,.2,.3)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
+        return mix(mix(mix(h31(i), h31(i+vec3(1,0,0)), f.x), mix(h31(i+vec3(0,1,0)), h31(i+vec3(1,1,0)), f.x), f.y),
+                   mix(mix(h31(i+vec3(0,0,1)), h31(i+vec3(1,0,1)), f.x), mix(h31(i+vec3(0,1,1)), h31(i+vec3(1,1,1)), f.x), f.y), f.z); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      float grain = vn(vRest * vec3(5.0, 80.0, 80.0)) * 0.6 + vn(vRest * vec3(1.5, 22.0, 22.0)) * 0.4;
+      diffuseColor.rgb *= 0.72 + 0.56 * grain;`);
+  };
+  return m;
+}
+// merge simple parts into one vertex-coloured geometry (one draw call)
+function mergeParts(parts) {
+  const pos = [], nor = [], col = [];
+  for (const { g, m, c } of parts) {
+    const gg = g.index ? g.toNonIndexed() : g.clone(); if (m) gg.applyMatrix4(m);
+    const p = gg.attributes.position.array, n = gg.attributes.normal.array;
+    for (let i = 0; i < p.length; i += 3) { pos.push(p[i], p[i + 1], p[i + 2]); nor.push(n[i], n[i + 1], n[i + 2]); col.push(c.r, c.g, c.b); }
+    gg.dispose(); g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return out;
+}
+const at = (x, y, z, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new V3(1, 1, 1));
+const boxP = (c, x, y, z, sx, sy, sz) => ({ g: new THREE.BoxGeometry(sx, sy, sz), m: at(x, y, z), c });
+const rodP = (c, a, b, r1, r2 = r1, seg = 8) => { const A = new V3(...a), d = new V3(...b).sub(A), L = d.length();
+  return { g: new THREE.CylinderGeometry(r2, r1, L, seg), m: new THREE.Matrix4().compose(A.clone().addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.normalize()), new V3(1, 1, 1)), c }; };
+// a flat strap through points; wdir is the strap's width direction
+function ribbon(pts, wdir, w) {
+  const pos = [], idx = [], W = new V3(...wdir).multiplyScalar(w / 2);
+  pts.forEach((p, i) => { pos.push(p[0] - W.x, p[1] - W.y, p[2] - W.z, p[0] + W.x, p[1] + W.y, p[2] + W.z);
+    if (i) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+// march in from outside along dir until we touch the horse's skin (plus a margin)
+function skinPoint(center, dir, margin) {
+  for (let r = 0.7; r > 0; r -= 0.003) { const p = [center[0] + dir[0] * r, center[1] + dir[1] * r, center[2] + dir[2] * r]; if (field(p[0], p[1], p[2]) < margin) return p; }
+  return center.slice();
+}
+const C_WOOD = new THREE.Color(0x8d5c33), C_WOOD_D = new THREE.Color(0x684224), C_IRON = new THREE.Color(0x2a2a2c), C_LEATHER = new THREE.Color(0x26170d);
+function cartBody() {
+  const parts = [];
+  parts.push(boxP(C_WOOD_D, -0.15, 0.80, 0, 1.32, 0.04, 1.18));                                  // floor
+  for (const s of [1, -1]) {
+    parts.push(boxP(C_WOOD, -0.15, 0.895, s * 0.575, 1.32, 0.13, 0.03), boxP(C_WOOD, -0.15, 1.04, s * 0.575, 1.32, 0.13, 0.03));   // side planks
+    parts.push(boxP(C_WOOD_D, -0.15, 1.12, s * 0.585, 1.36, 0.03, 0.05));                        // top rail
+    for (const x of [-0.79, -0.15, 0.49]) parts.push(boxP(C_WOOD_D, x, 0.93, s * 0.6, 0.045, 0.40, 0.035));   // stakes
+  }
+  parts.push(boxP(C_WOOD, 0.495, 0.965, 0, 0.03, 0.29, 1.15), boxP(C_WOOD, -0.795, 0.93, 0, 0.03, 0.22, 1.15));   // front board, tailgate
+  parts.push(boxP(C_WOOD_D, 0, 0.71, 0, 0.12, 0.14, 1.22));                                      // axle block
+  parts.push(rodP(C_IRON, [0, WHEEL_R, -0.84], [0, WHEEL_R, 0.84], 0.028));                      // axle
+  // shafts: under the floor, out past the front, rising to the tugs and on to the shoulders
+  const shaftPts = [[-0.82, 0.755], [0.5, 0.765], [0.95, 0.86], [CART_L, TUG_H], [CART_L + 0.45, TUG_H + 0.05]];
+  const prof = new THREE.CatmullRomCurve3(shaftPts.map(([x, y]) => new V3(x, y, 0))).getPoints(200);
+  CART.shaftY = x => { let b = prof[0]; for (const p of prof) if (Math.abs(p.x - x) < Math.abs(b.x - x)) b = p; return b.y; };
+  for (const s of [1, -1]) {
+    const curve = new THREE.CatmullRomCurve3(shaftPts.map(([x, y], i) => new V3(x, y, s * (SHAFT_Z - (i === 4 ? 0.015 : 0)))));
+    parts.push({ g: new THREE.TubeGeometry(curve, 48, 0.03, 8), c: C_WOOD });
+    parts.push({ g: new THREE.SphereGeometry(0.034, 10, 8), m: at(CART_L + 0.45, TUG_H + 0.05, s * (SHAFT_Z - 0.015)), c: C_IRON });   // tip cap
+    parts.push({ g: new THREE.TorusGeometry(0.045, 0.011, 6, 14), m: at(CART_L, TUG_H, s * SHAFT_Z, 0, Math.PI / 2, 0), c: C_LEATHER });   // tug loop
+  }
+  parts.push(rodP(C_WOOD_D, [0.62, 0.785, -SHAFT_Z], [0.62, 0.785, SHAFT_Z], 0.026));            // front cross bar
+  return mergeParts(parts);
+}
+function cartWheel() {
+  const R = WHEEL_R, parts = [];
+  parts.push({ g: new THREE.TorusGeometry(R - 0.018, 0.019, 6, 40), c: C_IRON });                // iron tyre
+  parts.push({ g: new THREE.TorusGeometry(R - 0.062, 0.036, 6, 30), c: C_WOOD });                // felloe
+  parts.push({ g: new THREE.CylinderGeometry(0.075, 0.075, 0.2, 14), m: at(0, 0, 0, Math.PI / 2, 0, 0), c: C_WOOD_D });   // hub
+  for (const z of [-0.075, 0.075]) parts.push({ g: new THREE.CylinderGeometry(0.081, 0.081, 0.025, 14), m: at(0, 0, z, Math.PI / 2, 0, 0), c: C_IRON });
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, c = Math.cos(a), s = Math.sin(a);
+    parts.push(rodP(C_WOOD, [c * 0.07, s * 0.07, 0], [c * (R - 0.08), s * (R - 0.08), 0], 0.021, 0.014, 6)); }
+  return mergeParts(parts);
+}
+// a heaped load: a dark-red mound with a layer of apples on its surface (the hidden inside isn't modelled)
+const BX0 = -0.77, BX1 = 0.47, BZ = 0.55, FLOOR = 0.82;
+const moundH = (x, z) => { const u = (x - (BX0 + BX1) / 2) / ((BX1 - BX0) / 2), w = z / BZ;
+  return 0.13 + 0.2 * Math.max(0, 1 - u * u) * Math.max(0, 1 - w * w) + (vnoise(x * 9, z * 9, 4) - 0.5) * 0.04; };
+function cartApples(parent) {
+  const r = mulberry(4242), AR = 0.038;
+  const ag = new THREE.SphereGeometry(AR, 12, 9), p = ag.attributes.position;
+  for (let i = 0; i < p.count; i++) {                                   // apple shape: a bit squat, dimpled top and bottom
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), rr = Math.min(1, Math.hypot(x, z) / AR);
+    p.setY(i, y * 0.88 - Math.sign(y) * 0.012 * Math.pow(1 - rr, 2));
+  }
+  ag.computeVertexNormals();
+  const spots = [], step = 0.072;
+  for (let x = BX0 + 0.04; x < BX1 - 0.02; x += step) for (let z = -BZ + 0.04; z < BZ - 0.02; z += step) {
+    const px = x + (r() - 0.5) * 0.036, pz = z + (r() - 0.5) * 0.036;
+    spots.push([px, FLOOR + moundH(px, pz) + 0.012 + r() * 0.012, pz]);
+  }
+  const apples = new THREE.InstancedMesh(ag, new THREE.MeshStandardMaterial({ roughness: 0.38, metalness: 0 }), spots.length);
+  const stemGeo = new THREE.CylinderGeometry(0.0025, 0.0035, 0.022, 5).translate(0, AR * 0.88 + 0.004, 0);
+  const stems = new THREE.InstancedMesh(stemGeo, new THREE.MeshStandardMaterial({ color: 0x4a3018, roughness: 0.9 }), spots.length);
+  const reds = [0xb3201a, 0x8e1414, 0xc8361f, 0xa52a18, 0xd0802a, 0x9fb22a].map(h => new THREE.Color(h)), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
+  spots.forEach((s, i) => {
+    e.set((r() - 0.5) * 1.6, r() * TAU, (r() - 0.5) * 1.6); q.setFromEuler(e);
+    const sc = 0.9 + r() * 0.22; m4.compose(new V3(...s), q, new V3(sc, sc, sc));
+    apples.setMatrixAt(i, m4); stems.setMatrixAt(i, m4);
+    const k = r(); c.copy(reds[k < 0.3 ? 0 : k < 0.5 ? 1 : k < 0.68 ? 2 : k < 0.8 ? 3 : k < 0.9 ? 4 : 5]).multiplyScalar(0.85 + 0.3 * r());
+    apples.setColorAt(i, c);
+  });
+  apples.castShadow = apples.receiveShadow = true; stems.castShadow = true;
+  apples.computeBoundingSphere(); stems.computeBoundingSphere();
+  const fill = new THREE.PlaneGeometry(BX1 - BX0, 2 * BZ, 24, 20).rotateX(-Math.PI / 2).translate((BX0 + BX1) / 2, 0, 0), fp = fill.attributes.position, fc = [];
+  for (let i = 0; i < fp.count; i++) { const x = fp.getX(i), z = fp.getZ(i); fp.setY(i, FLOOR + moundH(x, z) - 0.014);
+    c.set(0x5a0f0c).lerp(new THREE.Color(0x7d1a12), vnoise(x * 20, z * 20, 1)); fc.push(c.r, c.g, c.b); }
+  fill.setAttribute('color', new THREE.Float32BufferAttribute(fc, 3)); fill.computeVertexNormals();
+  const fm = new THREE.Mesh(fill, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })); fm.receiveShadow = true;
+  parent.add(apples, stems, fm);
+  CART.appleCount = spots.length;
+}
+// harness on the horse: a breast collar on the chest, a backband with tug loops holding the shafts, traces to the shafts
+function cartHarness() {
+  const mat = new THREE.MeshStandardMaterial({ color: C_LEATHER, roughness: 0.6, side: THREE.DoubleSide });
+  const cPts = [];
+  for (let a = -95; a <= 95; a += 5) cPts.push(skinPoint([0.50, 1.17, 0], [Math.cos(a * D2R), 0, Math.sin(a * D2R)], 0.012));
+  const collar = new THREE.Mesh(ribbon(cPts, [0, 1, 0], 0.055), mat); collar.castShadow = true;
+  collar.position.set(-REST.chest[0], -REST.chest[1], -REST.chest[2]); B.chest.add(collar);
+  const ends = [-80, 80].map(a => { const m = new THREE.Object3D(), p = skinPoint([0.50, 1.17, 0], [Math.cos(a * D2R), 0, Math.sin(a * D2R)], 0.016);
+    m.position.set(p[0] - REST.chest[0], p[1] - REST.chest[1], p[2] - REST.chest[2]); B.chest.add(m); return m; });
+  const band = th => skinPoint([HITCH_X, 1.12, 0], [0, Math.cos(th * D2R), Math.sin(th * D2R)], 0.012);
+  const sides = [-1, 1].map(s => { const pts = [[HITCH_X, TUG_H + 0.045, s * SHAFT_Z]]; for (let t = 64; t >= 38; t -= 6) pts.push(band(s * t)); if (s < 0) pts.reverse();
+    const m = new THREE.Mesh(ribbon(pts, [1, 0, 0], 0.05), mat); m.position.set(-REST.body[0], -REST.body[1], 0); m.castShadow = true; B.body.add(m); return m; });
+  const topPts = []; for (let t = -40; t <= 40; t += 5) topPts.push(band(t));
+  const top = new THREE.Mesh(ribbon(topPts, [1, 0, 0], 0.075), mat); top.position.set(-REST.body[0], -REST.body[1], 0); top.castShadow = true; B.body.add(top);
+  CART.tug = new THREE.Object3D(); CART.tug.position.set(HITCH_X - REST.body[0], TUG_H - REST.body[1], 0); B.body.add(CART.tug);
+  CART.traces = ends.map(from => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1, 6), mat); m.castShadow = true; m.frustumCulled = false; scene.add(m); return { m, from }; });
+  CART.harness = [collar, ...sides, top, ...CART.traces.map(t => t.m)]; CART.top = top;
+}
+async function buildCart() {
+  toast.show('Building the cart…', 0.05); await nextFrame();
+  const wood = makeWoodMaterial();
+  const g = new THREE.Group(), pivot = new THREE.Group(), inner = new THREE.Group();
+  pivot.position.y = WHEEL_R; inner.position.y = -WHEEL_R; pivot.add(inner); g.add(pivot);
+  const body = new THREE.Mesh(cartBody(), wood); body.castShadow = body.receiveShadow = true; inner.add(body);
+  toast.set(0.3); await nextFrame();
+  const wg = cartWheel();
+  for (const s of [1, -1]) {
+    const holder = new THREE.Group(); holder.position.set(0, WHEEL_R, s * WHEEL_Z);
+    const spin = new THREE.Mesh(wg, wood); spin.castShadow = spin.receiveShadow = true; holder.add(spin); g.add(holder);
+    CART.wheels.push({ holder, spin, prev: new V3() });
+  }
+  toast.set(0.45); await nextFrame();
+  cartApples(inner); toast.set(0.6); await nextFrame();
+  cartHarness(); toast.set(0.75); await nextFrame();
+  Object.assign(CART, { group: g, pivot, inner });
+  g.visible = false; for (const m of CART.harness) m.visible = false; scene.add(g);
+  await compileQuiet([g, ...CART.harness]);
+  CART.built = true; toast.hide();
+}
+const _hw = new V3(), _ht = new V3();
+function updateCart(dt, snap = false) {
+  if (!CART.built || !CART.group.visible) return;
+  const g = CART.group, ox = CART.ax, oz = CART.az;
+  const harnessOn = CART.on && LONG.n === 0;
+  if (CART.on) {
+    let bx, bz, fyaw, hx, ty;
+    if (LONG.n > 0) { const E = LONG.end; fyaw = E.yaw; bx = E.x - Math.cos(fyaw) * J_CUT; bz = E.z + Math.sin(fyaw) * J_CUT; hx = HITCH_X; ty = TUG_H; }   // as if a normal horse ended at his moved hindquarters
+    else { bx = state.x; bz = state.z; fyaw = state.yaw; hx = HITCH_X; CART.tug.getWorldPosition(_hw); ty = _hw.y; }
+    const c = Math.cos(fyaw), s = Math.sin(fyaw), Hx = bx + c * hx, Hz = bz - s * hx;
+    let yaw = snap ? fyaw : Math.atan2(-(Hz - CART.az), Hx - CART.ax);            // trailer: the axle is dragged toward the hitch...
+    yaw = fyaw + clamp(wrapPi(yaw - fyaw), -CART_REL, CART_REL);                  // ...but the shafts only let it swing so far
+    CART.ax = Hx - Math.cos(yaw) * CART_L; CART.az = Hz + Math.sin(yaw) * CART_L; CART.yaw = yaw;
+    const tp = Math.asin(clamp((ty - TUG_H) / CART_L, -0.3, 0.3));                // the shafts ride up and down with the horse
+    CART.pitch = snap ? tp : damp(CART.pitch, tp, 25, dt);
+  } else CART.pitch = damp(CART.pitch, CART_PARK, 3, dt);                          // unhitched: tips forward onto the shaft tips
+  const moved = snap ? 0 : Math.hypot(CART.ax - ox, CART.az - oz);
+  CART.dist += moved;
+  const roll = (0.006 * Math.sin(CART.dist * 2.3) + 0.004 * Math.sin(CART.dist * 5.1 + 1)) * clamp(CART.speed || 0, 0, 1);
+  CART.speed = damp(CART.speed || 0, moved / Math.max(dt, 1e-3), 5, dt);
+  g.position.set(CART.ax, 0, CART.az); g.rotation.y = CART.yaw;
+  CART.pivot.rotation.set(roll, 0, CART.pitch);
+  g.updateMatrixWorld(true);
+  const fx = Math.cos(CART.yaw), fz = -Math.sin(CART.yaw);
+  for (const W of CART.wheels) {                                                 // each wheel rolls its own distance (they differ in turns)
+    W.holder.getWorldPosition(_ht);
+    if (!snap) { const d = (_ht.x - W.prev.x) * fx + (_ht.z - W.prev.z) * fz; if (Math.abs(d) < 1) W.spin.rotation.z -= d / WHEEL_R; }
+    W.prev.copy(_ht);
+  }
+  const col = LONG.n === 0;                                                       // tail and mane collide with the cart
+  for (const u of hairU) { u.uCartOn.value = col ? 1 : 0;
+    if (col) { u.uToCart.value.copy(CART.inner.matrixWorld).invert().multiply(horse.matrixWorld); u.uFromCart.value.copy(horse.matrixWorld).invert().multiply(CART.inner.matrixWorld); } }
+  for (const m of CART.harness) m.visible = harnessOn;
+  CART.top.visible = harnessOn && !(tack && tack.visible);                        // the saddle covers the top of the backband
+  if (harnessOn) CART.traces.forEach((T, k) => {
+    T.from.getWorldPosition(_hw); const sx = CART_L + 0.38;
+    CART.inner.localToWorld(_ht.set(sx, CART.shaftY(sx), (k ? 1 : -1) * SHAFT_Z));
+    const d = _ht.clone().sub(_hw), L = d.length();
+    T.m.position.copy(_hw).addScaledVector(d, 0.5); T.m.quaternion.setFromUnitVectors(YA, d.normalize()); T.m.scale.set(1, L, 1);
+  });
+  // wheels rumbling on the grass
+  if (actx && !CART.rumble) {
+    const src = actx.createBufferSource(); src.buffer = noiseBuf; src.loop = true; src.playbackRate.value = 0.4;
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 150; const gn = actx.createGain(); gn.gain.value = 0;
+    src.connect(lp).connect(gn).connect(master); src.start(); CART.rumble = gn;
+  }
+  if (CART.rumble) CART.rumble.gain.setTargetAtTime(soundOn ? 0.35 * clamp(CART.speed / 5, 0, 1) : 0, actx.currentTime, 0.1);
+}
+let cartBuilding = null, cartWant = false;
+async function setCart() {
+  if (!CART.built) { if (!cartBuilding) cartBuilding = buildCart(); await cartBuilding; }
+  const on = cartWant;                                   // the latest choice, even if it changed while building
+  if (on === CART.on && CART.group.visible) return;
+  CART.on = on;
+  for (const b of gaitButtons) if (+b.dataset.g > 2) { b.disabled = on; }
+  document.getElementById('cartWhy').textContent = on ? 'Hitched: canter and gallop are greyed out, carts go at walk and trot.' : '';
+  if (on && state.gait > 2) setGait(2);
+  if (on && state.turnResume > 2) state.turnResume = 2;
+  if (on) { CART.group.visible = true; cancelTurn(); updateCart(1 / 60, true); }   // hitch: put it straight behind him
+  // unhitched, the cart stays parked where it is
+}
+
+/* ───────────────────────────── performance dashboard + automatic quality ───────────────────────────── */
+const PERF = { auto: true, pr: Math.min(window.devicePixelRatio, 2), prMax: Math.min(window.devicePixelRatio, 2), acc: 0, frames: 0, good: 0, slow: 0, cool: 0, lastUp: -99, lockUntil: 0, t: 0, shown: true };
+// cheapest-to-lose first: grass density (down to 25%), then render resolution, then far shadows (long horse); back up in reverse.
+// Calm by design, so it doesn't flicker: lower only after 3 s of low fps, raise only after 8 s of high fps,
+// rest 4 s after any change, and if raising made fps drop straight away, stay down for a minute.
+function autoQuality(fps) {
+  PERF.t += 1;
+  if (PERF.cool > 0) { PERF.cool--; return; }
+  PERF.slow = fps < 48 ? PERF.slow + 1 : 0;
+  PERF.good = fps > 57 ? PERF.good + 1 : 0;
+  if (PERF.slow >= 3) {
+    if (grassQ.target > 0.25) grassQ.target /= 2;
+    else if (PERF.pr > 1) { PERF.pr = Math.max(1, PERF.pr - 0.25); renderer.setPixelRatio(PERF.pr); renderer.render(scene, camera); }
+    else if (LONG.n && LONG.farShadow) { LONG.farShadow = false; PERF.shOff = true; document.getElementById('shB').classList.remove('on'); }   // grass and resolution already lowest: drop far shadows last
+    else return;
+    if (PERF.t - PERF.lastUp < 10) PERF.lockUntil = PERF.t + 60;   // that raise was too much: stay put
+    PERF.slow = PERF.good = 0; PERF.cool = 4;
+  } else if (PERF.good >= 8 && PERF.t >= PERF.lockUntil) {
+    if (PERF.shOff) { PERF.shOff = false; LONG.farShadow = true; document.getElementById('shB').classList.add('on'); }   // back up in reverse: far shadows first
+    else if (PERF.pr < PERF.prMax) { PERF.pr = Math.min(PERF.prMax, PERF.pr + 0.25); renderer.setPixelRatio(PERF.pr); renderer.render(scene, camera); }
+    else if (grassQ.target < 1) grassQ.target = Math.min(1, grassQ.target * 2);
+    else return;
+    PERF.lastUp = PERF.t; PERF.slow = PERF.good = 0; PERF.cool = 4;
   }
 }
-// automatic quality, cheapest-to-lose first: grass density, then render resolution (and back up in reverse)
-function setGrass(f) { LONG.grass = f; grassQ.density = f; }
-function autoQuality() {
-  if (LONG.fps < 50) {
-    LONG.good = 0;
-    if (LONG.grass > 0.25) setGrass(LONG.grass / 2);
-    else if (LONG.pr > 1) { LONG.pr = Math.max(1, LONG.pr - 0.25); renderer.setPixelRatio(LONG.pr); }
-  } else if (LONG.fps > 58 && ++LONG.good >= 3) {
-    LONG.good = 0;
-    if (LONG.pr < LONG.prMax) { LONG.pr = Math.min(LONG.prMax, LONG.pr + 0.25); renderer.setPixelRatio(LONG.pr); }
-    else if (LONG.grass < 1) setGrass(Math.min(1, LONG.grass * 2));
-  }
-}
-// readout: always on, so the 0-section number is the baseline
-let perfAcc = 0, perfFrames = 0;
 function updatePerf(dt) {
-  perfAcc += dt; perfFrames++;
-  if (perfAcc < 0.5) return;
-  const fps = perfFrames / perfAcc; perfAcc = 0; perfFrames = 0;
+  PERF.acc += dt; PERF.frames++;
+  if (PERF.acc < 1) return;
+  const fps = PERF.frames / PERF.acc; PERF.acc = 0; PERF.frames = 0;
+  if (PERF.auto) autoQuality(fps);
+  if (!PERF.shown) return;
   const r = renderer.info.render;
-  document.getElementById('perfTxt').textContent = `${fps.toFixed(0)} fps · ${(r.triangles / 1000).toFixed(0)}k tris · ${r.calls} draws · res ×${renderer.getPixelRatio().toFixed(2)} · grass ${Math.round(LONG.grass * 100)}% (${(grassDrawn / 1000).toFixed(0)}k blades)`;
+  document.getElementById('perfTxt').textContent = `${fps.toFixed(0)} fps · ${(r.triangles / 1000).toFixed(0)}k tris · ${r.calls} draws · res ×${renderer.getPixelRatio().toFixed(2)} · grass ${Math.round(grassQ.target * 100)}% (${(grassDrawn / 1000).toFixed(0)}k blades)`;
 }
 
 function updateHorse(dt) {
+  restoreHips();   // long horse: his hindquarters go back under him while the legs are solved
   state.time += dt;
   updateRear(dt);
   const target = (state.rear >= 0 || state.pendingRear) ? 0 : GAITS[state.gait].v, v0 = state.v;
@@ -1473,12 +2366,21 @@ function updateHorse(dt) {
   state.accel = damp(state.accel, (state.v - v0) / dt, 6, dt);
   // The FRONT steers (headF); the body (yaw = hips->withers line) follows. bend = headF - yaw.
   const mv = sstep(0.1, 1.0, state.v);                       // 0 standing .. 1 moving
+  // arrows / A-D held while standing: step round on the spot (reuses the standing-turn footwork)
+  const canSpot = state.gait === 0 && state.v < 0.3 && !CART.on && state.rear < 0 && !state.pendingRear;
+  if (state.steer && canSpot && (state.turnTo === null || state.steerSpot)) { state.turnTo = state.headF + state.steer * 0.5; state.turnWait = false; state.steerSpot = true; }
+  else if (state.steerSpot) { state.steerSpot = false;
+    if (state.turnTo !== null) { const e = state.turnTo - state.headF; state.turnTo = state.headF + Math.sign(e) * Math.min(Math.abs(e), 0.06); } }
   let cmd = state.steer * 0.95 * sstep(0.05, 1.2, state.v) * (1 - 0.4 * sstep(4, 11, state.v));
   if (state.turnTo !== null && !state.turnWait) {
     const err = state.turnTo - state.headF;                  // unwrapped, so the turn keeps its direction
     const rate = state.spookT >= 0 ? (state.ridden ? 2.4 : 3.1) : (state.ridden ? 0.8 : 1) * lerp(1.15, 1.25 * (1 - 0.45 * sstep(4, 11, state.v)), mv);
     cmd = Math.sign(err) * rate * clamp(Math.abs(err) / (state.spookT >= 0 ? 0.35 : 0.5), 0.15, 1);
     if (Math.abs(err) < 0.004) { state.headF = state.turnTo; cmd = 0; state.omegaF = 0; state.turnWait = 'settle'; }
+  }
+  if (CART.on) {                                             // in the shafts: wide turns only, never on the spot
+    if (state.turnTo !== null && !state.turnWait && state.gait === 0) { if (state.turnResume < 0) state.turnResume = 0; setGait(1); }
+    const cap = Math.max(0, state.v) / CART_R; cmd = clamp(cmd, -cap, cap);
   }
   state.omegaF = damp(state.omegaF, cmd, state.spookT >= 0 ? 9 : 3.5, dt);
   const y0 = state.yaw, b0 = state.bend;
@@ -1494,7 +2396,7 @@ function updateHorse(dt) {
     yawRate = mv * trail + (1 - mv) * (state.pivotFront && state.spookT < 0 ? standFront : standBack);
   }
   state.yaw += yawRate * dt;
-  if (state.bendOn) state.headF = state.yaw + clamp(state.headF - state.yaw, -BMAX, BMAX);
+  if (state.bendOn) { const bm = CART.on ? CART_BMAX : BMAX; state.headF = state.yaw + clamp(state.headF - state.yaw, -bm, bm); }
   state.bend = state.headF - state.yaw; state.bendRate = (state.bend - b0) / dt;
   state.omega = yawRate;
   // standing turns pivot about the hips (Back pivots) or the withers (Front first): move the root so that point stays put
@@ -1521,6 +2423,13 @@ function updateHorse(dt) {
   state.spook = damp(state.spook, state.spookT >= 0 ? 1 : 0, state.spookT >= 0 ? 12 : 3, dt);
   state.act = sstep(0.1, 1.0, state.v);
   state.wind = damp(state.wind, clamp(state.v / 11, 0, 1), 3, dt);
+  // wind as a direction, in the horse's frame (x forward, z to his right... as the bones see it): air from running plus a slow, gusty breeze
+  { const W = state.windV || (state.windV = { bx: 0, bz: 0, x: 0, z: 0 }), t = state.time;
+    const bAng = 0.8 + 0.5 * Math.sin(t * 0.05), bStr = 1.2 * HAIR.breeze * (0.6 + 0.4 * Math.sin(t * 0.31) * Math.sin(t * 0.17 + 1));   // breeze in world space, m/s
+    W.bx = Math.cos(bAng) * bStr; W.bz = Math.sin(bAng) * bStr;
+    const c = Math.cos(state.yaw), s = Math.sin(state.yaw);
+    W.x = -state.v + (W.bx * c - W.bz * s); W.z = W.bx * s + W.bz * c;   // air speed past him: forward motion blows backward (-x)
+  }
   sampleGait(state.v);
   G.duty = lerp(G.duty, 0.5, (1 - state.act) * clamp(state.boost - 1, 0, 1));   // turning on the spot: hooves spend less time down so they keep up
   const moving = target > 0 || state.v > 0.03 || state.turnTo !== null || Math.abs(state.bend) > 0.01;
@@ -1533,8 +2442,8 @@ function updateHorse(dt) {
   const dF = oF > 0 ? Math.min(oF * 1.2, 0.9 * dt) : -0.3 * dt, dH = oH > 0 ? Math.min(oH * 1.2, 0.9 * dt) : -0.3 * dt;
   state.dropF = clamp(state.dropF + dF, 0, 0.2); state.dropH = clamp(state.dropH + dH, 0, 0.2);
   if (oF > 0 || oH > 0) { poseTrunk(); horse.updateMatrixWorld(true); solveAllLegs(); }
-  for (const u of hairU) { u.uTime.value = state.time; u.uWind.value = state.wind; }
-  updateTack();
+  for (const u of hairU) { u.uTime.value = state.time; u.uWind.value = state.wind; u.uStrand.value = HAIR.on ? HAIR.strand : 0; u.uGust.value = HAIR.gust; }
+  updateTack(dt);
 }
 
 /* ───────────────────────────── sound ───────────────────────────── */
@@ -1588,7 +2497,8 @@ function whinny() {
 /* ───────────────────────────── input / UI ───────────────────────────── */
 const gaitButtons = [...document.querySelectorAll('[data-g]')];
 function setGait(i, user) {
-  state.gait = clamp(i, 0, 4);
+  if (user && i <= 0 && state.turnTo !== null && CART.on) { state.turnResume = -1; cancelTurn(); }   // Stand always stops a cart turn
+  state.gait = clamp(i, 0, CART.on ? 2 : 4);        // in the shafts: walk and trot only
   if (user && state.turnResume >= 0) state.turnResume = state.gait;
   if (state.rear >= 0 || state.pendingRear) state.resume = -1;
   gaitButtons.forEach(b => b.classList.toggle('on', +b.dataset.g === state.gait));
@@ -1598,23 +2508,25 @@ const Q = Math.PI / 2, turnBtns = { '1': 'tL', '-1': 'tR', '2': 'tU', '3': 'tK' 
 // otherwise the nearest main direction that way).
 function turnBy(dir) {          // 1 = left 90, -1 = right 90, 2 = turn around
   if (state.rear >= 0 || state.pendingRear) return;
+  if (state.turnTo !== null && state.turnDir === dir && state.spookT < 0) { cancelTurn(); return; }   // press the lit button again to call the turn off
   const base = state.turnTo !== null ? state.turnTo : state.headF, k = base / Q, eps = 0.05;
   if (dir === 1) state.turnTo = (Math.floor(k + eps) + 1) * Q;
   else if (dir === -1) state.turnTo = (Math.ceil(k - eps) - 1) * Q;
   else {
     state.turnTo = Math.round(k) * Q + 2 * Q;
-    if (state.v > 2 && state.turnResume < 0) {            // too fast to whip round: slow to a stand first, then carry on
+    if (state.v > 2 && state.turnResume < 0 && !CART.on) { // too fast to whip round: slow to a stand first, then carry on (a cart just goes wide)
       state.turnResume = state.gait; setGait(0); state.turnWait = 'slow'; skidSound(clamp(state.v / 7, 0.5, 1.3)); hoofSound(1); turnUI(dir); return;
     }
   }
   if (state.turnWait !== 'slow') state.turnWait = false;
+  if (CART.on && state.gait === 0 && state.turnResume < 0) { state.turnResume = 0; setGait(1); }   // walk the turn, then stop
   turnUI(dir);
 }
 function turnUI(dir) { if (dir !== undefined) state.turnDir = dir;
   for (const [d, id] of Object.entries(turnBtns)) document.getElementById(id).classList.toggle('busy', state.turnTo !== null && state.turnDir === +d); }
 function spook() {             // startle: whip round 180 on the haunches, then trot off if he was standing
   if (state.rear >= 0 || state.pendingRear || state.spookT >= 0) return;
-  if (state.v > 2) { turnBy(2); return; }          // at speed a spook is just the skid 180
+  if (state.v > 2 || CART.on) { turnBy(2); return; }   // at speed (or in the shafts) a spook is just the 180
   const k = state.headF / Q, side = Math.random() < 0.5 ? 1 : -1;
   state.turnTo = Math.round(k) * Q + side * 2 * Q; state.turnWait = false; state.spookT = 0; state.spookGait = state.gait;
   if (state.gait !== 0) { state.turnResume = state.gait; setGait(0); }
@@ -1628,23 +2540,84 @@ document.getElementById('tR').addEventListener('click', () => { initAudio(); tur
 document.getElementById('tU').addEventListener('click', () => { initAudio(); turnBy(2); });
 const pivotBtn = document.getElementById('pivot'), bendBtn = document.getElementById('bendBtn');
 pivotBtn.addEventListener('click', () => { state.pivotFront = !state.pivotFront; pivotBtn.textContent = state.pivotFront ? 'Front first' : 'Back pivots'; });
-for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => setLongCount(LONG.n + d));
-const tg = (id, key, after) => document.getElementById(id).addEventListener('click', e => { LONG[key] = !LONG[key]; e.currentTarget.classList.toggle('on', LONG[key]); after && after(); });
-tg('lodB', 'lod', () => LONG.sections.forEach(S => S.lod = -1)); tg('shB', 'farShadow');
-tg('resB', 'autoRes', () => { if (!LONG.autoRes) { LONG.pr = LONG.prMax; renderer.setPixelRatio(LONG.pr); setGrass(1); } });
+let longBusy = false;
+async function changeLong(d) {
+  if (longBusy) return;
+  const n = clamp(LONG.n + d, 0, 200);
+  if (n > 0 && !LONG.built) {             // first time: sculpt the section shapes and compile them with a toast
+    longBusy = true; toast.show('Growing body sections…', 0.1); await nextFrame();
+    buildLongShapes(); toast.set(0.6); await nextFrame();
+    const S = makeSection(); LONG.sections.push(S);
+    S.F.group.visible = S.B.group.visible = true; await compileQuiet([S.F.group, S.B.group]); S.F.group.visible = S.B.group.visible = false; toast.hide(); longBusy = false;
+  }
+  setLongCount(n);
+}
+document.getElementById('oddB').addEventListener('click', e => { LONG.odd = LONG.odd === 'FBB' ? 'FFB' : 'FBB'; e.currentTarget.textContent = LONG.odd.split('').join(' '); layoutLong(); });
+for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => changeLong(d));
+// Hair: tail springs toggle + sliders (greyed out while springs are off, since they do nothing then)
+document.getElementById('tailSpr').addEventListener('click', e => { HAIR.on = !HAIR.on; e.currentTarget.classList.toggle('on', HAIR.on);
+  document.querySelectorAll('.tailOpt').forEach(el => el.classList.toggle('off-now', !HAIR.on)); });
+for (const [id, key] of [['tkS', 'k'], ['tgS', 'g'], ['stS', 'strand'], ['brS', 'breeze'], ['guS', 'gust']]) {
+  const inp = document.getElementById(id), out = document.getElementById(id.slice(0, 2) + 'V');
+  inp.addEventListener('input', () => { HAIR[key] = +inp.value; out.value = (+inp.value).toFixed(2); });
+}
+document.getElementById('showAll').addEventListener('click', e => e.currentTarget.classList.toggle('on', document.body.classList.toggle('showAll')));
+const tgL = (id, key, after) => document.getElementById(id).addEventListener('click', e => { LONG[key] = !LONG[key]; e.currentTarget.classList.toggle('on', LONG[key]); after && after(); });
+tgL('lodB', 'lod', () => LONG.sections.forEach(S => S.lod = -1)); tgL('shB', 'farShadow', () => PERF.shOff = false);   // a hand choice wins over Auto quality
+document.getElementById('autoQ').addEventListener('click', e => { PERF.auto = !PERF.auto; e.currentTarget.classList.toggle('on', PERF.auto);
+  if (!PERF.auto) { PERF.pr = PERF.prMax; renderer.setPixelRatio(PERF.pr); renderer.render(scene, camera); grassQ.target = 1; } });
+// ---- collapsing split drawer (viewer + controls) ----
+(function () {
+  const sp = document.getElementById('split'), root = document.documentElement, PREFIX = 'horseTurns';
+  const mobile = () => matchMedia('(max-width: 760px)').matches, key = () => PREFIX + (mobile() ? '.splitPct' : '.splitPctW');
+  let drag = false, pct = null;
+  function setPct(p) {
+    if (mobile()) { root.style.setProperty('--sp', p + 'dvh'); root.style.removeProperty('--pw'); }
+    else { root.style.setProperty('--pw', Math.max(280, innerWidth * (1 - p / 100) - 10) + 'px'); root.style.removeProperty('--sp'); }
+  }
+  const kick = () => dispatchEvent(new Event('resize'));   // the 3D view follows its new size
+  function apply() { root.style.removeProperty('--sp'); root.style.removeProperty('--pw');
+    let s = NaN; try { s = parseFloat(localStorage.getItem(key())); } catch (e) {}
+    pct = s >= 15 && s <= 85 ? s : null; if (pct !== null) setPct(pct); }
+  apply(); setTimeout(kick, 0);
+  let wasMobile = mobile();
+  addEventListener('resize', e => { if (!e.isTrusted) return; if (mobile() !== wasMobile) { wasMobile = mobile(); apply(); kick(); } else if (pct !== null && !mobile()) { setPct(pct); kick(); } });
+  let animT = 0;
+  const follow = () => { const t0 = performance.now(); animT = t0;
+    const step = () => { if (animT !== t0) return; kick(); if (performance.now() - t0 < 480) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+  const setMini = on => { if (root.classList.contains('mini') === on) return; root.classList.toggle('mini', on); follow(); };
+  if (mobile()) root.classList.add('mini');
+  document.addEventListener('pointerdown', e => { if (mobile() && !sp.contains(e.target)) setMini(true); }, true);
+  sp.addEventListener('pointerdown', e => { setMini(false); drag = true; sp.classList.add('dragging'); sp.setPointerCapture(e.pointerId); e.preventDefault(); });
+  sp.addEventListener('pointermove', e => { if (!drag) return; root.classList.add('splitDrag');
+    pct = Math.max(15, Math.min(85, mobile() ? e.clientY / innerHeight * 100 : e.clientX / innerWidth * 100)); setPct(pct); kick(); });
+  const end = () => { if (!drag) return; drag = false; sp.classList.remove('dragging'); root.classList.remove('splitDrag'); try { localStorage.setItem(key(), pct); } catch (e) {} };
+  sp.addEventListener('pointerup', end); sp.addEventListener('pointercancel', end);
+})();
+const cartBtn = document.getElementById('cartBtn');
+function toggleCart() { cartWant = !cartWant; cartBtn.textContent = cartWant ? 'Unhitch cart' : '+ Hitch cart'; cartBtn.classList.toggle('on', cartWant); setCart(); }
+cartBtn.addEventListener('click', () => { initAudio(); toggleCart(); });
+const basketBtn = document.getElementById('basketBtn');
+basketBtn.addEventListener('click', () => { basketOn = !basketOn; basketBtn.classList.toggle('on', basketOn); });
+document.getElementById('feedBtn').addEventListener('click', () => { initAudio();
+  if (!startFeed()) toast.show(!basketOn && !cartReachable() ? 'No apples in reach: turn the basket on or hitch the cart' : 'Stand still first', null), setTimeout(() => toast.hide(), 1800); });
 const tackBtn = document.getElementById('tack');
 const clothesBtn = document.getElementById('clothes');
-clothesBtn.addEventListener('click', () => { clothesOn = !clothesOn; clothesBtn.classList.toggle('on', clothesOn); showRider(); });
+clothesBtn.addEventListener('click', () => { clothesOn = !clothesOn; clothesBtn.classList.toggle('on', clothesOn); showRider(clothesOn ? 'Dressing rider…' : 'Undressing rider…'); });
+const trotBtn = document.getElementById('trotBtn');
+trotBtn.addEventListener('click', () => { trotStyle = (trotStyle + 1) % 4; trotBtn.textContent = ['Rising trot', 'Sitting trot', 'Bouncing (beginner)', 'Rag doll'][trotStyle]; });
 const bodyBtn = document.getElementById('bodyType');
-bodyBtn.addEventListener('click', () => { riderBody = riderBody === 'anthro' ? 'equine' : 'anthro'; bodyBtn.textContent = riderBody === 'anthro' ? 'Anthro' : 'Horse-like'; showRider(); });
+bodyBtn.addEventListener('click', () => { riderBody = riderBody === 'anthro' ? 'equine' : 'anthro'; bodyBtn.textContent = riderBody === 'anthro' ? 'Anthro' : 'Horse-like'; showRider(riderBody === 'anthro' ? 'Building anthro body…' : 'Building horse-like body…'); });
 tackBtn.addEventListener('click', () => { state.ridden = !state.ridden; tackBtn.textContent = state.ridden ? 'Delete rider' : '+ Add rider'; tackBtn.classList.toggle('on', state.ridden); setTack(state.ridden); });
 bendBtn.addEventListener('click', () => { state.bendOn = !state.bendOn; bendBtn.classList.toggle('on', state.bendOn); });
 function rearUp() {
-  if (state.rear >= 0 || state.pendingRear) return;
+  if (state.rear >= 0 || state.pendingRear || CART.on) return;   // no rearing in the shafts
   if (state.gait !== 0) { const g = state.gait; setGait(0); state.resume = g; }
   state.pendingRear = true;
 }
 gaitButtons.forEach(b => b.addEventListener('click', () => { initAudio(); setGait(+b.dataset.g, true); }));
+document.getElementById('slower').addEventListener('click', () => { initAudio(); setGait(state.gait - 1, true); });
+document.getElementById('faster').addEventListener('click', () => { initAudio(); setGait(state.gait + 1, true); });
 document.getElementById('rear').addEventListener('click', () => { initAudio(); rearUp(); });
 const hold = (id, dir) => { const el = document.getElementById(id);
   el.addEventListener('pointerdown', e => { initAudio(); cancelTurn(); state.steer = dir; el.setPointerCapture(e.pointerId); });
@@ -1652,11 +2625,22 @@ const hold = (id, dir) => { const el = document.getElementById(id);
 hold('left', 1); hold('right', -1);
 const wireBtn = document.getElementById('wire'), soundBtn = document.getElementById('sound');
 let xray = false, boneLines = null;
-const toggleWire = () => {
+let xrayMat = null, xrayBusy = false;
+const toggleWire = async () => {
+  if (xrayBusy) return;
   xray = !xray; wireBtn.classList.toggle('on', xray);
-  if (!boneLines) { boneLines = new THREE.SkeletonHelper(horse); boneLines.material.toneMapped = false; scene.add(boneLines); }
-  boneLines.visible = xray;
-  coatMat.transparent = xray; coatMat.opacity = xray ? 0.3 : 1; coatMat.depthWrite = !xray; coatMat.needsUpdate = true;
+  if (xray && !xrayMat) {                  // first time: make and compile the see-through coat off screen
+    xrayBusy = true; toast.show('Giving it a skeleton…', null); await nextFrame();
+    const m = makeCoatMaterial(); m.transparent = true; m.opacity = 0.3; m.depthWrite = false;
+    boneLines = new THREE.SkeletonHelper(horse); boneLines.material.toneMapped = false; boneLines.visible = false; scene.add(boneLines);
+    const proxy = new THREE.SkinnedMesh(bodyMesh.geometry, m); proxy.bind(bodyMesh.skeleton, bodyMesh.bindMatrix);
+    try { await renderer.compileAsync(proxy, camera, scene); } catch (e) {}
+    try { const v = boneLines.visible; boneLines.visible = true; const pr = renderer.compileAsync(boneLines, camera, scene); boneLines.visible = v; await pr; } catch (e) {}
+    xrayMat = m; xrayBusy = false; toast.hide();
+  }
+  if (!xrayMat) return;
+  bodyMesh.material = xray ? xrayMat : coatMat;
+  if (boneLines) boneLines.visible = xray;
 };
 wireBtn.addEventListener('click', toggleWire);
 soundBtn.addEventListener('click', () => { soundOn = !soundOn; soundBtn.classList.toggle('on', soundOn); if (soundOn) initAudio(); });
@@ -1676,6 +2660,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyW' || e.code === 'ArrowUp') setGait(state.gait + 1, true);
   else if (e.code === 'KeyS' || e.code === 'ArrowDown') setGait(state.gait - 1, true);
   else if (e.code === 'KeyX') toggleWire();
+  else if (e.code === 'KeyC') toggleCart();
   else { keysDown.add(e.code); if (/^(KeyA|KeyD|ArrowLeft|ArrowRight)$/.test(e.code)) cancelTurn(); syncSteer(); }
 });
 window.addEventListener('keyup', e => { keysDown.delete(e.code); syncSteer(); });
@@ -1691,17 +2676,21 @@ function overHorse() {
   return false;
 }
 let downAt = null;
-const setPointer = e => { pointer.set(e.clientX / window.innerWidth * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1); pointerTime = state.time; };
+const setPointer = e => { const r = canvas.getBoundingClientRect(); pointer.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); pointerTime = state.time; };
 canvas.addEventListener('pointermove', e => { setPointer(e); if (e.pointerType === 'mouse' && !e.buttons) canvas.style.cursor = overHorse() ? 'pointer' : 'grab'; });
 canvas.addEventListener('pointerdown', e => { initAudio(); setPointer(e); downAt = [e.clientX, e.clientY]; });
 canvas.addEventListener('pointerup', e => {
   if (!downAt) return; const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); downAt = null;
   if (moved < 6) { setPointer(e); if (overHorse()) rearUp(); }
 });
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+// size from the viewer, and draw straight away: setSize clears the canvas, so without this it blinks on every resize
+function resizeView() {
+  const w = viewEl.clientWidth || innerWidth, h = viewEl.clientHeight || innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+}
+window.addEventListener('resize', resizeView);
+if (window.ResizeObserver) new ResizeObserver(resizeView).observe(viewEl);
 
 /* ───────────────────────────── main loop ───────────────────────────── */
 const speedEl = document.getElementById('speed');
@@ -1714,7 +2703,19 @@ function frame(now) {
   // the world follows the horse: camera, light, ground, grass, hills
   _t.subVectors(horse.position, prev); camera.position.add(_t); controls.target.add(_t); controls.update();
   const hx = horse.position.x, hz = horse.position.z;
-  sun.target.position.set(hx, 0.9, hz); sun.position.copy(sun.target.position).addScaledVector(sunDir, 40);
+  // shadows: centre the shadow area between horse and cart when hitched, so both get shadows
+  const sx = CART.on && CART.group && CART.group.visible && !LONG.n ? (hx + CART.ax) / 2 : hx, sz = CART.on && CART.group && CART.group.visible && !LONG.n ? (hz + CART.az) / 2 : hz;
+  // far shadows on a long horse: widen the shadow area to cover the whole body, not just the 3.6 m around the head
+  // CX = Center X, CZ = Center Z, SX = Shadow X, SZ = Shadow Z, XZ = horse head position in XZ coords world
+  let cx = sx, cz = sz, half = 3.6;
+  if (LONG.n && LONG.farShadow) {
+    let x0 = hx, x1 = hx, z0 = hz, z1 = hz;
+    for (const S of LONG.sections.slice(0, LONG.n)) { const p = S.group.position; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+    cx = (x0 + x1) / 2; cz = (z0 + z1) / 2; half = Math.min(80, Math.hypot(x1 - x0, z1 - z0) / 2 + 3);
+  }
+  const sc = sun.shadow.camera;
+  if (sc.right !== half) { sc.left = sc.bottom = -half; sc.right = sc.top = half; sc.far = 80 + half * 2; sc.updateProjectionMatrix(); }
+  sun.target.position.set(cx, 0.9, cz); sun.position.copy(sun.target.position).addScaledVector(sunDir, 40 + half);
   ground.position.set(Math.round(hx / GROUND_TILE) * GROUND_TILE, 0, Math.round(hz / GROUND_TILE) * GROUND_TILE);
   hills.position.set(hx, 0, hz); sky.position.set(hx, 0, hz);
   updateGrass(hx, hz);
@@ -1722,6 +2723,7 @@ function frame(now) {
   const kmh = Math.round(state.v * 3.6);
   if (kmh !== shownKmh) { shownKmh = kmh; speedEl.textContent = kmh + ' km/h'; }
   updateLong(dt);
+  updateCart(dt);
   renderer.render(scene, camera);
   updatePerf(dt);
   requestAnimationFrame(frame);
@@ -1736,7 +2738,7 @@ setTimeout(() => {
     horse.updateMatrixWorld(true);
     for (const L of legs) { homeWorld(L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${bodyMesh.geometry.attributes.position.count} vertices, ${bodyMesh.geometry.index.count / 3} triangles, ${boneList.length} bones`);
-    window.horse = { state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
+    window.horse = { LONG, setLongCount, layoutLong, longOrder, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
     document.getElementById('loader').classList.add('done');
     last = performance.now(); requestAnimationFrame(frame);
   } catch (err) {
