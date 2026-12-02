@@ -27,6 +27,7 @@
   /* "Show hidden": controls that don't apply right now are shown greyed out instead of hidden */
   body.showAll:not(.riding) .rideOnly { display: block; }
   body.showAll:not(.riding) .rideOnly, .off-now { opacity: .35; pointer-events: none; }
+  .na { opacity: .35; pointer-events: none; } body:not(.showAll) .na { display: none; }   /* not used right now: greyed with Show hidden buttons, else hidden */
   .hint { margin: 6px 0 0; font-size: 11px; line-height: 1.35; opacity: .55; }
   .slide { display: grid; grid-template-columns: 92px 1fr 40px; gap: 8px; align-items: center; margin-top: 6px; }
   .slide input { width: 100%; accent-color: #fff; }
@@ -179,11 +180,11 @@
     <div class="row"><span>Body sections</span><button id="lm10">−10</button><button id="lm1">−</button><b id="longN">0</b><button id="lp1">+</button><button id="lp10">+10</button></div>
     <div class="row"><span>Legs</span><b id="longOrder">F B</b></div>
     <div class="row"><span>Odd count</span><button id="oddB" class="pill">F B B</button></div>
-    <div class="slide"><label for="gFB">Belly (F to B)</label><input id="gFB" type="range" min="0.5" max="2.5" step="0.02" value="0.78"><output id="gFBV">0.78 m</output></div>
-    <div class="slide"><label for="gBF">B to F gap</label><input id="gBF" type="range" min="0.5" max="2.5" step="0.02" value="0.78"><output id="gBFV">0.78 m</output></div>
-    <div class="slide"><label for="gFF">F to F gap</label><input id="gFF" type="range" min="0.5" max="2.5" step="0.02" value="0.78"><output id="gFFV">0.78 m</output></div>
-    <div class="slide"><label for="gBB">B to B gap</label><input id="gBB" type="range" min="0.5" max="2.5" step="0.02" value="0.78"><output id="gBBV">0.78 m</output></div>
-    <p class="hint">Distance from a front pair to the back pair behind it (the belly), from a back pair to the next front pair, and between two front or two back pairs in a row (odd counts: F F B or F B B). The skin stretches between them.</p>
+    <div class="slide"><label for="gFB">Belly (F to B)</label><input id="gFB" type="range" min="0.5" max="2.5" step="0.02" value="1.18"><output id="gFBV">1.18 m</output></div>
+    <div class="slide"><label for="gBF">B to F gap</label><input id="gBF" type="range" min="0.5" max="2.5" step="0.02" value="1.02"><output id="gBFV">1.02 m</output></div>
+    <div class="slide" id="rowFF"><label for="gFF">F to F gap</label><input id="gFF" type="range" min="0.5" max="2.5" step="0.02" value="1.08"><output id="gFFV">1.08 m</output></div>
+    <div class="slide" id="rowBB"><label for="gBB">B to B gap</label><input id="gBB" type="range" min="0.5" max="2.5" step="0.02" value="1.06"><output id="gBBV">1.06 m</output></div>
+    <p class="hint">Hoof-to-hoof distance from a front pair to the back pair behind it (the belly), from a back pair to the next front pair, and between two front or two back pairs in a row (odd counts only: F F B or F B B). The skin stretches between them.</p>
     <p class="hint">His own hind legs always stay at the back. With an odd number of added pairs, choose whether the extra pair is a back pair (F B B) or a front pair (F F B).</p>
     <div class="row"><button id="lodB" class="pill on">Detail by distance</button><button id="shB" class="pill on">Far shadows</button></div>
   </section>
@@ -1873,7 +1874,7 @@ function updateTack(dt = 1 / 60) {
 // Speed tricks: one shared shape per type and detail level, 3 detail levels by distance, no shadows from far
 // sections, off-screen sections skipped, automatic render resolution.
 const LONG = { n: 0, built: false, lods: { F: [], B: [] }, sections: [], path: [], cap: null, lod: true, farShadow: true,
-  odd: 'FBB', gapFB: 0.78, gapBF: 0.78, gapFF: 0.78, gapBB: 0.78, pitch: [], sAt: [], table: null, hipsMoved: false, end: { x: 0, z: 0, yaw: 0, y: 0 } };
+  odd: 'FBB', gapFB: 1.18, gapBF: 1.02, gapFF: 1.08, gapBB: 1.06, pitch: [], sAt: [], table: null, hipsMoved: false, end: { x: 0, z: 0, yaw: 0, y: 0 } };
 const SEC_LEN = 0.78, SEC_X0 = -0.12, SEC_X1 = 0.80, SEC_OV = 0.07;   // section pitch, slice extent, overlap into the front
 const J_CUT = -0.35, J_Y = 1.34;   // where the body is opened up (horse space x, his slimmest point): sections go in behind it
 const HIND_DX = 1.10;          // back-type legs are the horse's own hind legs moved forward into the slice
@@ -1889,8 +1890,15 @@ function sectionType(i, n) {
 function layoutPitch() {
   const n = LONG.n, o = longOrder(n); LONG.pitch.length = 0; LONG.sAt.length = 0;
   for (let j = 0; j <= n; j++) LONG.pitch.push(o[j] === 'F' && o[j + 1] === 'B' ? LONG.gapFB : o[j] === 'B' && o[j + 1] === 'F' ? LONG.gapBF : o[j] === 'F' ? LONG.gapFF : LONG.gapBB);
-  let acc = -SEC_LEN;
-  for (let i = 0; i <= n; i++) { acc += LONG.pitch[i]; LONG.sAt.push(acc); }
+  // pitches are real hoof-to-hoof distances: front hooves sit at x 0.50 in a section (and on him), back-type hooves
+  // at 0.40 in a section, his own hind hooves at -0.70. Path s = where a section's slice starts behind the cut.
+  const LEGX = { F: 0.50, B: 0.40 }, lead = SEC_X1 - SEC_OV;
+  let legS = J_CUT - LEGX.F;                       // his own forelegs
+  for (let i = 0; i < n; i++) { legS += LONG.pitch[i]; LONG.sAt.push(legS - lead + LEGX[o[i + 1]]); }
+  legS += LONG.pitch[n]; LONG.sAt.push(legS - (J_CUT + 0.70));   // his own hindquarters
+  const odd = n % 2 === 1;
+  document.getElementById('rowFF')?.classList.toggle('na', !(odd && LONG.odd === 'FFB'));
+  document.getElementById('rowBB')?.classList.toggle('na', !(odd && LONG.odd === 'FBB'));
 }
 function longOrder(n) { let s = 'F'; for (let i = 0; i < n; i++) s += sectionType(i, n); return s + 'B'; }
 function shiftPrim(P, dx) {
@@ -1922,6 +1930,8 @@ function buildLongShapes() {
     if (front) {   // shoulders showing on the back: a withers ridge and a shoulder blade each side that slides with its leg
       RC('body', [0.52, SEC_TOP + 0.03, 0], [0.24, SEC_TOP + 0.005, 0], 0.10, 0.06, { sz: 0.55, k: 0.09 }); tagLast('trunk');
       for (const s of [1, -1]) { EL('body', [0.48, 1.40, s * 0.165], [0.12, 0.17, 0.07], { rot: -28, k: 0.07 }); tagLast('scap' + (s > 0 ? 'R' : 'L')); }
+      // ribcage and girth behind the elbow: a deeper, rounder chest than the plain barrel
+      EL('body', [0.30, 1.10, 0], [0.26, 0.28, 0.30], { k: 0.09 }); tagLast('trunk');
     }
   };
   const box = [SEC_X0, 0.02, SEC_X1, 1.78, 0.40];
@@ -1984,6 +1994,7 @@ function buildLongShapes() {
   };
   LONG.joinF = join('loin', () => {
     RC('body', [0.02, 1.21, 0], [J_CUT, 1.21, 0], 0.33, 0.33, { sz: 0.86, k: 0.06 }); tagLast('trunk');
+    EL('body', [-0.06, 1.10, 0], [0.24, 0.27, 0.30], { k: 0.09 }); tagLast('trunk');   // his ribcage carries on into the join
     RC('body', [0.0, SEC_TOP - 0.05, 0], [J_CUT, SEC_TOP, 0], 0.07, 0.075, { sz: 1.6, k: 0.08 }); tagLast('trunk');   // rises from under his back to the section topline
   }, [J_CUT - 0.08, 0.7, 0.42, 1.75, 0.40]);   // the rounded ends reach into the first section, like sections into each other
   LONG.joinB = join('hips', () => {
