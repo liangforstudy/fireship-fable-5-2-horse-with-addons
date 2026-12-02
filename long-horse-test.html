@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Horse</title>
+<title>Horse 1.2.1-Long</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%90%8E%3C/text%3E%3C/svg%3E">
 <style>
   :root { color-scheme: dark; }
@@ -181,7 +181,9 @@
     <div class="row"><span>Odd count</span><button id="oddB" class="pill">F B B</button></div>
     <div class="slide"><label for="gFB">Belly (F to B)</label><input id="gFB" type="range" min="0.5" max="2.5" step="0.02" value="0.78"><output id="gFBV">0.78 m</output></div>
     <div class="slide"><label for="gBF">B to F gap</label><input id="gBF" type="range" min="0.5" max="2.5" step="0.02" value="0.78"><output id="gBFV">0.78 m</output></div>
-    <p class="hint">Distance from a front pair to the back pair behind it (the belly), and from a back pair to the next front pair. The skin stretches between them.</p>
+    <div class="slide"><label for="gFF">F to F gap</label><input id="gFF" type="range" min="0.5" max="2.5" step="0.02" value="0.78"><output id="gFFV">0.78 m</output></div>
+    <div class="slide"><label for="gBB">B to B gap</label><input id="gBB" type="range" min="0.5" max="2.5" step="0.02" value="0.78"><output id="gBBV">0.78 m</output></div>
+    <p class="hint">Distance from a front pair to the back pair behind it (the belly), from a back pair to the next front pair, and between two front or two back pairs in a row (odd counts: F F B or F B B). The skin stretches between them.</p>
     <p class="hint">His own hind legs always stay at the back. With an odd number of added pairs, choose whether the extra pair is a back pair (F B B) or a front pair (F F B).</p>
     <div class="row"><button id="lodB" class="pill on">Detail by distance</button><button id="shB" class="pill on">Far shadows</button></div>
   </section>
@@ -208,7 +210,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out.</p>
   </section>
-  <div id="ver">Version 1.2</div>
+  <div id="ver">Version 1.2.1-Long</div>
 </div>
 
 <script type="module">
@@ -1871,7 +1873,7 @@ function updateTack(dt = 1 / 60) {
 // Speed tricks: one shared shape per type and detail level, 3 detail levels by distance, no shadows from far
 // sections, off-screen sections skipped, automatic render resolution.
 const LONG = { n: 0, built: false, lods: { F: [], B: [] }, sections: [], path: [], cap: null, lod: true, farShadow: true,
-  odd: 'FBB', gapFB: 0.78, gapBF: 0.78, pitch: [], sAt: [], table: null, hipsMoved: false, end: { x: 0, z: 0, yaw: 0, y: 0 } };
+  odd: 'FBB', gapFB: 0.78, gapBF: 0.78, gapFF: 0.78, gapBB: 0.78, pitch: [], sAt: [], table: null, hipsMoved: false, end: { x: 0, z: 0, yaw: 0, y: 0 } };
 const SEC_LEN = 0.78, SEC_X0 = -0.12, SEC_X1 = 0.80, SEC_OV = 0.07;   // section pitch, slice extent, overlap into the front
 const J_CUT = -0.35, J_Y = 1.34;   // where the body is opened up (horse space x, his slimmest point): sections go in behind it
 const HIND_DX = 1.10;          // back-type legs are the horse's own hind legs moved forward into the slice
@@ -1886,7 +1888,7 @@ function sectionType(i, n) {
 // sAt[i] = where section i starts on the path, sAt[n] = where his hindquarters sit
 function layoutPitch() {
   const n = LONG.n, o = longOrder(n); LONG.pitch.length = 0; LONG.sAt.length = 0;
-  for (let j = 0; j <= n; j++) LONG.pitch.push(o[j] === 'F' && o[j + 1] === 'B' ? LONG.gapFB : o[j] === 'B' && o[j + 1] === 'F' ? LONG.gapBF : SEC_LEN);
+  for (let j = 0; j <= n; j++) LONG.pitch.push(o[j] === 'F' && o[j + 1] === 'B' ? LONG.gapFB : o[j] === 'B' && o[j + 1] === 'F' ? LONG.gapBF : o[j] === 'F' ? LONG.gapFF : LONG.gapBB);
   let acc = -SEC_LEN;
   for (let i = 0; i <= n; i++) { acc += LONG.pitch[i]; LONG.sAt.push(acc); }
 }
@@ -2620,7 +2622,7 @@ async function changeLong(d) {
   }
   setLongCount(n);
 }
-for (const [id, key] of [['gFB', 'gapFB'], ['gBF', 'gapBF']]) {
+for (const [id, key] of [['gFB', 'gapFB'], ['gBF', 'gapBF'], ['gFF', 'gapFF'], ['gBB', 'gapBB']]) {
   const inp = document.getElementById(id), out = document.getElementById(id + 'V');
   inp.addEventListener('input', () => { LONG[key] = +inp.value; out.value = (+inp.value).toFixed(2) + ' m'; layoutPitch(); });
 }
