@@ -1,0 +1,16 @@
+const {chromium}=require('/tmp/node_modules/playwright-core');
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:500,height:500}});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>/built/.test(m.text())&&console.log(m.text()));
+await p.goto('http://localhost:8765/index.html');await p.waitForFunction(()=>window.horse,null,{timeout:90000});
+console.log('loose: clothes btn visible =',await p.evaluate(()=>getComputedStyle(document.getElementById('clothes')).display));
+const snap=async(name,js,cam,ty=2.25)=>{await p.evaluate(([js,cam,ty])=>{const h=horse,s=h.state;window.requestAnimationFrame=()=>0;const c=id=>document.getElementById(id).click();
+  eval(js);for(let i=0;i<3;i++)h.upd(1/60);const {camera,controls}=h;const f=[Math.cos(s.yaw),-Math.sin(s.yaw)],l=[f[1],-f[0]];
+  controls.target.set(s.x-0.1*f[0],ty,s.z-0.1*f[1]);camera.position.set(s.x+f[0]*cam[0]+l[0]*cam[2],cam[1],s.z+f[1]*cam[0]+l[1]*cam[2]);controls.update();h.renderer.render(h.scene,camera)},[js,cam,ty]);
+  await p.screenshot({path:`/tmp/v-${name}.png`})};
+const cam=[1.3,2.35,1.3];
+await snap('a-dressed',"c('tack');",cam);
+console.log('ridden: clothes btn visible =',await p.evaluate(()=>getComputedStyle(document.getElementById('clothes')).display));
+await snap('a-bare',"c('clothes');",cam);
+await snap('e-bare',"c('bodyType');",cam);
+await snap('e-dressed',"c('clothes');",cam);
+await b.close()})();

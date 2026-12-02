@@ -1,0 +1,44 @@
+# Horse test scripts
+
+Headless Chrome tests used while building horse-turns.html (Playwright + local three.js 0.170).
+
+## Setup
+    npm i three@0.170.0 playwright-core
+    mkdir t && cd t && ln -s ../node_modules node_modules
+    # test copy that exposes the step function (most step/pose tests need this one, saved as index.html):
+    sed 's#https://cdn.jsdelivr.net/npm/three@0.170.0/#/node_modules/three/#g; s#window.horse = { state,#window.horse = { upd: updateHorse, state,#' ../horse-turns.html > index.html
+    # plain copy for live-page tests (live.js, live2.js, drawer.js, toast.js, load2.js), saved as live.html:
+    sed 's#https://cdn.jsdelivr.net/npm/three@0.170.0/#/node_modules/three/#g' ../horse-turns.html > live.html
+    python3 -m http.server 8765
+
+Scripts expect Chrome at /usr/bin/google-chrome, pages at http://localhost:8765/, and
+require('/tmp/node_modules/playwright-core') - edit that path if your node_modules is elsewhere.
+Screenshots are written to /tmp. Headless software rendering is slow (~1-20 fps), so live fps numbers
+and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps) are.
+
+## Movement and turns (index.html)
+- step.js    - stepped at 60 fps: standing/walking/galloping turns, skid 180, rigid mode; heading, bend, hoof slip
+- step2.js   - crossing steps (how far outside legs cross), spook timing
+- step3.js   - step2 with the rider added; step4.js - with the Horse-like bare rider
+
+## Rider (index.html; some need window.RU / window.RD exposed - see the sed lines inside the scripts)
+- legs.js    - knee bend renders: stand, trot down/up, gallop (jockey stirrups)
+- tail.js    - rider tail stays attached at the trot and gallop
+- post2.js   - rising trot: rises per stride (expects 2 in 2 strides) + side filmstrip
+- bounce.js  - Rising / Sitting / Bouncing: rises per stride and height range
+- rag.js     - Rag doll: max height, pitch, roll, head snap, horse annoyance + filmstrip
+
+## Long horse and grass
+- long2.js, long4.js - triangle counts with N body sections, with the whole body in view
+- grass.js, grass2.js, grass3.js - old vs new grass triangles, side-by-side look, cell visibility/counts
+- lod.js     - detail-level colour match (mean RGB of the same section at each level)
+- aq.js      - Node-only simulation of the Auto quality controller on jittery fps (counts quality changes)
+
+## UI (live.html)
+- drawer.js  - split drawer: phone (collapsed strip, open, collapse on tap) and desktop (drag, saved %)
+- toast.js   - background-loading toast states for Add rider / Clothes / X-ray (compares with old.html)
+- live.js, live2.js - page loads without errors, dashboard readout; with sections and rider
+- load2.js   - loading screen sits above the drawer
+- err.js     - loads a page and prints any script errors
+- shot.js    - hind-leg hole close-ups (takes page name and output prefix)
+- pose*.js   - assorted pose renders (bend, skid, rider variants, gallop crouch, crossing, spook)

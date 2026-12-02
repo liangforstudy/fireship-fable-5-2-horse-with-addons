@@ -1,0 +1,11 @@
+const {chromium}=require('/tmp/node_modules/playwright-core');
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:500,height:500}});p.on('console',m=>console.log(m.text()));p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('http://localhost:8765/index.html');await p.waitForFunction(()=>window.horse,null,{timeout:90000});
+const snap=async(name,js,cam)=>{await p.evaluate(([js,cam])=>{const h=horse,s=h.state;const c=id=>document.getElementById(id).click(),g=n=>document.querySelector(`[data-g="${n}"]`).click();
+  eval(js); console.log(JSON.stringify({v:s.v,gait:s.gait,skid:s.skid,tw:s.turnWait,tt:s.turnTo,rear:s.rear})); const {camera,controls}=h; controls.target.set(s.x,0.9,s.z);
+  camera.position.set(s.x+cam[0],cam[1],s.z+cam[2]);controls.update();h.renderer.render(h.scene,camera)},[js,cam]);await p.screenshot({path:`/tmp/p-${name}.png`})};
+await p.evaluate(()=>{window._raf=window.requestAnimationFrame;});
+await snap('standbend',"window.requestAnimationFrame=()=>0;document.getElementById('pivot').click();c('tL');for(let i=0;i<40;i++)h.upd(1/60);",[0.5,6.5,0.6]);
+await snap('skid',"g(4);for(let i=0;i<240;i++)h.upd(1/60);c('tU');for(let i=0;i<25;i++)h.upd(1/60);",[4.6,1.3,-1.8]);
+await b.close()})();

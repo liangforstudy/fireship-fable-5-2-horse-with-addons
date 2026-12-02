@@ -1,0 +1,13 @@
+const {chromium}=require('/tmp/node_modules/playwright-core');
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:500,height:500}});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('http://localhost:8765/index.html');await p.waitForFunction(()=>window.horse,null,{timeout:90000});
+const snap=async(name,js,cam)=>{await p.evaluate(([js,cam])=>{const h=horse,s=h.state;window.requestAnimationFrame=()=>0;const c=id=>document.getElementById(id).click(),g=n=>document.querySelector(`[data-g="${n}"]`).click();
+  eval(js);const {camera,controls}=h;const f=[Math.cos(s.yaw),-Math.sin(s.yaw)],l=[f[1],-f[0]];
+  controls.target.set(s.x,1.5,s.z);camera.position.set(s.x+f[0]*cam[0]+l[0]*cam[2],cam[1],s.z+f[1]*cam[0]+l[1]*cam[2]);controls.update();h.renderer.render(h.scene,camera)},[js,cam]);
+  await p.screenshot({path:`/tmp/r-${name}.png`})};
+await snap('side',"c('tack');for(let i=0;i<30;i++)h.upd(1/60);",[0.3,1.9,5.2]);
+await snap('front',"",[4.2,2.2,1.8]);
+await snap('trot',"g(2);for(let i=0;i<200;i++)h.upd(1/60);c('tL');for(let i=0;i<40;i++)h.upd(1/60);",[2.0,2.4,4.6]);
+await snap('closeup',"",[0.9,2.4,2.0]);
+await b.close()})();

@@ -1,0 +1,15 @@
+const {chromium}=require('/tmp/node_modules/playwright-core');
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:500,height:500}});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('http://localhost:8765/index.html');await p.waitForFunction(()=>window.horse,null,{timeout:90000});
+const snap=async(name,js,cam,ty)=>{await p.evaluate(([js,cam,ty])=>{const h=horse,s=h.state;window.requestAnimationFrame=()=>0;const c=id=>document.getElementById(id).click(),g=n=>document.querySelector(`[data-g="${n}"]`).click();
+  eval(js);const {camera,controls}=h;const f=[Math.cos(s.yaw),-Math.sin(s.yaw)],l=[f[1],-f[0]];
+  controls.target.set(s.x+0.2*f[0],ty,s.z+0.2*f[1]);camera.position.set(s.x+f[0]*cam[0]+l[0]*cam[2],cam[1],s.z+f[1]*cam[0]+l[1]*cam[2]);controls.update();h.renderer.render(h.scene,camera)},[js,cam,ty]);
+  await p.screenshot({path:`/tmp/w-${name}.png`})};
+console.log(await p.evaluate(()=>document.getElementById('tack').textContent));
+await snap('stand',"c('tack');for(let i=0;i<5;i++)h.upd(1/60);",[1.2,2.3,1.4],2.2);
+console.log(await p.evaluate(()=>document.getElementById('tack').textContent));
+await snap('gallopA',"g(4);for(let i=0;i<300;i++)h.upd(1/60);",[0.2,1.9,4.2],1.5);
+await snap('gallopE',"c('bodyType');for(let i=0;i<3;i++)h.upd(1/60);",[0.2,1.9,4.2],1.5);
+await snap('gallopEbare',"c('clothes');for(let i=0;i<3;i++)h.upd(1/60);",[0.2,1.9,4.2],1.5);
+await b.close()})();

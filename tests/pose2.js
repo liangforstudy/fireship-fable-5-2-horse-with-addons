@@ -1,0 +1,11 @@
+const {chromium}=require('/tmp/node_modules/playwright-core');
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:500,height:500}});
+await p.goto('http://localhost:8765/index.html');await p.waitForFunction(()=>window.horse,null,{timeout:90000});
+const snap=async(name,js)=>{await p.evaluate(js=>{const h=horse,s=h.state;window.requestAnimationFrame=()=>0;const c=id=>document.getElementById(id).click();
+  eval(js);const {camera,controls}=h;const f=[Math.cos(s.yaw),-Math.sin(s.yaw)];
+  controls.target.set(s.x+f[0]*0.5,0.5,s.z+f[1]*0.5);camera.position.set(s.x+f[0]*3.2,1.3,s.z+f[1]*3.2);controls.update();h.renderer.render(h.scene,camera)},js);
+  await p.screenshot({path:`/tmp/q-${name}.png`})};
+await snap('haunch',"c('tL');for(let i=0;i<70;i++)h.upd(1/60);");
+await snap('spook',"for(let i=0;i<200;i++)h.upd(1/60);c('tK');for(let i=0;i<40;i++)h.upd(1/60);");
+await b.close()})();
