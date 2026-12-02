@@ -15,6 +15,12 @@ See each tests folder's README for how to run them.
 
 See [ROADMAP.md](ROADMAP.md) for what's done and what's next. Planned to be brought into [Mixmo](https://github.com/liangforstudy/mixmo).
 
-Based on the procedural horse from typescript.dev (no source repo or licence found for the original), extended with turns, a rider, a cart and more.
+Based on the procedural horse from [typescript.dev](https://typescript.dev).
+
+## How it was extracted
+
+1. Opened the typescript.dev page in Microsoft Edge and pressed F12 to open DevTools.
+2. Went to the **Network** tab and reloaded the page to capture every request (HTML, scripts, assets).
+3. Gave that network data to Claude, which pulled out the horse's code and assets and rebuilt them as a standalone HTML file.
 
 MIT licence for the additions.
