@@ -1108,7 +1108,11 @@ function poseSecondary(dt) {
     lookTarget.copy(raycaster.ray.direction).multiplyScalar(Math.max(2, camera.position.distanceTo(_t) * 0.85)).add(raycaster.ray.origin);
     horse.worldToLocal(lookTarget); horse.worldToLocal(_t); lookTarget.sub(_t);
     const k = 1 - 0.75 * sstep(1, 8, state.v);
-    ty = clamp(Math.atan2(-lookTarget.z, lookTarget.x), -1.25, 1.25) * k;
+    // behind him the angle flips between +180° and -180°: keep the side he already turned to until the cursor clearly crosses to the other side
+    let yaw = Math.atan2(-lookTarget.z, lookTarget.x);
+    if (Math.abs(yaw) > 1.25) { const side = state.lookSide || Math.sign(yaw); if (Math.sign(yaw) !== side && Math.abs(yaw) > Math.PI - 0.6) yaw = side * Math.PI; }
+    state.lookSide = Math.abs(yaw) > 0.3 ? Math.sign(yaw) : state.lookSide;
+    ty = clamp(yaw, -1.25, 1.25) * k;
     tp = clamp(Math.atan2(lookTarget.y, Math.hypot(lookTarget.x, lookTarget.z)) + 0.1, -0.5, 0.42) * k;
   }
   state.lookYaw = damp(state.lookYaw, ty, 4, dt); state.lookPitch = damp(state.lookPitch, tp, 4, dt);
@@ -2444,7 +2448,17 @@ function frame(now) {
   const hx = horse.position.x, hz = horse.position.z;
   // shadows: centre the shadow area between horse and cart when hitched, so both get shadows
   const sx = CART.on && CART.group && CART.group.visible && !LONG.n ? (hx + CART.ax) / 2 : hx, sz = CART.on && CART.group && CART.group.visible && !LONG.n ? (hz + CART.az) / 2 : hz;
-  sun.target.position.set(sx, 0.9, sz); sun.position.copy(sun.target.position).addScaledVector(sunDir, 40);
+  // far shadows on a long horse: widen the shadow area to cover the whole body, not just the 3.6 m around the head
+  // CX = Center X, CZ = Center Z, SX = Shadow X, SZ = Shadow Z, XZ = horse head position in XZ coords world
+  let cx = sx, cz = sz, half = 3.6;
+  if (LONG.n && LONG.farShadow) {
+    let x0 = hx, x1 = hx, z0 = hz, z1 = hz;
+    for (const S of LONG.sections) { const p = S.group.position; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+    cx = (x0 + x1) / 2; cz = (z0 + z1) / 2; half = Math.min(80, Math.hypot(x1 - x0, z1 - z0) / 2 + 3);
+  }
+  const sc = sun.shadow.camera;
+  if (sc.right !== half) { sc.left = sc.bottom = -half; sc.right = sc.top = half; sc.far = 80 + half * 2; sc.updateProjectionMatrix(); }
+  sun.target.position.set(cx, 0.9, cz); sun.position.copy(sun.target.position).addScaledVector(sunDir, 40 + half);
   ground.position.set(Math.round(hx / GROUND_TILE) * GROUND_TILE, 0, Math.round(hz / GROUND_TILE) * GROUND_TILE);
   hills.position.set(hx, 0, hz); sky.position.set(hx, 0, hz);
   updateGrass(hx, hz);
