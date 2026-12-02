@@ -202,7 +202,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out.</p>
   </section>
-  <div id="ver">Version 1.1</div>
+  <div id="ver">Version 1.2</div>
 </div>
 
 <script type="module">
@@ -1832,6 +1832,9 @@ function updateTack(dt = 1 / 60) {
   riderUp.position.y += 0.06 * jk; riderUp.position.x += 0.07 * jk;
   riderUp.rotation.set(-state.omega * state.v * 0.02, 0, -B.body.rotation.z * 0.75 - 0.05 * state.act - (mode === 2 ? 0.02 : mode === 1 ? 0.06 : 0.17) * trot - 0.04 * post + 0.1 * thump - 0.03 * hop + 0.025 * rock - 0.62 * jk + 0.3 * state.skid + rd.p);
   riderUp.rotation.x += rd.r + fd.roll; riderUp.rotation.y = fd.twist; riderUp.rotation.z += fd.lean;   // feeding: twist round, lean back / out
+  // anthro feeding: rather than stretch his arm out to the mouth, he leans forward until he can reach (FEED.fwd follows last frame's shortfall)
+  if (riderBody !== 'anthro' || fd.w <= 0) FEED.fwd = damp(FEED.fwd || 0, 0, 4, dt);
+  riderUp.rotation.z -= FEED.fwd || 0;
   if (riderHead) riderHead.rotation.y = fd.twist * 0.7 + fd.look;
   if (riderHead) riderHead.rotation.z = 0.5 * jk - 0.12 * state.skid - 0.22 * thump + 0.06 * hop + rd.h;   // head nods with each thump (and snaps about as a rag doll)
   tack.updateMatrixWorld(true); B.head.updateMatrixWorld(true);
@@ -1839,6 +1842,8 @@ function updateTack(dt = 1 / 60) {
   if (riderArms) {                    // arms: the right one does the feeding, both hold the reins otherwise
     let T = null; if (fd.w > 0) { T = riderUp.worldToLocal(_fT.copy(fd.tgt)); }
     riderArms.sides.forEach((S, k) => { poseArm(S, k === 0 ? T : null, k === 0 ? fd.w : 0, _fH); if (handMk[k]) handMk[k].position.copy(_fH); if (k === 0) FEED.hand.copy(_fH); });
+    if (riderBody === 'anthro' && fd.w > 0 && T) { const S = riderArms.sides[0], need = T.x > S.sh.x ? T.distanceTo(S.sh) - (S.a + S.b) * 1.0 : -0.2;   // only for the forward reach to the mouth
+      FEED.fwd = damp(FEED.fwd || 0, clamp((FEED.fwd || 0) + need * 2.2, 0, 0.6), 5, dt); }
     if (FEED.apple) { if (FEED.apple.parent !== riderUp) riderUp.add(FEED.apple); FEED.apple.position.copy(FEED.hand); }
   }
   for (let i = 0; i < 2 && handMk.length; i++) {
