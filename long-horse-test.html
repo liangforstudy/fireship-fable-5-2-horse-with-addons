@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Horse 1.2.1-Long</title>
+<title>Horse 1.2.2-Long</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%90%8E%3C/text%3E%3C/svg%3E">
 <style>
   :root { color-scheme: dark; }
@@ -140,6 +140,8 @@
       <button id="wire" class="pill">X-ray</button>
       <button id="sound" class="pill on">Sound</button>
     </div>
+    <div class="row"><span>Gait</span><button id="gaitMode" class="pill">Old</button><button id="leadB" class="pill">First step: front legs</button></div>
+    <p class="hint">Gait - Old: the leg pairs of a long horse step in a fixed ripple. Brain: his brain is in his head; when he sets off, one pair steps first (front legs, or the pair behind them) and every pair starts after the pair in front of it and keeps time with it, each front-and-back unit moving like its own horse.</p>
     <p class="hint">Back pivots: standing turns pivot on the back legs (off: front legs step first). Bend: the spine bends into turns (off: rigid body). X-ray: shows the skeleton.</p>
   </section>
   <section>
@@ -211,7 +213,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out.</p>
   </section>
-  <div id="ver">Version 1.2.1-Long</div>
+  <div id="ver">Version 1.2.2-Long</div>
 </div>
 
 <script type="module">
@@ -2091,7 +2093,50 @@ function recordHind() {
   LONG.lastPh = state.phase; LONG.lastT = state.time;
 }
 const _qa = new THREE.Quaternion();
-function replayHind(S, delay) {
+/* ── brain gait (1.2.2): the start goes from his head down the body, pair by pair ──
+   pair k: 0 = his own forelegs, 1..n = sections, n+1 = his own hind legs (at the back on a long horse).
+   D[k]  = how far (in strides) pair k runs behind his forelegs. Old: 0.17 per section, his hind legs his own.
+           Brain: a back pair keeps the same timing as the front pair ahead of it (like a real horse's hind legs),
+           and each new pair after that starts BRAIN_GAP of a stride later.
+   seq[k] = 0..1, how far pair k has got into its first steps after he sets off (Brain only), each pair starting
+           BRAIN_STAG after the pair in front of it; the lead pair (front legs, or the pair behind them) goes first. */
+const BRAIN = { on: false, lead: 0, mix: 0, t0: -99, wasStill: true, D: [], seq: [], snapF: null, snapH: null };
+const BRAIN_GAP = 0.22, BRAIN_STAG = 0.22, BRAIN_RAMP = 0.45;
+const BRAIN_LAG = 0.06, BRAIN_SURGE = 0.025;   // body stretch: a pair that hasn't started yet trails 6 cm; 2.5 cm surge per stride
+// how far pair k sits further back along the body than usual (Brain only): the skin between pairs stretches a little
+function brainSlack(k) {
+  return BRAIN.mix * (BRAIN_LAG * (1 - BRAIN.seq[k]) + BRAIN_SURGE * state.act * BRAIN.seq[k] * (0.5 + 0.5 * Math.sin(TAU * (state.phase - BRAIN.D[k]))));
+}
+const FRONT_REC = ['scapL', 'humL', 'radL', 'canL', 'pasL', 'scapR', 'humR', 'radR', 'canR', 'pasR'];
+function brainUpdate(dt) {
+  const n = LONG.n, o = longOrder(n);
+  BRAIN.mix = clamp(BRAIN.mix + (BRAIN.on ? 1 : -1) * dt / 0.6, 0, 1);       // switching gaits blends over 0.6 s
+  // standing pose of each leg, to start from
+  const still = state.act < 0.01;
+  if (still || !BRAIN.snapF) {
+    BRAIN.snapF = FRONT_REC.map((nm, k) => (BRAIN.snapF?.[k] ?? new THREE.Quaternion()).copy(B[nm].quaternion));
+    BRAIN.snapH = HIND_REC.map((nm, k) => (BRAIN.snapH?.[k] ?? new THREE.Quaternion()).copy(B[nm].quaternion));
+  }
+  if (BRAIN.wasStill && !still) BRAIN.t0 = state.time;                       // he's setting off
+  BRAIN.wasStill = still;
+  const tt = state.time - BRAIN.t0;
+  let Db = 0;
+  for (let k = 0; k <= n + 1; k++) {
+    if (k > 0) Db += (o[k] === 'B' && o[k - 1] === 'F') ? 0 : BRAIN_GAP;
+    const Dold = k === 0 || k === n + 1 ? 0 : 0.17 * k;
+    BRAIN.D[k] = lerp(Dold, Db, BRAIN.mix);
+    const order = BRAIN.lead === 0 ? k : k === 0 ? 1 : k - 1;                  // lead = pair behind his forelegs: it goes first, then the forelegs
+    BRAIN.seq[k] = lerp(1, sstep(order * BRAIN_STAG, order * BRAIN_STAG + BRAIN_RAMP, tt), BRAIN.mix);
+  }
+}
+// his own legs: hold back toward the standing pose until their turn (and his hind legs keep the brain timing)
+function brainOwnLegs() {
+  const n = LONG.n, sF = BRAIN.seq[0], sH = BRAIN.seq[n + 1];
+  if (sF < 1) FRONT_REC.forEach((nm, k) => B[nm].quaternion.slerp(BRAIN.snapF[k], 1 - sF));
+  if (n > 0 && LONG.table && BRAIN.D[n + 1] > 0.001) replayHind(null, BRAIN.D[n + 1], sH);
+  else if (sH < 1) HIND_REC.forEach((nm, k) => B[nm].quaternion.slerp(BRAIN.snapH[k], 1 - sH));
+}
+function replayHind(S, delay, seq = 1) {
   const ph = frac(state.phase - delay) * NBIN, i0 = Math.floor(ph) % NBIN, i1 = (i0 + 1) % NBIN, u = ph - Math.floor(ph);
   const A = LONG.table[i0], C = LONG.table[i1];
   // a recorded pose is fresh for 1.5 strides (a slow walk stride is over a second, so a fixed limit flickered between
@@ -2100,7 +2145,8 @@ function replayHind(S, delay) {
   const w = clamp((age - keep) / 0.5, 0, 1);
   for (let k = 0; k < 8; k++) {
     _qa.slerpQuaternions(A.q[k], C.q[k], u); if (w > 0) _qa.slerp(B[HIND_REC[k]].quaternion, w);
-    S.bones[1 + k].quaternion.copy(_qa);
+    if (seq < 1) _qa.slerp(BRAIN.snapH[k], 1 - seq);                        // not its turn yet: still standing
+    (S ? S.bones[1 + k] : B[HIND_REC[k]]).quaternion.copy(_qa);              // S = null: his own hind legs
   }
 }
 // Stretch the skin over each joint: both cut ends meet in the frame halfway between the two neighbours (at the
@@ -2137,7 +2183,7 @@ const HIPS_REST = new V3(REST.hips[0] - REST.loin[0], REST.hips[1] - REST.loin[1
 function restoreHips() { if (!LONG.hipsMoved) return; B.hips.position.copy(HIPS_REST); B.hips.quaternion.identity(); B.hips.updateMatrixWorld(true); LONG.hipsMoved = false; }
 const _pa = new V3(), _pb = new V3(), _cp = new V3(), _jw = new V3(), _hq = new THREE.Quaternion(), _rq = new THREE.Quaternion(), _lq = new THREE.Quaternion(), _hp = new V3();
 function updateLong(dt) {
-  if (!LONG.n) return;
+  if (!LONG.n) { recordHind(); brainUpdate(dt); brainOwnLegs(); return; }
   B.loin.updateWorldMatrix(true, false);
   _jw.set(J_CUT - REST.loin[0], 0, 0); B.loin.localToWorld(_jw);         // the cut point on his back, in the world
   const P = LONG.path, c = Math.cos(state.yaw), s = Math.sin(state.yaw);
@@ -2146,7 +2192,7 @@ function updateLong(dt) {
   else P[0] = [_jw.x, _jw.z];
   const need = LONG.sAt[LONG.n] + 2 * SEC_LEN + 2;   // trim far history
   { let acc = 0; for (let i = 1; i < P.length; i++) { acc += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (acc > need) { P.length = i + 1; break; } } }
-  recordHind();
+  recordHind(); brainUpdate(dt);
   camera.getWorldPosition(_cp);
   const a = state.act, amp = 0.38 * a, knee = G.knee * D2R * 0.7 * a;
   const bob = _jw.y - J_Y;          // sections rise and fall with his back, so the joins stay lined up
@@ -2157,7 +2203,7 @@ function updateLong(dt) {
   const Ltot = LONG.sAt[LONG.n], WAVE_A = 0.045, WAVE_L = 3.2;   // height and length of the hump
   const waveY = s => { if (Ltot <= 0) return 0; const e = Math.sin(Math.PI * clamp(s / Ltot, 0, 1)); return LONG.wave * WAVE_A * e * Math.sin(TAU * (state.phase + s / WAVE_L)); };
   for (let i = 0; i < LONG.n; i++) {
-    const S = LONG.sections[i], s0 = LONG.sAt[i] - SEC_OV, K = S[S.type];
+    const S = LONG.sections[i], s0 = LONG.sAt[i] + brainSlack(i + 1) - SEC_OV, K = S[S.type];
     pathAt(Math.max(s0, 0), _pa); pathAt(s0 + SEC_LEN, _pb);
     if (s0 < 0) _pa.addScaledVector(_pa.clone().sub(_pb).normalize(), -s0);
     const yaw = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
@@ -2173,19 +2219,20 @@ function updateLong(dt) {
     const d = _cp.distanceTo(K.group.position), lod = !LONG.lod ? 0 : d < 7 ? 0 : d < 16 ? 1 : 2;
     if (lod !== K.lod) { K.meshes.forEach((m, k) => m.visible = k === lod); K.lod = lod; }
     K.meshes[lod].castShadow = LONG.farShadow || (lod === 0 && i < 4);
-    const delay = 0.17 * (i + 1);
-    if (S.type === 'B') { replayHind(K, delay); continue; }
+    const delay = BRAIN.D[i + 1], seq = BRAIN.seq[i + 1];
+    if (S.type === 'B') { replayHind(K, delay, seq); continue; }
     // front-type legs: a wave running down the body, timed to his gait
     for (let k = 0; k < 2; k++) {
       const p = frac(state.phase - G.off[k] - delay), sw = Math.sin(TAU * p);
       const swing = p > G.duty ? Math.sin(Math.PI * (p - G.duty) / (1 - G.duty)) : 0;
-      K.bones[1 + 3 * k].rotation.z = amp * sw;
-      K.bones[2 + 3 * k].rotation.z = -knee * 0.25 * swing;
-      K.bones[3 + 3 * k].rotation.z = knee * swing;
+      K.bones[1 + 3 * k].rotation.z = amp * seq * sw;
+      K.bones[2 + 3 * k].rotation.z = -knee * seq * 0.25 * swing;
+      K.bones[3 + 3 * k].rotation.z = knee * seq * swing;
     }
   }
+  brainOwnLegs();
   // his own hindquarters at the end: J sits on the path n sections back, facing along the path
-  const sE = LONG.sAt[LONG.n]; pathAt(sE, _pa); pathAt(sE + 0.4, _pb);
+  const sE = LONG.sAt[LONG.n] + brainSlack(LONG.n + 1); pathAt(sE, _pa); pathAt(sE + 0.4, _pb);
   const eyaw = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
   LONG.end.x = _pa.x; LONG.end.z = _pa.z; LONG.end.yaw = eyaw; LONG.end.y = _jw.y;
   horse.getWorldQuaternion(_rq); B.loin.getWorldQuaternion(_lq);
@@ -2663,6 +2710,14 @@ for (const [id, key] of [['gFB', 'gapFB'], ['gBF', 'gapBF'], ['gFF', 'gapFF'], [
   const inp = document.getElementById(id), out = document.getElementById(id + 'V');
   inp.addEventListener('input', () => { LONG[key] = +inp.value; out.value = (+inp.value).toFixed(2) + ' m'; layoutPitch(); });
 }
+{
+  const gm = document.getElementById('gaitMode'), lb = document.getElementById('leadB');
+  const sync = () => { gm.textContent = BRAIN.on ? 'Brain' : 'Old'; gm.classList.toggle('on', BRAIN.on); lb.classList.toggle('na', !BRAIN.on);
+    lb.textContent = BRAIN.lead === 0 ? 'First step: front legs' : 'First step: legs behind'; };
+  gm.addEventListener('click', () => { BRAIN.on = !BRAIN.on; sync(); });
+  lb.addEventListener('click', () => { BRAIN.lead = 1 - BRAIN.lead; sync(); });
+  sync();
+}
 document.getElementById('oddB').addEventListener('click', e => { LONG.odd = LONG.odd === 'FBB' ? 'FFB' : 'FBB'; e.currentTarget.textContent = LONG.odd.split('').join(' '); layoutLong(); });
 for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => changeLong(d));
 // Hair: tail springs toggle + sliders (greyed out while springs are off, since they do nothing then)
@@ -2849,7 +2904,7 @@ setTimeout(() => {
     horse.updateMatrixWorld(true);
     for (const L of legs) { homeWorld(L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${bodyMesh.geometry.attributes.position.count} vertices, ${bodyMesh.geometry.index.count / 3} triangles, ${boneList.length} bones`);
-    window.horse = { LONG, setLongCount, layoutLong, longOrder, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
+    window.horse = { BRAIN, LONG, setLongCount, layoutLong, longOrder, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
     document.getElementById('loader').classList.add('done');
     last = performance.now(); requestAnimationFrame(frame);
   } catch (err) {
