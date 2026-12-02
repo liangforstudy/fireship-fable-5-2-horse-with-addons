@@ -15,4 +15,6 @@ See each tests folder's README for how to run them.
 
 See [ROADMAP.md](ROADMAP.md) for what's done and what's next. Planned to be brought into [Mixmo](https://github.com/liangforstudy/mixmo).
 
-MIT licence.
+Based on the procedural horse from typescript.dev (no source repo or licence found for the original), extended with turns, a rider, a cart and more.
+
+MIT licence for the additions.

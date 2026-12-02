@@ -14,7 +14,7 @@ Goal: make the realistic horse playable, then bring its model into Mixmo while k
   - Body: Anthro / Horse-like. Clothes on / off (off = horse build with hooves). Each combination builds on first use.
   - Ridden horse: slower turns, neater crossing, head flexed toward the turn, no cursor-following.
   - Rider posts at the trot (rising trot), crouches like a jockey at the gallop, leans into turns, leans back in the skid.
-- Repo: no source repo or license found for typescript.dev; plan is a new repo crediting the origin.
+- Repo (2026-12-02): published as [liangforstudy/fireship-fable-5-2-horse-with-addons](https://github.com/liangforstudy/fireship-fable-5-2-horse-with-addons), MIT, playable on GitHub Pages. No source repo or licence was found for the typescript.dev original; it is credited in the README.
 
 - Rider legs bend (2026-11-28): feet stay in the stirrups, knees bend as the hips move (rising trot), jockey rides
   with shorter stirrups and knees up; stirrups and leathers follow the feet. All rider bodies.
