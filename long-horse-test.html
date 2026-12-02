@@ -2076,15 +2076,30 @@ function pathAt(s, out) {
 const HIND_REC = ['femL', 'tibL', 'hcanL', 'hpasL', 'femR', 'tibR', 'hcanR', 'hpasR'], NBIN = 64;
 function recordHind() {
   if (!LONG.table) LONG.table = Array.from({ length: NBIN }, () => ({ t: -99, q: HIND_REC.map(() => new THREE.Quaternion()) }));
-  const b = LONG.table[Math.floor(frac(state.phase) * NBIN) % NBIN];
-  HIND_REC.forEach((n, k) => b.q[k].copy(B[n].quaternion)); b.t = state.time;
+  // fill every bin passed since last frame, not just the current one: at a trot (or a low frame rate) a stride
+  // takes fewer frames than there are bins, and skipped bins kept old poses from another gait - that flickered
+  const cur = Math.floor(frac(state.phase) * NBIN) % NBIN, last = LONG.lastBin ?? cur;
+  const steps = (cur - last + NBIN) % NBIN, from = steps > 0 && steps < NBIN / 2 ? steps : 0;
+  for (let s = from; s >= 0; s--) {
+    const b = LONG.table[(cur - s + NBIN) % NBIN];
+    HIND_REC.forEach((nm, k) => b.q[k].copy(B[nm].quaternion)); b.t = state.time;
+  }
+  LONG.lastBin = cur;
+  // how long one stride takes right now, so replay knows when a recorded pose is out of date
+  const dp = frac(state.phase - (LONG.lastPh ?? state.phase) + 0.5) - 0.5, dt = state.time - (LONG.lastT ?? state.time);
+  if (dt > 0) LONG.phRate = lerp(LONG.phRate ?? 0, Math.max(0, dp / dt), Math.min(1, dt * 4));
+  LONG.lastPh = state.phase; LONG.lastT = state.time;
 }
 const _qa = new THREE.Quaternion();
 function replayHind(S, delay) {
   const ph = frac(state.phase - delay) * NBIN, i0 = Math.floor(ph) % NBIN, i1 = (i0 + 1) % NBIN, u = ph - Math.floor(ph);
-  const A = LONG.table[i0], C = LONG.table[i1], fresh = state.time - Math.min(A.t, C.t) < 1.2;
+  const A = LONG.table[i0], C = LONG.table[i1];
+  // a recorded pose is fresh for 1.5 strides (a slow walk stride is over a second, so a fixed limit flickered between
+  // the recording and his current pose); past that it fades smoothly to his current pose (standing still)
+  const keep = clamp(1.5 / Math.max(LONG.phRate ?? 0, 0.05), 1.2, 30), age = state.time - Math.min(A.t, C.t);
+  const w = clamp((age - keep) / 0.5, 0, 1);
   for (let k = 0; k < 8; k++) {
-    if (fresh) _qa.slerpQuaternions(A.q[k], C.q[k], u); else _qa.copy(B[HIND_REC[k]].quaternion);   // stale (standing): copy him now
+    _qa.slerpQuaternions(A.q[k], C.q[k], u); if (w > 0) _qa.slerp(B[HIND_REC[k]].quaternion, w);
     S.bones[1 + k].quaternion.copy(_qa);
   }
 }
