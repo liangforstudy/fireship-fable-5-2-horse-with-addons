@@ -179,6 +179,9 @@
     <div class="row"><span>Body sections</span><button id="lm10">−10</button><button id="lm1">−</button><b id="longN">0</b><button id="lp1">+</button><button id="lp10">+10</button></div>
     <div class="row"><span>Legs</span><b id="longOrder">F B</b></div>
     <div class="row"><span>Odd count</span><button id="oddB" class="pill">F B B</button></div>
+    <div class="slide"><label for="gFB">Belly (F to B)</label><input id="gFB" type="range" min="0.5" max="2.5" step="0.02" value="0.78"><output id="gFBV">0.78 m</output></div>
+    <div class="slide"><label for="gBF">B to F gap</label><input id="gBF" type="range" min="0.5" max="2.5" step="0.02" value="0.78"><output id="gBFV">0.78 m</output></div>
+    <p class="hint">Distance from a front pair to the back pair behind it (the belly), and from a back pair to the next front pair. The skin stretches between them.</p>
     <p class="hint">His own hind legs always stay at the back. With an odd number of added pairs, choose whether the extra pair is a back pair (F B B) or a front pair (F F B).</p>
     <div class="row"><button id="lodB" class="pill on">Detail by distance</button><button id="shB" class="pill on">Far shadows</button></div>
   </section>
@@ -1868,7 +1871,7 @@ function updateTack(dt = 1 / 60) {
 // Speed tricks: one shared shape per type and detail level, 3 detail levels by distance, no shadows from far
 // sections, off-screen sections skipped, automatic render resolution.
 const LONG = { n: 0, built: false, lods: { F: [], B: [] }, sections: [], path: [], cap: null, lod: true, farShadow: true,
-  odd: 'FBB', table: null, hipsMoved: false, end: { x: 0, z: 0, yaw: 0, y: 0 } };
+  odd: 'FBB', gapFB: 0.78, gapBF: 0.78, pitch: [], sAt: [], table: null, hipsMoved: false, end: { x: 0, z: 0, yaw: 0, y: 0 } };
 const SEC_LEN = 0.78, SEC_X0 = -0.12, SEC_X1 = 0.80, SEC_OV = 0.07;   // section pitch, slice extent, overlap into the front
 const J_CUT = -0.35, J_Y = 1.34;   // where the body is opened up (horse space x, his slimmest point): sections go in behind it
 const HIND_DX = 1.10;          // back-type legs are the horse's own hind legs moved forward into the slice
@@ -1878,6 +1881,14 @@ const LEG_BONES = ['scap', 'hum', 'rad', 'can', 'pas'], HIND_BONES = ['fem', 'ti
 function sectionType(i, n) {
   const startF = (n % 2 === 1) && LONG.odd === 'FFB';
   return (i % 2 === 0) === startF ? 'F' : 'B';
+}
+// leg-pair spacing along the path: pitch[j] = distance from pair j to pair j+1 (pair 0 = his own forelegs),
+// sAt[i] = where section i starts on the path, sAt[n] = where his hindquarters sit
+function layoutPitch() {
+  const n = LONG.n, o = longOrder(n); LONG.pitch.length = 0; LONG.sAt.length = 0;
+  for (let j = 0; j <= n; j++) LONG.pitch.push(o[j] === 'F' && o[j + 1] === 'B' ? LONG.gapFB : o[j] === 'B' && o[j + 1] === 'F' ? LONG.gapBF : SEC_LEN);
+  let acc = -SEC_LEN;
+  for (let i = 0; i <= n; i++) { acc += LONG.pitch[i]; LONG.sAt.push(acc); }
 }
 function longOrder(n) { let s = 'F'; for (let i = 0; i < n; i++) s += sectionType(i, n); return s + 'B'; }
 function shiftPrim(P, dx) {
@@ -2013,6 +2024,7 @@ function layoutLong() {
     S.type = sectionType(i, LONG.n);
     S.F.group.visible = i < LONG.n && S.type === 'F'; S.B.group.visible = i < LONG.n && S.type === 'B';
   });
+  layoutPitch();
   const el = document.getElementById('longOrder'); if (el) el.textContent = LONG.n ? longOrder(LONG.n).split('').join(' ') : 'F B';
 }
 function setLongCount(n) {
@@ -2023,7 +2035,7 @@ function setLongCount(n) {
   LONG.n = n; layoutLong();
   if (LONG.joinF) LONG.joinF.visible = LONG.joinB.visible = n > 0;
   if (LONG.skin) { const k = LONG.skin[n > 0 ? 'cut' : 'whole'], g = bodyMesh.geometry; if (g.index !== k.ix) { g.setAttribute('skinIndex', k.si); g.setAttribute('position', k.pos); g.setIndex(k.ix); } }
-  controls.maxDistance = 28 + n * SEC_LEN * 0.9;
+  controls.maxDistance = 28 + LONG.sAt[n] * 0.9;
   document.getElementById('longN').textContent = n;
 }
 // path of the cut point J: arc-length samples, newest first
@@ -2071,11 +2083,12 @@ function stretchJoints() {
   while (_M.length < n + 2) _M.push(new THREE.Matrix4());
   for (let i = 0; i < n; i++) { const g = LONG.sections[i].group; g.updateMatrixWorld(true); _M[i].copy(g.matrixWorld); }
   // frames are compared in the coordinates of the section in front: the one behind sits SEC_LEN further back
-  const tgt = new THREE.Matrix4(), tgtF = new THREE.Matrix4(), back = new THREE.Matrix4().makeTranslation(-SEC_LEN, 0, 0), fwd = new THREE.Matrix4().makeTranslation(SEC_LEN, 0, 0);
+  const tgt = new THREE.Matrix4(), tgtF = new THREE.Matrix4(), back = new THREE.Matrix4(), fwd = new THREE.Matrix4();
   for (let i = 0; i <= n; i++) {        // joint i: between section i-1 (or his front) and section i (or his hips)
     if (i === 0) bodyFrame('loin', J_CUT + SEC_OV - SEC_X1, tgtF);
     else if (i === n) bodyFrame('hips', J_CUT - SEC_X1 + SEC_LEN + SEC_OV, tgt);
-    else { halfway(_M[i - 1], _Mj.copy(_M[i]).multiply(fwd), tgt); tgtF.copy(tgt).multiply(back); }
+    else { const d = SEC_LEN; fwd.makeTranslation(d, 0, 0); back.makeTranslation(-d, 0, 0);   // compare at the usual spacing, so any extra gap is shared between both ends
+      halfway(_M[i - 1], _Mj.copy(_M[i]).multiply(fwd), tgt); tgtF.copy(tgt).multiply(back); }
     if (i < n) { const K = LONG.sections[i][LONG.sections[i].type]; setEnd(K.endF, _M[i], tgtF); }
     if (i > 0) { const K = LONG.sections[i - 1][LONG.sections[i - 1].type]; setEnd(K.endB, _M[i - 1], tgt); }
   }
@@ -2092,7 +2105,7 @@ function updateLong(dt) {
   if (!P.length) for (let i = 0; i < 400; i++) P.push([_jw.x - c * i * 0.05, _jw.z + s * i * 0.05]);   // start straight behind him
   if (Math.hypot(_jw.x - P[0][0], _jw.z - P[0][1]) > 0.02) { P.unshift([_jw.x, _jw.z]); if (P.length > 6000) P.length = 6000; }
   else P[0] = [_jw.x, _jw.z];
-  const need = (LONG.n + 2) * SEC_LEN + 2;   // trim far history
+  const need = LONG.sAt[LONG.n] + 2 * SEC_LEN + 2;   // trim far history
   { let acc = 0; for (let i = 1; i < P.length; i++) { acc += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (acc > need) { P.length = i + 1; break; } } }
   recordHind();
   camera.getWorldPosition(_cp);
@@ -2102,10 +2115,10 @@ function updateLong(dt) {
   // canter). It is held at zero at both joins, so the front and his own hindquarters stay lined up.
   const wTarget = state.gait === 4 ? 1 : state.gait === 3 ? 0.5 : 0;
   LONG.wave = (LONG.wave ?? 0) + (wTarget * a - (LONG.wave ?? 0)) * Math.min(1, dt / 0.4);
-  const Ltot = LONG.n * SEC_LEN, WAVE_A = 0.045, WAVE_L = 3.2;   // height and length of the hump
+  const Ltot = LONG.sAt[LONG.n], WAVE_A = 0.045, WAVE_L = 3.2;   // height and length of the hump
   const waveY = s => { if (Ltot <= 0) return 0; const e = Math.sin(Math.PI * clamp(s / Ltot, 0, 1)); return LONG.wave * WAVE_A * e * Math.sin(TAU * (state.phase + s / WAVE_L)); };
   for (let i = 0; i < LONG.n; i++) {
-    const S = LONG.sections[i], s0 = i * SEC_LEN - SEC_OV, K = S[S.type];
+    const S = LONG.sections[i], s0 = LONG.sAt[i] - SEC_OV, K = S[S.type];
     pathAt(Math.max(s0, 0), _pa); pathAt(s0 + SEC_LEN, _pb);
     if (s0 < 0) _pa.addScaledVector(_pa.clone().sub(_pb).normalize(), -s0);
     const yaw = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
@@ -2133,7 +2146,7 @@ function updateLong(dt) {
     }
   }
   // his own hindquarters at the end: J sits on the path n sections back, facing along the path
-  const sE = LONG.n * SEC_LEN; pathAt(sE, _pa); pathAt(sE + 0.4, _pb);
+  const sE = LONG.sAt[LONG.n]; pathAt(sE, _pa); pathAt(sE + 0.4, _pb);
   const eyaw = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
   LONG.end.x = _pa.x; LONG.end.z = _pa.z; LONG.end.yaw = eyaw; LONG.end.y = _jw.y;
   horse.getWorldQuaternion(_rq); B.loin.getWorldQuaternion(_lq);
@@ -2606,6 +2619,10 @@ async function changeLong(d) {
     S.F.group.visible = S.B.group.visible = true; await compileQuiet([S.F.group, S.B.group]); S.F.group.visible = S.B.group.visible = false; toast.hide(); longBusy = false;
   }
   setLongCount(n);
+}
+for (const [id, key] of [['gFB', 'gapFB'], ['gBF', 'gapBF']]) {
+  const inp = document.getElementById(id), out = document.getElementById(id + 'V');
+  inp.addEventListener('input', () => { LONG[key] = +inp.value; out.value = (+inp.value).toFixed(2) + ' m'; layoutPitch(); });
 }
 document.getElementById('oddB').addEventListener('click', e => { LONG.odd = LONG.odd === 'FBB' ? 'FFB' : 'FBB'; e.currentTarget.textContent = LONG.odd.split('').join(' '); layoutLong(); });
 for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => changeLong(d));
