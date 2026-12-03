@@ -98,5 +98,8 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
 - skin1.js      - build times and triangle counts, no script errors, hole check (rays fired at the skin all round
                   along its whole length must all hit), and One skin vs Pieces shots of the front / middle / end joins
                   standing, walking, galloping and turning: /tmp/skin_<tag>_*.png. `node skin1.js <tag>` (~8 min headless)
+- skinload1.js  - live.html: first section through the real + button - longest frame gaps, toast positions and the
+                  time of each build step; then skin rebuild time growing to 200 sections and moving a gap slider
+                  (~35 s headless)
 - joinstop1.js  - the same joins from above
 - gallop1.js    - four frames across a gallop stride (body wave)

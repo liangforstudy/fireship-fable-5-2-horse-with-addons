@@ -2423,7 +2423,7 @@ function shiftPrim(P, dx) {
   if (c.t === 0) c.ax += dx; else c.cx += dx;
   c.bb[0] += dx; c.bb[3] += dx; return c;
 }
-function buildLongShapes() {
+function buildLongShapes(withSkin = true) {
   const pickF = [], pickB = [];
   for (const P of prims) {
     if (P.sub) continue;
@@ -2531,7 +2531,8 @@ function buildLongShapes() {
   LONG.joinBtuck = join('hips', joinBdef('tuck'), [-0.95, 0.7, J_CUT + 0.08, 1.75, 0.40]);
   LONG.joinB = LONG.joinBbelly;
   LONG.coat = coat;
-  buildSkinShapes(define, pickF, pickB, box);
+  LONG.skinArgs = [define, pickF, pickB, box];
+  if (withSkin) buildSkinShapes(...LONG.skinArgs);
   LONG.built = true;
 }
 function makeKind(kind) {
@@ -2578,15 +2579,15 @@ function layoutLong() {
   if (LONG.joinF) {   // belly in front of his own hind legs only when a front pair is in front of them
     const n = LONG.n, lastB = n > 0 && sectionType(n - 1, n) === 'B';
     const t = LONG.flank;   // flank tuck on: his own flank shows in front of his hind legs, back pairs get a tuck too
-    const pc = n > 0 && !SKIN.on;   // the joins only belong to the Pieces body; one skin covers both ends itself
+    const sk = SKIN.on && SKIN.built, pc = n > 0 && !sk;   // the joins only belong to the Pieces body; one skin covers both ends itself
     LONG.joinF.visible = pc; LONG.joinBtuck.visible = pc && t;
     LONG.joinBplain.visible = pc && !t && lastB; LONG.joinBbelly.visible = pc && !t && !lastB;
-    const lf = SKIN.on ? SKIN.legs.F : LONG.lods.F, lb = SKIN.on ? SKIN.legs[t ? 'Bt' : 'B'] : (t ? LONG.lods.Bt : LONG.lods.B);
+    const lf = sk ? SKIN.legs.F : LONG.lods.F, lb = sk ? SKIN.legs[t ? 'Bt' : 'B'] : (t ? LONG.lods.Bt : LONG.lods.B);
     for (const S of LONG.sections) {
-      S.F.meshes.forEach((m, k) => { const g = lf[k].geo; if (m.geometry !== g) m.geometry = g; m.receiveShadow = SKIN.on; });
-      S.B.meshes.forEach((m, k) => { const g = lb[k].geo; if (m.geometry !== g) m.geometry = g; m.receiveShadow = SKIN.on; });
+      S.F.meshes.forEach((m, k) => { const g = lf[k].geo; if (m.geometry !== g) m.geometry = g; m.receiveShadow = sk; });
+      S.B.meshes.forEach((m, k) => { const g = lb[k].geo; if (m.geometry !== g) m.geometry = g; m.receiveShadow = sk; });
     }
-    if (LONG.skin) setBodyVariant(n === 0 ? 'whole' : SKIN.on ? 'clip' : 'cut');
+    if (LONG.skin) setBodyVariant(n === 0 ? 'whole' : sk ? 'clip' : 'cut');
     applyLongMaterials();
   }
   SKIN.dirty = true;
@@ -2598,7 +2599,7 @@ function setLongCount(n) {
   while (LONG.sections.length < n) LONG.sections.push(makeSection());
   if (n === 0 && LONG.n > 0) { LONG.path.length = 0; restoreHips(); }
   LONG.n = n; layoutLong();
-  if (LONG.skin) setBodyVariant(n === 0 ? 'whole' : SKIN.on ? 'clip' : 'cut');
+  if (LONG.skin) setBodyVariant(n === 0 ? 'whole' : SKIN.on && SKIN.built ? 'clip' : 'cut');
   controls.maxDistance = 28 + LONG.sAt[n] * 0.9;
   document.getElementById('longN').textContent = n;
 }
@@ -2669,13 +2670,14 @@ function compactGeo(g, keepTri) {
 }
 // Section legs for the one-skin body: the old section shape minus the skin over the trunk (the tube covers that).
 // The edge left behind is tucked a few mm under the tube and rides the section frame, so it never lifts out.
-function buildSkinLegs(kind, def, box, tuck) {
+function buildSkinLegs(kind, def, box, tuck, which = [0, 1, 2]) {
   const all = capturePrims(def), trunk = all.filter(P => P.tag === 'trunk'), tf = (x, y, z) => fieldOf(trunk, x, y, z), af = (x, y, z) => fieldOf(all, x, y, z);
   const BI = { root: 0 };
   if (kind === 'F') ['L', 'R'].forEach((x, k) => { BI['scap' + x] = BI['hum' + x] = 1 + 3 * k; BI['rad' + x] = 2 + 3 * k; BI['can' + x] = BI['pas' + x] = 3 + 3 * k; });
   else ['L', 'R'].forEach((x, k) => { BI['fem' + x] = 1 + 4 * k; BI['tib' + x] = 2 + 4 * k; BI['hcan' + x] = 3 + 4 * k; BI['hpas' + x] = 4 + 4 * k; });
   let ext = [1e9, -1e9];
   const lods = [0.011, 0.019, 0.034].map((h, lod) => {
+    if (!which.includes(lod)) return null;
     const m = sculpt(def, box, h), g0 = m.geometry, tag0 = m.userData.tag, p0 = g0.attributes.position, n0 = p0.count;
     const ft = new Float32Array(n0); for (let v = 0; v < n0; v++) ft[v] = tf(p0.getX(v), p0.getY(v), p0.getZ(v));
     // near the trunk the surface sinks smoothly (more the closer it is), so it meets the tube along a smooth line
@@ -2800,14 +2802,24 @@ function ensureHolds() {
     const M = bodyMesh.skeleton.boneInverses[boneIndex[bone]].clone().multiply(bodyMesh.bindMatrix); M.decompose(o.position, o.quaternion, o.scale); B[bone].add(o); return o; };
   SKIN.holdF = hold('loin'); SKIN.holdB = hold('hips');
 }
-function buildSkinShapes(define, pickF, pickB, box) {
-  const t0 = performance.now();
-  for (const [key, pick, front, tuck] of [['F', pickF, true, false], ['B', pickB, false, false], ['Bt', pickB, false, true]]) {
+// built in steps (each yield = a moment the page can draw the loading toast); buildSkinShapes runs them all at once
+function* skinSteps(define, pickF, pickB, box) {
+  const t0 = performance.now(); let busy = 0;   // time spent building, not waiting between steps
+  const kinds = [['F', pickF, true, false], ['B', pickB, false, false], ['Bt', pickB, false, true]];
+  for (let i = 0; i < kinds.length; i++) {
+    const [key, pick, front, tuck] = kinds[i], t1 = performance.now();
     const def = define(pick, front, tuck), trunk = capturePrims(def).filter(P => P.tag === 'trunk');
     (SKIN.def ||= {})[key] = def;
     SKIN.prof[key] = sampleProfile((x, y, z) => fieldOf(trunk, x, y, z), SKIN_X0, SKIN_X1);
-    const L = buildSkinLegs(key === 'F' ? 'F' : 'B', def, box, tuck); SKIN.legs[key] = L.lods; SKIN.legExt[key] = L.ext;
+    busy += performance.now() - t1; (SKIN.steps ||= []).push(key + ' outline ' + Math.round(performance.now() - t1)); yield (i * 4 + 1) / 13;
+    SKIN.legs[key] = [];
+    for (const lod of [0, 1, 2]) {   // each detail level of the legs is its own step
+      const t2 = performance.now(), L = buildSkinLegs(key === 'F' ? 'F' : 'B', def, box, tuck, [lod]);
+      SKIN.legs[key][lod] = L.lods[lod]; if (lod === 0) SKIN.legExt[key] = L.ext;
+      busy += performance.now() - t2; SKIN.steps.push(key + ' legs' + lod + ' ' + Math.round(performance.now() - t2)); yield (i * 4 + 2 + lod) / 13;
+    }
   }
+  const t3 = performance.now();
   // his own outline around the cut, and with the rounder belly in front of his hind legs (Flank tuck off)
   SKIN.prof.H = sampleProfile(field, J_CUT - 0.03, J_CUT + SKIN_FWD + 0.04);
   const belly = capturePrims(() => EL('body', [-0.40, 1.10, 0], [0.18, 0.30, 0.30], { k: 0.10 }))[0];
@@ -2819,9 +2831,11 @@ function buildSkinShapes(define, pickF, pickB, box) {
   // frames for his two ends: what his skin near the cut rides (loin in front, hips behind), in his rest coordinates
   ensureHolds();
   SKIN.mat = makeSkinMaterial();
-  SKIN.built = true; SKIN.ms = Math.round(performance.now() - t0);
+  SKIN.built = true; busy += performance.now() - t3; SKIN.steps.push('his outline + cut ' + Math.round(performance.now() - t3)); SKIN.ms = Math.round(busy); SKIN.wall = Math.round(performance.now() - t0);
+  yield 1;
   console.log(`one skin built in ${SKIN.ms} ms - leg tris F ${SKIN.legs.F.map(l => l.tris).join(' / ')}, B ${SKIN.legs.B.map(l => l.tris).join(' / ')}; leg edges F ${SKIN.legExt.F.map(v => v.toFixed(2))}, B ${SKIN.legExt.B.map(v => v.toFixed(2))}`);
 }
+function buildSkinShapes(...args) { for (const _ of skinSteps(...args)); }
 // anchors along the tube: his front, each section, his hindquarters. s = distance back along the body from the cut.
 // sa..sb: where its own outline applies; ra..rb: where the skin must ride it rigidly (its legs' edges);
 // pt: the outline ease to the next anchor; st: the frame blend to the next anchor (m = where the pieces meet).
@@ -2848,11 +2862,21 @@ function skinAnchors() {
     if (k + 1 === A.length - 1) { s = L; e = Math.min(e, L - 0.1); }
     a.st = [e, s]; a.m = (e + s) / 2;
   }
+  // very short gaps: the frame blends of neighbouring joints can overlap; keep them in order (each starts after the
+  // one before ends), so the two pieces meeting at a ring always weight it the same way (else: a hairline crack)
+  for (let k = 1; k + 1 < A.length; k++) {
+    const p = A[k - 1].st, q = A[k].st;
+    if (q[0] < p[1]) q[0] = p[1];
+    if (q[1] < q[0] + 0.02) q[1] = q[0] + 0.02;
+    A[k].m = (q[0] + q[1]) / 2;
+  }
   A.L = L; return A;
 }
 // which anchors' outline and colour apply at s: [a, b, t] (t = how far eased from a to b)
 function skinBlend(A, s, k0) {
-  for (let k = Math.max(0, k0 - 2); k + 1 < A.length; k++) { const p = A[k].pt; if (s < p[0]) return [k, k, 0]; if (s <= p[1]) return [k, k + 1, smoother((s - p[0]) / (p[1] - p[0]))]; }
+  // always scan from the front: with very short gaps the eases overlap, and two neighbouring pieces must pick the
+  // same one at the ring they share (starting near each piece's own anchor gave a hairline crack)
+  for (let k = 0; k + 1 < A.length; k++) { const p = A[k].pt; if (s < p[0]) return [k, k, 0]; if (s <= p[1]) return [k, k + 1, smoother((s - p[0]) / (p[1] - p[0]))]; }
   return [A.length - 1, A.length - 1, 0];
 }
 // the tube's ring radii at s (what buildPiece makes), and which anchors' outline / colour apply there
@@ -3199,7 +3223,7 @@ function updateLong(dt) {
     const d = _cp.distanceTo(K.group.position), lod = !LONG.lod ? 0 : d < 7 ? 0 : d < 16 ? 1 : 2;
     if (lod !== K.lod) { K.meshes.forEach((m, k) => m.visible = k === lod); K.lod = lod; }
     K.meshes[lod].castShadow = LONG.farShadow || (lod === 0 && i < 4);
-    if (SKIN.on) setPieceLod(SKIN.pieces[i + 1], lod, LONG.farShadow || (lod === 0 && i < 4));
+    if (SKIN.on && SKIN.built) setPieceLod(SKIN.pieces[i + 1], lod, LONG.farShadow || (lod === 0 && i < 4));
     const delay = BRAIN.D[i + 1], seq = BRAIN.seq[i + 1];
     if (S.type === 'B') { replayHind(K, delay, seq); continue; }
     // front-type legs: a wave running down the body, timed to his gait
@@ -3222,7 +3246,7 @@ function updateLong(dt) {
   _hp.set(REST.hips[0] - J_CUT, REST.hips[1] - REST.loin[1], 0).applyQuaternion(_hq).add(_jw.set(_pa.x, LONG.end.y, _pa.z));
   B.loin.worldToLocal(_hp); B.hips.position.copy(_hp);
   B.hips.quaternion.copy(_lq.invert().multiply(_hq)); LONG.hipsMoved = true;
-  if (!SKIN.on) stretchJoints();
+  if (!(SKIN.on && SKIN.built)) stretchJoints();
   else {   // his two ends: front piece always full detail, back piece by its distance
     setPieceLod(SKIN.pieces[0], 0, true);
     const PE = SKIN.pieces[LONG.n + 1];
@@ -3684,10 +3708,22 @@ async function changeLong(d) {
   if (longBusy) return;
   const n = clamp(LONG.n + d, 0, 200);
   if (n > 0 && !LONG.built) {             // first time: sculpt the section shapes and compile them with a toast
-    longBusy = true; toast.show('Growing body sections…', 0.1); await nextFrame();
-    buildLongShapes(); toast.set(0.6); await nextFrame();
+    longBusy = true; toast.show('Growing body sections…', 0.05); await nextFrame();
+    { const t = performance.now(); buildLongShapes(false); LONG.pieceMs = Math.round(performance.now() - t); } toast.set(0.3); await nextFrame();
+    // 1.7.2-Skin: the one skin is sculpted in steps, so the page keeps drawing (toast moves) instead of freezing
+    for (const f of skinSteps(...LONG.skinArgs)) { toast.set(0.3 + 0.45 * f); await nextFrame(); }
     const S = makeSection(); LONG.sections.push(S);
-    S.F.group.visible = S.B.group.visible = true; await compileQuiet([S.F.group, S.B.group]); S.F.group.visible = S.B.group.visible = false; toast.hide(); longBusy = false;
+    // compileQuiet shows each group only for the compile call itself; showing them for the whole wait drew the new
+    // section's pieces for a few frames at the world origin, i.e. inside the horse (1.7.2-Skin fix)
+    await compileQuiet([S.F.group, S.B.group]);
+    toast.set(0.85); await nextFrame();
+    // and the skin's own shader, on a first piece built off screen
+    setLongCount(n); rebuildSkin(); const P0 = SKIN.pieces[0];
+    longBusy = false;   // everything is built: + / - work again straight away, while the shader below finishes
+    // never let a compile that doesn't report back keep the toast up: give up after 2 s
+    if (P0) await Promise.race([compileQuiet([P0.meshes[0]]), new Promise(r => setTimeout(r, 2000))]);
+    toast.hide();
+    return;
   }
   setLongCount(n);
 }

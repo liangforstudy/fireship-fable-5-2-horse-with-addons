@@ -85,6 +85,15 @@ details). Copy of claude/long-horse-roadmap.md.
     cut 20 cm further forward (SKIN_FWD) so the tube carries that stretch, and each section's legs are made for their
     place (near the trunk they follow the real skin there - his own shape near the ends, the ease between sections -
     with its shading and colour). Back-type section legs also got real hooves (they ended in a bare pastern).
+  - Loading (2026-12-03): the one skin is sculpted in 13 small steps behind the "Growing body sections" toast (each
+    step ~0.3 s or less headless), and its shader compiles before the toast goes. Growing to 200 sections afterwards
+    takes 1-54 ms per change. Fixed (old bug, user's iPhone shot): while the first section compiled, its pieces were
+    drawn for a few frames at the world origin, inside the horse.
+  - Very short gaps (0.5 m sliders): a hairline crack between two pieces (their frame blends overlapped) - fixed;
+    a faint leg edge can still show at the gallop there, as sections overlap a lot. Long gaps (2.5 m) are clean.
+  - Still open: the old section-piece sculpt before the skin is one ~1.2 s step (headless); faint groove where the
+    shoulder blade meets the topline; fine hair grain doesn't quite continue where the first section's legs meet his
+    front body.
 - Why: each segment is its own overlapping piece of body, so close up you see seams: a vertical ridge where one
   segment's edge sits on the next, a faint line along the side where the back's top piece meets the barrel, a dimple
   where the end piece meets his own hindquarters, and smeared coat where the skin is stretched across a gap.
