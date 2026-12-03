@@ -235,7 +235,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.7.4</div>
+  <div id="ver">Version 1.7.5</div>
 </div>
 
 <script type="module">
@@ -249,6 +249,7 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 const lerp = (a, b, t) => a + (b - a) * t;
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const frac = x => x - Math.floor(x);
+const wrapHalf = x => x - Math.round(x);   // -0.5 .. 0.5 (fractions of a stride)
 const wrapPi = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 
@@ -1079,6 +1080,7 @@ const KEYS = [
   { v: 11.0, T: 0.44, duty: 0.21, off: [0.40, 0.53, 0, 0.13], hF: 0.23, hH: 0.16, knee: 108, load: 19, base: 0.0, amp: -0.05, W: 0.6, spine: 10, neck: 22 },
 ];
 const G = { off: [0, 0, 0, 0] };
+const LEG_OFF = [0, 0, 0, 0];   // 1.7.3-Gait: each own leg's live footfall offset (see updateLegStates)
 function sampleGait(v) {
   let i = 0; while (i < KEYS.length - 2 && v > KEYS[i + 1].v) i++;
   const a = KEYS[i], b = KEYS[i + 1], t = clamp((v - a.v) / (b.v - a.v), 0, 1);
@@ -1088,7 +1090,7 @@ function sampleGait(v) {
 const state = { x: 0, z: 0, yaw: 0, v: 0, omega: 0, accel: 0, gait: 0, steer: 0, phase: 0.1, idle: true, act: 0,
   dropF: 0, dropH: 0, time: 0, rear: -1, pendingRear: false, resume: -1, rearR: 0, rearOff: 0,
   lookYaw: 0, lookPitch: 0, wind: 0, swish: 9, nextSwish: 3, earT: [2, 3.5], earF: [9, 9], pitch: 0,
-  headF: 0, omegaF: 0, bend: 0, bendRate: 0, turnTo: null, turnDir: 0, turnWait: false, turnResume: -1, skid: 0,
+  headF: 0, omegaF: 0, bend: 0, bendRate: 0, turnTo: null, turnDir: 0, turnWait: false, turnResume: -1, skid: 0, sliding: null, skidV: 0,
   boost: 1, spook: 0, spookT: -1, spookGait: -1, cross: [0, 0], crossIn: [-1, -1],   // [front, hind]
   pivotFront: false, bendOn: true, ridden: false };
 const WX = 0.45, HX = -0.62, SPAN = WX - HX, BMAX = 22 * D2R, FRONT_SHARE = 0.5;   // withers / hips along the body, max bend
@@ -1197,16 +1199,30 @@ let dtLeg = 0;
 function updateLegStates(dt, moving) {
   dtLeg = dt;
   let allDown = true, settled = true;
+  // 1.7.3-Gait: each leg keeps its own footfall offset (L.off). It changes only at touchdown, so a planted hoof always
+  // runs its stance at the normal speed. Before, the offsets slid with speed (canter -> trot moves FR's by 0.44 of a
+  // stride in ~0.55 s), which nearly froze that leg's clock: it stayed planted ~0.55 s, got dragged ~2.6 m behind
+  // and the front sank 20 cm. Now the swing speeds up or slows down (0.65x-1.6x) to land when the new pattern wants
+  // it, the way a real horse's change-over stride looks.
+  const moveK = sstep(0.15, 0.4, state.act);   // standing / setting off: the old fixed pattern
   for (const L of legs) {
-    const p = frac(state.phase - G.off[L.i]); L.p = p;
+    if (L.off === undefined) L.off = G.off[L.i];
+    if (moveK < 1 && L.stance) L.off = frac(L.off + wrapHalf(G.off[L.i] - L.off) * (1 - moveK) * Math.min(1, dt * 6));
+    const p = frac(state.phase - L.off); L.p = p; LEG_OFF[L.i] = L.off;
     if (L.stance) {
       L.u = p < G.duty ? p / G.duty : (p > (G.duty + 1) / 2 ? 0 : 1);
       const far = homeWorld(L, _t).distanceTo(L.lock);
       if (far > 0.045) settled = false;
       if (state.skid > 0.05) {     // skid: planted hooves slide along with the body (a bit slower than it)
-        const sl = state.v * 0.8 * state.skid * dtLeg;
+        const sl = state.v * (L.front ? 0.92 : 1) * state.skid * dtLeg;   // 1.7.3-Gait: hinds slide along under him, fronts brace (was 0.8 for all, which left the legs stretched out after the skid)
         L.lock.x += Math.cos(state.yaw) * sl; L.lock.z -= Math.sin(state.yaw) * sl;
       }
+      // 1.7.3-Gait safety net: a planted leg stretched past its reach, late in its stance, with its partner down
+      // (so that end is still held up): pick it up now instead of sinking the body to keep it planted
+      const mate = legs[L.i ^ 1];
+      if (!state.idle && state.rear < 0 && (state.skid < 0.3 || state.v < 0.5) && (L.over0 || 0) > 0.005 && L.u > 0.4 && mate.stance && (mate.over0 || 0) < L.over0) {
+        L.stance = false; L.sw = 0.05; L.p0.copy(L.gNow); L.stepScale = 1;
+      } else
       if (!state.idle && state.rear < 0 && p >= G.duty && state.skid < 0.3) {
         const sExp = (p - G.duty) / (1 - G.duty);
         if (sExp < 0.4 && (moving || far > 0.045)) {
@@ -1214,8 +1230,16 @@ function updateLegStates(dt, moving) {
         }
       }
     } else {
-      L.sw += dt * state.boost / ((1 - G.duty) * G.T);
-      if (L.sw >= 1) { L.stance = true; L.sw = 0; L.u = 0;
+      let m = 1;
+      if (moveK > 0 && !state.idle && state.skid < 0.3) {   // land on the new pattern's beat (time left, in strides)
+        const nom = (1 - L.sw) * (1 - G.duty);
+        let rem = frac(G.off[L.i] - state.phase); if (rem < 1e-3) rem += 1;
+        if (Math.abs(Math.log(nom / (rem + 1))) < Math.abs(Math.log(nom / rem))) rem += 1;
+        m = lerp(1, clamp(nom / Math.max(rem, 1e-3), 0.65, 1.6), moveK);
+      }
+      if (!state.idle && state.skid < 0.3 && (legs[L.i ^ 1].over0 || 0) > 0) m = Math.max(m, 1.6);   // partner over-stretched: hurry this hoof down
+      L.sw += dt * state.boost * m / ((1 - G.duty) * G.T);
+      if (L.sw >= 1) { L.stance = true; L.sw = 0; L.u = 0; L.off = frac(state.phase); L.p = 0;
         homeWorld(L, L.lock, 0, state.v * G.duty * G.T * 0.5);
         hoofSound(0.25 + 0.75 * clamp(state.v / 9, 0, 1) * L.stepScale + (moving ? 0 : -0.1)); }
     }
@@ -1291,6 +1315,7 @@ function solveAllLegs() {
       }
       L.phi *= 1 - wFK; L.glideW = 1 - wFK;
     } else if (L.stance) { if (L.front) oF = Math.max(oF, over); else oH = Math.max(oH, over); }
+    L.over = L.stance && wFK <= 0 ? over : 0;          // 1.7.3-Gait: read next frame by updateLegStates (over-reach safety net)
     applyLeg(L);
   }
   return [oF, oH];
@@ -2311,13 +2336,13 @@ function rfToggle() {
   if (!riderUp || !tack || !tack.visible) return;
   if (RF.mode === 'seated') {
     if (!state.ridden) return;
-    if (state.v > 0.25) { setGait(0, true); RF.pendingOff = true; rfSay('Stopping to get off…'); }
+    if (state.v > 0.25) { setGait(0, true, true); RF.pendingOff = true; rfSay('Stopping to get off…'); }
     else rfStartDismount();
   } else if (RF.mode === 'foot') {
     if (RF.auto) { RF.auto = false; return; }
     const s = rfSpotWorld(_rv2);
     if (Math.hypot(s.x - RF.x, s.z - RF.z) > 4) { rfSay('Walk up to the horse first (ring by its left shoulder)'); return; }
-    if (state.v > 0.15) setGait(0, true);
+    if (state.v > 0.15) setGait(0, true, true);
     RF.auto = true;
   }
 }
@@ -2766,7 +2791,7 @@ function updateLong(dt) {
     if (S.type === 'B') { replayHind(K, delay, seq); continue; }
     // front-type legs: a wave running down the body, timed to his gait
     for (let k = 0; k < 2; k++) {
-      const p = frac(state.phase - G.off[k] - delay), sw = Math.sin(TAU * p);
+      const p = frac(state.phase - LEG_OFF[k] - delay), sw = Math.sin(TAU * p);
       const swing = p > G.duty ? Math.sin(Math.PI * (p - G.duty) / (1 - G.duty)) : 0;
       K.bones[1 + 3 * k].rotation.z = amp * seq * sw;
       K.bones[2 + 3 * k].rotation.z = -knee * seq * 0.25 * swing;
@@ -3057,7 +3082,7 @@ function updateHorse(dt) {
   state.time += dt;
   updateRear(dt);
   const target = (state.rear >= 0 || state.pendingRear) ? 0 : GAITS[state.gait].v, v0 = state.v;
-  const acc = (target > state.v ? 1.3 + state.v * 0.4 : 2.4 + state.v * 0.55) * (state.turnWait === 'slow' ? 2.3 : 1);
+  const acc = (target > state.v ? 1.3 + state.v * 0.4 : 2.4 + state.v * 0.55) * (slowing() ? 2.3 : 1);
   state.v = state.v < target ? Math.min(target, state.v + acc * dt) : Math.max(target, state.v - acc * dt);
   state.accel = damp(state.accel, (state.v - v0) / dt, 6, dt);
   // The FRONT steers (headF); the body (yaw = hips->withers line) follows. bend = headF - yaw.
@@ -3113,9 +3138,10 @@ function updateHorse(dt) {
     turnUI();
   }
   if (state.turnWait === 'slow' && state.v < 0.3) state.turnWait = false;   // 180 at speed: stopped, now turn
+  if (state.sliding !== null && state.v <= state.sliding + 0.05) state.sliding = null;   // sliding stop: reached Stand / Walk speed
   horse.position.set(state.x, 0, state.z); horse.rotation.y = state.yaw;
   horse.updateMatrixWorld(true); _gqi.copy(horse.quaternion).invert();
-  state.skid = damp(state.skid, state.turnWait === 'slow' && state.v > 0.4 ? 1 : 0, state.turnWait === 'slow' ? 9 : 4, dt);
+  state.skid = damp(state.skid, slowing() && state.v > 0.4 ? 1 : 0, slowing() ? 9 : target > state.v + 0.5 ? 16 : 4, dt);   // slide called off by a faster gait: let go quickly so he can stride out
   state.spook = damp(state.spook, state.spookT >= 0 ? 1 : 0, state.spookT >= 0 ? 12 : 3, dt);
   state.act = sstep(0.1, 1.0, state.v);
   state.wind = damp(state.wind, clamp(state.v / 11, 0, 1), 3, dt);
@@ -3126,14 +3152,15 @@ function updateHorse(dt) {
     const c = Math.cos(state.yaw), s = Math.sin(state.yaw);
     W.x = -state.v + (W.bx * c - W.bz * s); W.z = W.bx * s + W.bz * c;   // air speed past him: forward motion blows backward (-x)
   }
-  sampleGait(state.v);
+  sampleGait(lerp(state.v, Math.max(state.v, state.skidV), state.skid));   // in a skid: hold the gait he was in (not run down through canter / trot / walk)
   G.duty = lerp(G.duty, 0.5, (1 - state.act) * clamp(state.boost - 1, 0, 1));   // turning on the spot: hooves spend less time down so they keep up
   const moving = target > 0 || state.v > 0.03 || state.turnTo !== null || Math.abs(state.bend) > 0.01;
-  if (!state.idle) state.phase = frac(state.phase + dt * state.boost / G.T);
+  if (!state.idle) state.phase = frac(state.phase + dt * state.boost * (1 - 0.85 * state.skid) / G.T);   // skid: hooves braced, the stride clock nearly stops
   updateLegStates(dt, moving);
 
   poseTrunk(); poseSecondary(dt); horse.updateMatrixWorld(true);
   const [oF, oH] = solveAllLegs();
+  for (const L of legs) L.over0 = L.over;   // 1.7.3-Gait: over-reach before the body sinks (the re-solve below hides it)
   // if a planted leg cannot reach, sink that end of the body just enough (this is what makes the trunk vault)
   const dF = oF > 0 ? Math.min(oF * 1.2, 0.9 * dt) : -0.3 * dt, dH = oH > 0 ? Math.min(oH * 1.2, 0.9 * dt) : -0.3 * dt;
   state.dropF = clamp(state.dropF + dF, 0, 0.2); state.dropH = clamp(state.dropH + dH, 0, 0.2);
@@ -3192,12 +3219,23 @@ function whinny() {
 
 /* ───────────────────────────── input / UI ───────────────────────────── */
 const gaitButtons = [...document.querySelectorAll('[data-g]')].sort((a, b) => a.dataset.g - b.dataset.g);
-function setGait(i, user) {
+function setGait(i, user, noSlide) {
   if (user && i <= 0 && state.turnTo !== null && CART.on) { state.turnResume = -1; cancelTurn(); }   // Stand always stops a cart turn
+  // 1.7.3-Gait sliding stop: Stand or Walk picked at a canter / gallop -> the 180's skid (not in the shafts, not
+  // rearing, not the rider's "Stopping to get off" = noSlide). Picking a faster gait during the slide calls it off.
+  if (user && i <= 1 && !noSlide && state.v > 5 && !CART.on && state.rear < 0 && !state.pendingRear && state.turnWait !== 'slow')
+    startSlide(i <= 0 ? 0 : GAITS[1].v);
+  else if (user && i >= 2) state.sliding = null;
   state.gait = clamp(i, 0, CART.on ? 2 : 4);        // in the shafts: walk and trot only
   if (user && state.turnResume >= 0) state.turnResume = state.gait;
   if (state.rear >= 0 || state.pendingRear) state.resume = -1;
   gaitButtons.forEach(b => b.classList.toggle('on', +b.dataset.g === state.gait));
+}
+function slowing() { return state.turnWait === 'slow' || state.sliding !== null; }
+function startSlide(toV) {     // shared by the 180 at speed and the sliding stop: scrape + thud once, then skid down to toV
+  const fresh = !slowing();
+  if (fresh) { state.skidV = state.v; skidSound(clamp(state.v / 7, 0.5, 1.3)); hoofSound(1); }
+  state.sliding = state.sliding === null ? toV : Math.min(state.sliding, toV);
 }
 const Q = Math.PI / 2, turnBtns = { '1': 'tL', '-1': 'tR', '2': 'tU', '3': 'tK' };
 // Like Mixmo: every turn lands on one of the four main directions (exact 90/180 when square on,
@@ -3211,7 +3249,7 @@ function turnBy(dir) {          // 1 = left 90, -1 = right 90, 2 = turn around
   else {
     state.turnTo = Math.round(k) * Q + 2 * Q;
     if (state.v > 2 && state.turnResume < 0 && !CART.on) { // too fast to whip round: slow to a stand first, then carry on (a cart just goes wide)
-      state.turnResume = state.gait; setGait(0); state.turnWait = 'slow'; skidSound(clamp(state.v / 7, 0.5, 1.3)); hoofSound(1); turnUI(dir); return;
+      state.turnResume = state.gait; startSlide(0); state.sliding = null; setGait(0); state.turnWait = 'slow'; turnUI(dir); return;
     }
   }
   if (state.turnWait !== 'slow') state.turnWait = false;

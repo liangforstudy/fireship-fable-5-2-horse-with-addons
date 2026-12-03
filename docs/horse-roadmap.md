@@ -101,7 +101,13 @@ What's left, in order (summary; details further down):
   (LONG, sections, joins, gap sliders), BRAIN, WAVE, restoreHips() at the start of updateHorse, hips bone moved to the
   end of the line while LONG.n > 0. Rider merged as 1.3 (30347c7).
 
-## Gait fix (gait-fix.html, 1.7.3-Gait, user 2026-12-03 19:02) - DONE in the fork, waiting for the user's look and merge approval
+## Gait fix (gait-fix.html, 1.7.3-Gait, user 2026-12-03 19:02) - DONE, merged as Version 1.7.5
+- Merged 2026-12-03 19:45 (user approved): three-way merge, base 1.7.3, ours gait-fix.html, theirs main 1.7.4 (Brain
+  gait slide fix). Only conflict: the version line. gait-fix.html rebased onto it as 1.7.5-Gait.
+  Tests on 1.7.5: trans1 all ok (12 s), slidestop1 all ok (11 s), step / step2 same as before (13-14 s), brainslip1
+  12 sections walk and gallop PASS (17-18 s), gaitstop2 n=3 gallop same as the fork (23 s). stopstart1 n=3:
+  walk-off jump 24.8 deg - already 22.0 on main 1.7.4 before this merge (1.7.3: 9.1), so it comes from the Brain
+  ripple change, not the gait fix; for whoever owns Brain gait next.
 Plan: Realistic horse project doc claude/gallop-stop-and-trot-fix-plan.md. Fork of horse-main.html 1.7.3.
 - Gallop -> trot legs (and every slow-down / speed-up): the footfall offsets used to slide with speed while hooves
   were planted (canter -> trot moves FR's by 0.44 of a stride in ~0.55 s), which nearly froze that leg: it stayed
