@@ -101,6 +101,11 @@ What's left, in order (summary; details further down):
   (LONG, sections, joins, gap sliders), BRAIN, WAVE, restoreHips() at the start of updateHorse, hips bone moved to the
   end of the line while LONG.n > 0. Rider merged as 1.3 (30347c7).
 
+## Version 1.7.6 (user, 2026-12-03 19:45): tail Stiffness and Push default to 3.00 (were 1.00)
+- Hair panel sliders and HAIR.k / HAIR.g start at 3 / 3 (not saved, so every load starts there). gait-fix.html
+  follows as 1.7.6-Gait. springs.js: "default" case is now 3 / 3 (old 1 / 1 kept as "1x"); all passed (15 s):
+  at 3 / 3 the tail swings ~3x further on a stop from a gallop and ~4x in turns, no blow-up, settles at rest.
+
 ## Gait fix (gait-fix.html, 1.7.3-Gait, user 2026-12-03 19:02) - DONE, merged as Version 1.7.5
 - Merged 2026-12-03 19:45 (user approved): three-way merge, base 1.7.3, ours gait-fix.html, theirs main 1.7.4 (Brain
   gait slide fix). Only conflict: the version line. gait-fix.html rebased onto it as 1.7.5-Gait.

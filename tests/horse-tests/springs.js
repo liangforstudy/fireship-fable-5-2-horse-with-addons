@@ -58,14 +58,14 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
     return { gallopSpread, restSpread, gallop, stopPeak: +peak.toFixed(3), rest, turnSide: +side.toFixed(3), bad };
   }, [k, g]);
   const R = {};
-  for (const [name, k, g] of [['default', 1, 1], ['push 0', 1, 0], ['floppy', 0.4, 2]]) {
+  for (const [name, k, g] of [['default', 3, 3], ['1x', 1, 1], ['push 0', 1, 0], ['floppy', 0.4, 2]]) {   // default Stiffness / Push = 3 / 3 since 1.7.6
     t = Date.now(); R[name] = await run(k, g); times.push([`tail ${name} (TK x${k}, TG x${g})`, sec(t)]);
     console.log(name.padEnd(8), JSON.stringify(R[name]));
   }
-  check(!R.default.bad && !R['push 0'].bad && !R.floppy.bad, 'tail stays finite (no spring blow-up)');
+  check(!R.default.bad && !R['1x'].bad && !R['push 0'].bad && !R.floppy.bad, 'tail stays finite (no spring blow-up)');
   check(R.default.stopPeak > R['push 0'].stopPeak + 0.2, 'stopping from a gallop swings the tail forward (default vs push 0)');
   check(R.default.turnSide > R['push 0'].turnSide + 0.1, 'turning flings the tail outward');
-  check(R.floppy.stopPeak > R.default.stopPeak, 'softer, more push = bigger swing');
+  check(R.floppy.stopPeak > R['1x'].stopPeak, 'softer, more push = bigger swing');
   check(Math.abs(R.default.rest) < 0.1, 'tail settles back when standing');
   // clumps: locks spread apart at speed, none when springs are off; shader compiles and renders
   t = Date.now();

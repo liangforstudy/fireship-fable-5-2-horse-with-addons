@@ -159,8 +159,8 @@
     <h2>Hair</h2>
     <div class="row"><button id="tailSpr" class="pill on">Tail springs</button></div>
     <p class="hint">The tail lags, bounces and flings out in turns. Off: the old fixed motion, and the sliders do nothing.</p>
-    <div class="slide tailOpt" data-when="springs"><label for="tkS">Stiffness</label><input id="tkS" type="range" min="0.2" max="3" step="0.05" value="1"><output id="tkV">1.00</output></div>
-    <div class="slide tailOpt" data-when="springs"><label for="tgS">Push</label><input id="tgS" type="range" min="0" max="3" step="0.05" value="1"><output id="tgV">1.00</output></div>
+    <div class="slide tailOpt" data-when="springs"><label for="tkS">Stiffness</label><input id="tkS" type="range" min="0.2" max="3" step="0.05" value="3"><output id="tkV">3.00</output></div>
+    <div class="slide tailOpt" data-when="springs"><label for="tgS">Push</label><input id="tgS" type="range" min="0" max="3" step="0.05" value="3"><output id="tgV">3.00</output></div>
     <p class="hint tailOpt" data-when="springs">Stiffness (TK): how hard the tail is pulled back to its pose. Push (TG): how far braking, turns, bounce and breeze move it; 0 = none.</p>
     <div class="slide tailOpt" data-when="springs"><label for="stS">Strands</label><input id="stS" type="range" min="0" max="2" step="0.05" value="1"><output id="stV">1.00</output></div>
     <p class="hint tailOpt" data-when="springs">Strands: how much single hairs lift and flick on their own in the wind (mane and tail); 0 = they move only with their lock.</p>
@@ -235,7 +235,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.7.5</div>
+  <div id="ver">Version 1.7.6</div>
 </div>
 
 <script type="module">
@@ -1321,7 +1321,7 @@ function solveAllLegs() {
   return [oF, oH];
 }
 
-const HAIR = { on: true, k: 1, g: 1, strand: 1, breeze: 1, gust: 1 };   // tail springs on/off, stiffness (TK) and push (TG) multipliers; per-strand motion, breeze, gusts
+const HAIR = { on: true, k: 3, g: 3, strand: 1, breeze: 1, gust: 1 };   // tail springs on/off, stiffness (TK) and push (TG) multipliers (default 3 / 3 since 1.7.6, user); per-strand motion, breeze, gusts
 const lookTarget = new V3(), pointer = new THREE.Vector2(0, 0), raycaster = new THREE.Raycaster();
 let pointerTime = -99;
 function poseSecondary(dt) {
