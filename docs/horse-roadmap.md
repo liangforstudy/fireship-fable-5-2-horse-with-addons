@@ -21,7 +21,11 @@ How agents work (forks on main, no branches, merges, version numbers), ownership
 "Show hidden buttons" system and the page rules all live in AGENTS.md at the repo root. This doc keeps the plan.
 
 ## Current status (2026-12-03 11:35)
-- Main page horse-turns.html is Version 1.6 (1.5 + the long horse Flank tuck toggle from 1.4.1-Long, merged
+- Version 1.7 (pushed 2026-12-03 12:35): Brain gait is the default; iOS guard (no
+  double-tap zoom, no text magnifier / callout on the UI); Show hidden buttons: with it on, nothing appears or
+  disappears (only normal / grey, layout never moves - fixes the Hitch cart hint jump), starts off on every load (not
+  remembered), and the control you pressed stays put when others hide / show.
+- Version 1.6 = 1.5 + the long horse Flank tuck toggle from 1.4.1-Long, merged
   2026-12-03 11:40; the toggle and its hint follow Show hidden: they only apply with body sections).
   1.5 = 1.4 + one "Show hidden buttons" system, built straight on main.
 - Merged so far: rider work (1.3), long horse + horseback polish (1.4). Wind and rider are incomplete on purpose:

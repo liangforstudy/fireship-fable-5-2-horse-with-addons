@@ -36,8 +36,8 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
 ## Show hidden buttons (live.html)
 - showhidden1.js - v1.5 one "Show hidden buttons" system: walks no rider / riding / on foot / cart / springs off /
   Brain / long horse odd-even and checks every tagged control and hint is shown, hidden (Show hidden off) or greyed and
-  unclickable (Show hidden on); F / J / V / gait keys do nothing while their button is hidden; the switch is
-  remembered after a reload; source check that no `.disabled =`, `style.display`, rideOnly / off-now are left.
+  unclickable (Show hidden on); F / J / V / gait keys do nothing while their button is hidden; with Show hidden on
+  the layout never moves (hitch cart); the pressed control stays put; the switch starts off after a reload; source check that no `.disabled =`, `style.display`, rideOnly / off-now are left.
   Prints timings per part (~3 min headless). `node showhidden1.js`
 
 ## Long horse and grass

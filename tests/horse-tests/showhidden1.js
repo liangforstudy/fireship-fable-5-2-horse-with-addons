@@ -1,6 +1,6 @@
 // v1.5 one "Show hidden buttons" system: walks every state and checks each tagged control is
 //   available -> shown normally; unavailable -> hidden (Show hidden off) / greyed + unclickable (Show hidden on).
-// Also: "why" hints, keys follow their buttons, Show hidden is remembered across reloads, and a source check that
+// Also: "why" hints, keys follow their buttons, Show hidden starts off on every load, and a source check that
 // nothing hides or greys itself the old way. Needs live.html (see README). `node showhidden1.js`
 const PW = process.env.PW || '/tmp/node_modules/playwright-core';
 const { chromium } = require(PW);
@@ -36,7 +36,7 @@ check(!/rideOnly|off-now|'riding'/.test(src), 'source: old classes (rideOnly, of
   const all = (ids, w) => Object.fromEntries(ids.map(i => [i, w]));
 
   await expect('no rider', { ...all(riderCtl, 'off'), '#feedBtn': 'off', '#jumpBtn': 'off', '#ctrlBtn': 'off', '#joy': 'off', '#mountF': 'off',
-    '#feedWhy': 'off', '#cartWhy': 'gone', '[data-g="4"]': 'ok', '#leadB': 'off', '#rowFF': 'off', '#rowBB': 'off', '#flankB': 'off', '.tailOpt': 'ok' });
+    '#feedWhy': 'off', '#cartWhy': 'off', '[data-g="4"]': 'ok', '#leadB': 'ok', '#rowFF': 'off', '#rowBB': 'off', '#flankB': 'off', '.tailOpt': 'ok' });
   // a greyed control can't be clicked: Show hidden on, click the greyed Clothes -> nothing changes
   await showAll(true);
   const clk = await p.evaluate(() => { const el = document.elementFromPoint(...(r => [r.x + r.width / 2, r.y + r.height / 2])(document.getElementById('clothes').getBoundingClientRect()));
@@ -48,9 +48,9 @@ check(!/rideOnly|off-now|'riding'/.test(src), 'source: old classes (rideOnly, of
   lap('no rider');
 
   await p.click('#tack'); await p.waitForFunction(() => horse.riderRoot() && horse.state.ridden, null, { timeout: 120000 }); await p.waitForTimeout(800);
-  await expect('riding', { ...all(riderCtl, 'ok'), '#jumpBtn': 'ok', '#ctrlBtn': 'off', '#joy': 'off', '#mountF': 'off', '#feedBtn': 'off', '#feedWhy': 'off' });
+  await expect('riding', { ...all(riderCtl, 'ok'), '#jumpBtn': 'ok', '#ctrlBtn': 'off', '#joy': 'off', '#mountF': 'off', '#feedBtn': 'off', '#feedWhy': 'ok' });
   await p.click('#basketBtn');
-  await expect('riding + basket', { '#feedBtn': 'ok', '#feedWhy': 'gone' });
+  await expect('riding + basket', { '#feedBtn': 'ok', '#feedWhy': 'off' });
   await p.keyboard.press('KeyV'); await p.waitForTimeout(100);
   check(await p.evaluate(() => horse.RF.ctrl === 'horse'), 'riding: V (Steer greyed) does nothing');
   lap('riding');
@@ -64,15 +64,16 @@ check(!/rideOnly|off-now|'riding'/.test(src), 'source: old classes (rideOnly, of
   lap('on foot');
 
   await p.evaluate(() => horse.toggleCart()); await p.waitForFunction(() => horse.CART.on, null, { timeout: 120000 }); await p.waitForTimeout(200);
-  await expect('cart hitched', { '[data-g="3"]': 'off', '[data-g="4"]': 'off', '[data-g="2"]': 'ok', '#cartWhy': 'off' });
+  await expect('cart hitched', { '[data-g="3"]': 'off', '[data-g="4"]': 'off', '[data-g="2"]': 'ok', '#cartWhy': 'ok' });
   await p.keyboard.press('Digit5'); await p.waitForTimeout(100);
   check(await p.evaluate(() => horse.state.gait) === 0, 'cart: key 5 (Gallop hidden) does nothing');
   await p.evaluate(() => horse.toggleCart()); await p.waitForFunction(() => !horse.CART.on, null, { timeout: 60000 });
-  await expect('cart unhitched', { '[data-g="4"]': 'ok', '#cartWhy': 'gone' });
+  await expect('cart unhitched', { '[data-g="4"]': 'ok', '#cartWhy': 'off' });
   lap('cart');
 
   await p.click('#tailSpr'); await expect('springs off', { '.tailOpt': 'off' }); await p.click('#tailSpr');
-  await p.click('#gaitMode'); await expect('Brain on', { '#leadB': 'ok' }); await p.click('#gaitMode');
+  await p.click('#gaitMode'); await expect('Brain off (Old)', { '#leadB': 'off' }); await p.click('#gaitMode');
+  check(await p.evaluate(() => horse.BRAIN.on && document.getElementById('gaitMode').textContent === 'Brain'), 'Brain gait is the default (1.7)');
   lap('hair + brain');
 
   await p.evaluate(() => horse.setLongCount(3)); await p.waitForTimeout(200);
@@ -93,9 +94,26 @@ check(!/rideOnly|off-now|'riding'/.test(src), 'source: old classes (rideOnly, of
   await p.evaluate(() => horse.setLongCount(0));
   lap('long horse');
 
-  await showAll(true); await p.reload(); await p.waitForFunction(() => window.horse, null, { timeout: 120000 });
-  check(await p.evaluate(() => document.body.classList.contains('showAll') && document.getElementById('showAll').classList.contains('on')), 'Show hidden buttons remembered after reload');
+  // 1.7 keep place: toggling Show hidden buttons (and pressing a control that shows / hides others) doesn't move it
+  const topOf = id => p.evaluate(id => Math.round(document.getElementById(id).getBoundingClientRect().top), id);
+  await p.evaluate(() => { const pn = document.getElementById('panel'); pn.scrollTop = pn.scrollHeight; });
+  for (const step of ['on', 'off', 'on', 'off']) { const t0 = await topOf('showAll'); await p.click('#showAll'); await p.waitForTimeout(150);
+    const t1 = await topOf('showAll'); check(Math.abs(t1 - t0) <= 1, `Show hidden ${step}: button stays put (${t0} -> ${t1})`); }
+  // with Show hidden on nothing appears or disappears: hitching the cart only changes greys, the layout never moves
+  await showAll(true); await p.evaluate(() => { document.getElementById('cartBtn').scrollIntoView({ block: 'center' }); });
+  { const lay = () => p.evaluate(() => [document.getElementById('panel').scrollHeight, ...['cartBtn', 'cartWhy', 'lp1', 'showAll'].map(id => Math.round(document.getElementById(id).getBoundingClientRect().top))].join(' '));
+    const l0 = await lay(); await p.click('#cartBtn'); await p.waitForFunction(() => horse.CART.on, null, { timeout: 120000 }); await p.waitForTimeout(300);
+    const l1 = await lay(); check(l0 === l1, `Show hidden on + hitch cart: layout unchanged (${l0} -> ${l1})`);
+    await p.click('#cartBtn'); await p.waitForTimeout(300); const l2 = await lay(); check(l0 === l2, `... and unhitch (${l0} -> ${l2})`); }
   await showAll(false);
+  // with Show hidden off, the pressed control stays put when others appear / disappear
+  await p.evaluate(() => { document.getElementById('cartBtn').scrollIntoView({ block: 'center' }); });
+  { const t0 = await topOf('cartBtn'); await p.click('#cartBtn'); await p.waitForFunction(() => horse.CART.on, null, { timeout: 120000 }); await p.waitForTimeout(300);
+    const t1 = await topOf('cartBtn'); check(Math.abs(t1 - t0) <= 1, `Show hidden off + hitch cart: Hitch stays put (${t0} -> ${t1})`);
+    await p.click('#cartBtn'); await p.waitForTimeout(300); }
+  lap('keep place');
+  await showAll(true); await p.reload(); await p.waitForFunction(() => window.horse, null, { timeout: 120000 });
+  check(await p.evaluate(() => !document.body.classList.contains('showAll') && !document.getElementById('showAll').classList.contains('on')), 'Show hidden buttons is off again after reload (not remembered)');
   lap('reload');
   check(errs.length === 0, 'no page errors ' + JSON.stringify(errs));
   await b.close();

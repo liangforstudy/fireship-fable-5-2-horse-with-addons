@@ -52,7 +52,9 @@ The main page's version number changes only at merge time; forks use their own l
 
 If a button, slider or hint should be hidden or greyed out because it doesn't apply right now, it **must** go
 through the "Show hidden buttons" system. Rule: unavailable = hidden normally, greyed out and unclickable while
-"Show hidden buttons" is on. Hints follow the same rule.
+"Show hidden buttons" is on. Hints follow the same rule. With "Show hidden buttons" on, nothing ever appears or
+disappears - things only switch between normal and grey, so the layout never moves (easier to debug). The switch
+starts off on every load and is not remembered.
 
 **Never** hide or grey a control by itself: no own CSS class, no bare `disabled`, no `style.display`, no
 `hidden` attribute. Otherwise "Show hidden buttons" can't see it.
@@ -60,7 +62,8 @@ through the "Show hidden buttons" system. Rule: unavailable = hidden normally, g
 How (main page 1.5 and forks based on it - block "ONE Show hidden buttons system" near the top of the script):
 1. Add a rule to `AVAIL`, e.g. `cart: () => CART.on`.
 2. Tag the element: `data-when="rule"` (several rules = all must be true), or `data-why="rule"` for a hint that
-   explains why something is unavailable (shown only while the rule is false).
+   explains why something is unavailable (it applies while the rule is false; can be combined with `data-when`).
+   Never add or remove elements, or change a hint's text to empty, to show / hide it.
 3. Call `refreshAvail()` after the state changes (it also runs every 12 frames and after every click/key).
 4. In key handlers, check `canUse(button)` first, so a key does nothing while its button is hidden.
 

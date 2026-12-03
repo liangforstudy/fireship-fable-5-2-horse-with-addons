@@ -10,6 +10,10 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #b7c9d9;
     font: 13px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff;
     -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; }
+  /* iOS guard (1.7): no double-tap zoom and no text magnifier / callout over the UI. Pinch zoom on the view still
+     works (the canvas has touch-action: none and handles it itself); explicit touch-action rules below win over *. */
+  * { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
   .glass { background: rgba(18, 22, 26, .46); backdrop-filter: blur(14px) saturate(140%);
     -webkit-backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(255,255,255,.14);
@@ -26,9 +30,10 @@
   /* ONE "Show hidden buttons" system (v1.5): a control that doesn't apply right now gets .na from refreshAvail()
      (rules in AVAIL, listed on the element as data-when / data-why). Hidden normally, greyed out with Show hidden
      buttons on. Nothing hides or greys itself any other way (no own class, no bare disabled, no style.display).
-     .gone = a "why" hint whose control is fine right now: nothing to explain, hidden either way. */
+     With Show hidden buttons on, nothing appears or disappears: controls and hints only switch between normal and
+     grey, so the layout never moves (1.7, user: easier to debug). */
   .na { opacity: .35 !important; pointer-events: none !important; cursor: default; }
-  body:not(.showAll) .na, .gone { display: none !important; }
+  body:not(.showAll) .na { display: none !important; }
   .hint { margin: 6px 0 0; font-size: 11px; line-height: 1.35; opacity: .55; }
   .slide { display: grid; grid-template-columns: 92px 1fr 40px; gap: 8px; align-items: center; margin-top: 6px; }
   .slide input { width: 100%; accent-color: #fff; }
@@ -146,7 +151,7 @@
       <button id="wire" class="pill">X-ray</button>
       <button id="sound" class="pill on">Sound</button>
     </div>
-    <div class="row"><span>Gait</span><button id="waveB" class="pill on">Body wave</button><button id="gaitMode" class="pill">Old</button><button id="leadB" class="pill" data-when="brain">First step: front legs</button></div>
+    <div class="row"><span>Gait</span><button id="waveB" class="pill on">Body wave</button><button id="gaitMode" class="pill on">Brain</button><button id="leadB" class="pill" data-when="brain">First step: front legs</button></div>
     <p class="hint">Body wave: at the canter and gallop his back rolls like a wave (croup up first, then the withers), the neck pumps against it and he floats a little when all four hooves are off the ground. Gait - Old: the leg pairs of a long horse step in a fixed ripple. Brain: his brain is in his head; when he sets off, one pair steps first (front legs, or the pair behind them) and every pair starts after the pair in front of it and keeps time with it, each front-and-back unit moving like its own horse.</p>
     <p class="hint">Back pivots: standing turns pivot on the back legs (off: front legs step first). Bend: the spine bends into turns (off: rigid body). X-ray: shows the skeleton.</p>
   </section>
@@ -180,7 +185,7 @@
     </div>
     <p class="hint" data-when="rider">Get off / on: he gets off on the horse's left side (the horse stops first if moving). On foot, walk him back to the ring by the left shoulder and press Get on. Anthro walks on two legs, Horse-like on all fours. Jump off: vaults off at speed and lands running. Steer: who the joystick / WASD moves while he's off (Shift = run).</p>
     <p class="hint">Add rider: saddles up and adds a rider, or takes him off.</p>
-    <p class="hint" id="feedWhy" data-why="apples">Give apple: no apples in reach. Turn the basket on or hitch the cart.</p>
+    <p class="hint" id="feedWhy" data-when="rider" data-why="apples">Give apple: no apples in reach. Turn the basket on or hitch the cart.</p>
     <p class="hint" data-when="rider">Clothes on / off. Trot: how he rides the trot. Anthro: his body, anthro or shaped like his horse. Basket: apples behind the saddle (off: he reaches to the cart). Give apple: feed the horse now (he also does it by himself when standing).</p>
   </section>
   <section>
@@ -230,7 +235,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.6</div>
+  <div id="ver">Version 1.7</div>
 </div>
 
 <script type="module">
@@ -250,8 +255,8 @@ const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 /* ─────────── ONE "Show hidden buttons" system (v1.5) ───────────
    Every control or hint that only applies sometimes lists its rules on the element:
      data-when="rule rule"  available only while ALL rules are true (else .na: hidden, greyed with Show hidden buttons)
-     data-why="rule"        a hint explaining why something is unavailable: shown (as .na) only while the rule is FALSE,
-                            gone while it is true (nothing to explain)
+     data-why="rule"        a hint explaining why something is unavailable: applies (normal) while the rule is FALSE,
+                            .na while it is true (nothing to explain). Can be combined with data-when.
    Add a rule to AVAIL, tag the element, and call refreshAvail() after the state changes (it also runs a few times a
    second and after every click / key, so a forgotten call only delays it). Never hide or grey a control any other way.
    Keys follow their buttons: check canUse(button) before acting. */
@@ -270,18 +275,46 @@ const AVAIL = {
   oddBB: () => LONG.n % 2 === 1 && LONG.odd === 'FBB',                 // B to B gap
 };
 const ruleOk = r => { const f = AVAIL[r]; if (!f) { console.warn('Show hidden: unknown rule', r); return true; } return !!f(); };
+// Keep place (1.7, like Mixmo menus): when controls appear or disappear, the control you just pressed stays put on
+// screen - the drawer scrolls by however much the layout above it moved, instead of the page jumping.
+const PRESS = { el: null, t: -1e9 };
+document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest('#panel button, #panel input'); if (el) { PRESS.el = el; PRESS.t = performance.now(); } }, true);
+function keepPlace(el, change) {
+  const panel = document.getElementById('panel'), top0 = el && el.isConnected && el.offsetParent ? el.getBoundingClientRect().top : null;
+  const changed = change();
+  if (changed !== false && top0 !== null && panel && el.offsetParent) { const dy = el.getBoundingClientRect().top - top0; if (Math.abs(dy) > 0.5) panel.scrollTop += dy; }
+}
 function refreshAvail() {
   if (!availReady) return;
   availEls ||= [...document.querySelectorAll('[data-when],[data-why]')];
+  const anchor = performance.now() - PRESS.t < 2000 ? PRESS.el : null;   // only right after a press
+  keepPlace(anchor, () => refreshAvailNow());
+}
+function refreshAvailNow() {
+  let changed = false;
   for (const el of availEls) {
     const when = el.dataset.when ? el.dataset.when.split(/\s+/).every(ruleOk) : true;
-    const gone = el.dataset.why ? ruleOk(el.dataset.why) : false;
-    const na = !gone && (!when || !!el.dataset.why);
-    if (el.classList.contains('na') !== na) { el.classList.toggle('na', na); el.inert = na; el.setAttribute('aria-disabled', na); }
-    if (el.classList.contains('gone') !== gone) el.classList.toggle('gone', gone);
+    const why = el.dataset.why ? !ruleOk(el.dataset.why) : true;      // a why-hint applies while its rule is false
+    const na = !(when && why);
+    if (el.classList.contains('na') !== na) { el.classList.toggle('na', na); el.inert = na; el.setAttribute('aria-disabled', na); changed = true; }
   }
+  return changed;
 }
-const canUse = el => { if (typeof el === 'string') el = document.getElementById(el); refreshAvail(); return !!el && !el.classList.contains('na') && !el.classList.contains('gone'); };
+const canUse = el => { if (typeof el === 'string') el = document.getElementById(el); refreshAvail(); return !!el && !el.classList.contains('na'); };
+// iOS guard (1.7): older iOS can still zoom on a quick double tap over text / empty panel space, and a long press
+// brings up the magnifier. Second tap within 300 ms on anything that isn't a control: cancel it (controls keep
+// fast repeated taps, e.g. +10 +10). Long-press menus are blocked outside text fields.
+{
+  const CTRL = 'button, input, select, textarea, a, label, canvas, #split, #joy, [role="separator"]';
+  let lastEnd = 0;
+  document.addEventListener('touchend', e => {
+    const now = e.timeStamp, quick = now - lastEnd < 300; lastEnd = now;
+    if (quick && e.touches.length === 0 && e.changedTouches.length === 1 && !e.target.closest(CTRL)) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('dblclick', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
+  document.addEventListener('selectstart', e => { if (!e.target.closest('input, textarea, [contenteditable]')) e.preventDefault(); });
+}
 // tail clumps: n spring chains of 3 nodes (1/3, 2/3, tip); offsets in the horse's frame, read by the hair shader
 const CLUMP = { n: 20, off: Array.from({ length: 60 }, () => new V3()), vel: Array.from({ length: 60 }, () => new V3()), wind: new V3(), k: [], g: [], dir: [], gp: [] };
 for (let c = 0; c < CLUMP.n; c++) { const a = (c % (CLUMP.n / 2) + 0.5) / (CLUMP.n / 2) * TAU, outer = c >= CLUMP.n / 2, h = frac(Math.sin(c * 12.9898 + 1) * 43758.5453);
@@ -2542,7 +2575,7 @@ const _qa = new THREE.Quaternion();
            and each new pair after that starts BRAIN_GAP of a stride later.
    seq[k] = 0..1, how far pair k has got into its first steps after he sets off (Brain only), each pair starting
            BRAIN_STAG after the pair in front of it; the lead pair (front legs, or the pair behind them) goes first. */
-const BRAIN = { on: false, lead: 0, mix: 0, t0: -99, wasStill: true, D: [], seq: [], snapF: null, snapH: null };
+const BRAIN = { on: true, lead: 0, mix: 1, t0: -99, wasStill: true, D: [], seq: [], snapF: null, snapH: null };
 const BRAIN_GAP = 0.22, BRAIN_STAG = 0.22, BRAIN_RAMP = 0.45;
 const BRAIN_LAG = 0.06, BRAIN_SURGE = 0.025;   // body stretch: a pair that hasn't started yet trails 6 cm; 2.5 cm surge per stride
 // how far pair k sits further back along the body than usual (Brain only): the skin between pairs stretches a little
@@ -3173,10 +3206,9 @@ for (const [id, key] of [['tkS', 'k'], ['tgS', 'g'], ['stS', 'strand'], ['brS', 
   const inp = document.getElementById(id), out = document.getElementById(id.slice(0, 2) + 'V');
   inp.addEventListener('input', () => { HAIR[key] = +inp.value; out.value = (+inp.value).toFixed(2); });
 }
-{ // Show hidden buttons: remembered across reloads
+{ // Show hidden buttons: off on every load (user, 1.7: not remembered); the button stays put when toggled
   const sa = document.getElementById('showAll'), set = on => { document.body.classList.toggle('showAll', on); sa.classList.toggle('on', on); };
-  try { set(localStorage.getItem('horseTurns.showAll') === '1'); } catch (e) {}
-  sa.addEventListener('click', () => { const on = !document.body.classList.contains('showAll'); set(on); try { localStorage.setItem('horseTurns.showAll', on ? '1' : '0'); } catch (e) {} });
+  sa.addEventListener('click', () => { const on = !document.body.classList.contains('showAll'); keepPlace(sa, () => set(on)); });
 }
 const tgL = (id, key, after) => document.getElementById(id).addEventListener('click', e => { LONG[key] = !LONG[key]; e.currentTarget.classList.toggle('on', LONG[key]); after && after(); });
 tgL('lodB', 'lod', () => LONG.sections.forEach(S => S.lod = -1)); tgL('shB', 'farShadow', () => PERF.shOff = false);   // a hand choice wins over Auto quality
