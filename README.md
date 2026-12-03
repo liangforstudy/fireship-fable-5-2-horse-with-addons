@@ -35,3 +35,4 @@ MIT licence for the additions.
 ## Plans
 - `docs/horse-roadmap.md` - shared roadmap and coordination rules for everyone working on the horse pages
 - `docs/long-horse-roadmap.md` - long horse details (words, done list, separation, X-ray, tests)
+- `docs/horse-types-plan.md` - horse types: breeds and other similar-bodied animals, for the horse and the rider

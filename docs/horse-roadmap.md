@@ -44,7 +44,9 @@ is the shared plan: read it before starting, edit only your own section.
   main page gets the next version number, and the fork stays as that agent's working copy.
 - Main page: horse-turns.html for now; it might be renamed horse-main.html (user, 2026-12-03). If it is, forks and
   docs point to the new name.
-- Horse types (breeds) is a new agent (user, 2026-12-03), working in its own fork (e.g. horse-types.html).
+- Horse types (breeds) is a new agent (user, 2026-12-03), working in its own fork (e.g. horse-types.html). Plan:
+  docs/horse-types-plan.md (breeds, then cow/goat/pig/deer, fox/dog/cat/cheetah/bear, weasel/otter, reptiles; rider
+  mirrors the horse type). Its T0 step is done inside the multi-horse rewrite.
 - Ownership: horse types = breeds (shapes, proportions, coats); wind = hair springs / breeze / gusts; long horse = body sections, leg pattern, LOD; horseback polish =
   spine wave, gait life; rider off/on = rider build, rider controls, mount/dismount, rider-on-foot gait (in rider.html).
   Anything outside your area = small change, called out in the commit message.
