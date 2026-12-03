@@ -112,8 +112,8 @@ details). Copy of claude/long-horse-roadmap.md.
 The horse train (long horse) reacts to the world along its whole length, not only at the head:
 - Terrain and slopes: every leg pair stands on the ground under it, so the body follows hills and dips segment by
   segment (each unit pitches and rolls with its own pair). On ground steep or slippery enough to make a horse
-  slide, it slides - per segment, so part of the train can slip while the rest holds. Open: which ground counts as
-  slippery (steepness, mud, ice) and what the slide looks like.
+  slide, it slides - per segment, so part of the train can slip while the rest holds. Slippery ground (user,
+  2026-12-03): mud, and ground that turns muddy after rain (so weather/rain matters). Open: what the slide looks like.
 - Water: shallow water (splashes, slower, legs lift higher) and deep water (wades, then swims; segments float
   and paddle). Each segment reacts when it reaches the water, so the train enters it pair by pair.
 - Electricity: spooked by electricity (e.g. an electric fence) touched by the front OR by any segment of the train;

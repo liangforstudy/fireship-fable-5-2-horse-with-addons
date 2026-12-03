@@ -21,6 +21,12 @@ How agents work (forks on main, no branches, merges, version numbers), ownership
 "Show hidden buttons" system and the page rules all live in AGENTS.md at the repo root. This doc keeps the plan.
 
 ## Current status (2026-12-03 11:35)
+- Version 1.7.1 (pushed 2026-12-03 13:45): long horse walk <-> stand fix. After a
+  trot, stopping left the 2nd leg pair (the back-type section, white sock) frozen mid-stride (~16 deg off standing,
+  forever) - the replay of recorded hind poses stops with the phase and its age fade waited up to 30 s. Now every
+  replayed pair eases into his standing legs as he slows, and when he sets off old recorded poses are ignored
+  (per bin), so the 30-44 deg one-frame snap is gone (now ~10 deg = normal hoof flick). Both first-step settings,
+  odd and even counts. Test: tests/horse-tests/stopstart1.js; flicker1 unchanged.
 - Version 1.7 (pushed 2026-12-03 12:35): Brain gait is the default; iOS guard (no
   double-tap zoom, no text magnifier / callout on the UI); Show hidden buttons: with it on, nothing appears or
   disappears (only normal / grey, layout never moves - fixes the Hitch cart hint jump), starts off on every load (not

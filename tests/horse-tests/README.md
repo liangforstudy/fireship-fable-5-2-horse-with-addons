@@ -40,6 +40,12 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   the layout never moves (hitch cart); the pressed control stays put; the switch starts off after a reload; source check that no `.disabled =`, `style.display`, rideOnly / off-now are left.
   Prints timings per part (~3 min headless). `node showhidden1.js`
 
+## Long horse walk <-> stand (1.7.1)
+- stopstart1.js - trot then stop then walk off with body sections; back-type section legs and his own hind legs must
+  settle into the standing pose (~2.6 deg by 2 s) and not snap when setting off (biggest one-frame jump ~10 deg).
+  One case per run: `node stopstart1.js ../../horse-turns.html ss.html 1 0` (sections, first step 0 = front / 1 =
+  behind). ~1.5 min per case.
+
 ## Multi-horse rewrite golden test (M0)
 - golden-mh.js - steps the page at a fixed 60 fps with a seeded Math.random through a scripted run (gaits, turns,
   skid, rear, rider trot / gallop / get off / walk back / get on, cart, long horse 3 sections Brain gait) and records
