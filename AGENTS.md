@@ -9,9 +9,9 @@ Long horse details: [docs/long-horse-roadmap.md](docs/long-horse-roadmap.md). Ho
 | File | What it is | Who edits it |
 |---|---|---|
 | `horse-turns.html` | **Main page.** Version number at the bottom (`<div id="ver">Version 1.x</div>`). May be renamed `horse-main.html` later - if so, update every fork and doc. | Only at merge time, when the user asks (or when the user asks for work straight on main). |
-| `rider.html` | Rider off/on fork (getting on/off, rider on foot). | Rider agent only. |
-| `long-horse-test.html` | Long horse + horseback polish fork. | Long horse / horseback polish agent only. |
-| `horse-types.html` (to come) | Horse types / breeds fork. | Horse types agent only. |
+| `rider.html` | Rider off/on fork (getting on/off, rider on foot). | The agent given the rider off/on role. |
+| `long-horse-test.html` | Long horse + horseback polish fork. | The agent given the long horse / horseback polish role. |
+| `horse-types.html` (to come) | Horse types / breeds fork. | The agent given the horse types role. |
 | `index.html` | Landing page. | Small edits only, called out in the commit. |
 
 Live on GitHub Pages: `https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/<file>.html`
@@ -28,25 +28,25 @@ Live on GitHub Pages: `https://liangforstudy.github.io/fireship-fable-5-2-horse-
    (1.5 -> 1.6) and your fork stays as your working copy. After someone else's merge, rebase your fork onto the new
    main page the same way.
 
-## 3. Ownership
+## 3. Roles
 
+**You have no role by default.** Only the user or the main agent tells an agent its role. Until you're told, don't
+assume one from the files or the roadmap: ask which role you have before you start a fork or change any page.
+
+Roles that exist so far (for reference once you've been given one):
 - **Horse types:** breeds and other animals (shapes, proportions, coats).
 - **Wind:** hair springs, breeze, gusts.
 - **Long horse:** body sections, leg pattern, joins, LOD.
 - **Horseback polish:** spine wave, gait life (breathing, nods, transitions, dust, sounds).
 - **Rider off/on:** rider build, rider controls, mount/dismount, rider-on-foot gait.
 
-Anything outside your area = a small change only, called out in the commit message.
+Anything outside your role = a small change only, called out in the commit message.
 
 ## 4. Shared hot spots
 
 Main loop, drawer UI (markup and CSS), keydown handler, horse root and spine bone transforms, saddle anchor,
 version number. If you touch one, **name it in the commit message** so the merge knows.
 The main page's version number changes only at merge time; forks use their own labels.
-
-**Contracts:**
-- The saddle anchor (front section on a long horse) stays a stable named object the rider attaches to.
-- The spine wave writes bone offsets on top of Bend; it never replaces it.
 
 ## 5. Hiding or greying controls - ONE system only
 
