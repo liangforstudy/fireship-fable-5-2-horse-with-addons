@@ -27,6 +27,7 @@
   /* "Show hidden": controls that don't apply right now are shown greyed out instead of hidden */
   body.showAll:not(.riding) .rideOnly { display: block; }
   body.showAll:not(.riding) .rideOnly, .off-now { opacity: .35; pointer-events: none; }
+  .na { opacity: .35; pointer-events: none; } body:not(.showAll) .na { display: none; }   /* not used right now: greyed with Show hidden buttons, else hidden */
   .hint { margin: 6px 0 0; font-size: 11px; line-height: 1.35; opacity: .55; }
   .slide { display: grid; grid-template-columns: 92px 1fr 40px; gap: 8px; align-items: center; margin-top: 6px; }
   .slide input { width: 100%; accent-color: #fff; }
@@ -145,6 +146,8 @@
       <button id="wire" class="pill">X-ray</button>
       <button id="sound" class="pill on">Sound</button>
     </div>
+    <div class="row"><span>Gait</span><button id="waveB" class="pill on">Body wave</button><button id="gaitMode" class="pill">Old</button><button id="leadB" class="pill">First step: front legs</button></div>
+    <p class="hint">Body wave: at the canter and gallop his back rolls like a wave (croup up first, then the withers), the neck pumps against it and he floats a little when all four hooves are off the ground. Gait - Old: the leg pairs of a long horse step in a fixed ripple. Brain: his brain is in his head; when he sets off, one pair steps first (front legs, or the pair behind them) and every pair starts after the pair in front of it and keeps time with it, each front-and-back unit moving like its own horse.</p>
     <p class="hint">Back pivots: standing turns pivot on the back legs (off: front legs step first). Bend: the spine bends into turns (off: rigid body). X-ray: shows the skeleton.</p>
   </section>
   <section>
@@ -189,6 +192,14 @@
   <section>
     <h2>Long horse</h2>
     <div class="row"><span>Body sections</span><button id="lm10">−10</button><button id="lm1">−</button><b id="longN">0</b><button id="lp1">+</button><button id="lp10">+10</button></div>
+    <div class="row"><span>Legs</span><b id="longOrder">F B</b></div>
+    <div class="row"><span>Odd count</span><button id="oddB" class="pill">F B B</button></div>
+    <div class="slide"><label for="gFB">Belly (F to B)</label><input id="gFB" type="range" min="0.5" max="2.5" step="0.02" value="1.18"><output id="gFBV">1.18 m</output></div>
+    <div class="slide"><label for="gBF">Coupling (B to F)</label><input id="gBF" type="range" min="0.5" max="2.5" step="0.02" value="1.02"><output id="gBFV">1.02 m</output></div>
+    <div class="slide" id="rowFF"><label for="gFF">F to F gap</label><input id="gFF" type="range" min="0.5" max="2.5" step="0.02" value="1.08"><output id="gFFV">1.08 m</output></div>
+    <div class="slide" id="rowBB"><label for="gBB">B to B gap</label><input id="gBB" type="range" min="0.5" max="2.5" step="0.02" value="1.06"><output id="gBBV">1.06 m</output></div>
+    <p class="hint">Hoof-to-hoof distance from a front pair to the back pair behind it (the belly), from a back pair to the next front pair (the coupling, where the train would split), and between two front or two back pairs in a row (odd counts only: F F B or F B B). The skin stretches between them.</p>
+    <p class="hint">His own hind legs always stay at the back. With an odd number of added pairs, choose whether the extra pair is a back pair (F B B) or a front pair (F F B).</p>
     <div class="row"><button id="lodB" class="pill on">Detail by distance</button><button id="shB" class="pill on">Far shadows</button></div>
   </section>
   <section id="perf">
@@ -218,7 +229,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out.</p>
   </section>
-  <div id="ver">Version 1.3</div>
+  <div id="ver">Version 1.4</div>
 </div>
 
 <script type="module">
@@ -1111,6 +1122,12 @@ function updateLegStates(dt, moving) {
   }
   if (moving) state.idle = false; else if (allDown && settled && state.rear < 0) state.idle = true;
 }
+// P1 gallop body wave on his own spine (1.2.3-Long): the croup rises as the hind legs push off, then a hump runs
+// forward through the loin to the withers; the neck pumps against it so the head stays steadier; a small lift while
+// all four hooves are off the ground. Full at the gallop, half at the canter, none slower; fades in the skid.
+// Written on top of the spine flex and Bend (loin / chest z only), never replacing them. Saddle (on the body bone)
+// is untouched.
+const WAVE = { on: true, w: 0, chest: 0, lift: 0 };
 function poseTrunk() {
   const a = state.act; let bf = 0, bh = 0;
   for (const L of legs) { const b = bump(L.p, G.duty, G.W); if (L.front) bf += b; else bh += b; }
@@ -1121,12 +1138,22 @@ function poseTrunk() {
   state.pitch = pitch;
   const sp = a * G.spine * D2R * Math.cos(TAU * (state.phase - 0.9));
   B.loin.rotation.z = sp + r * 0.12; B.chest.rotation.z = -0.45 * sp - r * 0.1;
+  {
+    const tgt = WAVE.on ? (state.gait === 4 ? 1 : state.gait === 3 ? 0.5 : 0) * a * (1 - state.skid) : 0;
+    WAVE.w += (tgt - WAVE.w) * 0.04;                                   // eases in / out over about 0.4 s
+    const ph = state.phase - G.off[2] - G.duty + 0.25;                // croup at its highest as the hind legs push off
+    const croup = Math.sin(TAU * ph), withers = Math.sin(TAU * (ph - 0.2));
+    B.loin.rotation.z += -0.08 * WAVE.w * croup;                        // negative z lifts the hips end
+    WAVE.chest = 0.04 * WAVE.w * withers; B.chest.rotation.z += WAVE.chest;
+    let air = true; for (const L of legs) if (L.stance) air = false;
+    WAVE.lift += ((air ? 0.035 * WAVE.w : 0) - WAVE.lift) * 0.25;
+  }
   B.chest.rotation.y = state.bend * 0.45; B.loin.rotation.y = -state.bend * 0.2;   // C-curve into the turn
   const cl = Math.cos(B.loin.rotation.z), sl = Math.sin(B.loin.rotation.z);
   const rx = -0.32 + (-0.36 * cl + 0.07 * sl), ry = 0.06 + (-0.36 * sl - 0.07 * cl);   // hip joint relative to the body bone
   const hx = -0.66 - 0.11 * r, hy = 1.27 + offH - 0.085 * r, c = Math.cos(pitch), s = Math.sin(pitch);
   const sway = a * Math.sin(TAU * state.phase) * (state.v < 2.5 ? 0.012 : 0.004);
-  B.body.position.set(hx - (c * rx - s * ry), hy - (s * rx + c * ry), sway + Math.sin(state.time * 0.4) * 0.004 * (1 - a));
+  B.body.position.set(hx - (c * rx - s * ry), hy - (s * rx + c * ry) + WAVE.lift, sway + Math.sin(state.time * 0.4) * 0.004 * (1 - a));
   B.body.rotation.set(-state.omega * state.v * 0.012 + a * 0.012 * Math.sin(TAU * state.phase + 1), a * 0.014 * Math.sin(TAU * state.phase), pitch);
 }
 function solveAllLegs() {
@@ -1202,6 +1229,7 @@ function poseSecondary(dt) {
   const toss = state.annoy * (state.tossT < 0 ? Math.sin(Math.PI * -state.tossT / 0.6) : 0);
   const ff = state.feedF || 0, fy = -ff, chew = (state.chew || 0) * ff * Math.sin(t * 15) * 0.045;   // feeding: head round to his right
   B.neck1.rotation.set(fy * 0.12, ly * 0.22 + state.bend * 0.3 + fy * 0.5, -low * 0.55 + nod + lp * 0.3 + comp * 0.6 - r * 0.3 - state.spook * 0.35 + 0.35 * toss + idle);
+  B.neck1.rotation.z -= 1.1 * WAVE.chest;   // neck pump: the neck dips as the withers rise, so the head stays steadier
   B.neck2.rotation.set(fy * 0.1, ly * 0.24 + state.bend * 0.25 + fy * 0.6, -low * 0.3 + nod * 0.4 + lp * 0.25 - r * 0.2);
   B.neck3.rotation.set(0, ly * 0.24 + fy * 0.5, ff * 0.1 - low * 0.15 + lp * 0.2 - r * 0.1);
   B.head.rotation.set(ly * 0.12 + fy * 0.3, ly * 0.3 + state.bend * 0.1 + fy * 0.45, chew - state.rein * 0.32 * (1 - 0.6 * ff) + low * 0.75 - nod * 0.9 + lp * 0.25 + comp * 0.4 - r * 0.08);
@@ -2241,74 +2269,205 @@ function camTarget(out) {   // the camera follows whoever you steer; switching e
 
 /* long horse */
 /* ───────────────────────────── long horse (body sections) ───────────────────────────── */
-// Extra body sections trail the horse along its path, each a barrel slice with a pair of forelegs.
-// Speed tricks: one shared shape per detail level, 3 detail levels by distance (cheaper materials far away),
-// no shadows from far sections, off-screen sections skipped, automatic render resolution.
-const LONG = { n: 0, built: false, lods: [], sections: [], path: [], cap: null, lod: true, farShadow: true };
-const SEC_LEN = 0.78, SEC_X0 = -0.12, SEC_X1 = 0.80, RUMP_X = -0.9;
-const LEG_BONES = ['scap', 'hum', 'rad', 'can', 'pas'];
+// The horse's own front (head, neck, withers, saddle, forelegs) stays as it is. Body sections are inserted behind
+// it, and his own hindquarters (croup, hind legs, tail) are moved to the very end of the line: the 'hips' bone is
+// re-placed each frame at the end of the path the loin has travelled, after the legs have been solved, so the hind
+// legs keep their own gait and the skin between loin and hips stretches through the inside of the sections.
+// Leg order (user's rule): front-type and back-type pairs alternate, his own hind legs are always last:
+//   2 pairs = F B, 4 = F B F B, 6 = F B F B F B. Odd counts: toggle F B B (extra back pair) or F F B (extra front).
+// Speed tricks: one shared shape per type and detail level, 3 detail levels by distance, no shadows from far
+// sections, off-screen sections skipped, automatic render resolution.
+const LONG = { n: 0, built: false, lods: { F: [], B: [] }, sections: [], path: [], cap: null, lod: true, farShadow: true,
+  odd: 'FBB', legS: [], gapFB: 1.18, gapBF: 1.02, gapFF: 1.08, gapBB: 1.06, pitch: [], sAt: [], table: null, hipsMoved: false, end: { x: 0, z: 0, yaw: 0, y: 0 } };
+const SEC_LEN = 0.78, SEC_X0 = -0.12, SEC_X1 = 0.80, SEC_OV = 0.07;   // section pitch, slice extent, overlap into the front
+const J_CUT = -0.35, J_Y = 1.34;   // where the body is opened up (horse space x, his slimmest point): sections go in behind it
+const HIND_DX = 1.10;          // back-type legs are the horse's own hind legs moved forward into the slice
+const SEC_TOP = 1.52;          // height of the even topline through the sections (meets his back at the cut)
+const LEG_BONES = ['scap', 'hum', 'rad', 'can', 'pas'], HIND_BONES = ['fem', 'tib', 'hcan', 'hpas', 'hhoof'];
+// type of added pair i (0 = right behind his forelegs) when n pairs are added
+function sectionType(i, n) {
+  const startF = (n % 2 === 1) && LONG.odd === 'FFB';
+  return (i % 2 === 0) === startF ? 'F' : 'B';
+}
+// leg-pair spacing along the path: pitch[j] = distance from pair j to pair j+1 (pair 0 = his own forelegs),
+// sAt[i] = where section i starts on the path, sAt[n] = where his hindquarters sit
+function layoutPitch() {
+  const n = LONG.n, o = longOrder(n); LONG.pitch.length = 0; LONG.sAt.length = 0;
+  for (let j = 0; j <= n; j++) LONG.pitch.push(o[j] === 'F' && o[j + 1] === 'B' ? LONG.gapFB : o[j] === 'B' && o[j + 1] === 'F' ? LONG.gapBF : o[j] === 'F' ? LONG.gapFF : LONG.gapBB);
+  // pitches are real hoof-to-hoof distances: front hooves sit at x 0.50 in a section (and on him), back-type hooves
+  // at 0.40 in a section, his own hind hooves at -0.70. Path s = where a section's slice starts behind the cut.
+  const LEGX = { F: 0.50, B: 0.40 }, lead = SEC_X1 - SEC_OV;
+  let legS = J_CUT - LEGX.F;                       // his own forelegs
+  LONG.legS = [legS];
+  for (let i = 0; i < n; i++) { legS += LONG.pitch[i]; LONG.legS.push(legS); LONG.sAt.push(legS - lead + LEGX[o[i + 1]]); }
+  legS += LONG.pitch[n]; LONG.legS.push(legS); LONG.sAt.push(legS - (J_CUT + 0.70));   // his own hindquarters
+  const odd = n % 2 === 1;
+  document.getElementById('rowFF')?.classList.toggle('na', !(odd && LONG.odd === 'FFB'));
+  document.getElementById('rowBB')?.classList.toggle('na', !(odd && LONG.odd === 'FBB'));
+}
+function longOrder(n) { let s = 'F'; for (let i = 0; i < n; i++) s += sectionType(i, n); return s + 'B'; }
+function shiftPrim(P, dx) {
+  const c = { ...P, bb: P.bb.slice() };
+  if (c.t === 0) c.ax += dx; else c.cx += dx;
+  c.bb[0] += dx; c.bb[3] += dx; return c;
+}
 function buildLongShapes() {
-  const pick = [];
+  const pickF = [], pickB = [];
   for (const P of prims) {
     if (P.sub) continue;
     const name = boneList[P.bone].name || '', cx = (P.bb[0] + P.bb[3]) / 2, cy = (P.bb[1] + P.bb[4]) / 2;
-    const leg = LEG_BONES.some(b => name.startsWith(b));
+    const fleg = LEG_BONES.some(b => name.startsWith(b)), hleg = HIND_BONES.some(b => name === b + 'L' || name === b + 'R');
     const trunk = ['body', 'ribs', 'chest', 'loin'].includes(name) && cx > -0.2 && cx < 0.55 && cy < 1.42;
-    if (leg || trunk) { const c = { ...P, bb: P.bb.slice() }; c.tag = leg ? name.slice(0, -1) + name.slice(-1) : 'trunk'; pick.push(c); }
+    // only ribs and muscles that stay clear of the slice ends: the ends are the plain even barrel, so the overlap
+    // between neighbours (and with the joins) has nothing sticking out of it
+    const inside = P.bb[0] > SEC_X0 + 0.16 && P.bb[3] < SEC_X1 - 0.16;
+    if (trunk && inside) { const c = { ...P, bb: P.bb.slice() }; c.tag = 'trunk'; pickF.push(c); pickB.push({ ...c }); }
+    if (fleg) { const c = { ...P, bb: P.bb.slice() }; c.tag = name; pickF.push(c); }
+    if (hleg) { const c = shiftPrim(P, HIND_DX); c.tag = name.startsWith('hhoof') ? 'hpas' + name.slice(-1) : name; pickB.push(c); }
   }
-  const define = () => {
+  const define = (pick, front) => () => {
     for (const P of pick) prims.push(P);
-    // an even barrel and topline through the whole slice, so neighbouring sections join without dips
-    RC('body', [-0.5, 1.21, 0], [1.1, 1.21, 0], 0.33, 0.33, { sz: 0.86, k: 0.06 }); tagLast('trunk');
-    RC('body', [-0.5, 1.45, 0], [1.1, 1.45, 0], 0.075, 0.075, { sz: 1.6, k: 0.08 }); tagLast('trunk');
-    for (const s of [1, -1]) { RC('body', [0.462, 0.13, s * 0.15], [0.5, 0.03, s * 0.15], 0.045, 0.058, { k: 0.01 }); tagLast('pas' + (s > 0 ? 'R' : 'L')); }
+    // an even barrel and topline through the slice. Their rounded ends start SEC_OV in from each cut, so every cut
+    // end is slightly smaller than the full barrel of the neighbour it overlaps and stays hidden inside it
+    RC('body', [SEC_X0 + SEC_OV, 1.21, 0], [SEC_X1 - SEC_OV, 1.21, 0], 0.33, 0.33, { sz: 0.86, k: 0.06 }); tagLast('trunk');
+    RC('body', [SEC_X0 + SEC_OV, SEC_TOP, 0], [SEC_X1 - SEC_OV, SEC_TOP, 0], 0.075, 0.075, { sz: 1.6, k: 0.08 }); tagLast('trunk');
+    if (front) for (const s of [1, -1]) { RC('body', [0.462, 0.13, s * 0.15], [0.5, 0.03, s * 0.15], 0.045, 0.058, { k: 0.01 }); tagLast('pas' + (s > 0 ? 'R' : 'L')); }
+    if (front) {   // shoulders showing on the back: a withers ridge and a shoulder blade each side that slides with its leg
+      RC('body', [0.52, SEC_TOP + 0.03, 0], [0.24, SEC_TOP + 0.005, 0], 0.10, 0.06, { sz: 0.55, k: 0.09 }); tagLast('trunk');
+      for (const s of [1, -1]) { EL('body', [0.48, 1.40, s * 0.165], [0.12, 0.17, 0.07], { rot: -28, k: 0.07 }); tagLast('scap' + (s > 0 ? 'R' : 'L')); }
+      // ribcage and girth behind the elbow: a deeper, rounder chest than the plain barrel
+      EL('body', [0.30, 1.10, 0], [0.26, 0.28, 0.30], { k: 0.09 }); tagLast('trunk');
+    } else {       // back pairs: a ribcage and belly behind the leg, in the B to F stretch toward the next front pair
+      EL('body', [0.14, 1.10, 0], [0.22, 0.30, 0.31], { k: 0.10 }); tagLast('trunk');
+    }
   };
   const box = [SEC_X0, 0.02, SEC_X1, 1.78, 0.40];
   // same coat material at every detail level, so a section doesn't change colour as it switches level
-  // (far sections cover few pixels, so the richer material costs little there)
-  const coat = makeCoatMaterial(), mats = [coat, coat, coat];
-  LONG.lods = [0.011, 0.019, 0.034].map((h, i) => {
-    const m = sculpt(define, box, h), g = m.geometry, pos = g.attributes.position, n = pos.count, tag = m.userData.tag;
+  const coat = makeCoatMaterial();
+  const build = (kind) => [0.011, 0.019, 0.034].map(h => {
+    const m = sculpt(define(kind === 'F' ? pickF : pickB, kind === 'F'), box, h), g = m.geometry, pos = g.attributes.position, n = pos.count, tag = m.userData.tag;
     const col = g.attributes.color.array, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), BI = { root: 0 };
-    ['L', 'R'].forEach((x, k) => { BI['scap' + x] = BI['hum' + x] = 1 + 3 * k; BI['rad' + x] = 2 + 3 * k; BI['can' + x] = BI['pas' + x] = 3 + 3 * k; });
+    if (kind === 'F') ['L', 'R'].forEach((x, k) => { BI['scap' + x] = BI['hum' + x] = 1 + 3 * k; BI['rad' + x] = 2 + 3 * k; BI['can' + x] = BI['pas' + x] = 3 + 3 * k; });
+    else ['L', 'R'].forEach((x, k) => { BI['fem' + x] = 1 + 4 * k; BI['tib' + x] = 2 + 4 * k; BI['hcan' + x] = 3 + 4 * k; BI['hpas' + x] = 4 + 4 * k; });
     for (let v = 0; v < n; v++) {
-      coatColor(pos.getX(v), pos.getY(v), pos.getZ(v), col, v * 3);
+      const hind = kind === 'B' && tag[v] !== 'trunk';     // hind legs take the colours of where they came from
+      coatColor(pos.getX(v) - (hind ? HIND_DX : 0), pos.getY(v), pos.getZ(v), col, v * 3);
       si[v * 4] = BI[tag[v]] ?? 0; sw[v * 4] = 1;
+      // the skin near each cut end also rides an end bone, which is pulled onto the neighbour each frame, so the
+      // skin stretches across the joint instead of showing a seam when the sections tilt in the gallop wave
+      if (tag[v] === 'trunk') {
+        const x = pos.getX(v), nb = kind === 'F' ? 7 : 9;
+        const wf = sstep(SEC_X1 - 0.30, SEC_X1 - 0.02, x), wb = sstep(SEC_X0 + 0.30, SEC_X0 + 0.02, x);
+        if (wf > 0) { si[v * 4 + 1] = nb; sw[v * 4 + 1] = wf; sw[v * 4] = 1 - wf; }
+        else if (wb > 0) { si[v * 4 + 1] = nb + 1; sw[v * 4 + 1] = wb; sw[v * 4] = 1 - wb; }
+      }
     }
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
     g.boundingSphere = new THREE.Sphere(new V3(0.34, 0.85, 0), 1.05);
-    return { geo: g, mat: mats[i], tris: g.index.count / 3 };
+    return { geo: g, mat: coat, tris: g.index.count / 3 };
   });
-  // a rounded end so the last section isn't open
-  LONG.cap = sculpt(() => { EL('body', [-0.12, 1.2, 0], [0.34, 0.32, 0.28], { k: 0.05 }); tagLast('trunk'); EL('body', [-0.36, 1.32, 0], [0.12, 0.12, 0.1], { k: 0.05 }); tagLast('trunk'); },
-    [-0.6, 0.7, 0.1, 1.7, 0.4], 0.016);
-  { const g = LONG.cap.geometry, p = g.attributes.position; for (let v = 0; v < p.count; v++) coatColor(-0.5, p.getY(v), p.getZ(v), g.attributes.color.array, v * 3); }
-  LONG.cap.visible = false; scene.add(LONG.cap);
+  LONG.lods.F = build('F'); LONG.lods.B = build('B');
+  // his own skin, cut in two at J: in front of the cut everything rides his front bones, behind it his hips, and
+  // the ring of triangles across the cut is left out - otherwise that skin stretches into a tube through the sections
+  {
+    const g = bodyMesh.geometry, pos = g.attributes.position, si = g.attributes.skinIndex.array, ix = g.index.array;
+    const back = new Set(); B.hips.traverse(o => { if (o.isBone) back.add(boneIndex[o.name]); });
+    const si2 = si.slice(), side = new Uint8Array(pos.count);
+    for (let v = 0; v < pos.count; v++) {
+      const x = pos.getX(v), b = x < J_CUT, edge = x < J_CUT + 0.15; side[v] = b ? 1 : 0;
+      // just in front of the cut the skin rides the loin only, like the join that covers it, so the cut edge can't
+      // flex out past the join at the gallop (behind the cut everything already rides the hips, like its join)
+      for (let k = 0; k < 4; k++) { const i = si2[v * 4 + k], inB = back.has(i);
+        if (b && !inB) si2[v * 4 + k] = boneIndex.hips;
+        else if (!b && (inB || edge)) si2[v * 4 + k] = boneIndex.loin; }
+    }
+    // and the skin right at the cut is drawn in a little (up to 3 cm), so its ragged edge tucks inside the joins
+    const p2 = pos.array.slice();
+    for (let v = 0; v < pos.count; v++) {
+      const f = 1 - Math.abs(pos.getX(v) - J_CUT) / 0.09; if (f <= 0) continue;
+      const dy = p2[v * 3 + 1] - 1.28, dz = p2[v * 3 + 2], r = Math.hypot(dy, dz) || 1, k = Math.max(0, 1 - 0.03 * f * f / r);
+      p2[v * 3 + 1] = 1.28 + dy * k; p2[v * 3 + 2] = dz * k;
+    }
+    const keep = []; for (let t = 0; t < ix.length; t += 3) if (side[ix[t]] === side[ix[t + 1]] && side[ix[t]] === side[ix[t + 2]]) keep.push(ix[t], ix[t + 1], ix[t + 2]);
+    LONG.skin = { whole: { si: g.attributes.skinIndex, ix: g.index, pos }, cut: { si: new THREE.BufferAttribute(si2, 4), ix: new THREE.BufferAttribute(new Uint32Array(keep), 1), pos: new THREE.BufferAttribute(p2, 3) } };
+  }
+  // joins: a short barrel from his ribs into the first section (rides the loin), and one from the last section
+  // up into his croup (rides the hips), so neither cut end of a section shows and the back runs through smoothly
+  const join = (bone, def, box) => {
+    const m = sculpt(def, box, 0.012), g = m.geometry, p = g.attributes.position;
+    for (let v = 0; v < p.count; v++) coatColor(p.getX(v), p.getY(v), p.getZ(v), g.attributes.color.array, v * 3);
+    const mesh = new THREE.Mesh(g, coat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.visible = false;
+    mesh.position.set(-REST[bone][0], -REST[bone][1], -REST[bone][2]); B[bone].add(mesh); return mesh;
+  };
+  LONG.joinF = join('loin', () => {
+    RC('body', [0.02, 1.21, 0], [J_CUT, 1.21, 0], 0.33, 0.33, { sz: 0.86, k: 0.06 }); tagLast('trunk');
+    EL('body', [-0.06, 1.10, 0], [0.24, 0.27, 0.30], { k: 0.09 }); tagLast('trunk');   // his ribcage carries on into the join
+    RC('body', [0.0, SEC_TOP - 0.05, 0], [J_CUT, SEC_TOP, 0], 0.07, 0.075, { sz: 1.6, k: 0.08 }); tagLast('trunk');   // rises from under his back to the section topline
+  }, [J_CUT - 0.08, 0.7, 0.42, 1.75, 0.40]);   // the rounded ends reach into the first section, like sections into each other
+  // two versions of the back join: with a belly bulge in front of his own hind legs (used when a front pair is in
+  // front of them) and without (when a back pair is: B B at the end has no belly between them)
+  const joinBdef = belly => () => {
+    RC('body', [J_CUT, 1.21, 0], [-0.64, 1.27, 0], 0.33, 0.29, { sz: 0.86, k: 0.06 }); tagLast('trunk');
+    RC('body', [J_CUT, SEC_TOP, 0], [-0.62, 1.525, 0], 0.075, 0.08, { sz: 1.6, k: 0.08 }); tagLast('trunk');
+    if (belly) { EL('body', [-0.40, 1.10, 0], [0.18, 0.30, 0.30], { k: 0.10 }); tagLast('trunk'); }
+  };
+  LONG.joinBplain = join('hips', joinBdef(false), [-0.95, 0.7, J_CUT + 0.08, 1.75, 0.40]);
+  LONG.joinBbelly = join('hips', joinBdef(true), [-0.95, 0.7, J_CUT + 0.08, 1.75, 0.40]);
+  LONG.joinB = LONG.joinBbelly;
   LONG.built = true;
 }
-function makeSection() {
+function makeKind(kind) {
   const root = new THREE.Bone(), bones = [root];
   for (const s of [-1, 1]) {
-    const up = new THREE.Bone(), mid = new THREE.Bone(), lo = new THREE.Bone();
-    up.position.set(0.50, 1.30, s * 0.17); mid.position.set(0.47 - 0.50, 0.92 - 1.30, 0); lo.position.set(0.455 - 0.47, 0.50 - 0.92, 0);
-    root.add(up); up.add(mid); mid.add(lo); bones.push(up, mid, lo);
+    const x = s > 0 ? 'R' : 'L';
+    if (kind === 'F') {
+      const up = new THREE.Bone(), mid = new THREE.Bone(), lo = new THREE.Bone();
+      up.position.set(0.50, 1.30, s * 0.17); mid.position.set(0.47 - 0.50, 0.92 - 1.30, 0); lo.position.set(0.455 - 0.47, 0.50 - 0.92, 0);
+      root.add(up); up.add(mid); mid.add(lo); bones.push(up, mid, lo);
+    } else {      // same joints as his own hind leg, moved forward by HIND_DX
+      let parent = root, pp = null;
+      for (const b of ['fem', 'tib', 'hcan', 'hpas']) {
+        const r = REST[b + x], bone = new THREE.Bone();
+        if (pp) bone.position.set(r[0] - pp[0], r[1] - pp[1], r[2] - pp[2]); else bone.position.set(r[0] + HIND_DX, r[1], r[2]);
+        parent.add(bone); bones.push(bone); parent = bone; pp = r;
+      }
+    }
   }
-  const group = new THREE.Group(); group.add(root); root.updateMatrixWorld(true);
+  const endF = new THREE.Bone(), endB = new THREE.Bone(); bones.push(endF, endB);
+  const group = new THREE.Group(); group.add(root, endF, endB); root.updateMatrixWorld(true);
   const skel = new THREE.Skeleton(bones);
-  const meshes = LONG.lods.map(L => { const m = new THREE.SkinnedMesh(L.geo, L.mat); m.bind(skel); m.castShadow = true; m.receiveShadow = false; group.add(m); return m; });
-  scene.add(group);
-  return { group, bones, meshes, lod: -1 };
+  const meshes = LONG.lods[kind].map(L => { const m = new THREE.SkinnedMesh(L.geo, L.mat); m.bind(skel); m.boundingSphere = L.geo.boundingSphere.clone(); m.castShadow = true; m.receiveShadow = false; group.add(m); return m; });
+  group.visible = false; scene.add(group);
+  return { group, bones, meshes, lod: -1, endF, endB };
+}
+function makeSection() {
+  return { F: makeKind('F'), B: makeKind('B'), type: 'F', get group() { return this[this.type].group; },
+    get bones() { return this[this.type].bones; }, get meshes() { return this[this.type].meshes; },
+    get lod() { return this[this.type].lod; }, set lod(v) { this.F.lod = this.B.lod = v; } };
+}
+function layoutLong() {
+  LONG.sections.forEach((S, i) => {
+    S.type = sectionType(i, LONG.n);
+    S.F.group.visible = i < LONG.n && S.type === 'F'; S.B.group.visible = i < LONG.n && S.type === 'B';
+  });
+  layoutPitch();
+  if (LONG.joinF) {   // belly in front of his own hind legs only when a front pair is in front of them
+    const n = LONG.n, lastB = n > 0 && sectionType(n - 1, n) === 'B';
+    LONG.joinF.visible = n > 0; LONG.joinBplain.visible = n > 0 && lastB; LONG.joinBbelly.visible = n > 0 && !lastB;
+  }
+  const el = document.getElementById('longOrder'); if (el) el.textContent = LONG.n ? longOrder(LONG.n).split('').join(' ') : 'F B';
 }
 function setLongCount(n) {
   n = clamp(Math.round(n), 0, 200);
-  if (n > 0 && !LONG.built) { const t0 = performance.now(); buildLongShapes(); console.log(`long sections built in ${Math.round(performance.now() - t0)} ms - tris per section ${LONG.lods.map(l => l.tris).join(' / ')}`); }
+  if (n > 0 && !LONG.built) { const t0 = performance.now(); buildLongShapes(); console.log(`long sections built in ${Math.round(performance.now() - t0)} ms - tris per section F ${LONG.lods.F.map(l => l.tris).join(' / ')}, B ${LONG.lods.B.map(l => l.tris).join(' / ')}`); }
   while (LONG.sections.length < n) LONG.sections.push(makeSection());
-  LONG.sections.forEach((S, i) => S.group.visible = i < n);
-  LONG.n = n; if (LONG.cap) LONG.cap.visible = n > 0;
-  controls.maxDistance = 28 + n * SEC_LEN * 0.9;
+  if (n === 0 && LONG.n > 0) { LONG.path.length = 0; restoreHips(); }
+  LONG.n = n; layoutLong();
+  if (LONG.skin) { const k = LONG.skin[n > 0 ? 'cut' : 'whole'], g = bodyMesh.geometry; if (g.index !== k.ix) { g.setAttribute('skinIndex', k.si); g.setAttribute('position', k.pos); g.setIndex(k.ix); } }
+  controls.maxDistance = 28 + LONG.sAt[n] * 0.9;
   document.getElementById('longN').textContent = n;
 }
-// path of the rump: arc-length samples, newest first
+// path of the cut point J: arc-length samples, newest first
 function pathAt(s, out) {
   const P = LONG.path; let acc = 0;
   for (let i = 1; i < P.length; i++) {
@@ -2318,37 +2477,177 @@ function pathAt(s, out) {
   }
   const L = P[P.length - 1]; return out.set(L[0], 0, L[1]);
 }
-const _pa = new V3(), _pb = new V3(), _cp = new V3();
+// his own hind legs, recorded over one stride (64 phase bins), so back-type pairs can replay them a little later
+const HIND_REC = ['femL', 'tibL', 'hcanL', 'hpasL', 'femR', 'tibR', 'hcanR', 'hpasR'], NBIN = 64;
+function recordHind() {
+  if (!LONG.table) LONG.table = Array.from({ length: NBIN }, () => ({ t: -99, q: HIND_REC.map(() => new THREE.Quaternion()) }));
+  // fill every bin passed since last frame, not just the current one: at a trot (or a low frame rate) a stride
+  // takes fewer frames than there are bins, and skipped bins kept old poses from another gait - that flickered
+  const cur = Math.floor(frac(state.phase) * NBIN) % NBIN, last = LONG.lastBin ?? cur;
+  const steps = (cur - last + NBIN) % NBIN, from = steps > 0 && steps < NBIN / 2 ? steps : 0;
+  for (let s = from; s >= 0; s--) {
+    const b = LONG.table[(cur - s + NBIN) % NBIN];
+    HIND_REC.forEach((nm, k) => b.q[k].copy(B[nm].quaternion)); b.t = state.time;
+  }
+  LONG.lastBin = cur;
+  // how long one stride takes right now, so replay knows when a recorded pose is out of date
+  const dp = frac(state.phase - (LONG.lastPh ?? state.phase) + 0.5) - 0.5, dt = state.time - (LONG.lastT ?? state.time);
+  if (dt > 0) LONG.phRate = lerp(LONG.phRate ?? 0, Math.max(0, dp / dt), Math.min(1, dt * 4));
+  LONG.lastPh = state.phase; LONG.lastT = state.time;
+}
+const _qa = new THREE.Quaternion();
+/* ── brain gait (1.2.2): the start goes from his head down the body, pair by pair ──
+   pair k: 0 = his own forelegs, 1..n = sections, n+1 = his own hind legs (at the back on a long horse).
+   D[k]  = how far (in strides) pair k runs behind his forelegs. Old: 0.17 per section, his hind legs his own.
+           Brain: a back pair keeps the same timing as the front pair ahead of it (like a real horse's hind legs),
+           and each new pair after that starts BRAIN_GAP of a stride later.
+   seq[k] = 0..1, how far pair k has got into its first steps after he sets off (Brain only), each pair starting
+           BRAIN_STAG after the pair in front of it; the lead pair (front legs, or the pair behind them) goes first. */
+const BRAIN = { on: false, lead: 0, mix: 0, t0: -99, wasStill: true, D: [], seq: [], snapF: null, snapH: null };
+const BRAIN_GAP = 0.22, BRAIN_STAG = 0.22, BRAIN_RAMP = 0.45;
+const BRAIN_LAG = 0.06, BRAIN_SURGE = 0.025;   // body stretch: a pair that hasn't started yet trails 6 cm; 2.5 cm surge per stride
+// how far pair k sits further back along the body than usual (Brain only): the skin between pairs stretches a little
+function brainSlack(k) {
+  return BRAIN.mix * (BRAIN_LAG * (1 - BRAIN.seq[k]) + BRAIN_SURGE * state.act * BRAIN.seq[k] * (0.5 + 0.5 * Math.sin(TAU * (state.phase - BRAIN.D[k]))));
+}
+const FRONT_REC = ['scapL', 'humL', 'radL', 'canL', 'pasL', 'scapR', 'humR', 'radR', 'canR', 'pasR'];
+function brainUpdate(dt) {
+  const n = LONG.n, o = longOrder(n);
+  BRAIN.mix = clamp(BRAIN.mix + (BRAIN.on ? 1 : -1) * dt / 0.6, 0, 1);       // switching gaits blends over 0.6 s
+  // standing pose of each leg, to start from
+  const still = state.act < 0.01;
+  if (still || !BRAIN.snapF) {
+    BRAIN.snapF = FRONT_REC.map((nm, k) => (BRAIN.snapF?.[k] ?? new THREE.Quaternion()).copy(B[nm].quaternion));
+    BRAIN.snapH = HIND_REC.map((nm, k) => (BRAIN.snapH?.[k] ?? new THREE.Quaternion()).copy(B[nm].quaternion));
+  }
+  if (BRAIN.wasStill && !still) BRAIN.t0 = state.time;                       // he's setting off
+  BRAIN.wasStill = still;
+  const tt = state.time - BRAIN.t0;
+  let Db = 0;
+  for (let k = 0; k <= n + 1; k++) {
+    if (k > 0) Db += (o[k] === 'B' && o[k - 1] === 'F') ? 0 : BRAIN_GAP;
+    const Dold = k === 0 || k === n + 1 ? 0 : 0.17 * k;
+    BRAIN.D[k] = lerp(Dold, Db, BRAIN.mix);
+    const order = BRAIN.lead === 0 ? k : k === 0 ? 1 : k - 1;                  // lead = pair behind his forelegs: it goes first, then the forelegs
+    BRAIN.seq[k] = lerp(1, sstep(order * BRAIN_STAG, order * BRAIN_STAG + BRAIN_RAMP, tt), BRAIN.mix);
+  }
+}
+// his own legs: hold back toward the standing pose until their turn (and his hind legs keep the brain timing)
+function brainOwnLegs() {
+  const n = LONG.n, sF = BRAIN.seq[0], sH = BRAIN.seq[n + 1];
+  if (sF < 1) FRONT_REC.forEach((nm, k) => B[nm].quaternion.slerp(BRAIN.snapF[k], 1 - sF));
+  if (n > 0 && LONG.table && BRAIN.D[n + 1] > 0.001) replayHind(null, BRAIN.D[n + 1], sH);
+  else if (sH < 1) HIND_REC.forEach((nm, k) => B[nm].quaternion.slerp(BRAIN.snapH[k], 1 - sH));
+}
+function replayHind(S, delay, seq = 1) {
+  const ph = frac(state.phase - delay) * NBIN, i0 = Math.floor(ph) % NBIN, i1 = (i0 + 1) % NBIN, u = ph - Math.floor(ph);
+  const A = LONG.table[i0], C = LONG.table[i1];
+  // a recorded pose is fresh for 1.5 strides (a slow walk stride is over a second, so a fixed limit flickered between
+  // the recording and his current pose); past that it fades smoothly to his current pose (standing still)
+  const keep = clamp(1.5 / Math.max(LONG.phRate ?? 0, 0.05), 1.2, 30), age = state.time - Math.min(A.t, C.t);
+  const w = clamp((age - keep) / 0.5, 0, 1);
+  for (let k = 0; k < 8; k++) {
+    _qa.slerpQuaternions(A.q[k], C.q[k], u); if (w > 0) _qa.slerp(B[HIND_REC[k]].quaternion, w);
+    if (seq < 1) _qa.slerp(BRAIN.snapH[k], 1 - seq);                        // not its turn yet: still standing
+    (S ? S.bones[1 + k] : B[HIND_REC[k]]).quaternion.copy(_qa);              // S = null: his own hind legs
+  }
+}
+// Stretch the skin over each joint: both cut ends meet in the frame halfway between the two neighbours (at the
+// very front, the frame of his own body; at the very back, his moved hips), so neighbouring ends always coincide.
+const _M = [], _Mi = new THREE.Matrix4(), _Mj = new THREE.Matrix4(), _p1 = new V3(), _p2 = new V3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _sc = new V3();
+function bodyFrame(bone, dx, out) {   // where a section would sit if it were part of his body at this bone
+  B[bone].updateWorldMatrix(true, false);
+  return out.copy(B[bone].matrixWorld).multiply(_Mj.makeTranslation(-REST[bone][0] + dx, -REST[bone][1], -REST[bone][2]));
+}
+function setEnd(bone, M, target) {    // end bone's local transform = M^-1 * target
+  _Mi.copy(M).invert().multiply(target); _Mi.decompose(bone.position, bone.quaternion, _sc);
+}
+function halfway(A, C, out) {
+  A.decompose(_p1, _q1, _sc); C.decompose(_p2, _q2, _sc);
+  return out.compose(_p1.lerp(_p2, 0.5), _q1.slerp(_q2, 0.5), _sc.set(1, 1, 1));
+}
+function stretchJoints() {
+  const n = LONG.n;
+  while (_M.length < n + 2) _M.push(new THREE.Matrix4());
+  for (let i = 0; i < n; i++) { const g = LONG.sections[i].group; g.updateMatrixWorld(true); _M[i].copy(g.matrixWorld); }
+  // frames are compared in the coordinates of the section in front: the one behind sits SEC_LEN further back
+  const tgt = new THREE.Matrix4(), tgtF = new THREE.Matrix4(), back = new THREE.Matrix4(), fwd = new THREE.Matrix4();
+  for (let i = 0; i <= n; i++) {        // joint i: between section i-1 (or his front) and section i (or his hips)
+    if (i === 0) bodyFrame('loin', J_CUT + SEC_OV - SEC_X1, tgtF);
+    else if (i === n) bodyFrame('hips', J_CUT - SEC_X1 + SEC_LEN + SEC_OV, tgt);
+    else { const d = SEC_LEN; fwd.makeTranslation(d, 0, 0); back.makeTranslation(-d, 0, 0);   // compare at the usual spacing, so any extra gap is shared between both ends
+      halfway(_M[i - 1], _Mj.copy(_M[i]).multiply(fwd), tgt); tgtF.copy(tgt).multiply(back); }
+    if (i < n) { const K = LONG.sections[i][LONG.sections[i].type]; setEnd(K.endF, _M[i], tgtF); }
+    if (i > 0) { const K = LONG.sections[i - 1][LONG.sections[i - 1].type]; setEnd(K.endB, _M[i - 1], tgt); }
+  }
+}
+// hips: back to rest before his legs are solved, moved to the end of the line afterwards
+const HIPS_REST = new V3(REST.hips[0] - REST.loin[0], REST.hips[1] - REST.loin[1], 0);
+function restoreHips() { if (!LONG.hipsMoved) return; B.hips.position.copy(HIPS_REST); B.hips.quaternion.identity(); B.hips.updateMatrixWorld(true); LONG.hipsMoved = false; }
+const _pa = new V3(), _pb = new V3(), _cp = new V3(), _jw = new V3(), _hq = new THREE.Quaternion(), _lrq = new THREE.Quaternion(), _lq = new THREE.Quaternion(), _hp = new V3();
 function updateLong(dt) {
-  if (!LONG.n) return;
-  const c = Math.cos(state.yaw), s = Math.sin(state.yaw), rx = state.x + c * RUMP_X, rz = state.z - s * RUMP_X, P = LONG.path;
-  if (!P.length) for (let i = 0; i < 400; i++) P.push([rx - c * i * 0.05, rz + s * i * 0.05]);   // start straight behind him
-  if (Math.hypot(rx - P[0][0], rz - P[0][1]) > 0.02) { P.unshift([rx, rz]); if (P.length > 6000) P.length = 6000; }
-  else P[0] = [rx, rz];
-  const need = (LONG.n + 2) * SEC_LEN + 1;   // trim far history
+  if (!LONG.n) { recordHind(); brainUpdate(dt); brainOwnLegs(); return; }
+  B.loin.updateWorldMatrix(true, false);
+  _jw.set(J_CUT - REST.loin[0], 0, 0); B.loin.localToWorld(_jw);         // the cut point on his back, in the world
+  const P = LONG.path, c = Math.cos(state.yaw), s = Math.sin(state.yaw);
+  if (!P.length) for (let i = 0; i < 400; i++) P.push([_jw.x - c * i * 0.05, _jw.z + s * i * 0.05]);   // start straight behind him
+  if (Math.hypot(_jw.x - P[0][0], _jw.z - P[0][1]) > 0.02) { P.unshift([_jw.x, _jw.z]); if (P.length > 6000) P.length = 6000; }
+  else P[0] = [_jw.x, _jw.z];
+  const need = LONG.sAt[LONG.n] + 2 * SEC_LEN + 2;   // trim far history
   { let acc = 0; for (let i = 1; i < P.length; i++) { acc += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (acc > need) { P.length = i + 1; break; } } }
+  recordHind(); brainUpdate(dt);
   camera.getWorldPosition(_cp);
   const a = state.act, amp = 0.38 * a, knee = G.knee * D2R * 0.7 * a;
+  const bob = _jw.y - J_Y;          // sections rise and fall with his back, so the joins stay lined up
+  // gallop wave: a hump runs along the back from his croup toward his withers, once per stride (half size at the
+  // canter). It is held at zero at both joins, so the front and his own hindquarters stay lined up.
+  const wTarget = state.gait === 4 ? 1 : state.gait === 3 ? 0.5 : 0;
+  LONG.wave = (LONG.wave ?? 0) + (wTarget * a - (LONG.wave ?? 0)) * Math.min(1, dt / 0.4);
+  const Ltot = LONG.sAt[LONG.n], WAVE_A = 0.045, WAVE_L = 3.2;   // height and length of the hump
+  // the hump rides with the legs: at each point it uses the timing (Brain or Old) of the leg pairs around it
+  const LS = LONG.legS, DD = BRAIN.D;
+  const delayAt = s => { let k = 0; while (k < LS.length - 2 && LS[k + 1] < s) k++; const u = clamp((s - LS[k]) / ((LS[k + 1] - LS[k]) || 1), 0, 1); return lerp(DD[k] ?? 0, DD[k + 1] ?? 0, u); };
+  const waveY = s => { if (Ltot <= 0) return 0; const e = Math.sin(Math.PI * clamp(s / Ltot, 0, 1)); return LONG.wave * WAVE_A * e * Math.sin(TAU * (state.phase - delayAt(s))); };
   for (let i = 0; i < LONG.n; i++) {
-    const S = LONG.sections[i], s0 = 0.06 + i * SEC_LEN;
-    pathAt(s0, _pa); pathAt(s0 + SEC_LEN, _pb);
+    const S = LONG.sections[i], s0 = LONG.sAt[i] + brainSlack(i + 1) - SEC_OV, K = S[S.type];
+    pathAt(Math.max(s0, 0), _pa); pathAt(s0 + SEC_LEN, _pb);
+    if (s0 < 0) _pa.addScaledVector(_pa.clone().sub(_pb).normalize(), -s0);
     const yaw = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
-    S.group.position.set(_pa.x - Math.cos(yaw) * SEC_X1, 0, _pa.z + Math.sin(yaw) * SEC_X1); S.group.rotation.y = yaw;
+    const sm = s0 + (SEC_X1 - 0.34), wy = waveY(sm), slope = (waveY(sm + 0.3) - waveY(sm - 0.3)) / 0.6;
+    K.group.position.set(_pa.x - Math.cos(yaw) * SEC_X1, bob + wy, _pa.z + Math.sin(yaw) * SEC_X1);
+    const tilt = -Math.atan(slope);                   // s runs backward: back end higher = front end down
+    K.group.rotation.set(0, yaw, tilt);
+    // the section turns about its own origin; shift it so its middle rides the wave height
+    { const c0 = Math.cos(tilt), s1 = Math.sin(tilt), mx = 0.34, my = 1.21;
+      const dx = mx - (mx * c0 - my * s1), dy = my - (mx * s1 + my * c0);
+      K.group.position.x += Math.cos(yaw) * dx; K.group.position.z -= Math.sin(yaw) * dx; K.group.position.y += dy; }
     // detail level by distance from the camera
-    const d = _cp.distanceTo(S.group.position), lod = !LONG.lod ? 0 : d < 7 ? 0 : d < 16 ? 1 : 2;
-    if (lod !== S.lod) { S.meshes.forEach((m, k) => m.visible = k === lod); S.lod = lod; }
-    S.meshes[lod].castShadow = LONG.farShadow || (lod === 0 && i < 4);
-    // legs: a wave running down the body, timed to his gait
+    const d = _cp.distanceTo(K.group.position), lod = !LONG.lod ? 0 : d < 7 ? 0 : d < 16 ? 1 : 2;
+    if (lod !== K.lod) { K.meshes.forEach((m, k) => m.visible = k === lod); K.lod = lod; }
+    K.meshes[lod].castShadow = LONG.farShadow || (lod === 0 && i < 4);
+    const delay = BRAIN.D[i + 1], seq = BRAIN.seq[i + 1];
+    if (S.type === 'B') { replayHind(K, delay, seq); continue; }
+    // front-type legs: a wave running down the body, timed to his gait
     for (let k = 0; k < 2; k++) {
-      const p = frac(state.phase - G.off[k] - 0.17 * (i + 1)), sw = Math.sin(TAU * p);
+      const p = frac(state.phase - G.off[k] - delay), sw = Math.sin(TAU * p);
       const swing = p > G.duty ? Math.sin(Math.PI * (p - G.duty) / (1 - G.duty)) : 0;
-      S.bones[1 + 3 * k].rotation.z = amp * sw;
-      S.bones[2 + 3 * k].rotation.z = -knee * 0.25 * swing;
-      S.bones[3 + 3 * k].rotation.z = knee * swing;
+      K.bones[1 + 3 * k].rotation.z = amp * seq * sw;
+      K.bones[2 + 3 * k].rotation.z = -knee * seq * 0.25 * swing;
+      K.bones[3 + 3 * k].rotation.z = knee * seq * swing;
     }
   }
-  if (LONG.cap) { const S = LONG.sections[LONG.n - 1]; LONG.cap.position.copy(S.group.position); LONG.cap.rotation.y = S.group.rotation.y; LONG.cap.position.y = 0; }
-
+  brainOwnLegs();
+  // his own hindquarters at the end: J sits on the path n sections back, facing along the path
+  const sE = LONG.sAt[LONG.n] + brainSlack(LONG.n + 1); pathAt(sE, _pa); pathAt(sE + 0.4, _pb);
+  const eyaw = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
+  LONG.end.x = _pa.x; LONG.end.z = _pa.z; LONG.end.yaw = eyaw; LONG.end.y = _jw.y;
+  horse.getWorldQuaternion(_lrq); B.loin.getWorldQuaternion(_lq);
+  _hq.copy(_lrq).invert().multiply(_lq);                       // loin's own tilt and bend relative to his body
+  _lrq.setFromAxisAngle(YA, eyaw); _hq.premultiply(_lrq);       // ...carried over to the end of the line
+  _hp.set(REST.hips[0] - J_CUT, REST.hips[1] - REST.loin[1], 0).applyQuaternion(_hq).add(_jw.set(_pa.x, LONG.end.y, _pa.z));
+  B.loin.worldToLocal(_hp); B.hips.position.copy(_hp);
+  B.hips.quaternion.copy(_lq.invert().multiply(_hq)); LONG.hipsMoved = true;
+  stretchJoints();
 }
 
 /* ───────────────────────────── cart (two wheels, shafts, full of apples) ───────────────────────────── */
@@ -2527,7 +2826,7 @@ function updateCart(dt, snap = false) {
   const harnessOn = CART.on && LONG.n === 0;
   if (CART.on) {
     let bx, bz, fyaw, hx, ty;
-    if (LONG.n > 0) { const S = LONG.sections[LONG.n - 1]; bx = S.group.position.x; bz = S.group.position.z; fyaw = S.group.rotation.y; hx = RUMP_SEC + (HITCH_X - RUMP_HORSE); ty = TUG_H; }
+    if (LONG.n > 0) { const E = LONG.end; fyaw = E.yaw; bx = E.x - Math.cos(fyaw) * J_CUT; bz = E.z + Math.sin(fyaw) * J_CUT; hx = HITCH_X; ty = TUG_H; }   // as if a normal horse ended at his moved hindquarters
     else { bx = state.x; bz = state.z; fyaw = state.yaw; hx = HITCH_X; CART.tug.getWorldPosition(_hw); ty = _hw.y; }
     const c = Math.cos(fyaw), s = Math.sin(fyaw), Hx = bx + c * hx, Hz = bz - s * hx;
     let yaw = snap ? fyaw : Math.atan2(-(Hz - CART.az), Hx - CART.ax);            // trailer: the axle is dragged toward the hitch...
@@ -2618,6 +2917,7 @@ function updatePerf(dt) {
 }
 
 function updateHorse(dt) {
+  restoreHips();   // long horse: his hindquarters go back under him while the legs are solved
   state.time += dt;
   updateRear(dt);
   const target = (state.rear >= 0 || state.pendingRear) ? 0 : GAITS[state.gait].v, v0 = state.v;
@@ -2807,11 +3107,25 @@ async function changeLong(d) {
   if (n > 0 && !LONG.built) {             // first time: sculpt the section shapes and compile them with a toast
     longBusy = true; toast.show('Growing body sections…', 0.1); await nextFrame();
     buildLongShapes(); toast.set(0.6); await nextFrame();
-    const S = makeSection(); S.group.visible = false; LONG.sections.push(S);
-    await compileQuiet([S.group]); toast.hide(); longBusy = false;
+    const S = makeSection(); LONG.sections.push(S);
+    S.F.group.visible = S.B.group.visible = true; await compileQuiet([S.F.group, S.B.group]); S.F.group.visible = S.B.group.visible = false; toast.hide(); longBusy = false;
   }
   setLongCount(n);
 }
+for (const [id, key] of [['gFB', 'gapFB'], ['gBF', 'gapBF'], ['gFF', 'gapFF'], ['gBB', 'gapBB']]) {
+  const inp = document.getElementById(id), out = document.getElementById(id + 'V');
+  inp.addEventListener('input', () => { LONG[key] = +inp.value; out.value = (+inp.value).toFixed(2) + ' m'; layoutPitch(); });
+}
+{
+  const gm = document.getElementById('gaitMode'), lb = document.getElementById('leadB');
+  const sync = () => { gm.textContent = BRAIN.on ? 'Brain' : 'Old'; gm.classList.toggle('on', BRAIN.on); lb.classList.toggle('na', !BRAIN.on);
+    lb.textContent = BRAIN.lead === 0 ? 'First step: front legs' : 'First step: legs behind'; };
+  gm.addEventListener('click', () => { BRAIN.on = !BRAIN.on; sync(); });
+  const wb = document.getElementById('waveB'); wb.addEventListener('click', () => { WAVE.on = !WAVE.on; wb.classList.toggle('on', WAVE.on); });
+  lb.addEventListener('click', () => { BRAIN.lead = 1 - BRAIN.lead; sync(); });
+  sync();
+}
+document.getElementById('oddB').addEventListener('click', e => { LONG.odd = LONG.odd === 'FBB' ? 'FFB' : 'FBB'; e.currentTarget.textContent = LONG.odd.split('').join(' '); layoutLong(); });
 for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => changeLong(d));
 // Hair: tail springs toggle + sliders (greyed out while springs are off, since they do nothing then)
 document.getElementById('tailSpr').addEventListener('click', e => { HAIR.on = !HAIR.on; e.currentTarget.classList.toggle('on', HAIR.on);
@@ -2985,7 +3299,7 @@ function frame(now) {
   let cx = sx, cz = sz, half = 3.6;
   if (LONG.n && LONG.farShadow) {
     let x0 = hx, x1 = hx, z0 = hz, z1 = hz;
-    for (const S of LONG.sections) { const p = S.group.position; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+    for (const S of LONG.sections.slice(0, LONG.n)) { const p = S.group.position; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
     cx = (x0 + x1) / 2; cz = (z0 + z1) / 2; half = Math.min(80, Math.hypot(x1 - x0, z1 - z0) / 2 + 3);
   }
   const sc = sun.shadow.camera;
@@ -3013,7 +3327,7 @@ setTimeout(() => {
     horse.updateMatrixWorld(true);
     for (const L of legs) { homeWorld(L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${bodyMesh.geometry.attributes.position.count} vertices, ${bodyMesh.geometry.index.count / 3} triangles, ${boneList.length} bones`);
-    window.horse = { RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
+    window.horse = { WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
     document.getElementById('loader').classList.add('done');
     last = performance.now(); requestAnimationFrame(frame);
   } catch (err) {
