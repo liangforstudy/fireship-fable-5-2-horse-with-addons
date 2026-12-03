@@ -12,15 +12,24 @@ single HTML page running in a phone browser, so the code may take any shortcut t
 faked lighting, screen-space tricks, painted detail, procedural animation instead of motion capture, lower detail
 far away. What counts is how it looks and moves on screen, not how "properly" it is computed.
 
-Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-turns.html (Version 1.5 as of
-2026-12-03 11:30: 1.4 + one "Show hidden buttons" system; 1.6 adds the Flank tuck toggle. 1.4 = 1.3 (rider work) + the long horse and horseback
-polish work - F B F B legs, his own hindquarters at the back, gap sliders, Brain gait, body wave).
+Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-turns.html (Version 1.7.2 as of
+2026-12-03 14:12; what each version added is under Current status).
 
 ## Coordination rules: see [AGENTS.md](../AGENTS.md)
 How agents work (forks on main, no branches, merges, version numbers), ownership, hot spots, contracts, the one
 "Show hidden buttons" system and the page rules all live in AGENTS.md at the repo root. This doc keeps the plan.
 
-## Current status (2026-12-03 11:35)
+## Current status (2026-12-03 16:50)
+What's left, in order (summary; details further down):
+1. Remaining bug fixes on the main page (next agent asks the user for its role and the bug list).
+2. Multi-horse rewrite M0-M5 (plan approved, below). Code freeze on the forks during M1-M3.
+3. Waiting on the user: continuous skin + Camera close-up + X-ray in horse-skin.html (look, default, merge approval).
+4. Long horse rearing (horse-rearing-up.html, work in progress): dip behind the first section, tail flick, test.
+5. After the rewrite: wind and rider carry on, horse separation, rider as a second animal, horse types T1+.
+6. Not started / on hold: horseback polish P2 (gait life) and P3 (dust, sounds, camera), P4 saddle (on hold),
+   harness on the last front pair with the cart, bare anthro hooves clipping the stirrups, clumsy mounts / thrown
+   off, Horse on its own (AI), pushmi-pullyu, multi-headed horse, merge into Mixmo.
+
 - Handover (2026-12-03 13:50): the user hands the remaining bug fixes to the next agent (ask the user for your role
   and the bug list). Then the multi-horse rewrite (plan approved, below), starting with M0 - see tests/horse-tests
   README for why golden-mh.js hung and how to fix it.
@@ -60,7 +69,7 @@ How agents work (forks on main, no branches, merges, version numbers), ownership
   for the user's look, the Camera close-up default and merge approval (would go into horse-turns.html as the next
   version; user picks the number). Handed over 2026-12-03 15:55 - see "Handover" in docs/long-horse-roadmap.md.
 - rider.html (rider-1.3) and long-horse-test.html stay as working copies; both are still based on 1.3 / 1.4, so they
-  rebase onto 1.5 before new work.
+  rebase onto the current main page (1.7.2) before new work.
 - Horse types: own fork (e.g. horse-types.html), plan in docs/horse-types-plan.md; its T0 step is done inside the
   multi-horse rewrite.
 - 1.4 history: long-horse-test.html rebased onto 1.3 (0bdee00), merged as 1.4 (2b6eba2) - added the long horse block
@@ -73,7 +82,7 @@ and state. Unblocks: rider as a second, scaled-down horse (rider-1.3 LATER, type
 horse), the wind and rider work that is waiting, pushmi-pullyu / multi-headed horse, and horse types (T0 is done
 inside this rewrite, see docs/horse-types-plan.md).
 
-### Where it is today (horse-turns.html 1.6, ~3400 lines)
+### Where it is today (horse-turns.html 1.7.2)
 Everything about the horse exists once for the whole page:
 - Body: `horse` group, `B` / `boneList` / `boneIndex`, `REST`, `skeleton`, `bodyMesh`, `coatMat`, `hairU`,
   `eyeMeshes`, `hoofMeshes`, built by `buildHorse()` -> `defineAnatomy()` + `coatColor()`.
@@ -101,7 +110,8 @@ Everything about the horse exists once for the whole page:
 
 ### Steps (each one ends with the page looking and moving exactly the same unless it says otherwise)
 - M0 Golden baseline (before touching code) - recorder written (tests/horse-tests/golden-mh.js), not yet run
-  successfully; baseline to be recorded from 1.7 (the json name in the script says 1.6 - rename it): record a scripted run on 1.6 - stand, walk, trot, canter, gallop,
+  successfully (README says why it hung and how to fix it); baseline recorded from the main page after the remaining
+  bug fixes (1.7.2 or later; the script still names the json golden-mh-1.6.json - rename it to that version): stand, walk, trot, canter, gallop,
   turns, skid, rear, rider on / off / mount, cart, long horse n=3 Brain gait - saving bone positions and hoof
   positions every frame at a fixed 60 fps, plus a few renders. New test tests/horse-tests/golden-mh.js compares
   against it (numbers within 1e-5, renders pixel diff ~0).
@@ -118,8 +128,8 @@ Everything about the horse exists once for the whole page:
   saddle), long horse (separation into two animals), wind (springs per animal), horse types (T1+).
 
 ### Working rules for the rewrite
-- Fork: multi-horse.html from horse-turns.html 1.6, label "1.6-MH". Merged into the main page as 1.7 when the
-  user approves (after M3, or after M5 - user's choice).
+- Fork: multi-horse.html from the main page as it is after the bug fixes (1.7.2 today), label e.g. "1.7.2-MH".
+  Merged into the main page after M3, then again after M5 (user's answer 2); the user picks the version numbers.
 - Code freeze on the other forks while M1-M3 run (docs are fine): M1 renames hundreds of lines, so any feature
   added elsewhere meanwhile would have to be redone by hand.
 - Every step: golden test + the existing horse-tests that still apply + showhidden1, timings reported.
@@ -250,9 +260,11 @@ Plan:
 - Shared hot spot (drawer UI): call it out in the commit message.
 
 ## Next (user's order, 2026-11-28)
-- Polish the long horse look (and a harness on the last section when the cart is hitched to it).
-- Rider's tail end could also follow the horse's hips (it can dip into the rump in hard bends).
-- Bare hooves on the anthro legs are bulb-shaped and clip the stirrups.
+- Polish the long horse look: mostly done (P0, P1, Flank tuck; continuous skin waiting in horse-skin.html). Still
+  open: a harness on the last front pair when the cart is hitched to it.
+- Rider's tail end following the horse's hips: probably fixed by the rider-1.3 tail (merged in 1.3; it lies along the
+  horse's topline to his tail head) - check in hard bends before closing.
+- Bare hooves on the anthro legs are bulb-shaped and clip the stirrups: still open.
 
 ## v1.3 onwards: horseback polish (planned 2026-12-03, status updated 2026-12-03 09:30)
 Owner: horseback polish. Working file: long-horse-test.html (1.4-Long). P0 and P1 are in horse-turns.html 1.4.
@@ -296,8 +308,7 @@ one fixed ripple.
 - Gait transitions with a couple of in-between strides instead of a straight blend.
 - Changed: on a long horse these run per unit with Brain timing (each unit's ribcage breathes and its hips roll with
   its own legs). In-between strides overlap with Brain's ease-in per pair - build them together.
-- Possible add-on (waiting for the user): reshape the belly bulge in front of his own hind legs into a real flank
-  tuck.
+- DONE: the belly bulge in front of his own hind legs can be a real flank tuck (Flank tuck toggle, Version 1.6).
 
 ### P3 - Feedback and feel: NOT STARTED
 - Hoof dust and grass flicks at canter/gallop; hoof sounds matched to each gait's beat.
@@ -311,7 +322,8 @@ one fixed ripple.
   reactions to the wave. Not until the user lifts the hold.
 
 ### New long horse items (see claude/long-horse-roadmap.md)
-- NEXT: continuous skin - rewrite the long horse body as one skin along the whole chain instead of overlapping
+- BUILT in horse-skin.html (1.7.2-Skin), waiting for the user's look, the Camera close-up default and merge
+  approval: continuous skin - rewrite the long horse body as one skin along the whole chain instead of overlapping
   pieces, to remove the seams seen close up. Long horse code only; no dependency on the rider or the multi-horse
   refactor; built one skin per horse so separation can cut it later. Before horse separation.
   Includes a camera close-up fade (user): body parts too close to the camera, or between the camera and what it
@@ -320,10 +332,14 @@ one fixed ripple.
   the body), Keep out + fade; plus fade style and distance options. Default picked by the user after trying.
 - Horse separation: pick a coupling and the long horse divides into two; each half reshapes the body already at the
   split into its new end (neck and head, or croup and tail). Needs the multi-horse refactor.
-- X-ray on long horses: segments and joins see-through, with practical bones per segment that grow with its legs.
+- X-ray on long horses: see-through body BUILT in horse-skin.html; practical bones per segment that grow with its
+  legs still to do.
 
 ## v1.3 onwards: getting off and on (planned 2026-12-03, both Human and Anthro riders)
 Built in rider.html (see Coordination), merged into horse-turns.html as Version 1.3.
+Note: "v1.3 / v1.4 / v1.5" below are the old plan's names, not page versions. Built and merged (page 1.3): rider on
+foot, get on / off, Jump off. Still open: clumsy Beginner / Rag doll mounts, Thrown off, horse brace / saddle roll,
+Horse on its own.
 
 Earlier plan (2026-11-21) kept: off the horse, the anthro / horse-like rider goes on all fours like a small horse.
 New: the human rider stays upright on two legs. Getting on starts from wherever he's standing; getting off ends there.
@@ -405,7 +421,7 @@ Fun extras for v1.4 (in keeping with Bouncing / Rag doll):
 - "Thrown off" (from the Rag doll notes): at a gallop he gets flung clear, rolls, gets up (human) or shakes off
   (anthro). Reins-drag variant later.
 
-### v1.5 - Horse on its own
+### Horse on its own (old plan name v1.5, not page 1.5): NOT STARTED
 - Decision AI when riderless: graze, wander, drink/eat apples from the cart or basket, look at the rider.
 - Whistle (button / key) and it walks or trots to you and stops in the mount spot.
 - Lead by the reins: rider walks at the horse's head, horse follows at walk.
@@ -453,7 +469,8 @@ Fun extras for v1.4 (in keeping with Bouncing / Rag doll):
 - Its own feature, separate from the pushmi-pullyu idea above.
 
 ### More
-- More horse breeds.
+- More horse breeds and other animals: plan in docs/horse-types-plan.md (fork horse-types.html, after the
+  multi-horse rewrite).
 - Merge the horse model into the main Mixmo app.
 
 ## Story
