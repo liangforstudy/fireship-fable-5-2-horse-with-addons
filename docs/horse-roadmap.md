@@ -604,10 +604,15 @@ Fun extras for v1.4 (in keeping with Bouncing / Rag doll):
   multi-horse rewrite).
 - Merge the horse model into the main Mixmo app.
 - Day / night cycle (user, 2026-12-04, future): use https://github.com/dgreenheck/tidewater as the reference
-  (user's note: "tail hair" - ask what it should cover there). Tidewater (MIT) has a time-of-day cycle with a
+  (user's note "tail hair", explained 2026-12-04: the tail and mane hair must be lit right at every time of day -
+  warm at sunset, dark / moonlit at night - not keep their daytime look). Tidewater (MIT) has a time-of-day cycle with a
   physically based sky (sun, moon, stars, Hillaire 2020 atmosphere), clouds, night lights and a flashlight. It is
   plain WebGPU / WGSL with its own engine, not three.js, so its code can't be dropped in: port the ideas (sky model,
   sun / moon colour over the day, night lighting) into our three.js page, credit it, and keep it running on a phone.
+  iPhone cost (user asked): cheap = sky gradient / small precomputed atmosphere table, sun and moon moving the one
+  sun light, light colours over the day, hair and coat taking those colours (a few uniforms per frame). Costly =
+  volumetric clouds, extra shadow cascades, ambient occlusion, bloom, many night lights. Build the cheap set first and
+  check fps on the iPhone (perf dashboard); costly parts only behind the existing PERF quality settings.
 
 ### Achievements (user, 2026-12-03)
 An achievement system for when the game is near completion (README: it should encourage players to explore what
