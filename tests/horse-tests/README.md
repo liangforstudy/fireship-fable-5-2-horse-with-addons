@@ -93,5 +93,10 @@ Long horse 1.2.x (long-horse-test.html, saved as index.html with the usual sed l
 - brain1.js     - Brain gait start-up order for both First step settings
 - flicker1.js   - back-pair leg flicker (frame-to-frame jumps per gait)
 - joins1.js     - close-ups of the front and end joins (node joins1.js <tag>)
+
+Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual sed lines; the page exposes window.THREE_):
+- skin1.js      - build times and triangle counts, no script errors, hole check (rays fired at the skin all round
+                  along its whole length must all hit), and One skin vs Pieces shots of the front / middle / end joins
+                  standing, walking, galloping and turning: /tmp/skin_<tag>_*.png. `node skin1.js <tag>` (~8 min headless)
 - joinstop1.js  - the same joins from above
 - gallop1.js    - four frames across a gallop stride (body wave)

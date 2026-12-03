@@ -39,7 +39,7 @@ const {chromium} = require(PW);
       // topline: drop rays straight down every 5 cm along the line through the middle of the body
       // every visible body part (horse, sections, joins); spheres widened so posed skinned meshes aren't skipped
       const meshes = [], seen = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
-      h.scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && seen(o) && o.geometry.attributes.position.count > 3000 && o.geometry.attributes.color) meshes.push(o); });
+      h.scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && seen(o) && (o.geometry.attributes.position.count > 3000 || o.userData.skinPiece) && o.geometry.attributes.color) meshes.push(o); });
       const saved = meshes.map(m => m.boundingSphere); meshes.forEach(m => { if (m.isSkinnedMesh) m.boundingSphere = new THREE_.Sphere(new THREE_.Vector3(), 1e4); });
       const rc = new THREE_.Raycaster(), prof = [];
       const c = Math.cos(s.yaw), sn = Math.sin(s.yaw);

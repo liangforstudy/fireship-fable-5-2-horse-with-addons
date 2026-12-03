@@ -84,6 +84,9 @@ check(!/rideOnly|off-now|'riding'/.test(src), 'source: old classes (rideOnly, of
   await p.evaluate(() => horse.setLongCount(2)); await p.waitForTimeout(100);
   await expect('long n=2', { '#rowFF': 'off', '#rowBB': 'off', '#flankB': 'ok' });
   // 1.6 flank tuck: on by default -> tuck join + tucked back-section geometry; off -> the old belly / plain joins
+  // 1.7-Skin pages: the joins belong to the Pieces body, so check them there; then One skin: no joins, tucked leg parts
+  const hasSkin = await p.evaluate(() => !!horse.setSkin);
+  if (hasSkin) await p.evaluate(() => horse.setSkin(false));
   const fl = () => p.evaluate(() => { const L = horse.LONG, S = L.sections[1];
     return { flank: L.flank, tuck: L.joinBtuck.visible, belly: L.joinBbelly.visible, plain: L.joinBplain.visible,
       tuckGeo: S.B.meshes[0].geometry === L.lods.Bt[0].geo }; });
@@ -91,6 +94,12 @@ check(!/rideOnly|off-now|'riding'/.test(src), 'source: old classes (rideOnly, of
   await p.click('#flankB'); await p.waitForTimeout(100);
   const f2 = await fl(); check(!f2.flank && !f2.tuck && (f2.belly || f2.plain) && !f2.tuckGeo, 'flank tuck off: ' + JSON.stringify(f2));
   await p.click('#flankB');
+  if (hasSkin) {
+    const sk = await p.evaluate(() => { const h = horse, L = h.LONG; h.setSkin(true); const S = L.sections[1];
+      const r = { joins: [L.joinF, L.joinBtuck, L.joinBbelly, L.joinBplain].some(j => j.visible), tuckGeo: S.B.meshes[0].geometry === h.SKIN.legs.Bt[0].geo };
+      document.getElementById('flankB').click(); r.offGeo = S.B.meshes[0].geometry === h.SKIN.legs.B[0].geo; document.getElementById('flankB').click(); return r; });
+    check(!sk.joins && sk.tuckGeo && sk.offGeo, 'one skin: no joins, flank tuck swaps the leg parts: ' + JSON.stringify(sk));
+  }
   await p.evaluate(() => horse.setLongCount(0));
   lap('long horse');
 

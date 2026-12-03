@@ -59,6 +59,27 @@ details). Copy of claude/long-horse-roadmap.md.
 ## Roadmap (user, 2026-12-03)
 
 ### Continuous skin (next, user, 2026-12-03) - rewrite of the long horse body
+- STATUS 1.7-Skin (2026-12-03, horse-skin.html, forked from horse-turns.html 1.7) - built, waiting for the user's
+  look and for merge approval:
+  - One tube of skin from his front body (at the cut J) to his hindquarters. Each section type's trunk (barrel,
+    topline, withers ridge, ribcage, flank tuck) is sliced into ring outlines every 1 cm; along a section the tube
+    takes that outline, between sections it eases from one to the next, and at both ends it lands exactly on his own
+    skin, which is now cut cleanly on the plane at J (triangles split, not dropped). The three join pieces are gone.
+  - Legs and shoulder blades stay each section's own sculpted parts; the skin over their trunk is removed and their
+    edge sinks smoothly under the tube (shading eased to the trunk's), riding the section frame like the tube.
+  - Motion: one frame per anchor (his loin, each section, his hips). Rigid over each section's legs, blended across
+    the gaps - gap sliders, gallop wave, Brain stretch, turns, flank tuck and odd counts all bend the one skin.
+  - Pieces: one per anchor, end rings shared exactly; repeated pieces cached; 3 detail levels by distance (ring
+    spacing 2 / 4 / 8 cm, same points round so neighbours always meet). Colour and fine hair grain eased across gaps.
+  - "Body: One skin / Pieces" toggle (Long horse section, Show hidden rule longHorse) to compare; One skin default.
+  - X-ray: the long body (skin, legs, joins) now goes see-through too (bones per segment still to do, see X-ray).
+  - Camera close-up: new Camera section - Off / Fade (default) / Keep out / Keep out + fade; fade style Dots /
+    See-through / Cut-away, "Fade starts at" distance, "Fade what's in the way" (camera-to-target corridor). Works on
+    everything wearing the coat (his body, the long body, rider). Keep out pushes the camera softly out of a line
+    through the body.
+  - Also fixed on the way: a narrow groove between the topline and the shoulder blade zigzagged in the mesh (old
+    pieces too); the new leg parts take smoother shading normals there.
+  - Test: tests/horse-tests/skin1.js (0 holes standing / walking / galloping / turning).
 - Why: each segment is its own overlapping piece of body, so close up you see seams: a vertical ridge where one
   segment's edge sits on the next, a faint line along the side where the back's top piece meets the barrel, a dimple
   where the end piece meets his own hindquarters, and smeared coat where the skin is stretched across a gap.
