@@ -1,6 +1,7 @@
 # Horse roadmap (horse-turns.html, from the typescript.dev horse)
 
-Copy of claude/horse-roadmap.md in the Mixmo project (the shared coordination plan). Long horse details:
+The main roadmap for this repo (2026-12-03: the old ROADMAP.md at the repo root was folded in here and removed).
+Mirrors claude/horse-roadmap.md in the Mixmo project (the shared coordination plan). Long horse details:
 docs/long-horse-roadmap.md.
 
 Goal: make the realistic horse playable, then bring its model into Mixmo while keeping its realistic look.
@@ -68,7 +69,9 @@ is the shared plan: read it before starting, edit only your own section.
   - Body: Anthro / Horse-like. Clothes on / off (off = horse build with hooves). Each combination builds on first use.
   - Ridden horse: slower turns, neater crossing, head flexed toward the turn, no cursor-following.
   - Rider posts at the trot (rising trot), crouches like a jockey at the gallop, leans into turns, leans back in the skid.
-- Repo: no source repo or license found for typescript.dev; plan is a new repo crediting the origin.
+- Repo (2026-12-02): published as [liangforstudy/fireship-fable-5-2-horse-with-addons](https://github.com/liangforstudy/fireship-fable-5-2-horse-with-addons),
+  MIT, playable on GitHub Pages. No source repo or licence was found for the typescript.dev original; it is credited
+  in the README.
 
 - Rider legs bend (2026-11-28): feet stay in the stirrups, knees bend as the hips move (rising trot), jockey rides
   with shorter stirrups and knees up; stirrups and leathers follow the feet. All rider bodies.
@@ -98,6 +101,30 @@ is the shared plan: read it before starting, edit only your own section.
 - Loading screen ("Sculpting a horse from math") now sits above the drawer instead of under its divider.
 - Test scripts: horse-tests.zip has 31 headless tests (movement, rider, long horse and grass, UI) with a README.
 - By v1.2: human rider (default) + Anthro option, apple basket / Give apple, two-wheel cart (C), hair springs.
+- Cart (2026-11-28): "+ Hitch cart" (key C). Two-wheel wooden cart with iron tyres and shafts, heaped with ~250
+  apples (a mound with a layer of apples on top). Harness: breast collar, backband with tug loops on the shafts
+  (its top is hidden under the saddle when ridden), traces. Trails like a trailer, swings at most 12 deg in the
+  shafts, pitches with the horse's bob, wheels roll separately, low wheel rumble. In the shafts: turns no tighter
+  than 6 m, spine bend max 11 deg, no turning on the spot (turn buttons from a stand walk the turn, then stop), the
+  180 at speed is a wide U-turn (no skid), Spook = the 180, no rearing. Unhitch parks the cart where it is,
+  tipped forward on its shaft tips. With long-horse sections it hitches to the last section (harness hidden).
+  Walk and trot only in the shafts (Canter/Gallop greyed out; hitching at speed drops to a trot).
+  Tail and mane can't enter the cart: a soft collider in the hair shader pushes hair that would end up inside
+  onto the front board or over its top (measured: at walk/trot up to ~25% of tail vertices clipped before).
+  Turns can be called off: press the lit turn button again (any time), or Stand (with the cart).
+  Bed front sits just behind the tail (about 1.2 m behind the saddle), as close as the hind legs and tail allow.
+- Apple idle (2026-11-28): when standing with a rider (every ~7-15 s, or "Give apple"), he twists round, takes an
+  apple, holds it out; the horse turns his head round to his right, takes it with a crunch, chews (ears pricked),
+  turns back. Moving off cancels it.
+  - Basket (user's idea): woven wicker basket on the croup behind the saddle (on the hips bone, tied to the cantle).
+    "Basket" switch (off by default when the rider is added). The apple appears in his hand down inside the basket
+    where the walls hide it (user's idea), so the basket never empties. Same in the cart's heap.
+  - Basket off + cart hitched: he reaches all the way to the cart; the arm stretches smoothly as far as needed
+    (user's idea). No basket and no cart: no apple. Give apple is greyed out then.
+  - The rider's arms are skinned (shoulder, elbow, wrist bones; two-bone IK, stretch past full reach); the reins
+    follow the hands. Arms are their own mesh (no armpit web when they swing or stretch).
+  - Sound (softened 2026-11-28): a crunchy bite (burst of tiny cracks over a juicy thump), then one crunch per jaw
+    cycle while he chews, each softer and wetter.
 - rider.html created (2026-12-03): copy of horse-turns.html 1.2, title "Horse - Rider (getting on/off)".
 - Version 1.3 (2026-12-03): rider work merged into horse-turns.html (see Coordination). Smoke test on horse-turns.html:
   add rider, get off, get back on, no errors.
@@ -107,7 +134,7 @@ is the shared plan: read it before starting, edit only your own section.
   docs/long-horse-roadmap.md).
 
 ## Next (user's order, 2026-11-28)
-- Polish the long horse look.
+- Polish the long horse look (and a harness on the last section when the cart is hitched to it).
 - Rider's tail end could also follow the horse's hips (it can dip into the rump in hard bends).
 - Bare hooves on the anthro legs are bulb-shaped and clip the stirrups.
 
@@ -284,16 +311,29 @@ Fun extras for v1.4 (in keeping with Bouncing / Rag doll):
 - Speed tricks: shared shape, 3 detail levels by distance (55k / 18k / 5.5k triangles per section) with cheaper
   materials far away, no shadows from far sections, off-screen sections skipped, automatic quality (grass density
   first, then render resolution). The shadow area and the camera need to grow with the body.
-- Grass rebuilt (2026-11-26) as 8 m cells around the horse.
+- Stress test (long-horse-test.html, 2026-11-26), triangles with the whole body in view: no sections about 1M
+  (mostly grass), 40 sections with detail by distance about 1.35M, 40 at full detail 2.8M, 40 with grass at 25%
+  about 0.65M.
+- Grass rebuilt (2026-11-26) as 8 m cells around the horse: cells past the fade circle aren't drawn, far cells draw
+  fewer blades, cells out of view are skipped, clump height/colour come from world position (no repeating pattern).
+  Normal view went from about 1.18M to 0.73M triangles (grass itself about 700k to 250k), same look.
+- Cart on a long horse (user, 2026-11-28): the harness wraps round the last front-leg pair, like a dog harness, and
+  the cart hitches behind it. The leg pattern keeps the last pair a hind pair and the pair in front of it a front
+  pair, so there is always a front pair there to harness. (Now: the cart hitches to the last section, no harness.)
 - Leg pattern (user, 2026-11-28): the horse's own hind legs always stay at the very back. Pattern alternates front,
   back: 2 pairs = F B, 4 pairs = F B F B. With 3 pairs, a toggle chooses F B B or F F B. (Built 2026-12-03, see P0.)
 - User's count so far: about 15 segments (34 legs) on the iPhone 15 before the grass rebuild. Legs = 4 + 2 x segments.
 
 ### Driving and the cart
-- Cart done by v1.2. Idle: rider sometimes reaches back for an apple and feeds it to the horse.
+- Cart and apple idle done by v1.2 (see Done). Later: getting off to feed him.
 
 ### Pushmi-pullyu
-- "Let the rider decide!" button: the rider switches heads every frame, so it flickers like z-fighting. The joke.
+- A horse with a head at both ends. "Let the rider decide!" button for which way it faces: the rider switches
+  between the two heads every frame, so it flickers like z-fighting. The flicker is the joke.
+
+### Multi-headed horse (user, 2026-12-03)
+- A horse with 2 to 6 heads. Each side can have up to six heads.
+- Its own feature, separate from the pushmi-pullyu idea above.
 
 ### More
 - More horse breeds.

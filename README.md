@@ -22,7 +22,7 @@ A playable, procedural horse in a single HTML file (three.js): walk, trot, cante
 
 See each tests folder's README for how to run them.
 
-See [ROADMAP.md](ROADMAP.md) for what's done and what's next. Planned to be brought into [Mixmo](https://github.com/liangforstudy/mixmo).
+See [docs/horse-roadmap.md](docs/horse-roadmap.md) for what's done and what's next. Planned to be brought into [Mixmo](https://github.com/liangforstudy/mixmo).
 
 ## How it was extracted
 
