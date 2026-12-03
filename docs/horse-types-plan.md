@@ -148,6 +148,24 @@ Cow (Holstein, Hereford, Angus, Jersey, Highland), deer, goat, sheep, pig.
 New gait to add: **pace** (giraffe, camel; also some horse breeds) - lateral pairs together, side-to-side rock.
 New body plans: 2-legged (dinosaurs), winged (Western dragon) - after the 4-legged types.
 
+**Winged dragons = bat wings** (user, 2026-12-03): the wing is a bat's hand - upper arm, forearm, a thumb claw at
+the wrist and 3-4 long finger bones with a stretched skin membrane between them, down to the body / hind leg.
+Folds like an umbrella when walking (bats and pterosaurs walk on the folded wings + hind legs, so a Western dragon
+can walk on 4 "legs" with the front pair being the folded wings, or have wings as an extra pair on the shoulders).
+The procedural-animals repo has a membrane renderer (`src/core/render/membranes.js`, used for bird / frog
+membranes) to learn from. Flight is its own later step.
+
+### Concept art with Nano Banana 2 (user, 2026-12-03)
+The user finds Nano Banana 2 (Google's image model) very good at feature-animation style animal characters
+(DreamWorks-like look: appealing shapes, expressive faces, not necessarily cartoony). Workflow per type / look:
+1. The user makes a concept sheet in Nano Banana 2: side view, front view, 3/4 view, head close-up, coat colours,
+   our own original character (no copies of existing film characters).
+2. The image goes into the repo (`docs/concepts/<type>-<look>.png`) and the agent sculpts from it: proportions
+   (warps), head kit, eye size, coat painters.
+3. A render from the same angles is put next to the sheet to compare.
+This also suggests a fourth rider look, **Stylized** (feature-animation: realistic fur and lighting, but appealing
+exaggerated shapes and big expressive eyes), between Human-like and Cartoon - to confirm with the user.
+
 ## 5. Coats
 
 `coatColor()` becomes a list of **painters** run in order, each with its own palette:
