@@ -29,9 +29,9 @@ What's left, in order (summary; details further down):
    Bug reports (user, 2026-12-04; not assigned yet - the user gives each one a role):
    - Saddle sinks slightly into the horse's body. Not in the rider or wind sections; closest is Horseback polish
      P4 "Saddle and above" (on hold), but a sinking saddle is a bug fix, so it can go before the rewrite.
-   - Spook and the 180 turn make the horse clip into himself, as if his own body weren't a hitbox. Check whether it
-     is only the long horse (sections follow the path, so turning on the spot folds the chain back through his body)
-     or the plain horse too (head / neck through the body).
+   - Long horse only (user confirmed; the plain horse is fine): Spook and the 180 turn make him clip into himself, as
+     if his own body weren't a hitbox. Likely cause: the sections follow the path, so turning on the spot folds the
+     chain back through his body. Long horse role.
    - The longer the horse, the longer he takes to stop. Hint: the speed braking doesn't read LONG.n; the back pairs
      replay his recorded legs with a delay that grows with each pair (BRAIN.D in brainUpdate), so they keep stepping
      for that long after the front has stopped.
