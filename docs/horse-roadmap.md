@@ -603,6 +603,11 @@ Fun extras for v1.4 (in keeping with Bouncing / Rag doll):
 - More horse breeds and other animals: plan in docs/horse-types-plan.md (fork horse-types.html, after the
   multi-horse rewrite).
 - Merge the horse model into the main Mixmo app.
+- Day / night cycle (user, 2026-12-04, future): use https://github.com/dgreenheck/tidewater as the reference
+  (user's note: "tail hair" - ask what it should cover there). Tidewater (MIT) has a time-of-day cycle with a
+  physically based sky (sun, moon, stars, Hillaire 2020 atmosphere), clouds, night lights and a flashlight. It is
+  plain WebGPU / WGSL with its own engine, not three.js, so its code can't be dropped in: port the ideas (sky model,
+  sun / moon colour over the day, night lighting) into our three.js page, credit it, and keep it running on a phone.
 
 ### Achievements (user, 2026-12-03)
 An achievement system for when the game is near completion (README: it should encourage players to explore what
