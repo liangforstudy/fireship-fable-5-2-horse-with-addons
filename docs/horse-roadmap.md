@@ -172,7 +172,9 @@ one fixed ripple.
   pieces, to remove the seams seen close up. Long horse code only; no dependency on the rider or the multi-horse
   refactor; built one skin per horse so separation can cut it later. Before horse separation.
   Includes a camera close-up fade (user): body parts too close to the camera, or between the camera and what it
-  follows, dissolve AAA-style (dithered) so you can see through them; only the nearby segments fade.
+  follows, dissolve AAA-style (dithered) so you can see through them; only the nearby segments fade. It's a
+  "Camera close-up" setting with camera behaviours to choose from: Off (today), Fade, Keep out (camera can't overlap
+  the body), Keep out + fade; plus fade style and distance options. Default picked by the user after trying.
 - Horse separation: pick a coupling and the long horse divides into two; each half reshapes the body already at the
   split into its new end (neck and head, or croup and tail). Needs the multi-horse refactor.
 - X-ray on long horses: segments and joins see-through, with practical bones per segment that grow with its legs.

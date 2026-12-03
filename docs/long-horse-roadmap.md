@@ -75,6 +75,17 @@ details). Copy of claude/long-horse-roadmap.md.
   for anything between the camera and what it's following (e.g. the long body hiding his head or the rider).
   The fade follows the camera smoothly (no popping), and the legs and shoulder blades of a faded stretch fade with it.
   Easier with the continuous skin (one material, fade by distance in the shader); X-ray can reuse the same idea.
+- It's a setting, not forced (user, 2026-12-03): a "Camera close-up" choice in the drawer, so the camera behaviours
+  can be compared:
+  - Off - like today: the camera can go right up to and into the body, nothing fades.
+  - Fade - the dithered dissolve above; the camera may overlap the body, the parts it's inside or too close to fade.
+  - Keep out - the camera isn't allowed to overlap the body: it's pushed back out along its line (soft, like a
+    collision spring arm), nothing fades.
+  - Keep out + fade - pushed out where it can be, and whatever still blocks the view (e.g. the long body between
+    the camera and his head) fades.
+  - Extra options under it: fade style (dither dots / soft see-through / cut-away), how close before fading starts,
+    and whether things between the camera and its target fade too (not only things touching the camera).
+  - Default to be chosen by the user after trying them.
 - Scope: only the long horse code in long-horse-test.html. Doesn't depend on the rider (saddle and rider sit on his
   own front body) or on the multi-horse refactor - but build it as one skin per horse, so horse separation later
   just cuts the skin in two. Do it before horse separation.
