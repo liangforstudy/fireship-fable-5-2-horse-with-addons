@@ -21,6 +21,9 @@ How agents work (forks on main, no branches, merges, version numbers), ownership
 "Show hidden buttons" system and the page rules all live in AGENTS.md at the repo root. This doc keeps the plan.
 
 ## Current status (2026-12-03 11:35)
+- Handover (2026-12-03 13:50): the user hands the remaining bug fixes to the next agent (ask the user for your role
+  and the bug list). Then the multi-horse rewrite (plan approved, below), starting with M0 - see tests/horse-tests
+  README for why golden-mh.js hung and how to fix it.
 - Version 1.7.1 (pushed 2026-12-03 13:45): long horse walk <-> stand fix. After a
   trot, stopping left the 2nd leg pair (the back-type section, white sock) frozen mid-stride (~16 deg off standing,
   forever) - the replay of recorded hind poses stops with the phase and its age fade waited up to 30 s. Now every

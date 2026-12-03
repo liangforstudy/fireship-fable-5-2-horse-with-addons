@@ -53,9 +53,12 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   `node golden-mh.js record ../../horse-turns.html` writes golden-mh-1.6.json (rename to the page's version);
   `node golden-mh.js check ../../multi-horse.html` compares (env TOL, default 2e-4). Needs the live-page server setup
   above (/tmp/t on :8765, the server must stay running for the whole run).
-  STATUS: written, NOT yet run successfully. The one attempt was stopped after 10 min without output - first job is
-  to get it running (likely: the server wasn't up, or the async waits for rider / long horse builds stall while the
-  frame loop is stopped) and maybe shorten the script; then record the baseline from 1.7.
+  STATUS: written, NOT yet run successfully. Likely cause (found while building stopstart1.js, 2026-12-03): it stops
+  the page's frame loop (__manual) before the long horse sections are grown, and growing them (#lp1 / changeLong)
+  then never finishes - restart the loop while building (`__manual = false; requestAnimationFrame(__frame)`, as
+  stopstart1.js does), or grow the sections before stopping it. Also run one scenario per browser: switching
+  between manual and live frames in one page made runs crawl. Keep the server running for the whole run (it gets
+  stopped a few minutes after a session goes idle). Then record the baseline from the current main page (1.7.1).
 
 ## Long horse and grass
 - long2.js, long4.js - triangle counts with N body sections, with the whole body in view
