@@ -18,6 +18,10 @@ details). Copy of claude/long-horse-roadmap.md.
   rib and the hind leg, where the belly tucks up. Coupling (B to F) has no real-horse equivalent.
 
 ## Design direction (user, 2026-12-03)
+- Look target: realistic, like Red Dead Redemption 2 / Unreal Engine 5 graphics (see the design target in
+  horse-roadmap). Shortcuts in the HTML code are fine as long as the result looks and moves that way - the long
+  horse too: every segment should read as real horse anatomy (barrel, flank, shoulders), even though the creature
+  itself is fantastical.
 - A long horse reads as a horse train: a chain of units, each with its own shoulders, ribcage and belly. That's
   why the early "no repeated withers bumps" idea was dropped: each unit is built to look like most of a horse, so
   the train can later split up at a coupling into whole horses (see Horse separation) with only small changes at
