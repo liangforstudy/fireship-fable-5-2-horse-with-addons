@@ -7,7 +7,7 @@ A playable, procedural horse in a single HTML file (three.js): walk, trot, cante
 | File | What it is |
 |---|---|
 | `horse-turns.html` | The horse page |
-| `rider.html` | Rider fork of horse-turns.html for getting on/off work (merged back when done) |
+| `rider.html` | Rider fork for getting on/off work; merged into `horse-turns.html` as 1.3 (kept as the rider test page) |
 | `long-horse-test.html` | Work-in-progress copy of the horse page for long horse changes (F B F B legs, his own hindquarters at the back); merged into `horse-turns.html` once approved |
 | `tests/horse-tests/` | Headless Chrome tests for gaits, poses, grass, LOD, drawer |
 | `tests/claude-session/` | Tests for the cart and apple feeding, with reference renders |
