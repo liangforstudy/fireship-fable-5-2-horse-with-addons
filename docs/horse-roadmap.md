@@ -20,19 +20,21 @@ polish work - F B F B legs, his own hindquarters at the back, gap sliders, Brain
 How agents work (forks on main, no branches, merges, version numbers), ownership, hot spots, contracts, the one
 "Show hidden buttons" system and the page rules all live in AGENTS.md at the repo root. This doc keeps the plan.
 
-## Current status (2026-12-03)
+## Current status (2026-12-03 11:35)
 - Main page horse-turns.html is Version 1.5 (1.4 + one "Show hidden buttons" system, built straight on main).
-- rider.html (rider-1.3): MERGED as Version 1.3 (commit 30347c7). Kept as the rider test page. Rider work is PAUSED
-  until the wind, long horse and horseback polish agents have finished and merged; then the multi-horse refactor
-  (see rider-1.3 below).
-- long-horse-test.html: REBASED onto 1.3 (commit 0bdee00) and MERGED as Version 1.4 (commit 2b6eba2). Stays the
-  long horse working copy (label 1.4.x-Long). 1.4 added the long horse block (LONG, sections, joins, gap sliders),
-  BRAIN (gait toggle), WAVE (body wave in poseTrunk), restoreHips() at the start of updateHorse, and the hips bone
-  moved to the end of the line each frame while LONG.n > 0.
-- Horse types: new agent, own fork (e.g. horse-types.html). Plan: docs/horse-types-plan.md (breeds, then
-  cow/goat/pig/deer, fox/dog/cat/cheetah/bear, weasel/otter, reptiles; rider mirrors the horse type). Its T0 step is
-  done inside the multi-horse rewrite.
-- Forks still on 1.4 should rebase onto 1.5 to get the Show hidden system.
+- Merged so far: rider work (1.3), long horse + horseback polish (1.4). Wind and rider are incomplete on purpose:
+  they wait for the multi-horse rewrite (user, 2026-12-03).
+- NOT merged yet: long-horse-test.html 1.4.1-Long "Flank tuck" toggle (commit d943209, after the 1.4 merge).
+- NEXT: the multi-horse rewrite (several horses with their own skeleton, legs, state, gait engine and tail springs;
+  includes horse types T0). Then wind and rider carry on, horse separation, rider as a second horse (types T8).
+  Continuous skin (long horse) doesn't depend on it and can go before or alongside.
+- rider.html (rider-1.3) and long-horse-test.html stay as working copies; both are still based on 1.3 / 1.4, so they
+  rebase onto 1.5 before new work.
+- Horse types: own fork (e.g. horse-types.html), plan in docs/horse-types-plan.md; its T0 step is done inside the
+  multi-horse rewrite.
+- 1.4 history: long-horse-test.html rebased onto 1.3 (0bdee00), merged as 1.4 (2b6eba2) - added the long horse block
+  (LONG, sections, joins, gap sliders), BRAIN, WAVE, restoreHips() at the start of updateHorse, hips bone moved to the
+  end of the line while LONG.n > 0. Rider merged as 1.3 (30347c7).
 
 ## Done (2026-11-21)
 - Turn buttons like Mixmo (90° left/right, 180°, Spook; keys Q E R T). Every turn ends square on a main direction.
