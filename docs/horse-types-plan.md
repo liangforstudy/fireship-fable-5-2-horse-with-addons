@@ -160,6 +160,27 @@ Goal (user, rider-1.3 notes): the horse-like rider "more or less mirrors the mai
   chosen type, walking on four legs with the real gait engine of that type. This plan only needs the refactor
   to take a `type` per animal.
 
+### Mix and match: every rider and every part can be any type (user, 2026-12-03)
+- **Rider:** any animal type, each with a body that matches that type (head, ears, tail, feet, coat painters)
+  in two looks:
+  - **Animal-like** - the type's own body, as close to the real animal as a rider can be (today's Horse-like).
+  - **Human-like** - a more human look of the same type (today's Anthro): human proportions and hands, the
+    type's head, ears, tail, coat and feet (hooves / paws / clawed feet), clothes on or off.
+  So: horse rider, cow rider, fox rider, cheetah rider, lizard rider... each Animal-like or Human-like.
+- **Horse parts** get the same choice, each part on its own:
+  - **Heads** (multi-headed horse: up to 6 per end) - each head picks a type and Animal-like / Human-like
+    (a human-like head = the type's face with more human proportions).
+  - **Long horse segments** - each section picks a type (a horse front, a cow middle, a fox back...).
+  - **Pushmi-pullyu** - each end picks a type.
+- How: a part is built from its type's part kit (head kit, front kit, back kit), warped to fit the joint it sits
+  on (neck width, section girth, leg length), so different types meet without holes. Joins blend the two coats
+  over a short band.
+- Gaits for mixed bodies: each leg pair uses its own type's leg numbers (lift, knee bend, foot), the whole body
+  keeps one rhythm (the front-most type's gait table, or Brain gait) so the legs stay in step.
+- UI: a "Type" picker per part (rider, each head, each section, each pushmi-pullyu end), defaulting to "Same as
+  horse", plus Animal-like / Human-like. Part pickers live with their feature (Long horse group, Heads group...).
+- Needs the multi-horse rewrite to treat a part as "type + look + slot", not hard-coded horse pieces.
+
 ## 8. How it fits the other agents
 
 - **Long horse:** `buildLongShapes()` must sculpt the front and back of the *current type* (pass the type into
@@ -198,6 +219,7 @@ Goal (user, rider-1.3 notes): the horse-like rider "more or less mirrors the mai
 | T6 | Tier D: weasel / ferret (bounding), sea otter on land | Weasel bounds with body arch |
 | T7 | Tier E: sprawl IK, side wave, scales. Monitor lizard first, then croc, iguana, tortoise | Lizard walks with the S-bend |
 | T8 | After the multi-horse refactor: rider = second animal of any type (section 7 step 2) | |
+| T9 | Mix and match: per-part type + Animal-like / Human-like for rider, heads, long sections, pushmi-pullyu ends | A fox rider on a cow-middle long horse with a horse head and a cheetah head |
 
 Performance: every type must hold the phone budget (current horse triangle count +-20 % at the same detail
 setting); the performance dashboard shows it. Tests: one golden frame per type per gait (stand, walk, fastest),
