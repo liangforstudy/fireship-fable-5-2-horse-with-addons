@@ -112,3 +112,8 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
                   (~35 s headless)
 - joinstop1.js  - the same joins from above
 - gallop1.js    - four frames across a gallop stride (body wave)
+
+## Brain gait, long horse sliding legs (1.7.4)
+- brainslip1.js - how far each leg pair's hoof slides along the ground before that pair starts stepping (it waits in
+  its standing pose). Expect <= ~0.25 m per pair (1.7.3: up to 3.5 m, 12 sections at the walk).
+  `node brainslip1.js 12 0 1` (sections, first step 0 front / 1 behind, gait 1-4). ~25 s per case.

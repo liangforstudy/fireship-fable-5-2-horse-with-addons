@@ -235,7 +235,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.7.3</div>
+  <div id="ver">Version 1.7.4</div>
 </div>
 
 <script type="module">
@@ -2617,6 +2617,11 @@ const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THRE
 const BRAIN = { on: true, lead: 0, mix: 1, t0: -99, wasStill: true, D: [], seq: [], snapF: null, snapH: null };
 const BRAIN_GAP = 0.22, BRAIN_STAG = 0.22, BRAIN_RAMP = 0.45;
 const BRAIN_LAG = 0.06, BRAIN_SURGE = 0.025;   // body stretch: a pair that hasn't started yet trails 6 cm; 2.5 cm surge per stride
+// 1.7.4 fix: a pair that hasn't started yet stands in its standing pose, so it slides along with the body. On a very
+// long horse the last pair waited (n+1) * 0.22 s (a 12-pair horse: ~3 s, ~3 m of sliding at the walk). The ripple
+// now also runs on distance: every pair has started by the time the body has moved BRAIN_REACH (how far a planted
+// hoof can trail before it must step), so the wave runs faster down a long body instead of dragging its legs.
+const BRAIN_REACH = 0.25;
 // how far pair k sits further back along the body than usual (Brain only): the skin between pairs stretches a little
 function brainSlack(k) {
   return BRAIN.mix * (BRAIN_LAG * (1 - BRAIN.seq[k]) + BRAIN_SURGE * state.act * BRAIN.seq[k] * (0.5 + 0.5 * Math.sin(TAU * (state.phase - BRAIN.D[k]))));
@@ -2631,9 +2636,13 @@ function brainUpdate(dt) {
     BRAIN.snapF = FRONT_REC.map((nm, k) => (BRAIN.snapF?.[k] ?? new THREE.Quaternion()).copy(B[nm].quaternion));
     BRAIN.snapH = HIND_REC.map((nm, k) => (BRAIN.snapH?.[k] ?? new THREE.Quaternion()).copy(B[nm].quaternion));
   }
-  if (BRAIN.wasStill && !still) BRAIN.t0 = state.time;                       // he's setting off
+  if (BRAIN.wasStill && !still) { BRAIN.t0 = state.time; BRAIN.dist = 0; }   // he's setting off
   BRAIN.wasStill = still;
-  const tt = state.time - BRAIN.t0;
+  BRAIN.dist = (BRAIN.dist ?? 0) + Math.abs(state.v) * dt;                    // how far the body has moved since then
+  const last = n + 1;                                                          // order of the last pair to start
+  // ripple clock: real time, or faster when the body is moving away from the waiting legs (last pair starts and
+  // finishes its ramp by the time the body has moved BRAIN_REACH)
+  const tt = Math.max(state.time - BRAIN.t0, BRAIN.dist / BRAIN_REACH * (last * BRAIN_STAG + BRAIN_RAMP));
   let Db = 0;
   for (let k = 0; k <= n + 1; k++) {
     if (k > 0) Db += (o[k] === 'B' && o[k - 1] === 'F') ? 0 : BRAIN_GAP;

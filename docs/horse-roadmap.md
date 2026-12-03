@@ -15,8 +15,8 @@ single HTML page running in a phone browser, so the code may take any shortcut t
 faked lighting, screen-space tricks, painted detail, procedural animation instead of motion capture, lower detail
 far away. What counts is how it looks and moves on screen, not how "properly" it is computed.
 
-Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html (Version 1.7.3 as of
-2026-12-03 19:00; what each version added is under Current status).
+Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html (Version 1.7.4 as of
+2026-12-03 19:15; what each version added is under Current status).
 
 ## Coordination rules: see [AGENTS.md](../AGENTS.md)
 How agents work (forks on main, no branches, merges, version numbers), ownership, hot spots, contracts, the one
@@ -45,6 +45,15 @@ What's left, in order (summary; details further down):
   legs), the path is held, sections behind stay at standing height with standing legs, end hindquarters stay level.
   Still open: a V-shaped dip at the joint behind the first section (the continuous skin in horse-skin.html may smooth
   it), and the tail flicks out with 1 section.
+- Version 1.7.4 (pushed 2026-12-03 19:15): Brain gait, very long horse, sliding legs fix (built straight on main,
+  user's ask). A leg pair waits for its turn in its standing pose, which rides along with the body, so it slid: pair k
+  started k x 0.22 s after setting off, and with 12 added pairs the last one slid ~3.5 m at the walk before its first
+  step (First step: front legs slightly worse, the forelegs take the first turn). The start ripple now also runs on
+  distance: every pair has started by the time the body has moved BRAIN_REACH = 0.25 m, so on a long horse the wave
+  runs faster down the body. Worst slide before a pair starts: 3.48 -> 0.25 m (walk), 0.86 -> 0.25 m (gallop).
+  Changed code: brainUpdate only (no hot spots). Test: tests/horse-tests/brainslip1.js. Still open, found while
+  testing: front-type section legs slide during their stride too (plain sine swing, not matched to ground speed), and
+  sections added while standing still bunch up at the end of the short saved path until he walks.
 - Version 1.7.3 (pushed 2026-12-03 19:00): wind.html 1.7.2-Wind merged (main unchanged since 1.7.2, so a straight
   copy). Tail root fix: the solid black wedge was NaN normals on the top 3 points of every tail strand (Strands bug,
   which also made the mane float above the crest - both fixed); the dock arches out a little then down; long hair roots
@@ -84,7 +93,7 @@ What's left, in order (summary; details further down):
   close-up default set to Keep out + See-through (would go into horse-main.html as the next
   version; user picks the number). Handed over 2026-12-03 15:55 - see "Handover" in docs/long-horse-roadmap.md.
 - rider.html (rider-1.3) and long-horse-test.html stay as working copies; both are still based on 1.3 / 1.4, so they
-  rebase onto the current main page (1.7.3) before new work.
+  rebase onto the current main page (1.7.4) before new work.
 - Horse types: own fork (e.g. horse-types.html), plan in docs/horse-types-plan.md; its T0 step is done inside the
   multi-horse rewrite.
 - 1.4 history: long-horse-test.html rebased onto 1.3 (0bdee00), merged as 1.4 (2b6eba2) - added the long horse block
