@@ -132,6 +132,22 @@ Cow (Holstein, Hereford, Angus, Jersey, Highland), deer, goat, sheep, pig.
   `snake/motion.js` helps with the wave timing.
 - Tortoise: shell kit replaces the barrel; very slow walk.
 
+### More animals asked for (user, 2026-12-03)
+| Animal | Tier | Notes |
+|---|---|---|
+| Zebra | A (horse breeds) | Confirmed as a horse variant: stripe coat painter, upright brush mane, tufted tail, donkey-ish ears |
+| Pomeranian | C (paws) | Tiny (scale ~0.1), very short legs, huge fluffy coat (long fur shells / strands all over), plumed tail curled over the back, fox face; quick pattering steps |
+| Cats | C (paws) | Breeds / coats like the library's cat (mackerel, classic, ginger, black, tuxedo, calico, grey; long-hair option); bound gait; tail held up |
+| Lion, lioness | C (paws) | One type, two sexes: lion with a big mane (hair system on the neck, wind moves it) and tail tuft; lioness without. Library has lion data |
+| Giraffe | B (hoofed) | Very long neck and legs (neck warp far past the others, 7 neck bones), ossicones, patch coat painter, **pacing walk** (both legs on one side together) and rocking gallop. The user already has a giraffe artifact - use it as a reference for shape and gait |
+| Camel - one hump (dromedary) and two humps (Bactrian) | B (hoofed, soft padded feet) | Hump kit (1 or 2), long curved neck, padded two-toed feet, **pacing** gait. Saddle sits between / behind the humps (saddle anchor per type) |
+| Turtle and tortoise | E (reptiles) | Shell kit replaces the barrel. Tortoise: domed shell, elephant-like legs, very slow walk. Turtle: flatter shell, flippers or webbed feet; swimming needs water (later, like the sea otter) |
+| Dinosaur variants | new tier F | Four-legged ones fit the type system: Triceratops (frill + horns), Stegosaurus (plates + tail spikes), Ankylosaurus (armour + club), long-neck sauropod (like the giraffe, bigger). **Two-legged ones** (T. rex, raptors) need a new 2-leg body plan - the rider on-foot human walk is the starting point. Scales or feathers coat |
+| Long dragon variants | new tier F | Eastern-style long dragon = the **long horse** with dragon parts: many short sections each with a leg pair (or legs only every few sections), body wave side to side and up/down, dragon head kit (horns, whiskers, mane), scales, tail fin. Western dragon (4 legs + wings) later; wings need their own rig |
+
+New gait to add: **pace** (giraffe, camel; also some horse breeds) - lateral pairs together, side-to-side rock.
+New body plans: 2-legged (dinosaurs), winged (Western dragon) - after the 4-legged types.
+
 ## 5. Coats
 
 `coatColor()` becomes a list of **painters** run in order, each with its own palette:
@@ -230,7 +246,9 @@ Goal (user, rider-1.3 notes): the horse-like rider "more or less mirrors the mai
 | T4 | Tier B: cloven hoof, horns kit, cow / goat / sheep / pig / deer heads, their gaits | Cow walks, trots, carries the rider |
 | T5 | Tier C: paws, bushy tail, fur, rotary gallop. Fox first, then dog / wolf / cat / cheetah (Sprint) / bear | Fox trots in a single line; cheetah sprints |
 | T6 | Tier D: weasel / ferret (bounding), sea otter on land | Weasel bounds with body arch |
-| T7 | Tier E: sprawl IK, side wave, scales. Monitor lizard first, then croc, iguana, tortoise | Lizard walks with the S-bend |
+| T6b | Giraffe, camels (pace gait, humps), Pomeranian, cats, lion / lioness | |
+| T7 | Tier E (incl. turtle, tortoise): sprawl IK, side wave, scales. Monitor lizard first, then croc, iguana, tortoise | Lizard walks with the S-bend |
+| T7b | Tier F: long dragons on the long horse sections, four-legged dinosaurs; then the 2-legged plan (T. rex, raptors) | Long dragon waves along with legs in step |
 | T8 | After the multi-horse refactor: rider = second animal of any type (section 7 step 2) | |
 | T9 | Cartoon look for riders (eye kit, toon coat, bigger expressions), then mix and match: per-part type + Animal-like / Human-like for rider, heads, long sections, pushmi-pullyu ends | A fox rider on a cow-middle long horse with a horse head and a cheetah head |
 
