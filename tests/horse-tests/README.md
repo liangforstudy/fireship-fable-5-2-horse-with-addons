@@ -53,3 +53,12 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
 - err.js     - loads a page and prints any script errors
 - shot.js    - hind-leg hole close-ups (takes page name and output prefix)
 - pose*.js   - assorted pose renders (bend, skid, rider variants, gallop crouch, crossing, spook)
+
+Long horse 1.2.x (long-horse-test.html, saved as index.html with the usual sed lines plus
+`s#window.horse = { WAVE, BRAIN, LONG#window.horse = { upd: updateHorse, WAVE, BRAIN, LONG#`):
+- gaps1.js      - gap sliders: segment positions, F to F / B to B rows hidden or greyed, belly join shown or not
+- brain1.js     - Brain gait start-up order for both First step settings
+- flicker1.js   - back-pair leg flicker (frame-to-frame jumps per gait)
+- joins1.js     - close-ups of the front and end joins (node joins1.js <tag>)
+- joinstop1.js  - the same joins from above
+- gallop1.js    - four frames across a gallop stride (body wave)

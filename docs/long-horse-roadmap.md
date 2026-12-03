@@ -1,0 +1,82 @@
+# Long horse roadmap (long-horse-test.html)
+
+Working copy: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/long-horse-test.html
+Shared plan and coordination rules: claude/horse-roadmap.md in the Mixmo project (this file holds the long horse
+details). Copy of claude/long-horse-roadmap.md.
+
+## Words (user, 2026-12-03)
+- Segment: one leg pair with its slice of body (front segment F, back segment B).
+- Unit: a front segment plus the back segment behind it - most of a horse, but without rump and neck (too alien 👽
+  to call a horse).
+- Coupling: the stretch from a back pair to the next front pair (horse anatomy: the loin joining back to
+  hindquarters; trains: what links two carriages). Where a horse train would split. Slider: "Coupling (B to F)".
+- Belly: the stretch from a front pair to the back pair behind it. Slider: "Belly (F to B)".
+- Withers: the ridge on a horse's back between the shoulder blades, just behind the neck (where the saddle's front
+  sits). Croup: the top of the rump.
+
+## Design direction (user, 2026-12-03)
+- A long horse reads as a horse train: a chain of units, each with its own shoulders, ribcage and belly. That's
+  why the early "no repeated withers bumps" idea was dropped: each unit is built to look like most of a horse, so
+  the train can later split up at a coupling into whole horses (see Horse separation) with only small changes at
+  the split.
+- Brain gait follows the same idea: each unit keeps its own timing, like its own horse.
+
+## Done
+- 1.2.1-Long (2026-12-03): F B F B leg rule with odd-count toggle; his own hindquarters at the back; joins
+  without seams; gallop wave along the back; shoulders and ribcage on front segments; ribcage behind back segments;
+  belly in front of his own hind legs unless a back pair is in front of them; skin stretches across joints; gap
+  sliders (hoof to hoof): Belly (F to B) 1.18, Coupling (B to F) 1.02, F to F 1.08, B to B 1.06 (F to F / B to B
+  only for odd counts, hidden or greyed otherwise); back-pair leg flicker fixed.
+- 1.2.2-Long (2026-12-03): Gait toggle Old / Brain (Horse section).
+  - Brain (user): his brain is in his head. When he sets off, a "First step" toggle picks which pair moves first:
+    his front legs, or the pair behind them. Every pair starts after the pair in front of it and keeps time with
+    it: a back pair has the same timing as the front pair ahead (like a real horse's hind legs), and each new unit
+    starts 0.22 of a stride later. His own fore and hind legs join in the sequence.
+  - The body between pairs stretches ever so slightly (user): a pair that hasn't started trails 6 cm, then
+    catches up; while moving, each pair surges 2.5 cm with its stride.
+  - Smooth: each pair eases in over 0.45 s; switching Old / Brain blends over 0.6 s.
+  - "B to F gap" slider renamed "Coupling (B to F)".
+- 1.2.3-Long (2026-12-03): P1 body wave on his own spine (normal horse too): croup rises as the hind legs push off,
+  then the withers; neck pumps against it; 3 cm lift while all four hooves are off the ground; full at the gallop,
+  half at the canter, fades in the skid; "Body wave" toggle. The segments' hump now follows each pair's timing.
+
+## Tests (tests/horse-tests, see its README)
+- long5.js (leg order, topline steps), wave1.js (body wave), gaps1.js (gap sliders, belly join), brain1.js (Brain
+  start-up order), flicker1.js (back-pair leg flicker), joins1.js / joinstop1.js (join close-ups), gallop1.js
+  (gallop stride frames).
+
+## Roadmap (user, 2026-12-03)
+
+### Horse separation
+- A long horse can divide itself into two shorter long horses. For now you command it: pick a coupling (or another
+  point between two leg pairs) and tell it to divide there.
+- Both halves become whole horses by reusing what is already at the split, not by adding new parts on top
+  (user, 2026-12-03):
+  - Back half, at a front segment: it already has shoulders, so it only grows a neck and head (with mane) out of
+    its front end.
+  - Front half, at a back segment: it only grows a croup and tail behind its hind legs.
+  - The body in between morphs seamlessly into the new parts: belly turns into the neck and head, the chest turns
+    into the rump - and the other way round for back segments.
+- Animated as a smooth morph (body slice reshapes, neck and head / croup and tail grow out), then the two halves
+  move apart.
+- Needs the multi-horse refactor (several horses with their own state, gait engine and tail springs) - same
+  refactor the rider plan needs (horse-roadmap, rider-1.3 LATER).
+- Open questions: what happens if the split is between two pairs of the same type (F F or B B); does the back half
+  walk on its own (AI) or stand; can two horses join back together; which half keeps the saddle and rider (the
+  front, under the saddle-anchor contract).
+
+### X-ray on long horses
+- Today X-ray only shows his own body; the segments stay solid. Fix: segments and joins switch to the
+  see-through X-ray material too.
+- Show practical bones for each segment: spine through the slice, ribs, and the leg bones of each pair (shoulder
+  blade / upper arm / forearm / cannon for F, thigh / gaskin / cannon for B), so the skeleton reads as one long body.
+- Built so it survives the later leg-growing system (legs appearing out of the belly as the body is dragged
+  longer): bones are part of each segment's own build, grow with its legs, and appear and disappear with them.
+
+### Next from the horseback polish plan
+- P2 More life in the gaits (walk nod, hip roll, breathing, sweat, in-between strides), per unit with Brain timing.
+- P3 Feedback and feel (hoof dust, hoof sounds per pair with a cap for phones, wave camera, ears).
+
+### Earlier ideas still open
+- Drag the rump to stretch the body; legs grow out of the belly at about 1.6x (user's plan, 2026-11-26).
+- Faint soft lines still visible where segments meet in close-ups; withers ridge a bit lumpy.
