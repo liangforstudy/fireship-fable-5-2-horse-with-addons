@@ -406,8 +406,9 @@ The horse train (long horse) reacts to the world along its whole length, not onl
   ("Giddy up!"), then tumbles forward so the front lands on the far side and his body spans the gap as a bridge,
   while the rider clings on as the bridge forms. Needs: the terrain system (gaps to detect), the long horse rear,
   the front pairs planting on the far bank while the back pairs hold the near bank, and a rider "cling on" pose
-  (Rider off/on role). Open: how he gets up again and crosses (walks over himself? folds back up?), how long the
-  gap may be for his length, and whether other horses or riders can walk across him.
+  (Rider off/on role). Answers (user, 2026-12-04): afterwards he folds back up on the far side; how wide a gap
+  he can span for his length is decided when we get there; riders on foot may walk across him, other horses may
+  not (too big, too heavy, too painful for him).
 
 ### X-ray on long horses
 - Today X-ray only shows his own body; the segments stay solid. Fix: segments and joins switch to the
