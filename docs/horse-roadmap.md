@@ -24,6 +24,7 @@ How agents work (forks on main, no branches, merges, version numbers), ownership
 
 ## Current status (2026-12-03 16:50)
 What's left, in order (summary; details further down):
+0. Tail root fix: done in wind.html (1.7.2-Wind, 2026-12-03 evening), waiting for the user's look and merge approval.
 1. Remaining bug fixes on the main page (next agent asks the user for its role and the bug list).
 2. Multi-horse rewrite M0-M5 (plan approved, below). Code freeze on the forks during M1-M3.
 3. Waiting on the user: continuous skin + Camera close-up + X-ray in horse-skin.html (look, default, merge approval).
@@ -82,7 +83,33 @@ What's left, in order (summary; details further down):
   (LONG, sections, joins, gap sliders), BRAIN, WAVE, restoreHips() at the start of updateHorse, hips bone moved to the
   end of the line while LONG.n > 0. Rider merged as 1.3 (30347c7).
 
-## Wind: tail root fix (assigned to the wind agent, user 2026-12-03)
+## Wind: tail root fix (assigned to the wind agent, user 2026-12-03) - DONE in wind.html 1.7.2-Wind, waiting for merge approval
+Built 2026-12-03 in the new wind fork (wind.html, label 1.7.2-Wind, from horse-main.html 1.7.2).
+- Real cause of the black wedge: a bug in the shared `Strands` class (`side[j] || side`, `nrm[j] || nrm`). When one
+  side or normal is passed for the whole strand, the first points read a number instead of an array, so they got NaN.
+  Tail: the top 3 points of all 1000 strands had NaN normals and rendered pure black (the solid wedge with the hard
+  edge). Mane: the first 2 points of every lock had NaN positions, so the mane started a few cm above the crest
+  (floating); forelock: 3rd point. Fixed (checks whether it got one per point). The rider's tail was not affected.
+- Dock: now arches out from the croup a little and then turns down (`DOCK` line, two round cones on tail0; the bones
+  didn't move, so the springs, golden numbers and the rider's topline are untouched), so the hair stands off the
+  buttocks before it falls.
+- Dock colour (`dockDark`): the top keeps the bay coat near the tail head and the black thins in down the dock (soft,
+  noisy edge); the sides and underside, under the hair, go dark sooner.
+- Roots: on the dock from just below the tail head, the ones on its top start further down (none above the dock, so no
+  spike: highest root now 1.451, was 1.508). Every strand on the dock starts in the dock's own skin colour there and
+  darkens to its hair colour over the first few cm (new optional `root` argument of `Strands.add`), the high ones are
+  finer. Same random draws per strand, so nothing else in the layout moved.
+- Tests: tests/horse-tests/tailroot1.js (new; passes on wind.html, 4 fails on horse-main.html 1.7.2 as expected, ~12 s),
+  springs.js on wind.html all passed (18.4 s; same numbers as main, turnSide varies run to run on both). Looked at
+  stand / trot / gallop, rear and 3/4 close-ups, the mane, and the rider's tail (same as on main). Long horse: loads
+  with 2 sections, no errors (not looked at closely).
+- Hot spots: none. Shared code touched: `Strands` (mane, tail, rider tail all use it).
+- Also checked moving (vs main): irritated swish frames, turn at the trot, stop from a gallop - the hair stays on the
+  dock and swings with it, no gap, wedge or spike.
+- Open (user to decide): from behind, the bay dock top reads as a bald knob. On a real bay the long hair grows from
+  the top and sides of the dock (black almost from the tail head) and the underside is bare dark skin - the reverse
+  of the diagnosis's idea followed here. Offered to switch it round (roots on top and sides, underside bare).
+Original diagnosis (from the iPhone picture):
 Seen on the iPhone (horse-main.html 1.7.2, standing, side view): the top of the tail looks wrong. Diagnosis from the
 picture and the code (not yet tested):
 1. Solid black wedge at the top: buildHorse() paints the whole dock (bone tail0) black from close to the croup, and

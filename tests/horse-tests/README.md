@@ -33,6 +33,12 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   settings, plus the Hair panel, Show hidden, no tooltips and Far shadows default. Prints timings for each part and
   the total. `node springs.js`; env `PW` = path to playwright-core, `GPU=1` to render on the graphics card.
 
+- tailroot1.js - tail root fix (1.7.2-Wind): no NaN points / normals in the hair meshes, no tail root above the tail
+  head, dock top in coat colour near the croup, mane roots on the crest. `node tailroot1.js [page]` (default
+  ../../wind.html; env PW, CHROME). ~12 s. Fails 4 of 5 on horse-main.html 1.7.2 (the bug it guards).
+- tail.js is out of date: the rider is now built through the loading toast, which it never lets finish (it stubs
+  requestAnimationFrame first), so its shots show no rider.
+
 ## Show hidden buttons (live.html)
 - showhidden1.js - v1.5 one "Show hidden buttons" system: walks no rider / riding / on foot / cart / springs off /
   Brain / long horse odd-even and checks every tagged control and hint is shown, hidden (Show hidden off) or greyed and
