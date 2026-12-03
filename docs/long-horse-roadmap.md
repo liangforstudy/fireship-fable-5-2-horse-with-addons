@@ -99,6 +99,8 @@ details). Copy of claude/long-horse-roadmap.md.
 #### Skin: user's look (2026-12-03 17:20, iPhone, 31 sections curled round, cart hitched, One skin)
 - Camera close-up default set to Keep out + fade with the See-through style. Fade (the Dots screen-door style as
   default) needs more work than the user expected - open, not urgent.
+- MERGED into horse-main.html as Version 1.7.7 (2026-12-04, user: "that's all for the skin! You can merge upstream").
+  Tests on 1.7.7 in docs/horse-roadmap.md (Current status). horse-skin.html is now 1.7.7-Skin (= main).
 - (was) NEEDS WORK before merging: the One skin has lost the coat's texture look - the long body reads smooth and flat next
   to his own body and to the old Pieces, which keep it. Likely causes (not yet checked): (a) the fine hair grain is
   the mix of two noise samples across a gap (hairAt at two offsets, mixed by aNx.z), and averaging two independent

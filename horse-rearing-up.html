@@ -159,8 +159,8 @@
     <h2>Hair</h2>
     <div class="row"><button id="tailSpr" class="pill on">Tail springs</button></div>
     <p class="hint">The tail lags, bounces and flings out in turns. Off: the old fixed motion, and the sliders do nothing.</p>
-    <div class="slide tailOpt" data-when="springs"><label for="tkS">Stiffness</label><input id="tkS" type="range" min="0.2" max="3" step="0.05" value="1"><output id="tkV">1.00</output></div>
-    <div class="slide tailOpt" data-when="springs"><label for="tgS">Push</label><input id="tgS" type="range" min="0" max="3" step="0.05" value="1"><output id="tgV">1.00</output></div>
+    <div class="slide tailOpt" data-when="springs"><label for="tkS">Stiffness</label><input id="tkS" type="range" min="0.2" max="3" step="0.05" value="3"><output id="tkV">3.00</output></div>
+    <div class="slide tailOpt" data-when="springs"><label for="tgS">Push</label><input id="tgS" type="range" min="0" max="3" step="0.05" value="3"><output id="tgV">3.00</output></div>
     <p class="hint tailOpt" data-when="springs">Stiffness (TK): how hard the tail is pulled back to its pose. Push (TG): how far braking, turns, bounce and breeze move it; 0 = none.</p>
     <div class="slide tailOpt" data-when="springs"><label for="stS">Strands</label><input id="stS" type="range" min="0" max="2" step="0.05" value="1"><output id="stV">1.00</output></div>
     <p class="hint tailOpt" data-when="springs">Strands: how much single hairs lift and flick on their own in the wind (mane and tail); 0 = they move only with their lock.</p>
@@ -248,7 +248,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.7.2-Rear</div>
+  <div id="ver">Version 1.7.7-Rear</div>
 </div>
 
 <script type="module">
@@ -262,6 +262,7 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 const lerp = (a, b, t) => a + (b - a) * t;
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const frac = x => x - Math.floor(x);
+const wrapHalf = x => x - Math.round(x);   // -0.5 .. 0.5 (fractions of a stride)
 const wrapPi = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 
@@ -603,6 +604,12 @@ const POLL = [1.26, 1.98], HD = [0.62, -0.78], HN = [-0.78, -0.62];
 const HP = (a, b, z = 0) => [POLL[0] + HD[0] * a + HN[0] * b, POLL[1] + HD[1] * a + HN[1] * b, z];
 const EYE = HP(0.195, 0.05), MUZZLE = HP(0.57, 0.075), STAR = HP(0.15, 0.0), NOSTRIL = HP(0.6, 0.03);
 
+const DOCK = [[-0.885, 1.465, 0], [-0.948, 1.392, 0], [-0.99, 1.27, 0]];   // dock line: tail head, bend, end
+function dockAt(u) {                                  // point on the dock line, u 0 = tail head .. 1 = end (by height)
+  const y = lerp(DOCK[0][1], DOCK[2][1], u), k = y >= DOCK[1][1] ? 0 : 1, a = DOCK[k], b = DOCK[k + 1];
+  return [lerp(a[0], b[0], (a[1] - y) / (a[1] - b[1])), y];
+}
+const dockU = y => clamp((DOCK[0][1] - y) / (DOCK[0][1] - DOCK[2][1]), 0, 1);
 function defineAnatomy() {
   const T = { k: 0.065, f: 0.14 };
   // barrel
@@ -614,7 +621,10 @@ function defineAnatomy() {
   // hindquarters
   EL('hips', [-0.60, 1.31, 0], [0.33, 0.29, 0.275], { k: 0.07, f: 0.13 });
   for (const s of [1, -1]) EL('hips', [-0.60, 1.40, s * 0.12], [0.25, 0.20, 0.17], { k: 0.07, f: 0.12 });
-  RC('tail0', [-0.89, 1.46, 0], [-0.975, 1.27, 0], 0.048, 0.03, { k: 0.04, f: 0.06 });
+  // dock (1.7.2-Wind tail root fix): arches out from the croup a little, then turns down, so the hair stands off the
+  // buttocks before it falls (it used to point almost straight down and the hair hung flat against them)
+  RC('tail0', DOCK[0], DOCK[1], 0.048, 0.04, { k: 0.04, f: 0.06 });
+  RC('tail0', DOCK[1], DOCK[2], 0.04, 0.03, { k: 0.04, f: 0.06 });
   // chest
   EL('chest', [0.59, 1.22, 0], [0.21, 0.25, 0.235], { k: 0.07, f: 0.12 });
   for (const s of [1, -1]) EL('chest', [0.62, 1.05, s * 0.075], [0.10, 0.12, 0.08], { k: 0.05, f: 0.09 });
@@ -888,15 +898,17 @@ function makeHairMaterial(amount, clumpOff = CLUMP.off) {   // clumpOff: whose l
 }
 class Strands {                                       // hair as skinned ribbons
   constructor() { this.pos = []; this.nor = []; this.col = []; this.si = []; this.sw = []; this.hair = []; this.str = []; this.idx = []; }
-  add(pts, side, nrm, w0, w1, color, phase, skin, tipOf, clump = -1) {
+  add(pts, side, nrm, w0, w1, color, phase, skin, tipOf, clump = -1, root = null) {   // root: { c, len } = fade in from colour c over the first len of the strand
     const loose = frac(phase * 7.31 + 0.17);   // from the phase, so no extra random draws (keeps the hair layout identical)
     const base = this.pos.length / 3, n = pts.length;
     for (let j = 0; j < n; j++) {
-      const s = j / (n - 1), w = lerp(w0, w1, s * s) * 0.5 * (0.35 + 0.65 * Math.min(1, s * 5)), p = pts[j], sd = side[j] || side, nm = nrm[j] || nrm, sk = skin(p, s);
+      const s = j / (n - 1), w = lerp(w0, w1, s * s) * 0.5 * (0.35 + 0.65 * Math.min(1, s * 5)), p = pts[j], sd = Array.isArray(side[0]) ? side[j] : side, nm = Array.isArray(nrm[0]) ? nrm[j] : nrm, sk = skin(p, s);
       for (const e of [-1, 1]) {
         this.pos.push(p[0] + sd[0] * w * e, p[1] + sd[1] * w * e, p[2] + sd[2] * w * e);
         this.nor.push(nm[0], nm[1], nm[2]);
-        const sh = 0.75 + 0.5 * s; this.col.push(color.r * sh, color.g * sh, color.b * sh);
+        const sh = 0.75 + 0.5 * s;
+        if (root) { const f = sstep(0, root.len, s); this.col.push(lerp(root.c[0], color.r * sh, f), lerp(root.c[1], color.g * sh, f), lerp(root.c[2], color.b * sh, f)); }
+        else this.col.push(color.r * sh, color.g * sh, color.b * sh);
         this.si.push(sk[0], sk[1], sk[2], sk[3]); this.sw.push(sk[4], sk[5], sk[6], sk[7]);
         this.hair.push(tipOf ? tipOf(s) : s, phase); this.str.push(clump, loose, s, 0);
       }
@@ -980,6 +992,13 @@ function earGeometry() {
   return g;
 }
 
+const _dn = [0, 0, 0];
+function dockDark(x, y, z) {                          // 0..1 how black the dock's skin is here (1.7.2-Wind tail root fix)
+  // like a real bay: the body coat ends where the dock leaves the croup and the whole dock is dark (the top and sides
+  // are under the tail hair, the underside is bare dark skin), with a soft noisy edge
+  fieldNormal(x, y, z, _dn); const top = clamp(-0.76 * _dn[0] + 0.65 * _dn[1], 0, 1), lo = -0.1 + 0.04 * top;
+  return sstep(lo, lo + 0.18, dockU(y) + (vnoise(x * 60, y * 60, z * 60) - 0.5) * 0.08);
+}
 function buildHorse() {
   defineAnatomy();
   const { pos, idx } = meshField(0.0085);
@@ -989,7 +1008,8 @@ function buildHorse() {
     const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
     coatColor(x, y, z, col, i * 3); weightsAt(x, y, z, si, sw, i * 4);
     for (let n = 0; n < 4; n++) if (si[i * 4 + n] === boneIndex.tail0) {      // the dock is black on a bay
-      const k = 1 - sstep(0.06, 0.4, sw[i * 4 + n]);   // dark from close to the croup, so no brown wedge shows above the hair when the tail lifts
+      // tail root fix (1.7.2-Wind, merged in 1.7.3): coat ends where the dock leaves the croup with a soft edge (dockDark)
+      const k = 1 - sstep(0.06, 0.4, sw[i * 4 + n]) * dockDark(x, y, z);
       col[i * 3] = lerp(C_BLACK.r, col[i * 3], k);
       col[i * 3 + 1] = lerp(C_BLACK.g, col[i * 3 + 1], k); col[i * 3 + 2] = lerp(C_BLACK.b, col[i * 3 + 2], k); }
   }
@@ -1072,20 +1092,32 @@ function buildHorse() {
     for (let k = 0; k < 4; k++) if (y >= ty[k + 1]) { const t = (ty[k] - y) / (ty[k] - ty[k + 1]); return [tb[k], tb[k + 1], 0, 0, 1 - t, t, 0, 0]; }
     return [tb[4], 0, 0, 0, 1, 0, 0, 0]; };
   for (let i = 0; i < 1000; i++) {
-    const t = Math.pow(rnd(), 0.75), cx0 = lerp(-0.888, -0.98, t), cy0 = lerp(1.50, 1.26, t), be = rnd() * TAU;   // roots start right at the top of the dock
-    const cb = Math.cos(be), sb = Math.sin(be), yEnd = 0.27 + 0.36 * rnd() * rnd(), Rm = 0.02 + 0.10 * Math.sqrt(rnd()), kink = (rnd() - 0.5) * 0.06;
-    const pts = [], sides = [], ph = rnd() * TAU;
+    // 1.7.2-Wind tail root fix, the way a real horse grows it: the long hair roots on the top and sides of the dock,
+    // from just below the tail head, and lies back along it; the underside (facing the buttocks) is bare skin, with
+    // hair only near the dock's end. The top ones start up on the dock's rounded cap. Same random draws per strand as before, so the rest of the layout doesn't move.
+    const t = Math.pow(rnd(), 0.75), be = rnd() * TAU, cb = Math.cos(be), sb = Math.sin(be);
+    const uUnder = Math.pow(Math.max(0, cb), 1.5), u0 = lerp(0.03 - 0.12 * Math.max(0, -cb) + 0.7 * uUnder, 1.06, t), cy0 = dockAt(Math.min(u0, 1))[1] - Math.max(0, u0 - 1) * 0.2;
+    const yEnd = 0.27 + 0.36 * rnd() * rnd(), Rm = 0.02 + 0.10 * Math.sqrt(rnd()), kink = (rnd() - 0.5) * 0.06;
+    const pts = [], sides = [], ph = rnd() * TAU, dE = DOCK[2];
     for (let j = 0; j <= 13; j++) {
-      const s = j / 13, R = 0.02 + Rm * sstep(0, 0.5, s) * (1 - 0.3 * sstep(0.65, 1, s));
-      const xc = lerp(cx0, -1.04, sstep(0, 0.45, s)) - 0.02 * Math.sin(Math.PI * s);
-      pts.push([Math.min(xc + cb * R * 0.85, lerp(-0.90, -0.955, sstep(0, 0.25, s)) - 0.0) + kink * s * s, lerp(cy0, yEnd, Math.pow(s, 0.95)),
+      const s = j / 13, R = 0.02 + Rm * sstep(0, 0.5, s) * (1 - 0.3 * sstep(0.65, 1, s)), y = lerp(cy0, yEnd, Math.pow(s, 0.95));
+      // centre follows the dock's arch down to its end, then carries on out a little and falls
+      const xc = y >= dE[1] ? dockAt(dockU(y))[0] : lerp(dE[0], -1.05, sstep(dE[1], 0.95, y)) - 0.02 * Math.sin(Math.PI * sstep(dE[1], yEnd, y));
+      pts.push([Math.min(xc + cb * R * 0.85, lerp(-0.90, -0.955, sstep(0, 0.25, s))) + kink * s * s, y,
         sb * R * 1.05 + 0.012 * Math.sin(s * 5 + ph) * s]);
       if (s < 0.3) pushOut(pts[j], 0.002 + 0.004 * s / 0.3);   // the hair grows from the dock's skin, all round it, not from inside it (that left a bare stub on top)
       const tw = be + s * 1.2 * (kink * 20); sides.push([-Math.sin(tw), 0, Math.cos(tw)]);
     }
     cHair.copy(hA).lerp(hB, rnd() * rnd());
     const clump = Math.floor(((be / TAU) % 1) * (CLUMP.n / 2)) + (Rm > 0.075 ? CLUMP.n / 2 : 0);   // 10 around the tail x inner / outer
-    tail.add(pts, sides, [cb * 0.8 - 0.25, 0.2, sb * 0.9], 0.019, 0.007, cHair, rnd(), tailSkin, s => s * 0.45, clump);
+    // every strand on the dock starts in the dock's own skin colour there and darkens to its hair colour over the
+    // first few cm, so it grows out of the skin instead of starting with a hard black edge
+    // the ones near the tail head are finer (short hairs where the coat turns into the tail)
+    const hi = 1 - sstep(-0.05, 0.4, u0), rc = [0, 0, 0], p0 = pts[0];
+    coatColor(p0[0], p0[1], p0[2], rc, 0); const dk = dockDark(p0[0], p0[1], p0[2]);
+    for (let q = 0; q < 3; q++) rc[q] = lerp(rc[q], [C_BLACK.r, C_BLACK.g, C_BLACK.b][q], 0.4 + 0.6 * dk);   // tail hair is black from the root; only a hint of the coat
+    tail.add(pts, sides, [cb * 0.8 - 0.25, 0.2, sb * 0.9], 0.019 * (1 - 0.45 * hi), 0.007, cHair, rnd(), tailSkin, s => s * 0.45, clump,
+      u0 < 1 ? { c: rc, len: 0.04 + 0.03 * hi } : null);
   }
   tail.mesh(makeHairMaterial(0.25));
 }
@@ -1101,6 +1133,7 @@ const KEYS = [
   { v: 11.0, T: 0.44, duty: 0.21, off: [0.40, 0.53, 0, 0.13], hF: 0.23, hH: 0.16, knee: 108, load: 19, base: 0.0, amp: -0.05, W: 0.6, spine: 10, neck: 22 },
 ];
 const G = { off: [0, 0, 0, 0] };
+const LEG_OFF = [0, 0, 0, 0];   // 1.7.3-Gait: each own leg's live footfall offset (see updateLegStates)
 function sampleGait(v) {
   let i = 0; while (i < KEYS.length - 2 && v > KEYS[i + 1].v) i++;
   const a = KEYS[i], b = KEYS[i + 1], t = clamp((v - a.v) / (b.v - a.v), 0, 1);
@@ -1110,7 +1143,7 @@ function sampleGait(v) {
 const state = { x: 0, z: 0, yaw: 0, v: 0, omega: 0, accel: 0, gait: 0, steer: 0, phase: 0.1, idle: true, act: 0,
   dropF: 0, dropH: 0, time: 0, rear: -1, pendingRear: false, resume: -1, rearR: 0, rearOff: 0,
   lookYaw: 0, lookPitch: 0, wind: 0, swish: 9, nextSwish: 3, earT: [2, 3.5], earF: [9, 9], pitch: 0,
-  headF: 0, omegaF: 0, bend: 0, bendRate: 0, turnTo: null, turnDir: 0, turnWait: false, turnResume: -1, skid: 0,
+  headF: 0, omegaF: 0, bend: 0, bendRate: 0, turnTo: null, turnDir: 0, turnWait: false, turnResume: -1, skid: 0, sliding: null, skidV: 0,
   boost: 1, spook: 0, spookT: -1, spookGait: -1, cross: [0, 0], crossIn: [-1, -1],   // [front, hind]
   pivotFront: false, bendOn: true, ridden: false };
 const WX = 0.45, HX = -0.62, SPAN = WX - HX, BMAX = 22 * D2R, FRONT_SHARE = 0.5;   // withers / hips along the body, max bend
@@ -1219,16 +1252,30 @@ let dtLeg = 0;
 function updateLegStates(dt, moving) {
   dtLeg = dt;
   let allDown = true, settled = true;
+  // 1.7.3-Gait: each leg keeps its own footfall offset (L.off). It changes only at touchdown, so a planted hoof always
+  // runs its stance at the normal speed. Before, the offsets slid with speed (canter -> trot moves FR's by 0.44 of a
+  // stride in ~0.55 s), which nearly froze that leg's clock: it stayed planted ~0.55 s, got dragged ~2.6 m behind
+  // and the front sank 20 cm. Now the swing speeds up or slows down (0.65x-1.6x) to land when the new pattern wants
+  // it, the way a real horse's change-over stride looks.
+  const moveK = sstep(0.15, 0.4, state.act);   // standing / setting off: the old fixed pattern
   for (const L of legs) {
-    const p = frac(state.phase - G.off[L.i]); L.p = p;
+    if (L.off === undefined) L.off = G.off[L.i];
+    if (moveK < 1 && L.stance) L.off = frac(L.off + wrapHalf(G.off[L.i] - L.off) * (1 - moveK) * Math.min(1, dt * 6));
+    const p = frac(state.phase - L.off); L.p = p; LEG_OFF[L.i] = L.off;
     if (L.stance) {
       L.u = p < G.duty ? p / G.duty : (p > (G.duty + 1) / 2 ? 0 : 1);
       const far = homeWorld(L, _t).distanceTo(L.lock);
       if (far > 0.045) settled = false;
       if (state.skid > 0.05) {     // skid: planted hooves slide along with the body (a bit slower than it)
-        const sl = state.v * 0.8 * state.skid * dtLeg;
+        const sl = state.v * (L.front ? 0.92 : 1) * state.skid * dtLeg;   // 1.7.3-Gait: hinds slide along under him, fronts brace (was 0.8 for all, which left the legs stretched out after the skid)
         L.lock.x += Math.cos(state.yaw) * sl; L.lock.z -= Math.sin(state.yaw) * sl;
       }
+      // 1.7.3-Gait safety net: a planted leg stretched past its reach, late in its stance, with its partner down
+      // (so that end is still held up): pick it up now instead of sinking the body to keep it planted
+      const mate = legs[L.i ^ 1];
+      if (!state.idle && state.rear < 0 && (state.skid < 0.3 || state.v < 0.5) && (L.over0 || 0) > 0.005 && L.u > 0.4 && mate.stance && (mate.over0 || 0) < L.over0) {
+        L.stance = false; L.sw = 0.05; L.p0.copy(L.gNow); L.stepScale = 1;
+      } else
       if (!state.idle && state.rear < 0 && p >= G.duty && state.skid < 0.3) {
         const sExp = (p - G.duty) / (1 - G.duty);
         if (sExp < 0.4 && (moving || far > 0.045)) {
@@ -1236,8 +1283,16 @@ function updateLegStates(dt, moving) {
         }
       }
     } else {
-      L.sw += dt * state.boost / ((1 - G.duty) * G.T);
-      if (L.sw >= 1) { L.stance = true; L.sw = 0; L.u = 0;
+      let m = 1;
+      if (moveK > 0 && !state.idle && state.skid < 0.3) {   // land on the new pattern's beat (time left, in strides)
+        const nom = (1 - L.sw) * (1 - G.duty);
+        let rem = frac(G.off[L.i] - state.phase); if (rem < 1e-3) rem += 1;
+        if (Math.abs(Math.log(nom / (rem + 1))) < Math.abs(Math.log(nom / rem))) rem += 1;
+        m = lerp(1, clamp(nom / Math.max(rem, 1e-3), 0.65, 1.6), moveK);
+      }
+      if (!state.idle && state.skid < 0.3 && (legs[L.i ^ 1].over0 || 0) > 0) m = Math.max(m, 1.6);   // partner over-stretched: hurry this hoof down
+      L.sw += dt * state.boost * m / ((1 - G.duty) * G.T);
+      if (L.sw >= 1) { L.stance = true; L.sw = 0; L.u = 0; L.off = frac(state.phase); L.p = 0;
         homeWorld(L, L.lock, 0, state.v * G.duty * G.T * 0.5);
         hoofSound(0.25 + 0.75 * clamp(state.v / 9, 0, 1) * L.stepScale + (moving ? 0 : -0.1)); }
     }
@@ -1313,12 +1368,13 @@ function solveAllLegs() {
       }
       L.phi *= 1 - wFK; L.glideW = 1 - wFK;
     } else if (L.stance) { if (L.front) oF = Math.max(oF, over); else oH = Math.max(oH, over); }
+    L.over = L.stance && wFK <= 0 ? over : 0;          // 1.7.3-Gait: read next frame by updateLegStates (over-reach safety net)
     applyLeg(L);
   }
   return [oF, oH];
 }
 
-const HAIR = { on: true, k: 1, g: 1, strand: 1, breeze: 1, gust: 1 };   // tail springs on/off, stiffness (TK) and push (TG) multipliers; per-strand motion, breeze, gusts
+const HAIR = { on: true, k: 3, g: 3, strand: 1, breeze: 1, gust: 1 };   // tail springs on/off, stiffness (TK) and push (TG) multipliers (default 3 / 3 since 1.7.6, user); per-strand motion, breeze, gusts
 const lookTarget = new V3(), pointer = new THREE.Vector2(0, 0), raycaster = new THREE.Raycaster();
 let pointerTime = -99;
 function poseSecondary(dt) {
@@ -2333,13 +2389,13 @@ function rfToggle() {
   if (!riderUp || !tack || !tack.visible) return;
   if (RF.mode === 'seated') {
     if (!state.ridden) return;
-    if (state.v > 0.25) { setGait(0, true); RF.pendingOff = true; rfSay('Stopping to get off…'); }
+    if (state.v > 0.25) { setGait(0, true, true); RF.pendingOff = true; rfSay('Stopping to get off…'); }
     else rfStartDismount();
   } else if (RF.mode === 'foot') {
     if (RF.auto) { RF.auto = false; return; }
     const s = rfSpotWorld(_rv2);
     if (Math.hypot(s.x - RF.x, s.z - RF.z) > 4) { rfSay('Walk up to the horse first (ring by its left shoulder)'); return; }
-    if (state.v > 0.15) setGait(0, true);
+    if (state.v > 0.15) setGait(0, true, true);
     RF.auto = true;
   }
 }
@@ -3136,6 +3192,11 @@ const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THRE
 const BRAIN = { on: true, lead: 0, mix: 1, t0: -99, wasStill: true, D: [], seq: [], snapF: null, snapH: null };
 const BRAIN_GAP = 0.22, BRAIN_STAG = 0.22, BRAIN_RAMP = 0.45;
 const BRAIN_LAG = 0.06, BRAIN_SURGE = 0.025;   // body stretch: a pair that hasn't started yet trails 6 cm; 2.5 cm surge per stride
+// 1.7.4 fix: a pair that hasn't started yet stands in its standing pose, so it slides along with the body. On a very
+// long horse the last pair waited (n+1) * 0.22 s (a 12-pair horse: ~3 s, ~3 m of sliding at the walk). The ripple
+// now also runs on distance: every pair has started by the time the body has moved BRAIN_REACH (how far a planted
+// hoof can trail before it must step), so the wave runs faster down a long body instead of dragging its legs.
+const BRAIN_REACH = 0.25;
 // how far pair k sits further back along the body than usual (Brain only): the skin between pairs stretches a little
 function brainSlack(k) {
   return BRAIN.mix * (BRAIN_LAG * (1 - BRAIN.seq[k]) + BRAIN_SURGE * state.act * BRAIN.seq[k] * (0.5 + 0.5 * Math.sin(TAU * (state.phase - BRAIN.D[k]))));
@@ -3150,9 +3211,13 @@ function brainUpdate(dt) {
     BRAIN.snapF = FRONT_REC.map((nm, k) => (BRAIN.snapF?.[k] ?? new THREE.Quaternion()).copy(B[nm].quaternion));
     BRAIN.snapH = HIND_REC.map((nm, k) => (BRAIN.snapH?.[k] ?? new THREE.Quaternion()).copy(B[nm].quaternion));
   }
-  if (BRAIN.wasStill && !still) BRAIN.t0 = state.time;                       // he's setting off
+  if (BRAIN.wasStill && !still) { BRAIN.t0 = state.time; BRAIN.dist = 0; }   // he's setting off
   BRAIN.wasStill = still;
-  const tt = state.time - BRAIN.t0;
+  BRAIN.dist = (BRAIN.dist ?? 0) + Math.abs(state.v) * dt;                    // how far the body has moved since then
+  const last = n + 1;                                                          // order of the last pair to start
+  // ripple clock: real time, or faster when the body is moving away from the waiting legs (last pair starts and
+  // finishes its ramp by the time the body has moved BRAIN_REACH)
+  const tt = Math.max(state.time - BRAIN.t0, BRAIN.dist / BRAIN_REACH * (last * BRAIN_STAG + BRAIN_RAMP));
   let Db = 0;
   for (let k = 0; k <= n + 1; k++) {
     if (k > 0) Db += (o[k] === 'B' && o[k - 1] === 'F') ? 0 : BRAIN_GAP;
@@ -3337,7 +3402,7 @@ function updateLong(dt) {
     }
     // front-type legs: a wave running down the body, timed to his gait
     for (let k = 0; k < 2; k++) {
-      const p = frac(state.phase - G.off[k] - delay), sw = Math.sin(TAU * p);
+      const p = frac(state.phase - LEG_OFF[k] - delay), sw = Math.sin(TAU * p);
       const swing = p > G.duty ? Math.sin(Math.PI * (p - G.duty) / (1 - G.duty)) : 0;
       K.bones[1 + 3 * k].rotation.z = amp * seq * sw;
       K.bones[2 + 3 * k].rotation.z = -knee * seq * 0.25 * swing;
@@ -3649,7 +3714,7 @@ function updateHorse(dt) {
   state.time += dt;
   updateRear(dt);
   const target = (state.rear >= 0 || state.pendingRear) ? 0 : GAITS[state.gait].v, v0 = state.v;
-  const acc = (target > state.v ? 1.3 + state.v * 0.4 : 2.4 + state.v * 0.55) * (state.turnWait === 'slow' ? 2.3 : 1);
+  const acc = (target > state.v ? 1.3 + state.v * 0.4 : 2.4 + state.v * 0.55) * (slowing() ? 2.3 : 1);
   state.v = state.v < target ? Math.min(target, state.v + acc * dt) : Math.max(target, state.v - acc * dt);
   state.accel = damp(state.accel, (state.v - v0) / dt, 6, dt);
   // The FRONT steers (headF); the body (yaw = hips->withers line) follows. bend = headF - yaw.
@@ -3705,9 +3770,10 @@ function updateHorse(dt) {
     turnUI();
   }
   if (state.turnWait === 'slow' && state.v < 0.3) state.turnWait = false;   // 180 at speed: stopped, now turn
+  if (state.sliding !== null && state.v <= state.sliding + 0.05) state.sliding = null;   // sliding stop: reached Stand / Walk speed
   horse.position.set(state.x, 0, state.z); horse.rotation.y = state.yaw;
   horse.updateMatrixWorld(true); _gqi.copy(horse.quaternion).invert();
-  state.skid = damp(state.skid, state.turnWait === 'slow' && state.v > 0.4 ? 1 : 0, state.turnWait === 'slow' ? 9 : 4, dt);
+  state.skid = damp(state.skid, slowing() && state.v > 0.4 ? 1 : 0, slowing() ? 9 : target > state.v + 0.5 ? 16 : 4, dt);   // slide called off by a faster gait: let go quickly so he can stride out
   state.spook = damp(state.spook, state.spookT >= 0 ? 1 : 0, state.spookT >= 0 ? 12 : 3, dt);
   state.act = sstep(0.1, 1.0, state.v);
   state.wind = damp(state.wind, clamp(state.v / 11, 0, 1), 3, dt);
@@ -3718,14 +3784,15 @@ function updateHorse(dt) {
     const c = Math.cos(state.yaw), s = Math.sin(state.yaw);
     W.x = -state.v + (W.bx * c - W.bz * s); W.z = W.bx * s + W.bz * c;   // air speed past him: forward motion blows backward (-x)
   }
-  sampleGait(state.v);
+  sampleGait(lerp(state.v, Math.max(state.v, state.skidV), state.skid));   // in a skid: hold the gait he was in (not run down through canter / trot / walk)
   G.duty = lerp(G.duty, 0.5, (1 - state.act) * clamp(state.boost - 1, 0, 1));   // turning on the spot: hooves spend less time down so they keep up
   const moving = target > 0 || state.v > 0.03 || state.turnTo !== null || Math.abs(state.bend) > 0.01;
-  if (!state.idle) state.phase = frac(state.phase + dt * state.boost / G.T);
+  if (!state.idle) state.phase = frac(state.phase + dt * state.boost * (1 - 0.85 * state.skid) / G.T);   // skid: hooves braced, the stride clock nearly stops
   updateLegStates(dt, moving);
 
   poseTrunk(); poseSecondary(dt); horse.updateMatrixWorld(true);
   const [oF, oH] = solveAllLegs();
+  for (const L of legs) L.over0 = L.over;   // 1.7.3-Gait: over-reach before the body sinks (the re-solve below hides it)
   // if a planted leg cannot reach, sink that end of the body just enough (this is what makes the trunk vault)
   const dF = oF > 0 ? Math.min(oF * 1.2, 0.9 * dt) : -0.3 * dt, dH = oH > 0 ? Math.min(oH * 1.2, 0.9 * dt) : -0.3 * dt;
   state.dropF = clamp(state.dropF + dF, 0, 0.2); state.dropH = clamp(state.dropH + dH, 0, 0.2);
@@ -3784,12 +3851,23 @@ function whinny() {
 
 /* ───────────────────────────── input / UI ───────────────────────────── */
 const gaitButtons = [...document.querySelectorAll('[data-g]')].sort((a, b) => a.dataset.g - b.dataset.g);
-function setGait(i, user) {
+function setGait(i, user, noSlide) {
   if (user && i <= 0 && state.turnTo !== null && CART.on) { state.turnResume = -1; cancelTurn(); }   // Stand always stops a cart turn
+  // 1.7.3-Gait sliding stop: Stand or Walk picked at a canter / gallop -> the 180's skid (not in the shafts, not
+  // rearing, not the rider's "Stopping to get off" = noSlide). Picking a faster gait during the slide calls it off.
+  if (user && i <= 1 && !noSlide && state.v > 5 && !CART.on && state.rear < 0 && !state.pendingRear && state.turnWait !== 'slow')
+    startSlide(i <= 0 ? 0 : GAITS[1].v);
+  else if (user && i >= 2) state.sliding = null;
   state.gait = clamp(i, 0, CART.on ? 2 : 4);        // in the shafts: walk and trot only
   if (user && state.turnResume >= 0) state.turnResume = state.gait;
   if (state.rear >= 0 || state.pendingRear) state.resume = -1;
   gaitButtons.forEach(b => b.classList.toggle('on', +b.dataset.g === state.gait));
+}
+function slowing() { return state.turnWait === 'slow' || state.sliding !== null; }
+function startSlide(toV) {     // shared by the 180 at speed and the sliding stop: scrape + thud once, then skid down to toV
+  const fresh = !slowing();
+  if (fresh) { state.skidV = state.v; skidSound(clamp(state.v / 7, 0.5, 1.3)); hoofSound(1); }
+  state.sliding = state.sliding === null ? toV : Math.min(state.sliding, toV);
 }
 const Q = Math.PI / 2, turnBtns = { '1': 'tL', '-1': 'tR', '2': 'tU', '3': 'tK' };
 // Like Mixmo: every turn lands on one of the four main directions (exact 90/180 when square on,
@@ -3803,7 +3881,7 @@ function turnBy(dir) {          // 1 = left 90, -1 = right 90, 2 = turn around
   else {
     state.turnTo = Math.round(k) * Q + 2 * Q;
     if (state.v > 2 && state.turnResume < 0 && !CART.on) { // too fast to whip round: slow to a stand first, then carry on (a cart just goes wide)
-      state.turnResume = state.gait; setGait(0); state.turnWait = 'slow'; skidSound(clamp(state.v / 7, 0.5, 1.3)); hoofSound(1); turnUI(dir); return;
+      state.turnResume = state.gait; startSlide(0); state.sliding = null; setGait(0); state.turnWait = 'slow'; turnUI(dir); return;
     }
   }
   if (state.turnWait !== 'slow') state.turnWait = false;

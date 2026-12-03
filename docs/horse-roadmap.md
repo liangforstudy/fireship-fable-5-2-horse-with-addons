@@ -15,8 +15,8 @@ single HTML page running in a phone browser, so the code may take any shortcut t
 faked lighting, screen-space tricks, painted detail, procedural animation instead of motion capture, lower detail
 far away. What counts is how it looks and moves on screen, not how "properly" it is computed.
 
-Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html (Version 1.7.4 as of
-2026-12-03 19:15; what each version added is under Current status).
+Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html (Version 1.7.7 as of
+2026-12-04 07:20; what each version added is under Current status).
 
 ## Coordination rules: see [AGENTS.md](../AGENTS.md)
 How agents work (forks on main, no branches, merges, version numbers), ownership, hot spots, contracts, the one
@@ -36,15 +36,25 @@ What's left, in order (summary; details further down):
      replay his recorded legs with a delay that grows with each pair (BRAIN.D in brainUpdate), so they keep stepping
      for that long after the front has stopped.
 2. Multi-horse rewrite M0-M5 (plan approved, below). Code freeze on the forks during M1-M3.
-3. Waiting on the user: continuous skin + Camera close-up + X-ray in horse-skin.html (look, default, merge approval).
-4. Long horse rearing (horse-rearing-up.html, work in progress): dip behind the first section, tail flick, test.
-   Needs the skin: skin merges first, then rearing rebases onto it ("Skin + rearing coordination" in
-   docs/long-horse-roadmap.md).
+3. Continuous skin: DONE, merged into horse-main.html as Version 1.7.7 (2026-12-04, user: "that's all for the skin").
+4. Long horse rearing - "Giddy up!" in the app (horse-rearing-up.html 1.7.7-Rear, rebased onto 1.7.7; also in
+   long-horse-test.html 1.7.7-Long): centaur rear, the 3 nearest pairs crouch, sliders. Not merged yet (waits for the
+   user). The smooth "bowl" back needs a bendy spine: handed to the multi-horse rewrite (step after M3, below).
 5. After the rewrite: wind and rider carry on, horse separation, rider as a second animal, horse types T1+.
 6. Not started / on hold: horseback polish P2 (gait life) and P3 (dust, sounds, camera), P4 saddle (on hold),
    harness on the last front pair with the cart, bare anthro hooves clipping the stirrups, clumsy mounts / thrown
    off, Horse on its own (AI), pushmi-pullyu, multi-headed horse, merge into Mixmo.
 
+- Version 1.7.7 (pushed 2026-12-04): horse-skin.html merged (three-way: base main 1.7.2, ours horse-skin.html
+  1.7.2-Skin, theirs main 1.7.6; only the version line clashed). Brings: the long horse's continuous skin ("Body: One
+  skin / Pieces", One skin default), Camera close-up (Fade default), X-ray for the skin, the coat look fixes (muscle
+  swells kept, coat mottling and hair grain keep their contrast across gaps) and the Relief switch (crease between
+  units + rib hint, on by default). Details: docs/long-horse-roadmap.md, skin sections. Tests on 1.7.7: skin1.js 0
+  holes stand / walk / gallop / turn, no errors (6.3 min); showhidden1.js all passed (3.8 min); brainslip1.js 12
+  sections walk PASS (24 s); tailroot1.js all passed (11 s); slidestop1.js all ok (10 s); stopstart1.js 1 section,
+  both leads: 2.3 deg by 2 s, biggest jump 9.9 deg - same as 1.7.6 (27 s each). Forks rebased: horse-skin.html
+  1.7.7-Skin (= main), horse-rearing-up.html 1.7.7-Rear and long-horse-test.html 1.7.7-Long (rear fork re-merged
+  with base = the old 1.7.2-Skin, since it already had the skin; only the version line clashed).
 - Handover (2026-12-03 13:50): the user hands the remaining bug fixes to the next agent (ask the user for your role
   and the bug list). Then the multi-horse rewrite (plan approved, below), starting with M0 - see tests/horse-tests
   README for why golden-mh.js hung and how to fix it.
