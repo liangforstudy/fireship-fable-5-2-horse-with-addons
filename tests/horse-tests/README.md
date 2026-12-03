@@ -87,6 +87,10 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
                pairs in both odd modes, topline height along the whole back with the biggest step (expect < 2 cm at
                the gallop; ~4 cm standing is the withers ridge on front-type sections),
                side/top shots in /tmp/long5_*.png
+- rear1.js   - horse-rearing-up.html (saved as rear.html with the index.html sed lines): rearing on a long horse with
+               0-3 sections, One skin and Pieces, at the peak - his end level and on the ground, every pair's hooves
+               down, no sharp V along the body, no skin holes, no errors; side / end / waist shots. `node rear1.js tag`
+               (~7 min for 0-3)
 - skinlook1.js - horse-skin.html (index.html): One skin with Relief / without / Pieces from the same camera at near,
                mid and far, standing; prints mean brightness and local contrast of the coat. `node skinlook1.js tag 7`
                -> /tmp/look_<tag>_*.png (~1 min)

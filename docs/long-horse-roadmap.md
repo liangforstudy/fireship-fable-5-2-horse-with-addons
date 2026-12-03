@@ -281,6 +281,25 @@ Tests to run together: skin1, skinload1, long5, gaps1, gaitstop2, stopstart1, sh
 
 ### Rearing (horse-rearing-up.html, 1.7.2-Rear, work in progress, 2026-12-03)
 See "Skin + rearing coordination" above before starting.
+- UPDATE (2026-12-03 evening): the rearing agent stopped; the user gave the rearing role to the skin agent too.
+  - Skin merged in: horse-rearing-up.html = 1.7.2-Rear + all of 1.7.2-Skin (three-way, base main 1.7.2, ours =
+    rearing fork, theirs = horse-skin.html; only the version label clashed, kept 1.7.2-Rear).
+  - New design (user, 2026-12-03): rearing on a long horse = a centaur for a moment. The line behind him stays a
+    level horse body on its legs; his front body tips up today's 50 deg from the front of it like a centaur's torso.
+    His back (loin) curves REAR_WAIST = 70 % of it, the skin joint the rest; his body is moved so the cut point stays
+    where it stood at the front of the line. The first three pairs behind him bend (REAR_BEND 1 / 0.6 / 0.3 of
+    REAR_CROUCH 0.3 rad, zig-zag at the three leg joints, rearBend()) and each such section drops just enough to keep
+    its hooves on the ground. His hindquarters at the end stay level (the back's curve is taken out too).
+  - Replaced from the old rearing work: the first section no longer sits in his body frame crouched like his own
+    hind legs (that made the 50 deg V behind it - sharing the bend between its two joints, or tipping the next
+    section up too, still left a hard step or a hump). Kept: path held, bob faded, standing pose LONG.standH, his
+    end level.
+  - Test: tests/horse-tests/rear1.js (0-3 sections, One skin and Pieces): peak reached, his end level and on the
+    ground, every pair's hooves on the ground, no sharp V along the body, no skin holes, no errors - all passed
+    (7.2 min). Also skin1.js 0 holes walk / gallop / turn on this page (8.7 min), showhidden1.js all passed (5.8
+    min), stopstart1.js 1 section front first: 2.6 deg by 2 s, biggest jump 9.1 deg (0.7 min), as before.
+  - Still open: a faint light lip on top at the waist (where his body's skin meets the tube); the tail flick check
+    by eye (rear1 tail tip jump is 3.7 cm/frame, same as with no sections); merge into main when the user approves.
 Problem on main (user's iPhone screenshot): his body pitches up 50 deg about his own hip, but on a long horse his
 hindquarters have moved to the end of the line. So the front rears about the cut point J, every section stays level
 (they only rise and fall with J: `bob`), and the back folds sharply at the cut. With 1 section his hindquarters at the

@@ -12,7 +12,7 @@ Long horse details: [docs/long-horse-roadmap.md](docs/long-horse-roadmap.md). Ho
 | `rider.html` | Rider off/on fork (getting on/off, rider on foot). | The agent given the rider off/on role. |
 | `long-horse-test.html` | Long horse + horseback polish fork. | The agent given the long horse / horseback polish role. |
 | `horse-skin.html` | Continuous skin + camera close-up fork (long horse), label `1.7.2-Skin`, from `horse-main.html` 1.7, rebased onto 1.7.2. | The agent given the long horse continuous skin role. |
-| `horse-rearing-up.html` | Long horse rearing fork, label `1.7.2-Rear`, from `horse-main.html` 1.7.2 (work in progress). | The agent working on long horse rearing. |
+| `horse-rearing-up.html` | Long horse rearing fork, label `1.7.2-Rear`, from `horse-main.html` 1.7.2, with all of `horse-skin.html` merged in (work in progress). | The agent working on long horse rearing (since 2026-12-03 evening: the skin agent). |
 | `wind.html` | Wind fork (hair springs, breeze, gusts, tail and mane hair), label `1.7.3-Wind` (= `horse-main.html` 1.7.3 after the tail root fix merge). Waits for the multi-horse rewrite. | The agent given the wind role. |
 | `gait-fix.html` | Gait fix fork (gallop -> trot legs, sliding stop from canter / gallop to Stand or Walk), label `1.7.6-Gait` (= `horse-main.html` 1.7.6; started from 1.7.3, gait fix merged as 1.7.5). Plan: Realistic horse project doc `claude/gallop-stop-and-trot-fix-plan.md`. | The agent given the horseback polish (gait fix) role. |
 | `horse-types.html` (to come) | Horse types / breeds fork. | The agent given the horse types role. |
