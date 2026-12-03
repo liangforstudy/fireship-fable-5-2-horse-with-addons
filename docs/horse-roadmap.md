@@ -16,7 +16,8 @@ Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse
 at the back, gap sliders, Brain gait, body wave).
 
 ## Coordination (2026-12-03)
-Several agents work at once (wind/hair, long horse sections, horseback polish / gallop wave, rider off/on). This doc
+Several agents work at once (wind/hair, long horse sections, horseback polish / gallop wave, rider off/on, horse
+types). This doc
 is the shared plan: read it before starting, edit only your own section.
 - Rider off/on work lives in its own file, rider.html (user, 2026-12-03): a fork of horse-turns.html 1.2 on main, so
   the user can open it on GitHub Pages without switching branch or repo:
@@ -33,13 +34,22 @@ is the shared plan: read it before starting, edit only your own section.
   NOTE for anyone forking from now: start from horse-turns.html 1.4. It has the long horse block (LONG, sections,
   joins, gap sliders), BRAIN (gait toggle), WAVE (body wave in poseTrunk), restoreHips() at the start of
   updateHorse, and the hips bone is moved to the end of the line each frame while LONG.n > 0.
-- Other agents work on horse-turns.html, each on its own git branch with a PR into main; merge one at a time, the
-  others rebase first.
-- Ownership: wind = hair springs / breeze / gusts; long horse = body sections, leg pattern, LOD; horseback polish =
+- HOW EVERY AGENT WORKS (user, 2026-12-03): no branches, no PRs. Each agent forks the main page into its own
+  renamed HTML file on main (e.g. rider.html, long-horse-test.html) and pushes straight to main, so the user can
+  open and test the page live on GitHub Pages:
+  https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/<file>.html
+  Each agent edits only its own file. When the user approves, the work is merged into the main page (three-way
+  merge: base = the main-page version the fork started from, ours = the fork, theirs = the current main page), the
+  main page gets the next version number, and the fork stays as that agent's working copy.
+- Main page: horse-turns.html for now; it might be renamed horse-main.html (user, 2026-12-03). If it is, forks and
+  docs point to the new name.
+- Horse types (breeds) is a new agent (user, 2026-12-03), working in its own fork (e.g. horse-types.html).
+- Ownership: horse types = breeds (shapes, proportions, coats); wind = hair springs / breeze / gusts; long horse = body sections, leg pattern, LOD; horseback polish =
   spine wave, gait life; rider off/on = rider build, rider controls, mount/dismount, rider-on-foot gait (in rider.html).
-  Anything outside your area = small change, called out in the PR description.
+  Anything outside your area = small change, called out in the commit message.
 - Shared hot spots (main loop, drawer UI, horse root and spine bone transforms, saddle anchor, version number):
-  announce in the PR; version bump only at merge time.
+  note them in the commit message so the merge into the main page knows; the main page's version number changes
+  only at merge time (forks use their own labels, e.g. 1.4-Long).
 - Contracts: the saddle anchor (front section on a long horse) stays a stable named object the rider attaches to;
   the spine wave writes bone offsets on top of Bend, never replaces it.
 - Rider work is PAUSED after the merge (user, 2026-12-03) until the wind, long horse and horseback polish agents
