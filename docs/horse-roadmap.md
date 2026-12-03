@@ -248,6 +248,11 @@ Everything about the horse exists once for the whole page:
   front-type section legs sliding mid-stride (~4 m per 6 s at the walk, found with brainslip1.js while making 1.7.4).
   The Brain ripple (seq / D per pair) then only times when each pair starts; waiting pairs stay planted. Changes how
   the legs move, so it comes after the golden-matched steps (M1-M3), not inside them.
+- Jumping (user, 2026-12-04: for after the rewrite): a jump animation - over an obstacle (fence, log, gap), and on
+  the long horse over his own body (e.g. the front jumping over the sections behind when he turns back, instead of
+  clipping through them - see the spook / 180 bug under Current status). Takeoff, flight and landing for every leg
+  pair; the rider rises in the stirrups. Long horse: the pairs take off one after another along the body, like the
+  Brain ripple. Needs per-animal legs and state from the rewrite.
 - Long horse bendy spine - the rearing "bowl" (user's choice B, 2026-12-03 23:17; for the rewrite agent): when a long
   horse rears, his front tips up 50 deg and the backbone must sweep up from the level line in ONE smooth arc, like a
   bowl or a skateboard / Red Bull ramp (user's drawings: docs/look/rear-bowl-drawing-*.jpg), with nothing stretching.
