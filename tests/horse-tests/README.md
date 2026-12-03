@@ -75,6 +75,9 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
                pairs in both odd modes, topline height along the whole back with the biggest step (expect < 2 cm at
                the gallop; ~4 cm standing is the withers ridge on front-type sections),
                side/top shots in /tmp/long5_*.png
+- skinlook1.js - horse-skin.html (index.html): One skin with Relief / without / Pieces from the same camera at near,
+               mid and far, standing; prints mean brightness and local contrast of the coat. `node skinlook1.js tag 7`
+               -> /tmp/look_<tag>_*.png (~1 min)
 - lod.js     - detail-level colour match (mean RGB of the same section at each level)
 - aq.js      - Node-only simulation of the Auto quality controller on jittery fps (counts quality changes)
 

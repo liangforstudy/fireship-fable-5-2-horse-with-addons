@@ -200,8 +200,8 @@
     <div class="row"><span>Legs</span><b id="longOrder">F B</b></div>
     <div class="row"><span>Odd count</span><button id="oddB" class="pill">F B B</button><button id="flankB" class="pill on" data-when="longHorse">Flank tuck</button></div>
     <p class="hint" data-when="longHorse">Flank tuck: in front of each pair of hind legs the belly line rises toward the leg, like a real horse's flank. Off: the rounder belly from before.</p>
-    <div class="row" data-when="longHorse"><span>Body</span><button id="skinB" class="pill on">One skin</button></div>
-    <p class="hint" data-when="longHorse">Body - One skin: one continuous skin from his shoulders to his hindquarters, no seams between sections. Pieces: the old overlapping section pieces (to compare).</p>
+    <div class="row" data-when="longHorse"><span>Body</span><button id="skinB" class="pill on">One skin</button><button id="reliefB" class="pill on" data-when="oneSkin">Relief</button></div>
+    <p class="hint" data-when="longHorse">Body - One skin: one continuous skin from his shoulders to his hindquarters, no seams between sections. Pieces: the old overlapping section pieces (to compare). Relief (One skin only): a soft crease between neighbouring units and a faint rib hint behind each pair of front legs; off = the plain smooth skin.</p>
     <div class="slide"><label for="gFB">Belly (F to B)</label><input id="gFB" type="range" min="0.5" max="2.5" step="0.02" value="1.18"><output id="gFBV">1.18 m</output></div>
     <div class="slide"><label for="gBF">Coupling (B to F)</label><input id="gBF" type="range" min="0.5" max="2.5" step="0.02" value="1.02"><output id="gBFV">1.02 m</output></div>
     <div class="slide" id="rowFF" data-when="oddFF"><label for="gFF">F to F gap</label><input id="gFF" type="range" min="0.5" max="2.5" step="0.02" value="1.08"><output id="gFFV">1.08 m</output></div>
@@ -281,6 +281,7 @@ const AVAIL = {
   springs: () => HAIR.on,                                              // Hair sliders
   brain: () => BRAIN.on,                                               // First step
   longHorse: () => LONG.n > 0,                                        // Flank tuck, Body (need body sections)
+  oneSkin: () => LONG.n > 0 && SKIN.on,                                // Relief (One skin only)
   camFade: () => CAMF.mode === 'fade' || CAMF.mode === 'both',         // fade options
   oddFF: () => LONG.n % 2 === 1 && LONG.odd === 'FFB',                 // F to F gap
   oddBB: () => LONG.n % 2 === 1 && LONG.odd === 'FBB',                 // B to B gap
@@ -760,8 +761,10 @@ const C_BODY = new THREE.Color(0x70401d), C_LIGHT = new THREE.Color(0x96602f), C
   C_BLACK = new THREE.Color(0x0f0c0b), C_MUZZLE = new THREE.Color(0x1c1513), C_WHITE = new THREE.Color(0xe9e2d6);
 const _c = new THREE.Color();
 const dist3 = (x, y, z, p, pz = 0) => Math.hypot(x - p[0], y - p[1], z - pz);
-function coatColor(x, y, z, out, o) {
-  const n1 = vnoise(x * 5 + 3, y * 5, z * 5), n2 = vnoise(x * 16, y * 16 + 5, z * 16);
+const coatN1 = (x, y, z) => vnoise(x * 5 + 3, y * 5, z * 5), coatN2 = (x, y, z) => vnoise(x * 16, y * 16 + 5, z * 16);
+// m1 / m2: the mottling noises given from outside (the one skin mixes two sections' noises without losing contrast)
+function coatColor(x, y, z, out, o, m1, m2) {
+  const n1 = m1 ?? coatN1(x, y, z), n2 = m2 ?? coatN2(x, y, z);
   _c.copy(C_BODY).lerp(C_LIGHT, clamp((n1 - 0.45) * 0.7 + (n2 - 0.5) * 0.25, 0, 1));
   const trunk = sstep(-0.95, -0.6, x) * sstep(0.85, 0.55, x);
   _c.lerp(C_LIGHT, 0.55 * sstep(1.18, 0.9, y) * trunk);                                   // lighter belly and flanks
@@ -831,7 +834,7 @@ function makeCoatMaterial(opt = {}) {
       float hairAt(vec3 p){ return vn(p * vec3(60.0, 150.0, 150.0)) * 0.5 + vn(p * 320.0) * 0.5; }`)
       .replace('#include <clipping_planes_fragment>', FADE_FRAG)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      ${skin ? 'float hairN = mix(hairAt(vRest + vec3(vNx.x, 0.0, 0.0)), hairAt(vRest + vec3(vNx.y, 0.0, 0.0)), vNx.z);' : 'float hairN = hairAt(vRest);'}
+      ${skin ? 'float hairN = 0.5 + (mix(hairAt(vRest + vec3(vNx.x, 0.0, 0.0)), hairAt(vRest + vec3(vNx.y, 0.0, 0.0)), vNx.z) - 0.5) / max(length(vec2(1.0 - vNx.z, vNx.z)), 0.7071);' : 'float hairN = hairAt(vRest);'}
       diffuseColor.rgb *= 0.88 + 0.24 * hairN;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       roughnessFactor = clamp(roughnessFactor + (hairN - 0.5) * 0.16, 0.08, 1.0);`);
@@ -2621,7 +2624,7 @@ function setLongCount(n) {
    - Coat: colour and the fine hair grain are worked out per anchor and eased across the gaps (no stretching).
    It's one skin per horse, so horse separation can later cut it in two. "Body: One skin / Pieces" compares. */
 const SKIN = { on: true, built: false, NA: 56, CY: 1.21, prof: {}, legs: {}, legExt: {}, delta: null, whole: null, clip: null,
-  dirty: true, pieces: [], cache: new Map(), legCache: new Map(), mat: null, matX: null, holdF: null, holdB: null, A: [], ms: 0 };
+  relief: true, dirty: true, pieces: [], cache: new Map(), legCache: new Map(), mat: null, matX: null, holdF: null, holdB: null, A: [], ms: 0 };
 const SKIN_STEP = [0.02, 0.04, 0.08], SKIN_DX = 0.01, SKIN_FWD = 0.20, SKIN_X0 = SEC_X0 + SEC_OV, SKIN_X1 = SEC_X1 - SEC_OV;
 const smoother = t => { t = clamp(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
 // the shapes a define() would add, without meshing them
@@ -2683,14 +2686,19 @@ function buildSkinLegs(kind, def, box, tuck, which = [0, 1, 2]) {
     const ft = new Float32Array(n0); for (let v = 0; v < n0; v++) ft[v] = tf(p0.getX(v), p0.getY(v), p0.getZ(v));
     // near the trunk the surface sinks smoothly (more the closer it is), so it meets the tube along a smooth line
     // instead of a ragged triangle edge; whatever ends up well under the tube is dropped
-    const eps = 0.002 + 0.25 * h, depth = 0.004 + 0.3 * h, band = 0.02 + h;
-    const sink = f => f >= band ? 0 : depth * (1 - Math.max(f, 0) / band) ** 2;
-    const { geo: g, old } = compactGeo(g0, (a, b, c) => Math.max(ft[a] - sink(ft[a]), ft[b] - sink(ft[b]), ft[c] - sink(ft[c])) > -0.0015);
+    // Only a thin rim sinks (and takes the tube's shading): the tube sits within ~1 mm of the true trunk, so a few mm
+    // is enough to tuck the edge under it. (Look fix, user's shots 2026-12-03: a 3 cm band sunk 7 mm and shaded like
+    // the tube buried the soft outer slope of every shoulder, hip and thigh swell, so the long body read flat.)
+    // fc: the leg surface is cut where it comes within fc of the trunk (same place as before), so its edge never reaches
+    // into the stretch where the tube bends between sections; from fc up it sinks over a thin band only.
+    const eps = 0.002 + 0.25 * h, fc = 0.002 + 0.2 * h, depth = fc + 0.0025, band = 0.004 + 0.3 * h, nrim = fc + band;
+    const sink = f => depth * (1 - clamp((f - fc) / band, 0, 1)) ** 2;
+    const { geo: g, old } = compactGeo(g0, (a, b, c) => Math.max(ft[a], ft[b], ft[c]) > fc);
     g0.dispose();
     const pos = g.attributes.position, n = pos.count, col = g.attributes.color.array, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), c2 = [0, 0, 0];
     // kept for the per-place versions (legVariant): unsunk positions, shading normals, distance above the trunk, the
     // trunk's radius along the same ring ray, the leg's own colour, and how much the vertex rides its leg
-    const base = { n, eps, depth, band, P0: pos.array.slice(), Nw: new Float32Array(n * 3), ft: new Float32Array(n), rk: new Float32Array(n), legCol: new Float32Array(n * 3), wl: new Float32Array(n) };
+    const base = { n, eps, fc, depth, band, nrim, P0: pos.array.slice(), Nw: new Float32Array(n * 3), ft: new Float32Array(n), rk: new Float32Array(n), legCol: new Float32Array(n * 3), wl: new Float32Array(n) };
     for (let v = 0; v < n; v++) {
       const f = ft[old[v]], tag = tag0[old[v]];
       let x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
@@ -2708,7 +2716,7 @@ function buildSkinLegs(kind, def, box, tuck, which = [0, 1, 2]) {
         for (let it = 0; it < 14; it++) { const q = (lo + hi) / 2; if (at(q) > 0) hi = q; else lo = q; }
         base.rk[v] = (lo + hi) / 2;
       }
-      const d = sink(f), wn = 1 - sstep(0, band * 1.5, f);
+      const d = sink(f), wn = 1 - sstep(0, nrim, f);
       if (d > 0 || wn > 0) {   // along the trunk's own gradient; shading eases to the trunk's, so the line where it
         const e = 0.004, gx = tf(x + e, y, z) - tf(x - e, y, z), gy = tf(x, y + e, z) - tf(x, y - e, z), gz = tf(x, y, z + e) - tf(x, y, z - e), gl = Math.hypot(gx, gy, gz) || 1;
         x -= gx / gl * d; y -= gy / gl * d; z -= gz / gl * d; pos.setXYZ(v, x, y, z);
@@ -2796,6 +2804,15 @@ function setBodyVariant(v) {
 }
 // skin material: the coat, with the fine hair grain eased between neighbouring sections (aNx = offsets + mix)
 function makeSkinMaterial() { return makeCoatMaterial({ skin: true }); }
+// Two sections' noises mixed across a gap: a plain mix of two unrelated noises halves their contrast (the coat's
+// mottling and hair grain washed out over every gap, user's shots 2026-12-03), so the mix is rescaled about the mean.
+const mixNoise = (a, b, t) => 0.5 + (lerp(a, b, t) - 0.5) / Math.max(Math.hypot(1 - t, t), 0.7071);
+function coatColorMixed(xa, xb, y, z, t, out, o, tmp) {
+  if (t <= 0 || xa === xb) return coatColor(xa, y, z, out, o);
+  const m1 = mixNoise(coatN1(xa, y, z), coatN1(xb, y, z), t), m2 = mixNoise(coatN2(xa, y, z), coatN2(xb, y, z), t);
+  coatColor(xa, y, z, out, o, m1, m2); coatColor(xb, y, z, tmp, 0, m1, m2);
+  for (let c = 0; c < 3; c++) out[o + c] = lerp(out[o + c], tmp[c], t);
+}
 function makeXrayFrom(make) { const m = make(); m.transparent = true; m.opacity = 0.3; m.depthWrite = false; return m; }
 function ensureHolds() {
   if (SKIN.holdF) return;
@@ -2880,6 +2897,31 @@ function skinBlend(A, s, k0) {
   for (let k = 0; k + 1 < A.length; k++) { const p = A[k].pt; if (s < p[0]) return [k, k, 0]; if (s <= p[1]) return [k, k + 1, smoother((s - p[0]) / (p[1] - p[0]))]; }
   return [A.length - 1, A.length - 1, 0];
 }
+// Relief (user, 2026-12-03, "Relief" switch): light anatomy carved into the one tube, so the long body reads as
+// muscled units like the old Pieces did, without their seams. Everything goes through ringAt, so the pieces and the
+// legs that sit on the tube (legVariant) follow it.
+// - A soft crease in every gap between two sections (where one unit's hindquarters meet the next one's shoulders):
+//   up to 2.5 cm deep on the sides, shallower on the back and belly; shallower in short gaps.
+// - A faint rib hint (4 mm) on the lower ribcage behind each pair of front legs.
+const RELIEF = { crease: 0.025, rib: 0.004, ribGap: 0.07 };
+function reliefAt(A, s, out) {
+  const NA = SKIN.NA;
+  for (let k = 1; k + 2 < A.length; k++) {   // gaps between two sections only (never at his own cut ends)
+    const st = A[k].st, c = (st[0] + st[1]) / 2, hw = clamp((st[1] - st[0]) / 2, 0.05, 0.12), u = (s - c) / hw;
+    if (Math.abs(u) >= 1) continue;
+    const D = RELIEF.crease * clamp((st[1] - st[0]) / 0.15, 0.3, 1) * Math.cos(u * Math.PI / 2) ** 2;
+    for (let a = 0; a < NA; a++) { const th = a / NA * TAU, sn = Math.sin(th), cs = Math.cos(th);
+      out[a] -= D * (0.3 + 0.7 * sn * sn) * (cs < 0 ? 0.75 : 1); }
+  }
+  for (let k = 1; k + 1 < A.length; k++) {
+    if (A[k].kind !== 'F') continue;
+    const x = J_CUT - s - A[k].T, f = sstep(-0.02, 0.05, x) * sstep(0.27, 0.18, x);
+    if (f <= 0) continue;
+    const r = RELIEF.rib * f * (0.5 - 0.5 * Math.cos(x / RELIEF.ribGap * TAU));
+    for (let a = 0; a < NA; a++) { const deg = Math.abs(((a / NA * 360 + 180) % 360) - 180);   // 0 = up, 180 = down
+      out[a] -= r * sstep(70, 95, deg) * sstep(145, 120, deg); }
+  }
+}
 // the tube's ring radii at s (what buildPiece makes), and which anchors' outline / colour apply there
 function ringAt(A, s, k0, out, tmp) {
   const NA = SKIN.NA, X = J_CUT - s, L = A.L, F0 = -SKIN_FWD, bl = skinBlend(A, s, k0), [ja, jb, t] = bl;
@@ -2888,6 +2930,7 @@ function ringAt(A, s, k0, out, tmp) {
   const sink = 0.004 * Math.max(clamp((F0 - s) / 0.03, 0, 1), clamp((s - L) / 0.03, 0, 1));
   const dF = SKIN.deltaF, dB = SKIN.deltaB;
   for (let a = 0; a < NA; a++) out[a] = lerp(out[a], tmp[a], t) + (dF ? dF[a] * wF + dB[a] * wB : 0) - sink;
+  if (SKIN.relief) reliefAt(A, s, out);
   return bl;
 }
 // A section's legs made for its place in the line: near the trunk they ride on the real tube there (his own slimmer
@@ -2900,13 +2943,13 @@ function legVariant(kind, A, k, lod) {
   const atR = (r, th) => { const u = (((th % TAU) + TAU) % TAU) / TAU * NA, i = Math.floor(u) % NA; return lerp(r[i], r[(i + 1) % NA], u - Math.floor(u)); };
   const P = (s, th, o) => { const R = atR(ringR(s), th); o[0] = J_CUT - s; o[1] = CY + Math.cos(th) * R; o[2] = Math.sin(th) * R; return o; };
   const a1 = [0, 0, 0], a2 = [0, 0, 0], b1 = [0, 0, 0], b2 = [0, 0, 0], dth = TAU / NA;
-  const sinkF = f => f >= b.band ? 0 : b.depth * (1 - Math.max(f, 0) / b.band) ** 2;
+  const sinkF = f => b.depth * (1 - clamp((f - b.fc) / b.band, 0, 1)) ** 2;
   for (let v = 0; v < n; v++) {
     const f = b.ft[v]; if (f >= 0.08) continue;
     const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], X = x + Tk, s = J_CUT - X, dy = y - CY, r = Math.hypot(dy, z), th = Math.atan2(z, dy);
     const ring = ringR(s), Rt = atR(ring, th), m = 1 - sstep(0, 0.06, f), rn = r + (Rt - b.rk[v]) * m - sinkF(f);
     pos[v * 3 + 1] = CY + Math.cos(th) * rn; pos[v * 3 + 2] = Math.sin(th) * rn;
-    const wn = 1 - sstep(0, b.band * 1.5, f);
+    const wn = 1 - sstep(0, b.nrim, f);
     if (wn > 0) {   // the tube's own shading normal here
       P(s + 0.01, th, a1); P(s - 0.01, th, a2); P(s, th + dth, b1); P(s, th - dth, b2);
       const sx = a1[0] - a2[0], sy = a1[1] - a2[1], sz = a1[2] - a2[2], ax = b1[0] - b2[0], ay = b1[1] - b2[1], az = b1[2] - b2[2];
@@ -2917,8 +2960,8 @@ function legVariant(kind, A, k, lod) {
     const wl = b.wl[v];
     if (wl < 1) {   // the tube's colour here, easing into the leg's own colour
       const [ja, jb, t] = ring.bl, yy = pos[v * 3 + 1], zz = pos[v * 3 + 2];
-      coatColor(X - A[ja].T, yy, zz, tc, 0); coatColor(X - A[jb].T, yy, zz, tc2, 0);
-      for (let c = 0; c < 3; c++) col[v * 3 + c] = lerp(lerp(tc[c], tc2[c], t), col[v * 3 + c], wl);
+      coatColorMixed(X - A[ja].T, X - A[jb].T, yy, zz, t, tc, 0, tc2);
+      for (let c = 0; c < 3; c++) col[v * 3 + c] = lerp(tc[c], col[v * 3 + c], wl);
     }
   }
   const g = new THREE.BufferGeometry();
@@ -2931,6 +2974,7 @@ function pieceKey(A, k) {
   const o = J_CUT - A[k].T, r = v => Math.abs(v) > 1e8 ? 'x' : (v - o).toFixed(4), parts = [];
   for (let j = k - 1; j <= k + 1; j++) { const a = A[j]; if (!a) { parts.push('-'); continue; }
     parts.push(a.kind, r(a.sa), r(a.sb), r(a.ra), r(a.rb), (a.T - A[k].T).toFixed(4), a.pt ? r(a.pt[0]) + r(a.pt[1]) + r(a.st[0]) + r(a.st[1]) : ''); }
+  if (SKIN.relief) parts.push('relief');
   if (k === 0) parts.push('front');
   if (k === A.length - 1) parts.push('back', (A.L - o).toFixed(4));
   return parts.join('|');
@@ -2968,8 +3012,7 @@ function buildPiece(A, k, lod) {
       let nx = sy * az - sz * ay, ny = sz * ax - sx * az, nz = sx * ay - sy * ax; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       if (wN > 0) { fieldNormal(X - (s > L / 2 ? A[last].T : 0), P[o + 1], P[o + 2], fn); nx = lerp(nx, fn[0], wN); ny = lerp(ny, fn[1], wN); nz = lerp(nz, fn[2], wN); const l2 = Math.hypot(nx, ny, nz) || 1; nx /= l2; ny /= l2; nz /= l2; }
       nor[v * 3] = nx; nor[v * 3 + 1] = ny; nor[v * 3 + 2] = nz;
-      coatColor(X - A[ja].T, P[o + 1], P[o + 2], c1, 0); coatColor(X - A[jb].T, P[o + 1], P[o + 2], c2, 0);
-      for (let c = 0; c < 3; c++) col[v * 3 + c] = lerp(c1[c], c2[c], t);
+      coatColorMixed(X - A[ja].T, X - A[jb].T, P[o + 1], P[o + 2], t, col, v * 3, c2);
       nx3[v * 3] = Tk - A[ja].T; nx3[v * 3 + 1] = Tk - A[jb].T; nx3[v * 3 + 2] = t;
       si[v * 4] = 0; si[v * 4 + 1] = 1; si[v * 4 + 2] = 2; sw[v * 4] = s0w; sw[v * 4 + 1] = s1w; sw[v * 4 + 2] = s2w;
     }
@@ -3749,6 +3792,7 @@ function setSkin(on) {
   layoutLong();
 }
 document.getElementById('skinB').addEventListener('click', () => setSkin(!SKIN.on));
+document.getElementById('reliefB').addEventListener('click', e => { SKIN.relief = !SKIN.relief; e.currentTarget.classList.toggle('on', SKIN.relief); SKIN.dirty = true; layoutLong(); });
 // 1.7-Skin: Camera close-up
 {
   const modes = ['off', 'fade', 'keep', 'both'];
@@ -4002,7 +4046,7 @@ setTimeout(() => {
     horse.updateMatrixWorld(true);
     for (const L of legs) { homeWorld(L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${bodyMesh.geometry.attributes.position.count} vertices, ${bodyMesh.geometry.index.count / 3} triangles, ${boneList.length} bones`);
-    window.horse = { refreshAvail, AVAIL, canUse, WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, xrayToggle: () => toggleWire(), bodyMesh, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
+    window.horse = { refreshAvail, AVAIL, canUse, WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
     window.THREE_ = THREE;   // for the headless tests
     availReady = true; refreshAvail();
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));

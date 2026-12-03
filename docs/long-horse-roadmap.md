@@ -98,7 +98,7 @@ details). Copy of claude/long-horse-roadmap.md.
 #### Skin: user's look (2026-12-03 17:20, iPhone, 31 sections curled round, cart hitched, One skin)
 - Camera close-up default set to Keep out + fade with the See-through style. Fade (the Dots screen-door style as
   default) needs more work than the user expected - open, not urgent.
-- NEEDS WORK before merging: the One skin has lost the coat's texture look - the long body reads smooth and flat next
+- (was) NEEDS WORK before merging: the One skin has lost the coat's texture look - the long body reads smooth and flat next
   to his own body and to the old Pieces, which keep it. Likely causes (not yet checked): (a) the fine hair grain is
   the mix of two noise samples across a gap (hairAt at two offsets, mixed by aNx.z), and averaging two independent
   noises halves their contrast, so it washes out over every gap; (b) the tube is built from smooth ring outlines
@@ -111,6 +111,25 @@ details). Copy of claude/long-horse-roadmap.md.
   barrel, a richer, darker, more mottled coat. In One skin the same body is smooth, lighter and evenly lit, with only
   soft swells where the legs join. So the main loss is the shape relief and the shading it gives (cause b), with the
   washed-out grain (cause a) on top. Target: Pieces' relief and coat, without its seams.
+- DONE (2026-12-03, skin agent) - what was found and changed:
+  - Measured both bodies along their length (rays from the side, top and 45 deg): One skin and Pieces are the same
+    shape to within a few mm, so cause (b) was wrong - the tube had not lost relief. Most of what reads as relief in
+    Pieces is the overlaps themselves (rounded barrel ends, grooves where pieces meet) - the seams we removed.
+  - Real loss 1: the section legs were sunk 7 mm under the tube and shaded like the tube over a 3 cm band above the
+    trunk, which buried the soft outer slope of every shoulder, hip and thigh swell (small hard-edged bumps instead).
+    Now the leg edge is still cut where it was (fc, so leg edges / rigid ranges / triangle counts are unchanged) and
+    only a thin band above it sinks and takes the tube's shading.
+  - Real loss 2 (cause a, confirmed): across every gap two sections' noises were averaged, halving the contrast of
+    the coat's mottling (coatColor n1 / n2) and the fine hair grain. Both are now mixed with the contrast kept
+    (mixNoise / coatColorMixed in JS, the same rescale in the skin shader).
+  - User's choice (2026-12-03): add light anatomy on purpose, with an on/off switch. New "Relief" pill next to
+    Body (Show hidden rule oneSkin = body sections + One skin), on by default: a soft crease in every gap between two
+    sections (up to 2.5 cm on the sides, shallower on back and belly and in short gaps), and a faint 4 mm rib hint on
+    the lower ribcage behind each pair of front legs. Carved in ringAt (reliefAt, RELIEF numbers), so pieces and the
+    legs sitting on the tube follow it; part of the piece cache key. Never at his own cut ends.
+  - Tests: skin1.js 0 holes stand / walk / gallop / turn (~8 min), new skinlook1.js (One skin + Relief / plain /
+    Pieces from the same camera near / mid / far, ~1 min), showhidden1.js all passed (~5 min).
+  - Waiting: the user's look on the phone (is the crease deep enough / too much).
 
 #### Handover (2026-12-03 15:55) - for the next agent on horse-skin.html
 See "Skin + rearing coordination" (below, before Rearing): rearing needs the skin, so the skin merges first.
