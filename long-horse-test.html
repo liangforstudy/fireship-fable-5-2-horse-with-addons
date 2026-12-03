@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Horse 1.2.2-Long</title>
+<title>Horse 1.2.3-Long</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%90%8E%3C/text%3E%3C/svg%3E">
 <style>
   :root { color-scheme: dark; }
@@ -140,8 +140,8 @@
       <button id="wire" class="pill">X-ray</button>
       <button id="sound" class="pill on">Sound</button>
     </div>
-    <div class="row"><span>Gait</span><button id="gaitMode" class="pill">Old</button><button id="leadB" class="pill">First step: front legs</button></div>
-    <p class="hint">Gait - Old: the leg pairs of a long horse step in a fixed ripple. Brain: his brain is in his head; when he sets off, one pair steps first (front legs, or the pair behind them) and every pair starts after the pair in front of it and keeps time with it, each front-and-back unit moving like its own horse.</p>
+    <div class="row"><span>Gait</span><button id="waveB" class="pill on">Body wave</button><button id="gaitMode" class="pill">Old</button><button id="leadB" class="pill">First step: front legs</button></div>
+    <p class="hint">Body wave: at the canter and gallop his back rolls like a wave (croup up first, then the withers), the neck pumps against it and he floats a little when all four hooves are off the ground. Gait - Old: the leg pairs of a long horse step in a fixed ripple. Brain: his brain is in his head; when he sets off, one pair steps first (front legs, or the pair behind them) and every pair starts after the pair in front of it and keeps time with it, each front-and-back unit moving like its own horse.</p>
     <p class="hint">Back pivots: standing turns pivot on the back legs (off: front legs step first). Bend: the spine bends into turns (off: rigid body). X-ray: shows the skeleton.</p>
   </section>
   <section>
@@ -213,7 +213,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out.</p>
   </section>
-  <div id="ver">Version 1.2.2-Long</div>
+  <div id="ver">Version 1.2.3-Long</div>
 </div>
 
 <script type="module">
@@ -1106,6 +1106,12 @@ function updateLegStates(dt, moving) {
   }
   if (moving) state.idle = false; else if (allDown && settled && state.rear < 0) state.idle = true;
 }
+// P1 gallop body wave on his own spine (1.2.3-Long): the croup rises as the hind legs push off, then a hump runs
+// forward through the loin to the withers; the neck pumps against it so the head stays steadier; a small lift while
+// all four hooves are off the ground. Full at the gallop, half at the canter, none slower; fades in the skid.
+// Written on top of the spine flex and Bend (loin / chest z only), never replacing them. Saddle (on the body bone)
+// is untouched.
+const WAVE = { on: true, w: 0, chest: 0, lift: 0 };
 function poseTrunk() {
   const a = state.act; let bf = 0, bh = 0;
   for (const L of legs) { const b = bump(L.p, G.duty, G.W); if (L.front) bf += b; else bh += b; }
@@ -1116,12 +1122,22 @@ function poseTrunk() {
   state.pitch = pitch;
   const sp = a * G.spine * D2R * Math.cos(TAU * (state.phase - 0.9));
   B.loin.rotation.z = sp + r * 0.12; B.chest.rotation.z = -0.45 * sp - r * 0.1;
+  {
+    const tgt = WAVE.on ? (state.gait === 4 ? 1 : state.gait === 3 ? 0.5 : 0) * a * (1 - state.skid) : 0;
+    WAVE.w += (tgt - WAVE.w) * 0.04;                                   // eases in / out over about 0.4 s
+    const ph = state.phase - G.off[2] - G.duty + 0.25;                // croup at its highest as the hind legs push off
+    const croup = Math.sin(TAU * ph), withers = Math.sin(TAU * (ph - 0.2));
+    B.loin.rotation.z += -0.08 * WAVE.w * croup;                        // negative z lifts the hips end
+    WAVE.chest = 0.04 * WAVE.w * withers; B.chest.rotation.z += WAVE.chest;
+    let air = true; for (const L of legs) if (L.stance) air = false;
+    WAVE.lift += ((air ? 0.035 * WAVE.w : 0) - WAVE.lift) * 0.25;
+  }
   B.chest.rotation.y = state.bend * 0.45; B.loin.rotation.y = -state.bend * 0.2;   // C-curve into the turn
   const cl = Math.cos(B.loin.rotation.z), sl = Math.sin(B.loin.rotation.z);
   const rx = -0.32 + (-0.36 * cl + 0.07 * sl), ry = 0.06 + (-0.36 * sl - 0.07 * cl);   // hip joint relative to the body bone
   const hx = -0.66 - 0.11 * r, hy = 1.27 + offH - 0.085 * r, c = Math.cos(pitch), s = Math.sin(pitch);
   const sway = a * Math.sin(TAU * state.phase) * (state.v < 2.5 ? 0.012 : 0.004);
-  B.body.position.set(hx - (c * rx - s * ry), hy - (s * rx + c * ry), sway + Math.sin(state.time * 0.4) * 0.004 * (1 - a));
+  B.body.position.set(hx - (c * rx - s * ry), hy - (s * rx + c * ry) + WAVE.lift, sway + Math.sin(state.time * 0.4) * 0.004 * (1 - a));
   B.body.rotation.set(-state.omega * state.v * 0.012 + a * 0.012 * Math.sin(TAU * state.phase + 1), a * 0.014 * Math.sin(TAU * state.phase), pitch);
 }
 function solveAllLegs() {
@@ -1197,6 +1213,7 @@ function poseSecondary(dt) {
   const toss = state.annoy * (state.tossT < 0 ? Math.sin(Math.PI * -state.tossT / 0.6) : 0);
   const ff = state.feedF || 0, fy = -ff, chew = (state.chew || 0) * ff * Math.sin(t * 15) * 0.045;   // feeding: head round to his right
   B.neck1.rotation.set(fy * 0.12, ly * 0.22 + state.bend * 0.3 + fy * 0.5, -low * 0.55 + nod + lp * 0.3 + comp * 0.6 - r * 0.3 - state.spook * 0.35 + 0.35 * toss + idle);
+  B.neck1.rotation.z -= 1.1 * WAVE.chest;   // neck pump: the neck dips as the withers rise, so the head stays steadier
   B.neck2.rotation.set(fy * 0.1, ly * 0.24 + state.bend * 0.25 + fy * 0.6, -low * 0.3 + nod * 0.4 + lp * 0.25 - r * 0.2);
   B.neck3.rotation.set(0, ly * 0.24 + fy * 0.5, ff * 0.1 - low * 0.15 + lp * 0.2 - r * 0.1);
   B.head.rotation.set(ly * 0.12 + fy * 0.3, ly * 0.3 + state.bend * 0.1 + fy * 0.45, chew - state.rein * 0.32 * (1 - 0.6 * ff) + low * 0.75 - nod * 0.9 + lp * 0.25 + comp * 0.4 - r * 0.08);
@@ -1876,7 +1893,7 @@ function updateTack(dt = 1 / 60) {
 // Speed tricks: one shared shape per type and detail level, 3 detail levels by distance, no shadows from far
 // sections, off-screen sections skipped, automatic render resolution.
 const LONG = { n: 0, built: false, lods: { F: [], B: [] }, sections: [], path: [], cap: null, lod: true, farShadow: true,
-  odd: 'FBB', gapFB: 1.18, gapBF: 1.02, gapFF: 1.08, gapBB: 1.06, pitch: [], sAt: [], table: null, hipsMoved: false, end: { x: 0, z: 0, yaw: 0, y: 0 } };
+  odd: 'FBB', legS: [], gapFB: 1.18, gapBF: 1.02, gapFF: 1.08, gapBB: 1.06, pitch: [], sAt: [], table: null, hipsMoved: false, end: { x: 0, z: 0, yaw: 0, y: 0 } };
 const SEC_LEN = 0.78, SEC_X0 = -0.12, SEC_X1 = 0.80, SEC_OV = 0.07;   // section pitch, slice extent, overlap into the front
 const J_CUT = -0.35, J_Y = 1.34;   // where the body is opened up (horse space x, his slimmest point): sections go in behind it
 const HIND_DX = 1.10;          // back-type legs are the horse's own hind legs moved forward into the slice
@@ -1896,8 +1913,9 @@ function layoutPitch() {
   // at 0.40 in a section, his own hind hooves at -0.70. Path s = where a section's slice starts behind the cut.
   const LEGX = { F: 0.50, B: 0.40 }, lead = SEC_X1 - SEC_OV;
   let legS = J_CUT - LEGX.F;                       // his own forelegs
-  for (let i = 0; i < n; i++) { legS += LONG.pitch[i]; LONG.sAt.push(legS - lead + LEGX[o[i + 1]]); }
-  legS += LONG.pitch[n]; LONG.sAt.push(legS - (J_CUT + 0.70));   // his own hindquarters
+  LONG.legS = [legS];
+  for (let i = 0; i < n; i++) { legS += LONG.pitch[i]; LONG.legS.push(legS); LONG.sAt.push(legS - lead + LEGX[o[i + 1]]); }
+  legS += LONG.pitch[n]; LONG.legS.push(legS); LONG.sAt.push(legS - (J_CUT + 0.70));   // his own hindquarters
   const odd = n % 2 === 1;
   document.getElementById('rowFF')?.classList.toggle('na', !(odd && LONG.odd === 'FFB'));
   document.getElementById('rowBB')?.classList.toggle('na', !(odd && LONG.odd === 'FBB'));
@@ -2201,7 +2219,10 @@ function updateLong(dt) {
   const wTarget = state.gait === 4 ? 1 : state.gait === 3 ? 0.5 : 0;
   LONG.wave = (LONG.wave ?? 0) + (wTarget * a - (LONG.wave ?? 0)) * Math.min(1, dt / 0.4);
   const Ltot = LONG.sAt[LONG.n], WAVE_A = 0.045, WAVE_L = 3.2;   // height and length of the hump
-  const waveY = s => { if (Ltot <= 0) return 0; const e = Math.sin(Math.PI * clamp(s / Ltot, 0, 1)); return LONG.wave * WAVE_A * e * Math.sin(TAU * (state.phase + s / WAVE_L)); };
+  // the hump rides with the legs: at each point it uses the timing (Brain or Old) of the leg pairs around it
+  const LS = LONG.legS, DD = BRAIN.D;
+  const delayAt = s => { let k = 0; while (k < LS.length - 2 && LS[k + 1] < s) k++; const u = clamp((s - LS[k]) / ((LS[k + 1] - LS[k]) || 1), 0, 1); return lerp(DD[k] ?? 0, DD[k + 1] ?? 0, u); };
+  const waveY = s => { if (Ltot <= 0) return 0; const e = Math.sin(Math.PI * clamp(s / Ltot, 0, 1)); return LONG.wave * WAVE_A * e * Math.sin(TAU * (state.phase - delayAt(s))); };
   for (let i = 0; i < LONG.n; i++) {
     const S = LONG.sections[i], s0 = LONG.sAt[i] + brainSlack(i + 1) - SEC_OV, K = S[S.type];
     pathAt(Math.max(s0, 0), _pa); pathAt(s0 + SEC_LEN, _pb);
@@ -2715,6 +2736,7 @@ for (const [id, key] of [['gFB', 'gapFB'], ['gBF', 'gapBF'], ['gFF', 'gapFF'], [
   const sync = () => { gm.textContent = BRAIN.on ? 'Brain' : 'Old'; gm.classList.toggle('on', BRAIN.on); lb.classList.toggle('na', !BRAIN.on);
     lb.textContent = BRAIN.lead === 0 ? 'First step: front legs' : 'First step: legs behind'; };
   gm.addEventListener('click', () => { BRAIN.on = !BRAIN.on; sync(); });
+  const wb = document.getElementById('waveB'); wb.addEventListener('click', () => { WAVE.on = !WAVE.on; wb.classList.toggle('on', WAVE.on); });
   lb.addEventListener('click', () => { BRAIN.lead = 1 - BRAIN.lead; sync(); });
   sync();
 }
@@ -2904,7 +2926,7 @@ setTimeout(() => {
     horse.updateMatrixWorld(true);
     for (const L of legs) { homeWorld(L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${bodyMesh.geometry.attributes.position.count} vertices, ${bodyMesh.geometry.index.count / 3} triangles, ${boneList.length} bones`);
-    window.horse = { BRAIN, LONG, setLongCount, layoutLong, longOrder, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
+    window.horse = { WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
     document.getElementById('loader').classList.add('done');
     last = performance.now(); requestAnimationFrame(frame);
   } catch (err) {

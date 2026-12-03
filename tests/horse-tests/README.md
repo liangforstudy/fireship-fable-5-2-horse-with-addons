@@ -36,6 +36,8 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
 ## Long horse and grass
 - long2.js, long4.js - triangle counts with N body sections, with the whole body in view
 - grass.js, grass2.js, grass3.js - old vs new grass triangles, side-by-side look, cell visibility/counts
+- wave1.js   - long-horse-test.html: P1 body wave on his own spine (croup/withers swing and order, lift), Stand
+               flat; wave on vs off at Canter and Gallop
 - long5.js   - long-horse-test.html (saved as index.html with the same sed lines): leg order F B F B for 1-6 added
                pairs in both odd modes, topline height along the whole back with the biggest step (expect < 2 cm at
                the gallop; ~4 cm standing is the withers ridge on front-type sections),
