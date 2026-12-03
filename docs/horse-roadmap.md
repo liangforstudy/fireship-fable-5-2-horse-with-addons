@@ -27,7 +27,7 @@ How agents work (forks on main, no branches, merges, version numbers), ownership
 - Merged so far: rider work (1.3), long horse + horseback polish (1.4). Wind and rider are incomplete on purpose:
   they wait for the multi-horse rewrite (user, 2026-12-03).
 - Everything in the forks is merged (Flank tuck, commit d943209, went in as 1.6).
-- NEXT: the multi-horse rewrite (several horses with their own skeleton, legs, state, gait engine and tail springs;
+- NEXT: the multi-horse rewrite - plan drafted below ("Multi-horse rewrite - PLAN"), waiting for approval (several horses with their own skeleton, legs, state, gait engine and tail springs;
   includes horse types T0). Then wind and rider carry on, horse separation, rider as a second horse (types T8).
   Continuous skin (long horse) doesn't depend on it and can go before or alongside.
 - rider.html (rider-1.3) and long-horse-test.html stay as working copies; both are still based on 1.3 / 1.4, so they
@@ -37,6 +37,67 @@ How agents work (forks on main, no branches, merges, version numbers), ownership
 - 1.4 history: long-horse-test.html rebased onto 1.3 (0bdee00), merged as 1.4 (2b6eba2) - added the long horse block
   (LONG, sections, joins, gap sliders), BRAIN, WAVE, restoreHips() at the start of updateHorse, hips bone moved to the
   end of the line while LONG.n > 0. Rider merged as 1.3 (30347c7).
+
+## Multi-horse rewrite - PLAN (draft 2026-12-03, waiting for the user's approval)
+Goal: the page can run several animals at once, each with its own body, skeleton, legs, gait engine, tail springs
+and state. Unblocks: rider as a second, scaled-down horse (rider-1.3 LATER, types T8), horse separation (long
+horse), the wind and rider work that is waiting, pushmi-pullyu / multi-headed horse, and horse types (T0 is done
+inside this rewrite, see docs/horse-types-plan.md).
+
+### Where it is today (horse-turns.html 1.6, ~3400 lines)
+Everything about the horse exists once for the whole page:
+- Body: `horse` group, `B` / `boneList` / `boneIndex`, `REST`, `skeleton`, `bodyMesh`, `coatMat`, `hairU`,
+  `eyeMeshes`, `hoofMeshes`, built by `buildHorse()` -> `defineAnatomy()` + `coatColor()`.
+- Motion: `state` (~290 uses), `legs`, `G`, `KEYS` / `GAITS`, `WX` / `HX` / `SPAN` / `BMAX`, hoof constants,
+  `updateHorse`, `updateLegStates`, `solveLeg`, `poseTrunk`, `poseSecondary`, `updateRear`, `WAVE`, `BRAIN`.
+- Hair: `CLUMP` (tail springs), `HAIR` (slider settings), `Strands`.
+- Add-ons hung on the one horse: tack + rider (`tack`, `riderRoot`, `RF`, `RT`, `FEED`, `ragdoll`), `CART`,
+  `LONG` (sections bind to his skeleton), X-ray proxy.
+
+### Shape after the rewrite
+- `makeAnimal({ type, scale, seed })` returns an animal object `A` that owns everything in "Body", "Motion" and
+  the tail springs: `A.group, A.B, A.skel, A.mesh, A.legs, A.state, A.clump, A.wave, A.brain, A.type, A.scale`.
+- The page keeps one list `ANIMALS` and one `PLAYER.animal` (the one the joystick / keys / turn buttons drive;
+  the camera follows it). Today's horse is `ANIMALS[0]`, the page always opens with only him (types answer 1).
+- Functions take the animal: `updateAnimal(A, dt)`, `solveLeg(A, L)`, `poseTrunk(A)` ... no hidden globals.
+- Shared, not per animal: renderer, scene, camera, sky, grass, sound engine, PERF, the Show hidden system, the
+  drawer, `HAIR` slider settings (they apply to every animal's springs).
+- Built bodies are cached per type + scale: two horses of the same type share the sculpted geometry and
+  materials, each gets its own skeleton (`SkinnedMesh.bind`), springs and hair skeleton. Hair strands are the
+  biggest cost, so a second animal far away uses fewer strands (same idea as long horse LOD).
+- Add-ons belong to an animal: `A.tack` (saddle anchor + rider), `A.cart`, `A.long` (sections), `A.feed`.
+  The saddle anchor stays a named object on whichever animal carries the rider.
+- Type data (T0): `TYPES.horse` holds today's numbers - anatomy primitives, head frame, coat painter, KEYS,
+  WX / HX / BMAX, hoof sizes, sounds. `defineAnatomy(type)` and `coatColor(type, ...)` read it.
+
+### Steps (each one ends with the page looking and moving exactly the same unless it says otherwise)
+- M0 Golden baseline (before touching code): record a scripted run on 1.6 - stand, walk, trot, canter, gallop,
+  turns, skid, rear, rider on / off / mount, cart, long horse n=3 Brain gait - saving bone positions and hoof
+  positions every frame at a fixed 60 fps, plus a few renders. New test tests/horse-tests/golden-mh.js compares
+  against it (numbers within 1e-5, renders pixel diff ~0).
+- M1 Wrap (pure refactor): move every "Body" and "Motion" global into `ANIMALS[0]`, pass `A` through the
+  functions. No new features. Golden must match. This is the big step (touches most of the file).
+- M2 Types T0: `TYPES.horse`, `defineAnatomy(type)`, coat painter, KEYS from the type. Golden must match.
+- M3 Add-ons per animal: tack / rider / RF / feed, cart, long sections, X-ray move onto `A`. Golden must match.
+- M4 Second animal: a "+ Add horse" button (debug / test for now) puts a second horse beside him. He stands and
+  idles (no AI yet - that is v1.5 "Horse on its own"). "Control: Horse 1 / Horse 2" switch, like Steer (V).
+  Each has its own gait, turns and tail. Check fps on the iPhone with two horses (perf dashboard).
+- M5 Scale: `scale` per animal (0.5-1.2) with legs, IK, gait speeds and hair scaled together - what the
+  horse-like rider needs. Test: a 0.6x horse walks / trots / gallops with no foot slide.
+- Then other roles pick it up: rider (horse-like rider = scaled second animal, getting on = parenting it to the
+  saddle), long horse (separation into two animals), wind (springs per animal), horse types (T1+).
+
+### Working rules for the rewrite
+- Fork: multi-horse.html from horse-turns.html 1.6, label "1.6-MH". Merged into the main page as 1.7 when the
+  user approves (after M3, or after M5 - user's choice).
+- Code freeze on the other forks while M1-M3 run (docs are fine): M1 renames hundreds of lines, so any feature
+  added elsewhere meanwhile would have to be redone by hand.
+- Every step: golden test + the existing horse-tests that still apply + showhidden1, timings reported.
+
+### Questions for the user
+1. "+ Add horse" in M4: a normal button in the drawer, or a debug / test button only?
+2. Merge into the main page after M3 (same page, rewritten inside) or only after M5?
+3. OK to freeze code on the other forks during M1-M3?
 
 ## Done (2026-11-21)
 - Turn buttons like Mixmo (90° left/right, 180°, Spook; keys Q E R T). Every turn ends square on a main direction.
