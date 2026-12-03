@@ -166,7 +166,15 @@ Goal (user, rider-1.3 notes): the horse-like rider "more or less mirrors the mai
   - **Animal-like** - the type's own body, as close to the real animal as a rider can be (today's Horse-like).
   - **Human-like** - a more human look of the same type (today's Anthro): human proportions and hands, the
     type's head, ears, tail, coat and feet (hooves / paws / clawed feet), clothes on or off.
-  So: horse rider, cow rider, fox rider, cheetah rider, lizard rider... each Animal-like or Human-like.
+  - **Cartoon** (user, 2026-12-03) - a cartoon version of each animal rider, in the style of classic American
+    cartoons: big wide eyes (large whites, big pupils, eyelids that squash), bigger head, softer rounder shapes,
+    simpler bold coat colours, stretchier squash-and-stretch motion and bigger expressions (ears, brows, mouth).
+    Our own original designs only - no look-alikes of existing cartoon characters. Same rig, so it still rides,
+    posts the trot and gets off / on; the cloth agent's clothes fit it through the same body sizes.
+  So: horse rider, cow rider, fox rider, cheetah rider, lizard rider... each Animal-like, Human-like or Cartoon.
+  Cartoon parts needed: a cartoon eye kit (separate eyeballs with lids and pupils that can look around, not the
+  realistic eye), a head-scale / limb-softness warp, and a flat "toon" coat material option. The realistic horse
+  stays realistic; the cartoon rider on it is the joke.
 - **Horse parts** get the same choice, each part on its own:
   - **Heads** (multi-headed horse: up to 6 per end) - each head picks a type and Animal-like / Human-like
     (a human-like head = the type's face with more human proportions).
@@ -224,7 +232,7 @@ Goal (user, rider-1.3 notes): the horse-like rider "more or less mirrors the mai
 | T6 | Tier D: weasel / ferret (bounding), sea otter on land | Weasel bounds with body arch |
 | T7 | Tier E: sprawl IK, side wave, scales. Monitor lizard first, then croc, iguana, tortoise | Lizard walks with the S-bend |
 | T8 | After the multi-horse refactor: rider = second animal of any type (section 7 step 2) | |
-| T9 | Mix and match: per-part type + Animal-like / Human-like for rider, heads, long sections, pushmi-pullyu ends | A fox rider on a cow-middle long horse with a horse head and a cheetah head |
+| T9 | Cartoon look for riders (eye kit, toon coat, bigger expressions), then mix and match: per-part type + Animal-like / Human-like for rider, heads, long sections, pushmi-pullyu ends | A fox rider on a cow-middle long horse with a horse head and a cheetah head |
 
 Performance: every type must hold the phone budget (current horse triangle count +-20 % at the same detail
 setting); the performance dashboard shows it. Tests: one golden frame per type per gait (stand, walk, fastest),
