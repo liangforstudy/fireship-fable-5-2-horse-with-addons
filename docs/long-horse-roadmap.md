@@ -134,6 +134,28 @@ details). Copy of claude/long-horse-roadmap.md.
   walk on its own (AI) or stand; can two horses join back together; which half keeps the saddle and rider (the
   front, under the saddle-anchor contract).
 
+### Rearing (horse-rearing-up.html, 1.7.2-Rear, work in progress, 2026-12-03)
+Problem on main (user's iPhone screenshot): his body pitches up 50 deg about his own hip, but on a long horse his
+hindquarters have moved to the end of the line. So the front rears about the cut point J, every section stays level
+(they only rise and fall with J: `bob`), and the back folds sharply at the cut. With 1 section his hindquarters at the
+end also tip up 50 deg (`_hq` = the loin's world tilt, rear pitch included), and nothing crouches under him.
+Done so far (all inside `updateLong` / `recordHind`, blend `rw` = sstep(0, 0.12, rearR) while state.rear >= 0):
+- The first section sits in his body's frame: `bodyFrame('loin', J_CUT + SEC_OV - SEC_X1)`. A section's legs are his
+  own hind legs moved forward by HIND_DX 1.10 and that frame is 1.08 behind, so its legs land within 2 cm of his
+  real hip. They take his live hind pose (`LONG.live`), crouched under him like a normal horse rearing. A front-type
+  first section (odd count, FFB) keeps its legs upright (upper bone turned back by the rear pitch).
+- The path is held (the cut point swings back as he goes up and would fold the path on itself).
+- Sections behind: `bob` fades out, back-type legs go to a stored standing pose `LONG.standH` (recorded while he
+  stands still and isn't rearing; `BRAIN.snapH` follows the crouch because he's still during the rear).
+- His own hindquarters at the end: rear pitch taken out of `_hq`, height `J_Y`, legs standing.
+Still open:
+- A V-shaped dip at the joint behind the first section (pitched 50 deg vs level). Options: share the bend over the
+  next one or two sections, lower the first section's back end less (pivot nearer its back), or let the continuous
+  skin (horse-skin.html) smooth it.
+- The tail flicks out sideways with 1 section (his hindquarters jump between poses at the start / end of the rear).
+- Merge with horse-skin.html, then check the look with One skin.
+- An automated test (rear peak screenshots with 0-3 sections, joint angles, hoof heights of the standing pairs).
+
 ### Terrain, water and electricity (user, 2026-12-03)
 The horse train (long horse) reacts to the world along its whole length, not only at the head:
 - Terrain and slopes: every leg pair stands on the ground under it, so the body follows hills and dips segment by
