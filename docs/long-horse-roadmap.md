@@ -58,6 +58,20 @@ details). Copy of claude/long-horse-roadmap.md.
 
 ## Roadmap (user, 2026-12-03)
 
+### Continuous skin (next, user, 2026-12-03) - rewrite of the long horse body
+- Why: each segment is its own overlapping piece of body, so close up you see seams: a vertical ridge where one
+  segment's edge sits on the next, a faint line along the side where the back's top piece meets the barrel, a dimple
+  where the end piece meets his own hindquarters, and smeared coat where the skin is stretched across a gap.
+- Rewrite: one continuous skin from behind his shoulders to his hindquarters, along the whole chain. Its shape changes
+  smoothly along the length (shoulder, ribcage, belly, flank, coupling); the legs and shoulder blades of each segment
+  stay as they are and attach to it; the coat runs unbroken (no stretch smears).
+- Keeps working: gap sliders, gallop wave, Brain gait, flank tuck, the stretch between pairs - they bend one skin
+  instead of moving separate pieces. His own front and hindquarters still join on at the two ends (the only places
+  left that need the cut-and-cover trick).
+- Scope: only the long horse code in long-horse-test.html. Doesn't depend on the rider (saddle and rider sit on his
+  own front body) or on the multi-horse refactor - but build it as one skin per horse, so horse separation later
+  just cuts the skin in two. Do it before horse separation.
+
 ### Horse separation
 - A long horse can divide itself into two shorter long horses. For now you command it: pick a coupling (or another
   point between two leg pairs) and tell it to divide there.

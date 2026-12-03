@@ -168,6 +168,9 @@ one fixed ripple.
   reactions to the wave. Not until the user lifts the hold.
 
 ### New long horse items (see claude/long-horse-roadmap.md)
+- NEXT: continuous skin - rewrite the long horse body as one skin along the whole chain instead of overlapping
+  pieces, to remove the seams seen close up. Long horse code only; no dependency on the rider or the multi-horse
+  refactor; built one skin per horse so separation can cut it later. Before horse separation.
 - Horse separation: pick a coupling and the long horse divides into two; each half reshapes the body already at the
   split into its new end (neck and head, or croup and tail). Needs the multi-horse refactor.
 - X-ray on long horses: segments and joins see-through, with practical bones per segment that grow with its legs.
