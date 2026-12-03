@@ -1,0 +1,280 @@
+# Horse roadmap (horse-turns.html, from the typescript.dev horse)
+
+Copy of claude/horse-roadmap.md in the Mixmo project (the shared coordination plan). Long horse details:
+docs/long-horse-roadmap.md.
+
+Goal: make the realistic horse playable, then bring its model into Mixmo while keeping its realistic look.
+Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-turns.html (Version 1.4 as of
+2026-12-03 09:30: 1.3 (rider work) + the long horse and horseback polish work - F B F B legs, his own hindquarters
+at the back, gap sliders, Brain gait, body wave).
+
+## Coordination (2026-12-03)
+Several agents work at once (wind/hair, long horse sections, horseback polish / gallop wave, rider off/on). This doc
+is the shared plan: read it before starting, edit only your own section.
+- Rider off/on work lives in its own file, rider.html (user, 2026-12-03): a fork of horse-turns.html 1.2 on main, so
+  the user can open it on GitHub Pages without switching branch or repo:
+  https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/rider.html
+  The rider agent edits only rider.html; the other agents don't touch it.
+  MERGED (user asked, 2026-12-03 09:04, commit 30347c7): horse-turns.html had no changes since the fork, so it now
+  equals rider.html with title "Horse" and label "Version 1.3". rider.html is kept as the rider test page.
+- Long horse / horseback polish work lives in long-horse-test.html (user, 2026-12-03), same idea as rider.html:
+  https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/long-horse-test.html
+  Only the long horse / horseback polish agent edits it.
+  REBASED onto 1.3 (commit 0bdee00: three-way merge, rider blocks kept) and MERGED into horse-turns.html as
+  Version 1.4 (user asked, 2026-12-03 09:25, commit 2b6eba2). long-horse-test.html stays as the working copy
+  (label "1.4-Long") for new long horse work, merged into horse-turns.html again when approved.
+  NOTE for anyone forking from now: start from horse-turns.html 1.4. It has the long horse block (LONG, sections,
+  joins, gap sliders), BRAIN (gait toggle), WAVE (body wave in poseTrunk), restoreHips() at the start of
+  updateHorse, and the hips bone is moved to the end of the line each frame while LONG.n > 0.
+- Other agents work on horse-turns.html, each on its own git branch with a PR into main; merge one at a time, the
+  others rebase first.
+- Ownership: wind = hair springs / breeze / gusts; long horse = body sections, leg pattern, LOD; horseback polish =
+  spine wave, gait life; rider off/on = rider build, rider controls, mount/dismount, rider-on-foot gait (in rider.html).
+  Anything outside your area = small change, called out in the PR description.
+- Shared hot spots (main loop, drawer UI, horse root and spine bone transforms, saddle anchor, version number):
+  announce in the PR; version bump only at merge time.
+- Contracts: the saddle anchor (front section on a long horse) stays a stable named object the rider attaches to;
+  the spine wave writes bone offsets on top of Bend, never replaces it.
+- Rider work is PAUSED after the merge (user, 2026-12-03) until the wind, long horse and horseback polish agents
+  have finished and merged. Then: start the multi-horse refactor (see rider-1.3 below). Long horse and horseback
+  polish are now merged (1.4); more long horse work may follow in long-horse-test.html.
+
+## Done (2026-11-21)
+- Turn buttons like Mixmo (90° left/right, 180°, Spook; keys Q E R T). Every turn ends square on a main direction.
+- Front-led turning: the front sets the heading, the hips trail. Spine bend into turns (Bend switch = rigid fallback).
+- Standing turns: "Back pivots" (turn on the haunches) or "Front first". Outside legs cross over in front of the inside legs.
+- 180° at speed: skid (sits back on the haunches, hooves slide, scrape sound), turn on the spot, resume the gait.
+- Spook: fast 180 on the haunches, then trots off (stands still if ridden).
+- Hind-leg hole above the hock filled (gaskin/Achilles web).
+- Rider: "+ Add rider" / "Delete rider". Saddle, pad, flaps, girth, stirrups, reins to the bit.
+  - Sculpted with the horse's distance fields: an anthro bay matching his horse (star, black points, near-side sock).
+  - Body: Anthro / Horse-like. Clothes on / off (off = horse build with hooves). Each combination builds on first use.
+  - Ridden horse: slower turns, neater crossing, head flexed toward the turn, no cursor-following.
+  - Rider posts at the trot (rising trot), crouches like a jockey at the gallop, leans into turns, leans back in the skid.
+- Repo: no source repo or license found for typescript.dev; plan is a new repo crediting the origin.
+
+- Rider legs bend (2026-11-28): feet stay in the stirrups, knees bend as the hips move (rising trot), jockey rides
+  with shorter stirrups and knees up; stirrups and leathers follow the feet. All rider bodies.
+- Rider's tail base follows his hips (rising trot, jockey crouch); the rest lies on the horse's rump.
+- Trot styles (2026-11-28, user's idea): Rising (one rise per stride, hips forward and up), Sitting (hips absorb it),
+  Bouncing (a beginner who doesn't rise: thrown up every beat, lands late with a thump, head nods).
+- Rag doll (user's idea, Mr Bean / crash test dummy): flung by every beat (up to ~30 cm), springy landings, body
+  wobbles and rolls, head snaps, legs dangle out of the stirrups. Works at every gait. The horse gets annoyed by
+  Beginner and Rag doll: ears pinned back, irritated tail swishes, head tosses. Arms are still part of the body mesh
+  (could flail if split off later; user chose to skip it). At the gallop the beats kick him while he's still in the
+  air, so he floats up like a helium balloon - user loves it, kept as is. Possible later option: thrown off and
+  dragged along the ground by the reins.
+- Everything from the long-horse test moved into horse-turns.html (2026-11-28): the cheaper grass, the body sections
+  (+/- buttons, detail by distance, far shadows) and the performance dashboard (fps, triangles, draws, resolution,
+  grass) with Auto quality (grass first, then resolution). long-horse-test.html was retired then; revived on
+  2026-12-03 as the long horse working copy (see Coordination).
+- Auto quality calmed down (flashing fix): lowers only after 3 s of low fps, raises only after 8 s of high fps, rests
+  4 s after a change, stays down a minute if a raise backfired; grass density changes fade in over ~2 s.
+- UI moved into a collapsing split drawer (user's drawer skill, 2026-11-28): viewer on top with only the speed
+  readout; controls in a drawer grouped Move / Horse / Rider / Long horse / Performance / About. Phone: starts as a
+  collapsed strip, tap to open, tap elsewhere to collapse, drag to resize (saved). Desktop: side panel with a drag
+  divider. Resize-flicker fix: draw right after every resize and resolution change.
+- Background loading (2026-11-28): Add rider, Clothes, Body type, X-ray and the first Long horse sections show a toast
+  with a progress bar; the rider is built in steps with frames in between, and new shaders compile off screen
+  (compileAsync) before the parts appear. X-ray uses its own pre-compiled see-through material; its toast says
+  "Giving it a skeleton…".
+- Loading screen ("Sculpting a horse from math") now sits above the drawer instead of under its divider.
+- Test scripts: horse-tests.zip has 31 headless tests (movement, rider, long horse and grass, UI) with a README.
+- By v1.2: human rider (default) + Anthro option, apple basket / Give apple, two-wheel cart (C), hair springs.
+- rider.html created (2026-12-03): copy of horse-turns.html 1.2, title "Horse - Rider (getting on/off)".
+- Version 1.3 (2026-12-03): rider work merged into horse-turns.html (see Coordination). Smoke test on horse-turns.html:
+  add rider, get off, get back on, no errors.
+- Version 1.4 (2026-12-03): long horse and horseback polish merged into horse-turns.html (P0 and P1 below). Checked
+  headless: rider on a 3-segment Brain-gait long horse, gallop, get off and on - no errors; long5, wave1 and
+  flicker1 tests unchanged. Long horse words, details and tests: claude/long-horse-roadmap.md (also in the repo as
+  docs/long-horse-roadmap.md).
+
+## Next (user's order, 2026-11-28)
+- Polish the long horse look.
+- Rider's tail end could also follow the horse's hips (it can dip into the rump in hard bends).
+- Bare hooves on the anthro legs are bulb-shaped and clip the stirrups.
+
+## v1.3 onwards: horseback polish (planned 2026-12-03, status updated 2026-12-03 09:30)
+Owner: horseback polish. Working file: long-horse-test.html (1.4-Long). P0 and P1 are in horse-turns.html 1.4.
+Long horse details, words (segment / unit / coupling / belly / barrel / flank), separation and X-ray plans:
+claude/long-horse-roadmap.md.
+
+Scope rule (user, 2026-12-03): "back polish" = the horse's back and body, including the long horse's back.
+Do NOT touch the saddle or anything on top of it for now (saddle, pad, flaps, girth, stirrups, reins, basket,
+rider). They keep riding the saddle anchor as they do today.
+
+What changed since the P0-P3 plan: Brain gait (1.2.2-Long) gives every leg pair its own timing (each pair follows
+the one in front; a back pair keeps time with the front pair ahead). From now on, motion added to the body (wave,
+nod, breathing, sounds) should follow each pair's Brain timing, so every unit moves like its own horse, instead of
+one fixed ripple.
+
+### P0 - Long horse back: DONE (1.2.1-Long), in horse-turns.html 1.4
+- F B F B leg rule with odd-count toggle (F B B / F F B); his own hindquarters always at the back.
+- Joins without seams: body cut at his slimmest point (x = -0.35), cut edges tucked into rounded joins, skin
+  stretched across each joint (end bones pulled onto the neighbour).
+- Grown past the plan (user's requests): shoulders (withers ridge + shoulder blades) and ribcage on front segments -
+  overrides the plan's "no repeated withers bumps" (horse-train design, so it can split up later); ribcage behind
+  back segments; belly in front of his own hind legs unless a back pair is in front of them; hoof-to-hoof gap
+  sliders (Belly F-B 1.18, Coupling B-F 1.02, F-F 1.08, B-B 1.06; F-F and B-B only for odd counts); back-pair leg
+  flicker fixed; Brain gait with slight body stretch between pairs.
+- Test: tests/horse-tests/long5.js (plus gaps1, brain1, flicker1, joins1, joinstop1).
+
+### P1 - Gallop body wave: DONE (1.2.3-Long, commit 9010c94), in horse-turns.html 1.4
+- Along the long horse's segments: ~4.5 cm hump, full at the gallop, half at the canter, held at zero at both
+  ends; it rides with each pair's timing (Brain or Old), so the hump runs with the legs.
+- On his own spine (normal horse too): croup rises as the hind legs push off, then the withers (loin and chest
+  bones, on top of the spine flex and Bend); neck pumps against the withers so the head stays steadier; 3 cm lift
+  while all four hooves are off the ground; fades in the skid. "Body wave" toggle in the Horse section.
+- Test: tests/horse-tests/wave1.js - Stand flat; gallop with the wave on: croup swing ~10 cm, withers ~21 cm,
+  withers follow the croup by ~6 frames, 3 cm lift (off: no lift, smaller swing). Also gallop1.js (stride frames).
+- Saddle untouched (it rides the body bone, which the wave doesn't bend).
+
+### P2 - More life in the gaits: NEXT
+- Walk: four-beat head nod, slight hip roll. Trot: each hip drops a little on its stance side.
+- Breathing: ribcage swells, deeper after galloping; nostrils flare.
+- Sweat sheen after a long gallop, fading at rest.
+- Gait transitions with a couple of in-between strides instead of a straight blend.
+- Changed: on a long horse these run per unit with Brain timing (each unit's ribcage breathes and its hips roll with
+  its own legs). In-between strides overlap with Brain's ease-in per pair - build them together.
+- Possible add-on (waiting for the user): reshape the belly bulge in front of his own hind legs into a real flank
+  tuck.
+
+### P3 - Feedback and feel: NOT STARTED
+- Hoof dust and grass flicks at canter/gallop; hoof sounds matched to each gait's beat.
+- Camera: optional gentle follow of the wave at the gallop; slight shake on the skid.
+- Ears forward when galloping straight.
+- Changed: sounds and dust come from every leg pair of a long horse (Brain timing), with a cap on how many play at
+  once for the phone.
+
+### P4 - Saddle and above: ON HOLD
+- Saddle/pad following the back wave, girth snug while breathing, rein slack, swinging empty stirrups, rider
+  reactions to the wave. Not until the user lifts the hold.
+
+### New long horse items (see claude/long-horse-roadmap.md)
+- Horse separation: pick a coupling and the long horse divides into two; each half reshapes the body already at the
+  split into its new end (neck and head, or croup and tail). Needs the multi-horse refactor.
+- X-ray on long horses: segments and joins see-through, with practical bones per segment that grow with its legs.
+
+## v1.3 onwards: getting off and on (planned 2026-12-03, both Human and Anthro riders)
+Built in rider.html (see Coordination), merged into horse-turns.html as Version 1.3.
+
+Earlier plan (2026-11-21) kept: off the horse, the anthro / horse-like rider goes on all fours like a small horse.
+New: the human rider stays upright on two legs. Getting on starts from wherever he's standing; getting off ends there.
+
+Attachment (user, 2026-12-03): while riding he stays attached to the horse (child of the saddle, as now), so he
+rides every wave, bend and bounce for free. Only when he's off does he become a free object in the world. The
+mount/dismount clips hand him over between the two.
+
+### Status: first pass in rider.html (2026-12-03, commit d00c259)
+- Code in one marked block "RIDER ON FOOT + GETTING ON / OFF" (state object RF, functions rf*), plus small hooks:
+  riderRoot group (all rider parts; child of tack while riding), solveRiderLegs(jk, feetW, stirOn) takes world foot
+  targets, updateTack hands over to rfUpdate when he's off, camera follows camTarget() (horse or rider, eased).
+- On foot: "Anthro" body walks / runs upright (arm swing, bob, lean); "Horse-like" body on all fours (hands step as
+  forelegs, head lifted). Joystick (bottom-left) + "Get on" button on screen; WASD + Shift on keyboard, camera-relative.
+  Oval collision so he can't walk through the horse.
+- F = Get off / Get on. Off: if moving, horse stops first ("Stopping to get off…"), then the dismount clip (2 s) on
+  the near side. On: from within 4 m he walks himself to the ring at the left shoulder, turns to face the horse, then
+  the mount clip (2.6 s; 3 s for Horse-like, who stands up first): left foot into the stirrup, hands to withers and
+  saddle, two little bounces, spring up and lean over, turn forward, right leg arcs over the rump, sit.
+- J = Jump off at speed: vaults clear to the near side, lands running (Horse-like drops to all fours); the horse
+  slows down riderless (gait steps down, Stand after ~3 s).
+- V = Steer horse or rider while he's off. Reins rest on the neck to the pommel while he's off.
+- Delete rider while he's off snaps him back first, then removes him.
+- Headless test (Playwright) ran off -> walk/run -> walk-up + mount -> gallop -> jump, both bodies, no errors.
+- Known rough spots: Horse-like all-fours pose is crouchy (short arms vs long legs); mount is the dismount reversed
+  in places; no horse brace / saddle roll yet; facing is the horse (not the rear) at the start pose.
+- Not done yet: clumsy Beginner / Rag doll versions, thrown off, v1.5 horse AI, teleport debug buttons (not needed).
+
+### rider-1.3 (user, 2026-12-03)
+- DONE (commit 499ef35): rider's tail uses the main horse's hair system. Sculpted tail cut to a short dock; the hair
+  is ~600 skinned ribbons on a 5-bone spring chain (block "RIDER TAIL", state RT, buildRiderTail / rtUpdate), 16 locks
+  with their own offsets, same hair shader (strand flick, gusts) and the Hair sliders (Stiffness, Push, Strands,
+  Breeze, Gusts) apply. Riding: lies along the horse's topline to its tail head (riderCtx.topline). Off the horse:
+  hangs behind him, carried out and streaming as he runs, odd lazy swish. Tiny shared changes:
+  makeHairMaterial(amount, clumpOff) and Strands.mesh(mat, parent, skel) take optional args (defaults unchanged).
+- MERGED into horse-turns.html as Version 1.3 (commit 30347c7).
+- LATER - user chose Option 1 (the proper way), after the other agents finish: make the horse code run several
+  horses (today B, legs, state, the gait engine and tail springs are page-wide singletons), then the Horse-like rider
+  is a scaled-down second horse that mirrors the main one (same shapes, proportions, markings; user: "more or less
+  mirror the main horse", current legs too long). Off the horse he walks / trots / canters on four legs with the real
+  gait engine. Also sets up more breeds, the pushmi-pullyu and long horse separation. Open question for then: his
+  riding pose (sitting in the saddle) on that horse body.
+
+### v1.3 - The rider on foot
+- Off the horse: detach into the world, keeping his exact pose (no pop); on mount, re-attach to the saddle anchor.
+- Human: two-legged walk / jog / stand idle, procedural (hip sway, arm swing opposite the legs, feet planted with IK).
+- Anthro: four-legged gait from the horse's own gait engine, scaled down (walk / trot), feet planted with IK.
+- Controls: Mixmo Game mode joystick + WASD drive whoever you control; a Horse / Rider switch; camera follows.
+- Riderless horse just stands (head down grazing idle) until v1.5 gives it the AI.
+
+### v1.4 - Mount and dismount animations
+Shared:
+- Mounting from the near (left) side, like real riding. Walk near the horse: a ring marker at the left shoulder;
+  he walks into the start pose (facing the rear, at the shoulder), then a "Get on" button / key F plays the clip.
+- Horse only accepts a mount at Stand. It braces: weight shifts to the near side, the saddle rolls a little toward
+  him, then settles. Stirrup leather stretches under his foot. Reins gathered first, held through the whole clip.
+- Built as keyframed poses blended with IK (hands, feet, hips), so it fits every body type and stirrup length, and
+  works on a long horse (always mounts the front saddle).
+- Dismount - both, eventually (user, 2026-12-03):
+  (a) F while moving: the horse slows to a stop, then the normal dismount plays. Build first.
+  (b) "Jump off" at speed: he vaults clear, lands running (human) or rolling onto all fours (anthro); the horse
+      carries on riderless and slows down.
+
+Human (on two legs):
+- Get on: reins + hand on the withers, left foot into the stirrup (knee high), two small bounces, spring up,
+  straighten over the saddle, swing the right leg over the rump (clears the basket if fitted), sit down softly,
+  right foot finds the off-side stirrup.
+- Get off: both feet out, lean forward, swing right leg over the rump, slide down the side facing the horse, land
+  on both feet, step back.
+
+Anthro (on all fours):
+- Get on: rears up on his hind legs beside the shoulder, forehands on the saddle, left hind hoof into the stirrup,
+  hop up, swing the right leg over, sit. Tail flicks over the cantle.
+- Get off: reverse - swing the leg over, slide down on his belly side, drop onto the forehands, ends on all fours.
+
+Fun extras for v1.4 (in keeping with Bouncing / Rag doll):
+- Beginner / Rag doll riders get a clumsy version: misses the stirrup once, hops on one leg, lands across the saddle
+  belly-down, then wriggles round. Rag doll dismount = just topples off.
+- "Thrown off" (from the Rag doll notes): at a gallop he gets flung clear, rolls, gets up (human) or shakes off
+  (anthro). Reins-drag variant later.
+
+### v1.5 - Horse on its own
+- Decision AI when riderless: graze, wander, drink/eat apples from the cart or basket, look at the rider.
+- Whistle (button / key) and it walks or trots to you and stops in the mount spot.
+- Lead by the reins: rider walks at the horse's head, horse follows at walk.
+
+### Needs and risks
+- Clean attach/detach: convert saddle <-> world space on the clip's first/last frame.
+- horse-tests.zip needs a rider-on-foot test set.
+- Feet IK on flat grass is fine; reuse it for the bare-hoof stirrup fix.
+- Collision only rider vs horse capsule (so he doesn't walk through it); no full physics.
+
+## Roadmap (user's ideas)
+
+### Long horse (user's plan, 2026-11-26)
+- Drag the horse's rump to stretch the body. When the middle gets about 1.6x long, a pair of legs grows out of the
+  belly; once they're fully out, the body divides into two normal-length sections and stretching carries on. No limit
+  on length. With a cart attached, you can only drag forwards.
+- Built from one shared middle section (barrel slice + a leg pair), not re-sculpted while dragging. Each section
+  trails the one in front (like the front-led turning), so the body snakes round corners. Legs step in a wave.
+- Speed tricks: shared shape, 3 detail levels by distance (55k / 18k / 5.5k triangles per section) with cheaper
+  materials far away, no shadows from far sections, off-screen sections skipped, automatic quality (grass density
+  first, then render resolution). The shadow area and the camera need to grow with the body.
+- Grass rebuilt (2026-11-26) as 8 m cells around the horse.
+- Leg pattern (user, 2026-11-28): the horse's own hind legs always stay at the very back. Pattern alternates front,
+  back: 2 pairs = F B, 4 pairs = F B F B. With 3 pairs, a toggle chooses F B B or F F B. (Built 2026-12-03, see P0.)
+- User's count so far: about 15 segments (34 legs) on the iPhone 15 before the grass rebuild. Legs = 4 + 2 x segments.
+
+### Driving and the cart
+- Cart done by v1.2. Idle: rider sometimes reaches back for an apple and feeds it to the horse.
+
+### Pushmi-pullyu
+- "Let the rider decide!" button: the rider switches heads every frame, so it flickers like z-fighting. The joke.
+
+### More
+- More horse breeds.
+- Merge the horse model into the main Mixmo app.
+
+## Story
+- Rider and horse share the same markings (bay, star, black points, same-side white sock). Relation still open
+  (sibling, parent or child).

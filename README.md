@@ -25,3 +25,7 @@ Based on the procedural horse from [typescript.dev](https://typescript.dev).
 3. Gave that network data to Claude, which pulled out the horse's code and assets and rebuilt them as a standalone HTML file.
 
 MIT licence for the additions.
+
+## Plans
+- `docs/horse-roadmap.md` - shared roadmap and coordination rules for everyone working on the horse pages
+- `docs/long-horse-roadmap.md` - long horse details (words, done list, separation, X-ray, tests)
