@@ -16,55 +16,23 @@ Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse
 2026-12-03 11:30: 1.4 + one "Show hidden buttons" system. 1.4 = 1.3 (rider work) + the long horse and horseback
 polish work - F B F B legs, his own hindquarters at the back, gap sliders, Brain gait, body wave).
 
-## Coordination (2026-12-03)
-Several agents work at once (wind/hair, long horse sections, horseback polish / gallop wave, rider off/on, horse
-types). This doc
-is the shared plan: read it before starting, edit only your own section.
-- Rider off/on work lives in its own file, rider.html (user, 2026-12-03): a fork of horse-turns.html 1.2 on main, so
-  the user can open it on GitHub Pages without switching branch or repo:
-  https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/rider.html
-  The rider agent edits only rider.html; the other agents don't touch it.
-  MERGED (user asked, 2026-12-03 09:04, commit 30347c7): horse-turns.html had no changes since the fork, so it now
-  equals rider.html with title "Horse" and label "Version 1.3". rider.html is kept as the rider test page.
-- Long horse / horseback polish work lives in long-horse-test.html (user, 2026-12-03), same idea as rider.html:
-  https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/long-horse-test.html
-  Only the long horse / horseback polish agent edits it.
-  REBASED onto 1.3 (commit 0bdee00: three-way merge, rider blocks kept) and MERGED into horse-turns.html as
-  Version 1.4 (user asked, 2026-12-03 09:25, commit 2b6eba2). long-horse-test.html stays as the working copy
-  (label "1.4-Long") for new long horse work, merged into horse-turns.html again when approved.
-  NOTE for anyone forking from now: start from horse-turns.html 1.4. It has the long horse block (LONG, sections,
-  joins, gap sliders), BRAIN (gait toggle), WAVE (body wave in poseTrunk), restoreHips() at the start of
-  updateHorse, and the hips bone is moved to the end of the line each frame while LONG.n > 0.
-- HOW EVERY AGENT WORKS (user, 2026-12-03): no branches, no PRs. Each agent forks the main page into its own
-  renamed HTML file on main (e.g. rider.html, long-horse-test.html) and pushes straight to main, so the user can
-  open and test the page live on GitHub Pages:
-  https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/<file>.html
-  Each agent edits only its own file. When the user approves, the work is merged into the main page (three-way
-  merge: base = the main-page version the fork started from, ours = the fork, theirs = the current main page), the
-  main page gets the next version number, and the fork stays as that agent's working copy.
-- Main page: horse-turns.html for now; it might be renamed horse-main.html (user, 2026-12-03). If it is, forks and
-  docs point to the new name.
-- Horse types (breeds) is a new agent (user, 2026-12-03), working in its own fork (e.g. horse-types.html). Plan:
-  docs/horse-types-plan.md (breeds, then cow/goat/pig/deer, fox/dog/cat/cheetah/bear, weasel/otter, reptiles; rider
-  mirrors the horse type). Its T0 step is done inside the multi-horse rewrite.
-- Ownership: horse types = breeds (shapes, proportions, coats); wind = hair springs / breeze / gusts; long horse = body sections, leg pattern, LOD; horseback polish =
-  spine wave, gait life; rider off/on = rider build, rider controls, mount/dismount, rider-on-foot gait (in rider.html).
-  Anything outside your area = small change, called out in the commit message.
-- Shared hot spots (main loop, drawer UI, horse root and spine bone transforms, saddle anchor, version number):
-  note them in the commit message so the merge into the main page knows; the main page's version number changes
-  only at merge time (forks use their own labels, e.g. 1.4-Long).
-- Hiding / greying controls (user, 2026-12-03, ALL agents, every page): whenever a control should be hidden or
-  greyed out because it doesn't apply right now, it goes through the one "Show hidden buttons" system (see "Version
-  1.5 - One Show hidden system" below). Never hide or grey a control by itself (no own CSS class, no bare
-  `disabled`, no `style.display`), because then "Show hidden buttons" can't see it. Hints follow the same rule.
-  How (in horse-turns.html 1.5): add a rule to AVAIL, tag the element `data-when="rule"` (or `data-why="rule"` for a
-  hint explaining why something is unavailable), call refreshAvail() after the state changes, and check
-  canUse(button) in any key handler. Forks still on 1.4: use only the `.na` class until you rebase onto 1.5.
-- Contracts: the saddle anchor (front section on a long horse) stays a stable named object the rider attaches to;
-  the spine wave writes bone offsets on top of Bend, never replaces it.
-- Rider work is PAUSED after the merge (user, 2026-12-03) until the wind, long horse and horseback polish agents
-  have finished and merged. Then: start the multi-horse refactor (see rider-1.3 below). Long horse and horseback
-  polish are now merged (1.4); more long horse work may follow in long-horse-test.html.
+## Coordination rules: see [AGENTS.md](../AGENTS.md)
+How agents work (forks on main, no branches, merges, version numbers), ownership, hot spots, contracts, the one
+"Show hidden buttons" system and the page rules all live in AGENTS.md at the repo root. This doc keeps the plan.
+
+## Current status (2026-12-03)
+- Main page horse-turns.html is Version 1.5 (1.4 + one "Show hidden buttons" system, built straight on main).
+- rider.html (rider-1.3): MERGED as Version 1.3 (commit 30347c7). Kept as the rider test page. Rider work is PAUSED
+  until the wind, long horse and horseback polish agents have finished and merged; then the multi-horse refactor
+  (see rider-1.3 below).
+- long-horse-test.html: REBASED onto 1.3 (commit 0bdee00) and MERGED as Version 1.4 (commit 2b6eba2). Stays the
+  long horse working copy (label 1.4.x-Long). 1.4 added the long horse block (LONG, sections, joins, gap sliders),
+  BRAIN (gait toggle), WAVE (body wave in poseTrunk), restoreHips() at the start of updateHorse, and the hips bone
+  moved to the end of the line each frame while LONG.n > 0.
+- Horse types: new agent, own fork (e.g. horse-types.html). Plan: docs/horse-types-plan.md (breeds, then
+  cow/goat/pig/deer, fox/dog/cat/cheetah/bear, weasel/otter, reptiles; rider mirrors the horse type). Its T0 step is
+  done inside the multi-horse rewrite.
+- Forks still on 1.4 should rebase onto 1.5 to get the Show hidden system.
 
 ## Done (2026-11-21)
 - Turn buttons like Mixmo (90° left/right, 180°, Spook; keys Q E R T). Every turn ends square on a main direction.

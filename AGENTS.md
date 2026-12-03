@@ -1,0 +1,93 @@
+# AGENTS.md - read this before you change anything
+
+Several AI agents work on this repo at the same time. These are the rules (set by the user, liangforstudy).
+What's done and what's next: [docs/horse-roadmap.md](docs/horse-roadmap.md) (see its "Current status" section).
+Long horse details: [docs/long-horse-roadmap.md](docs/long-horse-roadmap.md). Horse types: [docs/horse-types-plan.md](docs/horse-types-plan.md).
+
+## 1. The pages
+
+| File | What it is | Who edits it |
+|---|---|---|
+| `horse-turns.html` | **Main page.** Version number at the bottom (`<div id="ver">Version 1.x</div>`). May be renamed `horse-main.html` later - if so, update every fork and doc. | Only at merge time, when the user asks (or when the user asks for work straight on main). |
+| `rider.html` | Rider off/on fork (getting on/off, rider on foot). | Rider agent only. |
+| `long-horse-test.html` | Long horse + horseback polish fork. | Long horse / horseback polish agent only. |
+| `horse-types.html` (to come) | Horse types / breeds fork. | Horse types agent only. |
+| `index.html` | Landing page. | Small edits only, called out in the commit. |
+
+Live on GitHub Pages: `https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/<file>.html`
+
+## 2. How every agent works
+
+1. **No branches, no PRs.** Push straight to `main`, so the user can open your page live on GitHub Pages.
+2. **New area of work = new fork file.** Copy the current main page into your own renamed HTML file
+   (e.g. `wind.html`), give it its own version label (e.g. `1.5-Wind`), add it to the table above, and edit only that file.
+3. **Edit only your own file** (and your own section of the roadmap docs). Never edit another agent's fork.
+4. **Pull before you push** (`git pull --rebase`); others push to `main` all the time.
+5. **Merge into the main page only when the user approves.** Three-way merge: base = the main-page version your fork
+   started from, ours = your fork, theirs = the current main page. The main page then gets the next version number
+   (1.5 -> 1.6) and your fork stays as your working copy. After someone else's merge, rebase your fork onto the new
+   main page the same way.
+
+## 3. Ownership
+
+- **Horse types:** breeds and other animals (shapes, proportions, coats).
+- **Wind:** hair springs, breeze, gusts.
+- **Long horse:** body sections, leg pattern, joins, LOD.
+- **Horseback polish:** spine wave, gait life (breathing, nods, transitions, dust, sounds).
+- **Rider off/on:** rider build, rider controls, mount/dismount, rider-on-foot gait.
+
+Anything outside your area = a small change only, called out in the commit message.
+
+## 4. Shared hot spots
+
+Main loop, drawer UI (markup and CSS), keydown handler, horse root and spine bone transforms, saddle anchor,
+version number. If you touch one, **name it in the commit message** so the merge knows.
+The main page's version number changes only at merge time; forks use their own labels.
+
+**Contracts:**
+- The saddle anchor (front section on a long horse) stays a stable named object the rider attaches to.
+- The spine wave writes bone offsets on top of Bend; it never replaces it.
+
+## 5. Hiding or greying controls - ONE system only
+
+If a button, slider or hint should be hidden or greyed out because it doesn't apply right now, it **must** go
+through the "Show hidden buttons" system. Rule: unavailable = hidden normally, greyed out and unclickable while
+"Show hidden buttons" is on. Hints follow the same rule.
+
+**Never** hide or grey a control by itself: no own CSS class, no bare `disabled`, no `style.display`, no
+`hidden` attribute. Otherwise "Show hidden buttons" can't see it.
+
+How (main page 1.5 and forks based on it - block "ONE Show hidden buttons system" near the top of the script):
+1. Add a rule to `AVAIL`, e.g. `cart: () => CART.on`.
+2. Tag the element: `data-when="rule"` (several rules = all must be true), or `data-why="rule"` for a hint that
+   explains why something is unavailable (shown only while the rule is false).
+3. Call `refreshAvail()` after the state changes (it also runs every 12 frames and after every click/key).
+4. In key handlers, check `canUse(button)` first, so a key does nothing while its button is hidden.
+
+Forks still based on 1.4 or older: use only the `.na` class until you rebase onto 1.5.
+Test: `tests/horse-tests/showhidden1.js`.
+
+## 6. Page rules (the user's standing rules for single-file HTML pages)
+
+- One self-contained HTML file. three.js from the jsDelivr ESM CDN (not bundled). If it can't load (offline), show
+  an in-page message instead of crashing.
+- Runs on a phone browser (iPhone). Follow Apple's Human Interface Guidelines: touch targets at least 44 px.
+- Text inputs: `font-size: 16px` (stops the iOS zoom on focus).
+- No `alert` / `confirm` / `prompt` - use in-page messages or confirmations.
+- A stray extra touch must not steal a two-finger drag/pinch already in progress.
+- Long work (building parts, compiling shaders) goes through the loading toast, built in steps, not a frozen page.
+- Design target: realistic (Red Dead Redemption 2 / Unreal Engine 5 look and motion), using any shortcut that
+  gets the look on a phone.
+
+## 7. Tests
+
+Headless Playwright tests live in `tests/horse-tests/` (setup and list in its README). Run the ones that cover the
+code you changed, add one for new behaviour, and report how long they took. Note any test you couldn't run.
+
+## 8. Commits and docs
+
+- Commit as the user: name `liangforstudy`, email `36067395+liangforstudy@users.noreply.github.com`.
+- Commit message: what changed, the hot spots touched, tests run. End with the attribution lines your harness gives you.
+- Update your own section of `docs/horse-roadmap.md` (or `docs/long-horse-roadmap.md`) when you finish something.
+  One roadmap only - don't create another one.
+- Licence: MIT.
