@@ -320,6 +320,14 @@ See "Skin + rearing coordination" above before starting.
     crouch those, or use the first section with hind legs?
   - Kept meanwhile (pushed, works): the centaur version above - every hoof on the ground, his end level, no holes
     (rear1.js all passed); only the waist look is wrong.
+  - User's drawing (2026-12-03 22:32): docs/look/rear-bowl-drawing-2026-12-03.jpg. Agent's reading: the topline is
+    one long bowl / ramp - the line behind nearly level (slight sag mid-way), sweeping up into his upright front with
+    no corner; a round thigh / hip mass (grey outline) fills the inside of the bend on the belly side; the first pair
+    crouches under it (hoof forward); the pair behind stands straight. Proposed build: the first section's skin bends
+    smoothly along its whole length while rearing (front end follows his tipped body, back end the level line),
+    the inside swells into a round thigh / hip, first pair crouched, no back curve / reach tricks, pairs behind
+    straight (drop the 60 / 30 % bend). Asked: odd counts (front-type first pair crouches or not); keep the sag or not.
+    Waiting for the user's go-ahead.
 Problem on main (user's iPhone screenshot): his body pitches up 50 deg about his own hip, but on a long horse his
 hindquarters have moved to the end of the line. So the front rears about the cut point J, every section stays level
 (they only rise and fall with J: `bob`), and the back folds sharply at the cut. With 1 section his hindquarters at the
