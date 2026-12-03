@@ -14,6 +14,7 @@ Long horse details: [docs/long-horse-roadmap.md](docs/long-horse-roadmap.md). Ho
 | `horse-skin.html` | Continuous skin + camera close-up fork (long horse), label `1.7.2-Skin`, from `horse-main.html` 1.7, rebased onto 1.7.2. | The agent given the long horse continuous skin role. |
 | `horse-rearing-up.html` | Long horse rearing fork, label `1.7.2-Rear`, from `horse-main.html` 1.7.2 (work in progress). | The agent working on long horse rearing. |
 | `wind.html` | Wind fork (hair springs, breeze, gusts, tail and mane hair), label `1.7.3-Wind` (= `horse-main.html` 1.7.3 after the tail root fix merge). Waits for the multi-horse rewrite. | The agent given the wind role. |
+| `gait-fix.html` | Gait fix fork (gallop -> trot legs, sliding stop from canter / gallop to Stand or Walk), label `1.7.3-Gait`, from `horse-main.html` 1.7.3. Plan: Realistic horse project doc `claude/gallop-stop-and-trot-fix-plan.md`. | The agent given the horseback polish (gait fix) role. |
 | `horse-types.html` (to come) | Horse types / breeds fork. | The agent given the horse types role. |
 | `horse-turns.html` | Redirect only (old address of the main page). Don't put work in it. | Nobody. |
 | `index.html` | Landing page. | Small edits only, called out in the commit. |

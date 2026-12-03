@@ -101,6 +101,27 @@ What's left, in order (summary; details further down):
   (LONG, sections, joins, gap sliders), BRAIN, WAVE, restoreHips() at the start of updateHorse, hips bone moved to the
   end of the line while LONG.n > 0. Rider merged as 1.3 (30347c7).
 
+## Gait fix (gait-fix.html, 1.7.3-Gait, user 2026-12-03 19:02) - DONE in the fork, waiting for the user's look and merge approval
+Plan: Realistic horse project doc claude/gallop-stop-and-trot-fix-plan.md. Fork of horse-main.html 1.7.3.
+- Gallop -> trot legs (and every slow-down / speed-up): the footfall offsets used to slide with speed while hooves
+  were planted (canter -> trot moves FR's by 0.44 of a stride in ~0.55 s), which nearly froze that leg: it stayed
+  down ~0.55 s, got dragged ~2.6 m behind and the front sank 20 cm, then the hind end 20 cm. Now each leg keeps its
+  own offset (L.off, set at touchdown) and its swing speeds up or slows down (0.65x-1.6x) to land on the new pattern's
+  beat. Safety net: a planted leg stretched past its reach, late in its stance, is picked up if its partner is down;
+  a swinging leg whose partner is stretched hurries down. Long horse front-type sections follow his own forelegs'
+  live offsets (LEG_OFF).
+- Sliding stop: Stand or Walk picked at a canter / gallop (v > 5) skids like the 180 at speed - same scrape + thud,
+  braking, haunches, braced legs, rider leaning back (shared startSlide / slowing()). Stand stops in ~1 s; Walk
+  slides down to walking speed and walks on. No slide: trot -> Stand, one gait down (S / Down / Slower), in the
+  shafts, while rearing, the rider's "Stopping to get off" (setGait(..., noSlide)). Trot / Canter / Gallop during the
+  slide calls it off (the skid lets go fast); 180 during it turns it into the 180 with no second sound. In any skid
+  the gait keys are held (no run-down through canter / trot / walk), the stride clock nearly stops, and hind hooves
+  slide along under him (fronts at 0.92 of his speed, was 0.8 for all).
+- Tests: tests/horse-tests/trans1.js (main 1.7.3: 7 of 8 cases fail, 20 cm sinks; fork: all ok, sinks <= 3 cm,
+  ~11 s) and slidestop1.js (9 cases, all ok, ~11 s). step.js / step2.js output identical to main (~15 s each);
+  gaitstop2.js n=3 gallop and stopstart1.js n=3 no worse than main (~25-30 s each); showhidden1.js all passed (258 s).
+- Hot spots touched: main loop (updateHorse: braking, skid, gait sampling, stride clock), setGait.
+
 ## Wind: tail root fix (assigned to the wind agent, user 2026-12-03) - DONE, merged as Version 1.7.3
 Built 2026-12-03 in the new wind fork (wind.html, label 1.7.2-Wind, from horse-main.html 1.7.2).
 - Real cause of the black wedge: a bug in the shared `Strands` class (`side[j] || side`, `nrm[j] || nrm`). When one

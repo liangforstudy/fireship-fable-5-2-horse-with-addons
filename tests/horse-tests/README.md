@@ -21,6 +21,12 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
 - step2.js   - crossing steps (how far outside legs cross), spook timing
 - step3.js   - step2 with the rider added; step4.js - with the Horse-like bare rider
 
+## Gait fix (self-contained copies like gaitstop2.js; /tmp/t server on :8765, rendering stubbed)
+- trans1.js    - gait changes without a slide (gallop/canter -> trot/walk/stand, trot -> gallop): longest stance, body
+  sink, hoof slip, clean trot diagonals. `node trans1.js [page]` (default ../../gait-fix.html). ~11 s.
+- slidestop1.js - sliding stop: canter / gallop -> Stand or Walk skids (one scrape sound, no steps in the skid),
+  no slide for trot -> Stand, one gait down or the rider's stop; cancel with a faster gait; 180 during the slide. ~11 s.
+
 ## Rider (index.html; some need window.RU / window.RD exposed - see the sed lines inside the scripts)
 - legs.js    - knee bend renders: stand, trot down/up, gallop (jockey stirrups)
 - tail.js    - rider tail stays attached at the trot and gallop
