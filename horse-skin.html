@@ -2551,6 +2551,12 @@ function makeKind(kind) {
       }
     }
   }
+  // 1.7.2-Skin: back-type legs get real hooves like his own (they ended in a bare pastern); pale on the white-sock side
+  if (kind === 'B') for (const [x, bi, hm] of [['L', 4, hoofMeshes[3]], ['R', 8, hoofMeshes[2]]]) {
+    const h = new THREE.Mesh(hm.geometry, hm.material); h.castShadow = h.receiveShadow = true;
+    h.position.set(REST['hhoof' + x][0] - REST['hpas' + x][0], REST['hhoof' + x][1] - REST['hpas' + x][1], REST['hhoof' + x][2] - REST['hpas' + x][2]);
+    bones[bi].add(h);
+  }
   const endF = new THREE.Bone(), endB = new THREE.Bone(); bones.push(endF, endB);
   const group = new THREE.Group(); group.add(root, endF, endB); root.updateMatrixWorld(true);
   const skel = new THREE.Skeleton(bones);
@@ -2613,8 +2619,8 @@ function setLongCount(n) {
    - Coat: colour and the fine hair grain are worked out per anchor and eased across the gaps (no stretching).
    It's one skin per horse, so horse separation can later cut it in two. "Body: One skin / Pieces" compares. */
 const SKIN = { on: true, built: false, NA: 56, CY: 1.21, prof: {}, legs: {}, legExt: {}, delta: null, whole: null, clip: null,
-  dirty: true, pieces: [], cache: new Map(), mat: null, matX: null, holdF: null, holdB: null, A: [], ms: 0 };
-const SKIN_STEP = [0.02, 0.04, 0.08], SKIN_DX = 0.01, SKIN_X0 = SEC_X0 + SEC_OV, SKIN_X1 = SEC_X1 - SEC_OV;
+  dirty: true, pieces: [], cache: new Map(), legCache: new Map(), mat: null, matX: null, holdF: null, holdB: null, A: [], ms: 0 };
+const SKIN_STEP = [0.02, 0.04, 0.08], SKIN_DX = 0.01, SKIN_FWD = 0.20, SKIN_X0 = SEC_X0 + SEC_OV, SKIN_X1 = SEC_X1 - SEC_OV;
 const smoother = t => { t = clamp(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
 // the shapes a define() would add, without meshing them
 function capturePrims(define) { const saved = prims.splice(0); try { define(); return prims.splice(0); } finally { prims.length = 0; prims.push(...saved); } }
@@ -2679,6 +2685,9 @@ function buildSkinLegs(kind, def, box, tuck) {
     const { geo: g, old } = compactGeo(g0, (a, b, c) => Math.max(ft[a] - sink(ft[a]), ft[b] - sink(ft[b]), ft[c] - sink(ft[c])) > -0.0015);
     g0.dispose();
     const pos = g.attributes.position, n = pos.count, col = g.attributes.color.array, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), c2 = [0, 0, 0];
+    // kept for the per-place versions (legVariant): unsunk positions, shading normals, distance above the trunk, the
+    // trunk's radius along the same ring ray, the leg's own colour, and how much the vertex rides its leg
+    const base = { n, eps, depth, band, P0: pos.array.slice(), Nw: new Float32Array(n * 3), ft: new Float32Array(n), rk: new Float32Array(n), legCol: new Float32Array(n * 3), wl: new Float32Array(n) };
     for (let v = 0; v < n; v++) {
       const f = ft[old[v]], tag = tag0[old[v]];
       let x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
@@ -2686,6 +2695,15 @@ function buildSkinLegs(kind, def, box, tuck) {
         // mesh would otherwise zigzag
         const e = 0.018, N = g.attributes.normal, gx = af(x + e, y, z) - af(x - e, y, z), gy = af(x, y + e, z) - af(x, y - e, z), gz = af(x, y, z + e) - af(x, y, z - e), gl = Math.hypot(gx, gy, gz);
         if (gl > 1e-6) N.setXYZ(v, gx / gl, gy / gl, gz / gl);
+        base.Nw.set([N.getX(v), N.getY(v), N.getZ(v)], v * 3);
+      }
+      base.ft[v] = f;
+      if (f < 0.08) {   // the trunk's radius along this vertex's ring ray
+        const dy = y - SKIN.CY, r = Math.hypot(dy, z), cy = dy / (r || 1), cz = z / (r || 1), at = q => tf(x, SKIN.CY + cy * q, cz * q);
+        let lo = Math.max(0.02, r - 0.16), hi = r + 0.03;
+        if (at(lo) > 0 || at(hi) < 0) { lo = 0.02; hi = 0.8; for (let q = 0.02; q < 0.8; q += 0.01) { if (at(q) > 0) { hi = q; break; } lo = q; } }
+        for (let it = 0; it < 14; it++) { const q = (lo + hi) / 2; if (at(q) > 0) hi = q; else lo = q; }
+        base.rk[v] = (lo + hi) / 2;
       }
       const d = sink(f), wn = 1 - sstep(0, band * 1.5, f);
       if (d > 0 || wn > 0) {   // along the trunk's own gradient; shading eases to the trunk's, so the line where it
@@ -2700,36 +2718,47 @@ function buildSkinLegs(kind, def, box, tuck) {
       // hind legs take the colours of where they came from; near the trunk the trunk's colour (matches the tube)
       coatColor(x, y, z, col, v * 3);
       if (kind === 'B' && tag !== 'trunk') { coatColor(x - HIND_DX, y, z, c2, 0); for (let c = 0; c < 3; c++) col[v * 3 + c] = lerp(col[v * 3 + c], c2[c], wl); }
+      base.wl[v] = wl; if (kind === 'B' && tag !== 'trunk') base.legCol.set(c2, v * 3); else base.legCol.set([col[v * 3], col[v * 3 + 1], col[v * 3 + 2]], v * 3);
     }
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
-    g.boundingSphere = new THREE.Sphere(new V3(0.34, 0.85, 0), 1.05);
-    return { geo: g, tris: g.index.count / 3 };
+    g.boundingSphere = new THREE.Sphere(new V3(0.34, 0.85, 0), 1.05); g.userData.legKind = tuck ? 'Bt' : kind;
+    return { geo: g, tris: g.index.count / 3, base };
   });
   return { lods, ext };
 }
-// His own skin cut cleanly at J (triangles split on the plane, not dropped): in front of the cut it rides his front
-// body (loin near the edge), behind it his hips; the tube starts and ends on this exact edge.
-function clipBody(si2) {
-  const W = SKIN.whole, P = W.position.array, N = W.normal.array, C = W.color.array, SI = si2, SW = W.skinWeight.array, ix = W.index.array, nv0 = W.position.count;
-  const pos = Array.from(P), nor = Array.from(N), col = Array.from(C), si = Array.from(SI), sw = Array.from(SW), idx = [], edge = new Map(), rim = [];
-  const side = v => P[v * 3] < J_CUT ? 1 : 0;
+// His own skin cut cleanly (triangles split on the planes, not dropped): his front body ends SKIN_FWD in front of J
+// (so a first section's hind thigh, which reaches forward past J, sits on the tube and not on his flank), his
+// hindquarters start at J. In front, the skin near the edge rides his loin only; behind, his hips. The tube starts and
+// ends exactly on these two edges.
+function clipBody() {
+  const W = SKIN.whole, P = W.position.array, N = W.normal.array, C = W.color.array, SW = W.skinWeight.array, ix = W.index.array, nv0 = W.position.count;
+  const JF = J_CUT + SKIN_FWD, back = new Set(); B.hips.traverse(o => { if (o.isBone) back.add(boneIndex[o.name]); });
+  const SI = W.skinIndex.array.slice();
+  for (let v = 0; v < nv0; v++) { const x = P[v * 3];
+    for (let k = 0; k < 4; k++) { const i = SI[v * 4 + k];
+      if (x < J_CUT) { if (!back.has(i)) SI[v * 4 + k] = boneIndex.hips; }
+      else if (x < JF + 0.15) SI[v * 4 + k] = boneIndex.loin; } }
+  const pos = Array.from(P), nor = Array.from(N), col = Array.from(C), si = Array.from(SI), sw = Array.from(SW), idx = [], edge = new Map(), rim = [[], []];
+  const side = v => P[v * 3] >= JF ? 0 : P[v * 3] < J_CUT ? 1 : 2;     // 2 = replaced by the tube
+  const plane = S => S ? J_CUT : JF;
   const cutVert = (a, b, S) => {
     const key = (a < b ? a + '_' + b : b + '_' + a) + '_' + S; if (edge.has(key)) return edge.get(key);
-    const t = (J_CUT - P[a * 3]) / (P[b * 3] - P[a * 3]), v = pos.length / 3;
+    const X = plane(S), t = (X - P[a * 3]) / (P[b * 3] - P[a * 3]), v = pos.length / 3;
     for (let c = 0; c < 3; c++) { pos.push(lerp(P[a * 3 + c], P[b * 3 + c], t)); col.push(lerp(C[a * 3 + c], C[b * 3 + c], t)); }
-    pos[v * 3] = J_CUT;
+    pos[v * 3] = X;
     const nx = lerp(N[a * 3], N[b * 3], t), ny = lerp(N[a * 3 + 1], N[b * 3 + 1], t), nz = lerp(N[a * 3 + 2], N[b * 3 + 2], t), nl = Math.hypot(nx, ny, nz) || 1;
     nor.push(nx / nl, ny / nl, nz / nl);
     const bi = S ? boneIndex.hips : boneIndex.loin; si.push(bi, bi, bi, bi); sw.push(1, 0, 0, 0);
-    if (S === 0) rim.push([pos[v * 3 + 1], pos[v * 3 + 2]]);
+    rim[S].push([pos[v * 3 + 1], pos[v * 3 + 2]]);
     edge.set(key, v); return v;
   };
   for (let t = 0; t < ix.length; t += 3) {
     const tri = [ix[t], ix[t + 1], ix[t + 2]], sd = tri.map(side);
-    if (sd[0] === sd[1] && sd[1] === sd[2]) { idx.push(...tri); continue; }
+    if (sd[0] === sd[1] && sd[1] === sd[2]) { if (sd[0] !== 2) idx.push(...tri); continue; }
     for (const S of [0, 1]) {
-      const poly = [];
-      for (let k = 0; k < 3; k++) { const p = tri[k], q = tri[(k + 1) % 3]; if (sd[k] === S) poly.push(p); if (sd[k] !== sd[(k + 1) % 3]) poly.push(cutVert(p, q, S)); }
+      if (!sd.includes(S)) continue;
+      const inS = v => S ? P[v * 3] < J_CUT : P[v * 3] >= JF, poly = [];
+      for (let k = 0; k < 3; k++) { const p = tri[k], q = tri[(k + 1) % 3], ip = inS(p), iq = inS(q); if (ip) poly.push(p); if (ip !== iq) poly.push(cutVert(p, q, S)); }
       for (let k = 1; k + 1 < poly.length; k++) idx.push(poly[0], poly[k], poly[k + 1]);
     }
   }
@@ -2737,18 +2766,21 @@ function clipBody(si2) {
     position: new THREE.BufferAttribute(new Float32Array(pos), 3), normal: new THREE.BufferAttribute(new Float32Array(nor), 3),
     color: new THREE.BufferAttribute(new Float32Array(col), 3), skinIndex: new THREE.BufferAttribute(new Uint16Array(si), 4),
     skinWeight: new THREE.BufferAttribute(new Float32Array(sw), 4), index: new THREE.BufferAttribute(new Uint32Array(idx), 1) };
-  // how far his cut edge sits from the sampled outline, per ring angle, so the tube's end ring lands right on it
-  const NA = SKIN.NA, rr = rim.map(([y, z]) => [Math.atan2(z, y - SKIN.CY), Math.hypot(y - SKIN.CY, z)]).sort((a, b) => a[0] - b[0]);
-  const H = SKIN.prof.H, r0 = profAt(H, J_CUT, new Float32Array(NA)), delta = new Float32Array(NA);
-  if (rr.length > 8) for (let a = 0; a < NA; a++) {
-    let th = a / NA * TAU; if (th > Math.PI) th -= TAU;
-    let j = rr.findIndex(e => e[0] >= th); if (j < 0) j = rr.length;
-    const A = rr[(j - 1 + rr.length) % rr.length], B2 = rr[j % rr.length];
-    let a0 = A[0], a1 = B2[0]; if (a1 < a0) a1 += TAU; let tt = th; if (tt < a0) tt += TAU;
-    const r = lerp(A[1], B2[1], clamp((tt - a0) / ((a1 - a0) || 1), 0, 1));
-    delta[a] = clamp(r - r0[a], -0.01, 0.01);
-  }
-  SKIN.delta = delta;
+  // how far each cut edge sits from the sampled outline, per ring angle, so the tube's end rings land right on it
+  const NA = SKIN.NA, H = SKIN.prof.H;
+  const deltaOf = (pts, X) => {
+    const rr = pts.map(([y, z]) => [Math.atan2(z, y - SKIN.CY), Math.hypot(y - SKIN.CY, z)]).sort((a, b) => a[0] - b[0]);
+    const r0 = profAt(H, X, new Float32Array(NA)), delta = new Float32Array(NA);
+    if (rr.length > 8) for (let a = 0; a < NA; a++) {
+      let th = a / NA * TAU; if (th > Math.PI) th -= TAU;
+      let j = rr.findIndex(e => e[0] >= th); if (j < 0) j = rr.length;
+      const A = rr[(j - 1 + rr.length) % rr.length], B2 = rr[j % rr.length];
+      let a0 = A[0], a1 = B2[0]; if (a1 < a0) a1 += TAU; let tt = th; if (tt < a0) tt += TAU;
+      delta[a] = clamp(lerp(A[1], B2[1], clamp((tt - a0) / ((a1 - a0) || 1), 0, 1)) - r0[a], -0.01, 0.01);
+    }
+    return delta;
+  };
+  SKIN.deltaF = deltaOf(rim[0], JF); SKIN.deltaB = deltaOf(rim[1], J_CUT);
   return g;
 }
 function setBodyVariant(v) {
@@ -2777,13 +2809,13 @@ function buildSkinShapes(define, pickF, pickB, box) {
     const L = buildSkinLegs(key === 'F' ? 'F' : 'B', def, box, tuck); SKIN.legs[key] = L.lods; SKIN.legExt[key] = L.ext;
   }
   // his own outline around the cut, and with the rounder belly in front of his hind legs (Flank tuck off)
-  SKIN.prof.H = sampleProfile(field, J_CUT - 0.03, J_CUT + 0.14);
+  SKIN.prof.H = sampleProfile(field, J_CUT - 0.03, J_CUT + SKIN_FWD + 0.04);
   const belly = capturePrims(() => EL('body', [-0.40, 1.10, 0], [0.18, 0.30, 0.30], { k: 0.10 }))[0];
-  SKIN.prof.Hb = sampleProfile((x, y, z) => { const h = field(x, y, z); return lerp(h, smin(h, evalPrim(belly, x, y, z), belly.k), sstep(J_CUT, J_CUT + 0.08, x)); }, J_CUT - 0.03, J_CUT + 0.14);
+  SKIN.prof.Hb = sampleProfile((x, y, z) => { const h = field(x, y, z); return lerp(h, smin(h, evalPrim(belly, x, y, z), belly.k), sstep(J_CUT, J_CUT + 0.08, x)); }, J_CUT - 0.03, J_CUT + SKIN_FWD + 0.04);
   // his body: the full set, and the clean cut
   const g = bodyMesh.geometry;
   SKIN.whole = { position: g.attributes.position, normal: g.attributes.normal, color: g.attributes.color, skinIndex: g.attributes.skinIndex, skinWeight: g.attributes.skinWeight, index: g.index };
-  SKIN.clip = clipBody(LONG.skin.cut.si.array);
+  SKIN.clip = clipBody();
   // frames for his two ends: what his skin near the cut rides (loin in front, hips behind), in his rest coordinates
   ensureHolds();
   SKIN.mat = makeSkinMaterial();
@@ -2796,7 +2828,8 @@ function buildSkinShapes(define, pickF, pickB, box) {
 function skinAnchors() {
   const n = LONG.n, L = LONG.sAt[n], A = [];
   const backBelly = !LONG.flank && !(n > 0 && sectionType(n - 1, n) === 'B');
-  A.push({ kind: 'H', T: 0, sa: -0.03, sb: 0, ra: -1e9, rb: 0, prof: SKIN.prof.H });
+  const F0 = -SKIN_FWD;   // the tube starts here (his front body's cut edge)
+  A.push({ kind: 'H', T: 0, sa: F0 - 0.03, sb: F0, ra: -1e9, rb: F0, prof: SKIN.prof.H });
   for (let i = 0; i < n; i++) {
     const t = sectionType(i, n), key = t === 'B' && LONG.flank ? 'Bt' : t, s0 = LONG.sAt[i] - SEC_OV, T = J_CUT - s0 - SEC_X1;
     const sOf = x => J_CUT - x - T, e = SKIN.legExt[key];
@@ -2806,12 +2839,12 @@ function skinAnchors() {
   for (let k = 0; k + 1 < A.length; k++) {
     const a = A[k], b = A[k + 1];
     let c = (a.sb + b.sa) / 2; const w = Math.max(Math.abs(b.sa - a.sb) / 2, 0.08);
-    if (k === 0) c = Math.max(c, w);                     // right at the cut: exactly his own outline
+    if (k === 0) c = Math.max(c, F0 + w);                // right at the cut: exactly his own outline
     if (k + 1 === A.length - 1) c = Math.min(c, L - w);
     a.pt = [c - w, c + w];
     let e = a.rb, s = b.ra;
     if (s - e < 0.1) { const m = (e + s) / 2; e = m - 0.05; s = m + 0.05; }
-    if (k === 0) { e = 0; s = Math.max(s, 0.1); }
+    if (k === 0) { e = F0; s = Math.max(s, F0 + 0.1); }
     if (k + 1 === A.length - 1) { s = L; e = Math.min(e, L - 0.1); }
     a.st = [e, s]; a.m = (e + s) / 2;
   }
@@ -2821,6 +2854,53 @@ function skinAnchors() {
 function skinBlend(A, s, k0) {
   for (let k = Math.max(0, k0 - 2); k + 1 < A.length; k++) { const p = A[k].pt; if (s < p[0]) return [k, k, 0]; if (s <= p[1]) return [k, k + 1, smoother((s - p[0]) / (p[1] - p[0]))]; }
   return [A.length - 1, A.length - 1, 0];
+}
+// the tube's ring radii at s (what buildPiece makes), and which anchors' outline / colour apply there
+function ringAt(A, s, k0, out, tmp) {
+  const NA = SKIN.NA, X = J_CUT - s, L = A.L, F0 = -SKIN_FWD, bl = skinBlend(A, s, k0), [ja, jb, t] = bl;
+  profAt(A[ja].prof, X - A[ja].T, out); profAt(A[jb].prof, X - A[jb].T, tmp);
+  const wF = 1 - sstep(0, 0.12, s - F0), wB = 1 - sstep(0, 0.12, L - s);
+  const sink = 0.004 * Math.max(clamp((F0 - s) / 0.03, 0, 1), clamp((s - L) / 0.03, 0, 1));
+  const dF = SKIN.deltaF, dB = SKIN.deltaB;
+  for (let a = 0; a < NA; a++) out[a] = lerp(out[a], tmp[a], t) + (dF ? dF[a] * wF + dB[a] * wB : 0) - sink;
+  return bl;
+}
+// A section's legs made for its place in the line: near the trunk they ride on the real tube there (his own slimmer
+// body near the front cut, the ease between two sections...), not on the section's own barrel, then sink under it.
+// Same triangles as the generic legs; only positions, shading and colour near the trunk change.
+function legVariant(kind, A, k, lod) {
+  const L0 = SKIN.legs[kind][lod], b = L0.base, g0 = L0.geo, n = b.n, NA = SKIN.NA, Tk = A[k].T, CY = SKIN.CY;
+  const pos = b.P0.slice(), nor = b.Nw.slice(), col = b.legCol.slice(), cache = new Map(), tmp = new Float32Array(NA), tc = [0, 0, 0], tc2 = [0, 0, 0];
+  const ringR = s => { const q = Math.round(s * 500); let r = cache.get(q); if (!r) { r = new Float32Array(NA); r.bl = ringAt(A, q / 500, k, r, tmp); cache.set(q, r); } return r; };
+  const atR = (r, th) => { const u = (((th % TAU) + TAU) % TAU) / TAU * NA, i = Math.floor(u) % NA; return lerp(r[i], r[(i + 1) % NA], u - Math.floor(u)); };
+  const P = (s, th, o) => { const R = atR(ringR(s), th); o[0] = J_CUT - s; o[1] = CY + Math.cos(th) * R; o[2] = Math.sin(th) * R; return o; };
+  const a1 = [0, 0, 0], a2 = [0, 0, 0], b1 = [0, 0, 0], b2 = [0, 0, 0], dth = TAU / NA;
+  const sinkF = f => f >= b.band ? 0 : b.depth * (1 - Math.max(f, 0) / b.band) ** 2;
+  for (let v = 0; v < n; v++) {
+    const f = b.ft[v]; if (f >= 0.08) continue;
+    const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], X = x + Tk, s = J_CUT - X, dy = y - CY, r = Math.hypot(dy, z), th = Math.atan2(z, dy);
+    const ring = ringR(s), Rt = atR(ring, th), m = 1 - sstep(0, 0.06, f), rn = r + (Rt - b.rk[v]) * m - sinkF(f);
+    pos[v * 3 + 1] = CY + Math.cos(th) * rn; pos[v * 3 + 2] = Math.sin(th) * rn;
+    const wn = 1 - sstep(0, b.band * 1.5, f);
+    if (wn > 0) {   // the tube's own shading normal here
+      P(s + 0.01, th, a1); P(s - 0.01, th, a2); P(s, th + dth, b1); P(s, th - dth, b2);
+      const sx = a1[0] - a2[0], sy = a1[1] - a2[1], sz = a1[2] - a2[2], ax = b1[0] - b2[0], ay = b1[1] - b2[1], az = b1[2] - b2[2];
+      let nx = sy * az - sz * ay, ny = sz * ax - sx * az, nz = sx * ay - sy * ax; const l = Math.hypot(nx, ny, nz) || 1;
+      nx = lerp(nor[v * 3], nx / l, wn); ny = lerp(nor[v * 3 + 1], ny / l, wn); nz = lerp(nor[v * 3 + 2], nz / l, wn); const l2 = Math.hypot(nx, ny, nz) || 1;
+      nor[v * 3] = nx / l2; nor[v * 3 + 1] = ny / l2; nor[v * 3 + 2] = nz / l2;
+    }
+    const wl = b.wl[v];
+    if (wl < 1) {   // the tube's colour here, easing into the leg's own colour
+      const [ja, jb, t] = ring.bl, yy = pos[v * 3 + 1], zz = pos[v * 3 + 2];
+      coatColor(X - A[ja].T, yy, zz, tc, 0); coatColor(X - A[jb].T, yy, zz, tc2, 0);
+      for (let c = 0; c < 3; c++) col[v * 3 + c] = lerp(lerp(tc[c], tc2[c], t), col[v * 3 + c], wl);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('skinIndex', g0.attributes.skinIndex); g.setAttribute('skinWeight', g0.attributes.skinWeight); g.setIndex(g0.index);
+  g.boundingSphere = g0.boundingSphere.clone(); g.userData.legKind = kind;
+  return g;
 }
 function pieceKey(A, k) {
   const o = J_CUT - A[k].T, r = v => Math.abs(v) > 1e8 ? 'x' : (v - o).toFixed(4), parts = [];
@@ -2833,18 +2913,15 @@ function pieceKey(A, k) {
 // one piece of tube for anchor k at one detail level, in that anchor's own coordinates
 function buildPiece(A, k, lod) {
   const NA = SKIN.NA, L = A.L, last = A.length - 1;
-  const s0 = k === 0 ? -0.03 : A[k - 1].m, s1 = k === last ? L + 0.03 : A[k].m;
+  const F0 = -SKIN_FWD, s0 = k === 0 ? F0 - 0.03 : A[k - 1].m, s1 = k === last ? L + 0.03 : A[k].m;
   const nr = Math.max(2, Math.ceil((s1 - s0) / SKIN_STEP[lod] - 1e-6) + 1), ds = (s1 - s0) / (nr - 1);
-  const R = nr + 2, P = new Float32Array(R * NA * 3), pa = new Float32Array(NA), pb = new Float32Array(NA), Tk = A[k].T, delta = SKIN.delta;
+  const R = nr + 2, P = new Float32Array(R * NA * 3), pa = new Float32Array(NA), pb = new Float32Array(NA), Tk = A[k].T, dF = SKIN.deltaF, dB = SKIN.deltaB;
   const info = [];
   for (let j = 0; j < R; j++) {           // rings, plus one extra at each end for the normals
     const s = j === 1 ? s0 : j === R - 2 ? s1 : s0 + (j - 1) * ds, X = J_CUT - s;
-    const [ja, jb, t] = skinBlend(A, s, k);
-    profAt(A[ja].prof, X - A[ja].T, pa); profAt(A[jb].prof, X - A[jb].T, pb);
-    const wEnd = Math.max(1 - sstep(0, 0.12, s), 1 - sstep(0, 0.12, L - s));          // match his cut edge
-    const sink = 0.004 * Math.max(clamp(-s / 0.03, 0, 1), clamp((s - L) / 0.03, 0, 1));  // overlap under his skin
+    const [ja, jb, t] = ringAt(A, s, k, pa, pb);   // outlines eased, matched to his cut edges, sunk where it overlaps him
     for (let a = 0; a < NA; a++) {
-      const th = a / NA * TAU, r = lerp(pa[a], pb[a], t) + (delta ? delta[a] * wEnd : 0) - sink, o = (j * NA + a) * 3;
+      const th = a / NA * TAU, r = pa[a], o = (j * NA + a) * 3;
       P[o] = X - Tk; P[o + 1] = SKIN.CY + Math.cos(th) * r; P[o + 2] = Math.sin(th) * r;
     }
     info.push({ s, X, ja, jb, t });
@@ -2857,7 +2934,7 @@ function buildPiece(A, k, lod) {
     let s0w = 0, s1w = 1, s2w = 0;
     if (k > 0 && s < A[k - 1].st[1]) { const st = A[k - 1].st, u = smoother((s - st[0]) / (st[1] - st[0])); s0w = 1 - u; s1w = u; }
     else if (k < last && s > A[k].st[0]) { const st = A[k].st, u = smoother((s - st[0]) / (st[1] - st[0])); s1w = 1 - u; s2w = u; }
-    const wN = Math.max(1 - sstep(0, 0.1, s), 1 - sstep(0, 0.1, L - s));   // near the cut: his own shading normals
+    const wN = Math.max(1 - sstep(0, 0.1, s - F0), 1 - sstep(0, 0.1, L - s));   // near the cuts: his own shading normals
     for (let a = 0; a < NA; a++) {
       const v = (j - 1) * NA + a, o = (j * NA + a) * 3, oN = (j * NA + (a + 1) % NA) * 3, oP = (j * NA + (a + NA - 1) % NA) * 3, oF = ((j - 1) * NA + a) * 3, oB = ((j + 1) * NA + a) * 3;
       pos[v * 3] = P[o]; pos[v * 3 + 1] = P[o + 1]; pos[v * 3 + 2] = P[o + 2];
@@ -2897,7 +2974,13 @@ function rebuildSkin() {
   const A = skinAnchors(); SKIN.A = A;
   const mat = xray && LONG.coatX ? SKIN.matX : SKIN.mat;
   for (let k = 0; k < A.length; k++) {
-    const key = pieceKey(A, k), bones = [frameOf(Math.max(0, k - 1)), frameOf(k), frameOf(Math.min(A.length - 1, k + 1))];
+    const key = pieceKey(A, k);
+    if (k > 0 && k < A.length - 1) {   // this section's legs, made for its place
+      const S = LONG.sections[k - 1], K = S[S.type], lk = A[k].kind + '|' + key;
+      let lg = SKIN.legCache.get(lk); if (!lg) { lg = [0, 1, 2].map(l => legVariant(A[k].kind, A, k, l)); SKIN.legCache.set(lk, lg); }
+      K.meshes.forEach((m, l) => { if (m.geometry !== lg[l]) m.geometry = lg[l]; });
+    }
+    const bones = [frameOf(Math.max(0, k - 1)), frameOf(k), frameOf(Math.min(A.length - 1, k + 1))];
     const old = SKIN.pieces[k];
     if (old && old.key === key && old.bones.every((b, i) => b === bones[i])) continue;
     if (old) dropPiece(old);
@@ -2916,6 +2999,7 @@ function rebuildSkin() {
   }
   while (SKIN.pieces.length > A.length) dropPiece(SKIN.pieces.pop());
   if (SKIN.cache.size > 64) { const live = new Set(SKIN.pieces.map(p => p.key)); for (const k of [...SKIN.cache.keys()]) if (!live.has(k)) { SKIN.cache.get(k).forEach(g => g.dispose()); SKIN.cache.delete(k); } }
+  if (SKIN.legCache.size > 64) { const live = new Set(A.map((a, k) => a.kind + '|' + pieceKey(A, k))); for (const k of [...SKIN.legCache.keys()]) if (!live.has(k)) SKIN.legCache.delete(k); }
 }
 function setPieceLod(p, lod, shadow) {
   if (!p) return;
@@ -3809,7 +3893,7 @@ function bodyLine() {   // a line through the middle of the body, front to back,
   const P = _cc.pts; let k = 0; const put = (o, x, y) => { if (!P[k]) P[k] = new V3(); P[k++].set(x, y, 0).applyMatrix4(o.matrixWorld); };
   B.loin.updateWorldMatrix(true, true); B.hips.updateWorldMatrix(true, true);
   ensureHolds(); SKIN.holdF.updateWorldMatrix(true, false); SKIN.holdB.updateWorldMatrix(true, false);
-  for (const x of [0.55, 0.2, -0.1, J_CUT]) put(SKIN.holdF, x, 1.2);
+  for (const x of [0.55, 0.2, -0.1]) put(SKIN.holdF, x, 1.2);
   if (LONG.n) for (let i = 0; i < LONG.n; i++) { const S = LONG.sections[i], g = S[S.type].group; g.updateMatrixWorld(true); for (const x of [0.7, 0.35, 0.0]) put(g, x, 1.2); }
   for (const x of [J_CUT, -0.55, -0.8]) put(SKIN.holdB, x, 1.25);
   P.length = k; return P;

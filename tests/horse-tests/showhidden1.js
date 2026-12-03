@@ -96,8 +96,8 @@ check(!/rideOnly|off-now|'riding'/.test(src), 'source: old classes (rideOnly, of
   await p.click('#flankB');
   if (hasSkin) {
     const sk = await p.evaluate(() => { const h = horse, L = h.LONG; h.setSkin(true); const S = L.sections[1];
-      const r = { joins: [L.joinF, L.joinBtuck, L.joinBbelly, L.joinBplain].some(j => j.visible), tuckGeo: S.B.meshes[0].geometry === h.SKIN.legs.Bt[0].geo };
-      document.getElementById('flankB').click(); r.offGeo = S.B.meshes[0].geometry === h.SKIN.legs.B[0].geo; document.getElementById('flankB').click(); return r; });
+      const r = { joins: [L.joinF, L.joinBtuck, L.joinBbelly, L.joinBplain].some(j => j.visible), tuckGeo: S.B.meshes[0].geometry.userData.legKind === 'Bt' };
+      document.getElementById('flankB').click(); h.updLong(1 / 60); r.offGeo = S.B.meshes[0].geometry.userData.legKind === 'B'; document.getElementById('flankB').click(); return r; });
     check(!sk.joins && sk.tuckGeo && sk.offGeo, 'one skin: no joins, flank tuck swaps the leg parts: ' + JSON.stringify(sk));
   }
   await p.evaluate(() => horse.setLongCount(0));

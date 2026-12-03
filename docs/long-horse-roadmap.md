@@ -80,6 +80,11 @@ details). Copy of claude/long-horse-roadmap.md.
   - Also fixed on the way: a narrow groove between the topline and the shoulder blade zigzagged in the mesh (old
     pieces too); the new leg parts take smoother shading normals there.
   - Test: tests/horse-tests/skin1.js (0 holes standing / walking / galloping / turning).
+  - Fix (user's iPhone shots, 2026-12-03): a vertical line and a notch under the belly where the skin met his front
+    body - the first section's hind thigh reaches ~6 cm forward of J, onto his slimmer flank. His front body is now
+    cut 20 cm further forward (SKIN_FWD) so the tube carries that stretch, and each section's legs are made for their
+    place (near the trunk they follow the real skin there - his own shape near the ends, the ease between sections -
+    with its shading and colour). Back-type section legs also got real hooves (they ended in a bare pastern).
 - Why: each segment is its own overlapping piece of body, so close up you see seams: a vertical ridge where one
   segment's edge sits on the next, a faint line along the side where the back's top piece meets the barrel, a dimple
   where the end piece meets his own hindquarters, and smeared coat where the skin is stretched across a gap.
