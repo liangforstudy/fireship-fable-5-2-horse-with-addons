@@ -147,6 +147,8 @@ Cow (Holstein, Hereford, Angus, Jersey, Highland), deer, goat, sheep, pig.
 
 New gait to add: **pace** (giraffe, camel; also some horse breeds) - lateral pairs together, side-to-side rock.
 New body plans: 2-legged (dinosaurs), winged (Western dragon) - after the 4-legged types.
+**Birds come last, after everything else** (user, 2026-12-03): a long body or multiple heads on a bird take more
+work to look and feel right.
 
 **Winged dragons = bat wings** (user, 2026-12-03): the wing is a bat's hand - upper arm, forearm, a thumb claw at
 the wrist and 3-4 long finger bones with a stretched skin membrane between them, down to the body / hind leg.
@@ -164,7 +166,8 @@ The user finds Nano Banana 2 (Google's image model) very good at feature-animati
    (warps), head kit, eye size, coat painters.
 3. A render from the same angles is put next to the sheet to compare.
 This also suggests a fourth rider look, **Stylized** (feature-animation: realistic fur and lighting, but appealing
-exaggerated shapes and big expressive eyes), between Human-like and Cartoon - to confirm with the user.
+exaggerated shapes and big expressive eyes), between Human-like and Cartoon - **confirmed by the user (2026-12-03)**: riders come in Animal-like, Human-like,
+Stylized and Cartoon.
 
 ## 5. Coats
 
@@ -205,7 +208,10 @@ Goal (user, rider-1.3 notes): the horse-like rider "more or less mirrors the mai
     simpler bold coat colours, stretchier squash-and-stretch motion and bigger expressions (ears, brows, mouth).
     Our own original designs only - no look-alikes of existing cartoon characters. Same rig, so it still rides,
     posts the trot and gets off / on; the cloth agent's clothes fit it through the same body sizes.
-  So: horse rider, cow rider, fox rider, cheetah rider, lizard rider... each Animal-like, Human-like or Cartoon.
+  - **Stylized** (user, 2026-12-03) - feature-animation look: realistic fur, coat and lighting, but appealing
+    exaggerated shapes and big expressive eyes; concept sheets from Nano Banana 2 (see "Concept art").
+  So: horse rider, cow rider, fox rider, cheetah rider, lizard rider... each Animal-like, Human-like, Stylized or
+  Cartoon.
   Cartoon parts needed: a cartoon eye kit (separate eyeballs with lids and pupils that can look around, not the
   realistic eye), a head-scale / limb-softness warp, and a flat "toon" coat material option. The realistic horse
   stays realistic; the cartoon rider on it is the joke.
@@ -267,6 +273,7 @@ Goal (user, rider-1.3 notes): the horse-like rider "more or less mirrors the mai
 | T6b | Giraffe, camels (pace gait, humps), Pomeranian, cats, lion / lioness | |
 | T7 | Tier E (incl. turtle, tortoise): sprawl IK, side wave, scales. Monitor lizard first, then croc, iguana, tortoise | Lizard walks with the S-bend |
 | T7b | Tier F: long dragons on the long horse sections, four-legged dinosaurs; then the 2-legged plan (T. rex, raptors) | Long dragon waves along with legs in step |
+| T10 | (last) Birds - after everything else; long bodies and multi-heads on birds need their own care | |
 | T8 | After the multi-horse refactor: rider = second animal of any type (section 7 step 2) | |
 | T9 | Cartoon look for riders (eye kit, toon coat, bigger expressions), then mix and match: per-part type + Animal-like / Human-like for rider, heads, long sections, pushmi-pullyu ends | A fox rider on a cow-middle long horse with a horse head and a cheetah head |
 
