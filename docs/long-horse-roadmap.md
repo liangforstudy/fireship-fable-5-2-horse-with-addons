@@ -68,6 +68,13 @@ details). Copy of claude/long-horse-roadmap.md.
 - Keeps working: gap sliders, gallop wave, Brain gait, flank tuck, the stretch between pairs - they bend one skin
   instead of moving separate pieces. His own front and hindquarters still join on at the two ends (the only places
   left that need the cut-and-cover trick).
+- Camera close-up fade (user, 2026-12-03): when the camera gets too close to part of the body, that part fades out
+  the way AAA games fade a tree or wall that comes between the camera and the character - a dithered dissolve
+  (screen-door pattern, no transparency sorting, cheap on phones) so you can see what's underneath. Works per
+  stretch of skin, not per whole horse: only the few segments near the camera fade, the rest stays solid. Same
+  for anything between the camera and what it's following (e.g. the long body hiding his head or the rider).
+  The fade follows the camera smoothly (no popping), and the legs and shoulder blades of a faded stretch fade with it.
+  Easier with the continuous skin (one material, fade by distance in the shader); X-ray can reuse the same idea.
 - Scope: only the long horse code in long-horse-test.html. Doesn't depend on the rider (saddle and rider sit on his
   own front body) or on the multi-horse refactor - but build it as one skin per horse, so horse separation later
   just cuts the skin in two. Do it before horse separation.
