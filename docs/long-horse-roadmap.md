@@ -336,3 +336,8 @@ The horse train (long horse) reacts to the world along its whole length, not onl
 ### Earlier ideas still open
 - Drag the rump to stretch the body; legs grow out of the belly at about 1.6x (user's plan, 2026-11-26).
 - Faint soft lines still visible where segments meet in close-ups; withers ridge a bit lumpy.
+- Section legs slide (found 2026-12-03 while making 1.7.4): front-type section legs swing by fixed angles, not
+  matched to ground speed, so their hooves slide mid-stride. User: wait for the multi-horse rewrite - the section
+  legs get the same foot planting as his own legs there ("Long horse foot planting" in docs/horse-roadmap.md).
+- Sections added while he stands still bunch up at the end of the short saved path until he walks (found 2026-12-03,
+  not decided yet).

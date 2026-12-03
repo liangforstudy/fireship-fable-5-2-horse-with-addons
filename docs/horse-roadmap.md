@@ -52,8 +52,9 @@ What's left, in order (summary; details further down):
   distance: every pair has started by the time the body has moved BRAIN_REACH = 0.25 m, so on a long horse the wave
   runs faster down the body. Worst slide before a pair starts: 3.48 -> 0.25 m (walk), 0.86 -> 0.25 m (gallop).
   Changed code: brainUpdate only (no hot spots). Test: tests/horse-tests/brainslip1.js. Still open, found while
-  testing: front-type section legs slide during their stride too (plain sine swing, not matched to ground speed), and
-  sections added while standing still bunch up at the end of the short saved path until he walks.
+  testing: front-type section legs slide during their stride too (plain sine swing, not matched to ground speed) -
+  waits for the multi-horse rewrite ("Long horse foot planting" under its steps, user 2026-12-03); sections added
+  while standing still bunch up at the end of the short saved path until he walks (not decided yet).
 - Version 1.7.3 (pushed 2026-12-03 19:00): wind.html 1.7.2-Wind merged (main unchanged since 1.7.2, so a straight
   copy). Tail root fix: the solid black wedge was NaN normals on the top 3 points of every tail strand (Strands bug,
   which also made the mane float above the crest - both fixed); the dock arches out a little then down; long hair roots
@@ -190,6 +191,12 @@ Everything about the horse exists once for the whole page:
   horse-like rider needs. Test: a 0.6x horse walks / trots / gallops with no foot slide.
 - Then other roles pick it up: rider (horse-like rider = scaled second animal, getting on = parenting it to the
   saddle), long horse (separation into two animals), wind (springs per animal), horse types (T1+).
+- Long horse foot planting (user, 2026-12-03: wait for the rewrite, don't fix on its own before it): after M3, when
+  long sections belong to `A`, the section legs use the same planting as his own legs (`A.legs`: hoof locked to its
+  spot on the ground in stance, IK solve, swing to the next spot) instead of today's fixed swing angles. Fixes the
+  front-type section legs sliding mid-stride (~4 m per 6 s at the walk, found with brainslip1.js while making 1.7.4).
+  The Brain ripple (seq / D per pair) then only times when each pair starts; waiting pairs stay planted. Changes how
+  the legs move, so it comes after the golden-matched steps (M1-M3), not inside them.
 
 ### Working rules for the rewrite
 - Fork: multi-horse.html from the main page as it is after the bug fixes (1.7.2 today), label e.g. "1.7.2-MH".
