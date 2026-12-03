@@ -93,22 +93,22 @@ Built 2026-12-03 in the new wind fork (wind.html, label 1.7.2-Wind, from horse-m
 - Dock: now arches out from the croup a little and then turns down (`DOCK` line, two round cones on tail0; the bones
   didn't move, so the springs, golden numbers and the rider's topline are untouched), so the hair stands off the
   buttocks before it falls.
-- Dock colour (`dockDark`): the top keeps the bay coat near the tail head and the black thins in down the dock (soft,
-  noisy edge); the sides and underside, under the hair, go dark sooner.
-- Roots: on the dock from just below the tail head, the ones on its top start further down (none above the dock, so no
-  spike: highest root now 1.451, was 1.508). Every strand on the dock starts in the dock's own skin colour there and
-  darkens to its hair colour over the first few cm (new optional `root` argument of `Strands.add`), the high ones are
-  finer. Same random draws per strand, so nothing else in the layout moved.
-- Tests: tests/horse-tests/tailroot1.js (new; passes on wind.html, 4 fails on horse-main.html 1.7.2 as expected, ~12 s),
-  springs.js on wind.html all passed (18.4 s; same numbers as main, turnSide varies run to run on both). Looked at
+- Dock colour (`dockDark`): like a real bay, the body coat ends where the dock leaves the croup (soft, noisy edge) and
+  the whole dock is dark: top and sides under the tail hair, underside bare dark skin.
+- Roots, the way a real horse grows them (user 2026-12-03: "the goal is to be realistic"): the long hair roots on the
+  top and sides of the dock, the top ones starting up on its rounded cap at the tail head and lying back along it; the
+  underside (facing the buttocks) is bare, with hair only near the dock's end. No spike (highest root 1.497, lying
+  flat on the cap; main 1.508). Each strand has a short soft fade from a hint of the coat to black at the root (new
+  optional `root` argument of `Strands.add`), the ones near the tail head are finer. Same random draws per strand.
+  (First pushed version had it the other way round - bay dock top, hair on the sides and underside - as the
+  diagnosis suggested; from behind that read as a bald bay knob.)
+- Tests: tests/horse-tests/tailroot1.js (new; passes on wind.html, 4 of 6 fail on horse-main.html 1.7.2 as expected,
+  ~11 s), springs.js on wind.html all passed (~18 s; same numbers as main, turnSide varies run to run on both). Looked at
   stand / trot / gallop, rear and 3/4 close-ups, the mane, and the rider's tail (same as on main). Long horse: loads
   with 2 sections, no errors (not looked at closely).
 - Hot spots: none. Shared code touched: `Strands` (mane, tail, rider tail all use it).
 - Also checked moving (vs main): irritated swish frames, turn at the trot, stop from a gallop - the hair stays on the
   dock and swings with it, no gap, wedge or spike.
-- Open (user to decide): from behind, the bay dock top reads as a bald knob. On a real bay the long hair grows from
-  the top and sides of the dock (black almost from the tail head) and the underside is bare dark skin - the reverse
-  of the diagnosis's idea followed here. Offered to switch it round (roots on top and sides, underside bare).
 Original diagnosis (from the iPhone picture):
 Seen on the iPhone (horse-main.html 1.7.2, standing, side view): the top of the tail looks wrong. Diagnosis from the
 picture and the code (not yet tested):

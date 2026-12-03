@@ -1,5 +1,5 @@
-// Tail root fix (1.7.2-Wind): hair meshes have no NaN points or normals, no tail root sits above the tail head,
-// the top of the dock stays in the coat colour near the croup, the dock arches out, and the mane roots reach the crest.
+// Tail root fix (1.7.2-Wind): hair meshes have no NaN points or normals, no tail root pokes up above the tail head,
+// the hair roots on the top and sides of the dock (underside bare, like a real horse), and the mane roots reach the crest.
 //   node tailroot1.js [page]     (from this folder; default ../../wind.html, three.js from the CDN)
 // Env: PW = path to playwright-core, CHROME = Chrome path (default /usr/bin/google-chrome), GPU=1 for the graphics card.
 const t0 = Date.now(), fs = require('fs'), path = require('path'), os = require('os');
@@ -27,9 +27,14 @@ const fails = [], check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + 
         let bad = 0; for (let i = 0; i < P.length; i++) if (!Number.isFinite(P[i]) || !Number.isFinite(N[i])) bad++;
         const n = g.attributes.position.count, info = { n, bad };
         if (n === 28000) {                                  // the horse's tail: 1000 strands x 14 points x 2
-          let top = -9;
-          for (let st = 0; st < 1000; st++) { const v = st * 28; top = Math.max(top, P[v * 3 + 1], P[(v + 1) * 3 + 1]); }
-          info.rootTop = top;
+          // dock line (DOCK in the page): tail head, bend, end
+          const D = [[-0.885, 1.465], [-0.948, 1.392], [-0.99, 1.27]];
+          const dx = y => y >= D[1][1] ? D[0][0] + (D[1][0] - D[0][0]) * (D[0][1] - y) / (D[0][1] - D[1][1]) : D[1][0] + (D[2][0] - D[1][0]) * (D[1][1] - y) / (D[1][1] - D[2][1]);
+          let top = -9, upper = 0, under = 0, onTop = 0;
+          for (let st = 0; st < 1000; st++) { const v = st * 28, x = (P[v * 3] + P[(v + 1) * 3]) / 2, y = (P[v * 3 + 1] + P[(v + 1) * 3 + 1]) / 2;
+            top = Math.max(top, P[v * 3 + 1], P[(v + 1) * 3 + 1]);
+            if (y > 1.37) { upper++; if (x > dx(Math.min(y, 1.465)) + 0.012) under++; if (x < dx(Math.min(y, 1.465)) - 0.012) onTop++; } }
+          Object.assign(info, { rootTop: top, upper, under, onTop });
         }
         if (n === 10160) {                                  // mane (460 x 10 x 2) + forelock (60 x 8 x 2)
           let gap = 0; for (let st = 0; st < 460; st++) { const v = st * 20; gap = Math.max(gap, Math.abs(P[v * 3 + 1] - P[(v + 2) * 3 + 1])); }
@@ -37,7 +42,7 @@ const fails = [], check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + 
         }
         out.hair.push(info);
       } else if (g.attributes.position.count > 50000) {     // the body: colour of the dock's top near the tail head
-        const C = g.attributes.color.array; let topSum = 0, topN = 0;
+        const C = g.attributes.color.array; let topSum = 0, topN = 0;   // (kept for the log)
         for (let v = 0; v < g.attributes.position.count; v++) {
           const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
           if (Math.abs(z) < 0.02 && y > 1.44 && y < 1.52 && x < -0.88 && x > -0.95) { topSum += C[v * 3] + C[v * 3 + 1] + C[v * 3 + 2]; topN++; }
@@ -50,9 +55,10 @@ const fails = [], check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + 
   console.log(JSON.stringify(r));
   const tail = r.hair.find(h => h.n === 28000), mane = r.hair.find(h => h.n === 10160);
   check(r.hair.every(h => h.bad === 0), 'no NaN points or normals in the hair meshes (mane + forelock, tail)');
-  check(tail && tail.rootTop < 1.465, 'no tail root above the tail head (was 1.50, a spike over the dock)');
-  check(r.dockTopN > 0 && r.dockTop > 0.12, 'top of the dock near the croup is coat colour, not black (sum RGB ' + (r.dockTop || 0).toFixed(3) + ')');
-  check(mane && mane.maneRootStep < 0.12, 'mane roots are real points on the crest (first segment < 12 cm)');
+  check(tail && tail.rootTop < 1.50, 'no tail root poking up over the tail head (highest ' + (tail && tail.rootTop.toFixed(3)) + ', main 1.508)');
+  check(tail && tail.upper > 100 && tail.onTop > tail.upper * 0.3, 'upper dock: hair roots on its top (' + (tail && tail.onTop) + ' of ' + (tail && tail.upper) + ')');
+  check(tail && tail.under < tail.upper * 0.05, 'upper dock: underside bare (' + (tail && tail.under) + ' roots under it)');
+    check(mane && mane.maneRootStep < 0.12, 'mane roots are real points on the crest (first segment < 12 cm)');
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   console.log('checks', sec(t), '| total', sec(t0));
   await b.close();

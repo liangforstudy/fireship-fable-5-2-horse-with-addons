@@ -940,8 +940,10 @@ function earGeometry() {
 
 const _dn = [0, 0, 0];
 function dockDark(x, y, z) {                          // 0..1 how black the dock's skin is here (1.7.2-Wind tail root fix)
-  fieldNormal(x, y, z, _dn); const top = clamp(-0.76 * _dn[0] + 0.65 * _dn[1], 0, 1), lo = 0.02 + 0.26 * top;
-  return sstep(lo, lo + 0.4, dockU(y) + (vnoise(x * 60, y * 60, z * 60) - 0.5) * 0.12);
+  // like a real bay: the body coat ends where the dock leaves the croup and the whole dock is dark (the top and sides
+  // are under the tail hair, the underside is bare dark skin), with a soft noisy edge
+  fieldNormal(x, y, z, _dn); const top = clamp(-0.76 * _dn[0] + 0.65 * _dn[1], 0, 1), lo = -0.1 + 0.04 * top;
+  return sstep(lo, lo + 0.18, dockU(y) + (vnoise(x * 60, y * 60, z * 60) - 0.5) * 0.08);
 }
 function buildHorse() {
   defineAnatomy();
@@ -1037,11 +1039,11 @@ function buildHorse() {
     for (let k = 0; k < 4; k++) if (y >= ty[k + 1]) { const t = (ty[k] - y) / (ty[k] - ty[k + 1]); return [tb[k], tb[k + 1], 0, 0, 1 - t, t, 0, 0]; }
     return [tb[4], 0, 0, 0, 1, 0, 0, 0]; };
   for (let i = 0; i < 1000; i++) {
-    // 1.7.2-Wind tail root fix: roots sit on the sides and underside of the dock, a little below the tail head, and
-    // the ones on its top start further down (no spike above the tail head, no solid black wedge on top). Same
-    // random draws per strand as before, so the rest of the layout doesn't move.
+    // 1.7.2-Wind tail root fix, the way a real horse grows it: the long hair roots on the top and sides of the dock,
+    // from just below the tail head, and lies back along it; the underside (facing the buttocks) is bare skin, with
+    // hair only near the dock's end. The top ones start up on the dock's rounded cap. Same random draws per strand as before, so the rest of the layout doesn't move.
     const t = Math.pow(rnd(), 0.75), be = rnd() * TAU, cb = Math.cos(be), sb = Math.sin(be);
-    const uTop = Math.pow(Math.max(0, -cb), 1.5), u0 = lerp(0.07 + 0.2 * uTop, 1.06, t), cy0 = dockAt(Math.min(u0, 1))[1] - Math.max(0, u0 - 1) * 0.2;
+    const uUnder = Math.pow(Math.max(0, cb), 1.5), u0 = lerp(0.03 - 0.12 * Math.max(0, -cb) + 0.7 * uUnder, 1.06, t), cy0 = dockAt(Math.min(u0, 1))[1] - Math.max(0, u0 - 1) * 0.2;
     const yEnd = 0.27 + 0.36 * rnd() * rnd(), Rm = 0.02 + 0.10 * Math.sqrt(rnd()), kink = (rnd() - 0.5) * 0.06;
     const pts = [], sides = [], ph = rnd() * TAU, dE = DOCK[2];
     for (let j = 0; j <= 13; j++) {
@@ -1055,15 +1057,14 @@ function buildHorse() {
     }
     cHair.copy(hA).lerp(hB, rnd() * rnd());
     const clump = Math.floor(((be / TAU) % 1) * (CLUMP.n / 2)) + (Rm > 0.075 ? CLUMP.n / 2 : 0);   // 10 around the tail x inner / outer
-    // high roots: finer, and they start in the coat colour (short body hair) and darken down the strand, so the black
-    // thins in gradually instead of starting with a hard edge
     // every strand on the dock starts in the dock's own skin colour there and darkens to its hair colour over the
     // first few cm, so it grows out of the skin instead of starting with a hard black edge
-    const hi = 1 - sstep(0.07, 0.55, u0), rc = [0, 0, 0], p0 = pts[0];
+    // the ones near the tail head are finer (short hairs where the coat turns into the tail)
+    const hi = 1 - sstep(-0.05, 0.4, u0), rc = [0, 0, 0], p0 = pts[0];
     coatColor(p0[0], p0[1], p0[2], rc, 0); const dk = dockDark(p0[0], p0[1], p0[2]);
-    for (let q = 0; q < 3; q++) rc[q] = lerp(rc[q], [C_BLACK.r, C_BLACK.g, C_BLACK.b][q], dk);
+    for (let q = 0; q < 3; q++) rc[q] = lerp(rc[q], [C_BLACK.r, C_BLACK.g, C_BLACK.b][q], 0.4 + 0.6 * dk);   // tail hair is black from the root; only a hint of the coat
     tail.add(pts, sides, [cb * 0.8 - 0.25, 0.2, sb * 0.9], 0.019 * (1 - 0.45 * hi), 0.007, cHair, rnd(), tailSkin, s => s * 0.45, clump,
-      u0 < 1 ? { c: rc, len: 0.09 + 0.12 * hi } : null);
+      u0 < 1 ? { c: rc, len: 0.04 + 0.03 * hi } : null);
   }
   tail.mesh(makeHairMaterial(0.25));
 }
