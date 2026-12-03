@@ -235,7 +235,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.7.2-Wind</div>
+  <div id="ver">Version 1.7.3-Wind</div>
 </div>
 
 <script type="module">
@@ -954,8 +954,7 @@ function buildHorse() {
     const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
     coatColor(x, y, z, col, i * 3); weightsAt(x, y, z, si, sw, i * 4);
     for (let n = 0; n < 4; n++) if (si[i * 4 + n] === boneIndex.tail0) {      // the dock is black on a bay
-      // 1.7.2-Wind: the top of the dock keeps the body coat near the tail head and the black thins in down the dock
-      // (it was black right up to the croup, a hard-edged wedge). Sides and underside, under the hair, go dark sooner.
+      // tail root fix (1.7.2-Wind, merged in 1.7.3): coat ends where the dock leaves the croup with a soft edge (dockDark)
       const k = 1 - sstep(0.06, 0.4, sw[i * 4 + n]) * dockDark(x, y, z);
       col[i * 3] = lerp(C_BLACK.r, col[i * 3], k);
       col[i * 3 + 1] = lerp(C_BLACK.g, col[i * 3 + 1], k); col[i * 3 + 2] = lerp(C_BLACK.b, col[i * 3 + 2], k); }

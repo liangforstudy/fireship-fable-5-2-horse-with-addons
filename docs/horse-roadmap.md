@@ -15,8 +15,8 @@ single HTML page running in a phone browser, so the code may take any shortcut t
 faked lighting, screen-space tricks, painted detail, procedural animation instead of motion capture, lower detail
 far away. What counts is how it looks and moves on screen, not how "properly" it is computed.
 
-Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html (Version 1.7.2 as of
-2026-12-03 14:12; what each version added is under Current status).
+Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html (Version 1.7.3 as of
+2026-12-03 19:00; what each version added is under Current status).
 
 ## Coordination rules: see [AGENTS.md](../AGENTS.md)
 How agents work (forks on main, no branches, merges, version numbers), ownership, hot spots, contracts, the one
@@ -24,7 +24,7 @@ How agents work (forks on main, no branches, merges, version numbers), ownership
 
 ## Current status (2026-12-03 16:50)
 What's left, in order (summary; details further down):
-0. Tail root fix: done in wind.html (1.7.2-Wind, 2026-12-03 evening), waiting for the user's look and merge approval.
+0. Tail root fix: DONE, merged into horse-main.html as Version 1.7.3 (2026-12-03 19:00).
 1. Remaining bug fixes on the main page (next agent asks the user for its role and the bug list).
 2. Multi-horse rewrite M0-M5 (plan approved, below). Code freeze on the forks during M1-M3.
 3. Waiting on the user: continuous skin + Camera close-up + X-ray in horse-skin.html (look, default, merge approval).
@@ -45,6 +45,14 @@ What's left, in order (summary; details further down):
   legs), the path is held, sections behind stay at standing height with standing legs, end hindquarters stay level.
   Still open: a V-shaped dip at the joint behind the first section (the continuous skin in horse-skin.html may smooth
   it), and the tail flicks out with 1 section.
+- Version 1.7.3 (pushed 2026-12-03 19:00): wind.html 1.7.2-Wind merged (main unchanged since 1.7.2, so a straight
+  copy). Tail root fix: the solid black wedge was NaN normals on the top 3 points of every tail strand (Strands bug,
+  which also made the mane float above the crest - both fixed); the dock arches out a little then down; long hair roots
+  on the top and sides of the dock from the tail head, underside bare, like a real horse; coat ends at the dock with a
+  soft edge. Details in "Wind: tail root fix". wind.html stays as the wind working copy (now 1.7.3-Wind).
+  For forks based on 1.7.2 (horse-skin.html, horse-rearing-up.html): rebase onto 1.7.3. Changed code: Strands.add
+  (side / normal per point, optional root fade), defineAnatomy (DOCK line, dock is two round cones on tail0),
+  buildHorse (dockDark dock colour, tail strand roots). No hot spots, no bone or UI changes.
 - Version 1.7.2 (pushed 2026-12-03 14:12): long horse canter / gallop and gait-change
   fix (1.7.1 only covered walk <-> stand). The replayed back pairs read one bin past the recording, which still held
   the pose from a stride ago - after a gait change that's the old gait (pops of 60-74 deg at canter / gallop -> trot,
@@ -76,14 +84,14 @@ What's left, in order (summary; details further down):
   close-up default set to Keep out + See-through (would go into horse-main.html as the next
   version; user picks the number). Handed over 2026-12-03 15:55 - see "Handover" in docs/long-horse-roadmap.md.
 - rider.html (rider-1.3) and long-horse-test.html stay as working copies; both are still based on 1.3 / 1.4, so they
-  rebase onto the current main page (1.7.2) before new work.
+  rebase onto the current main page (1.7.3) before new work.
 - Horse types: own fork (e.g. horse-types.html), plan in docs/horse-types-plan.md; its T0 step is done inside the
   multi-horse rewrite.
 - 1.4 history: long-horse-test.html rebased onto 1.3 (0bdee00), merged as 1.4 (2b6eba2) - added the long horse block
   (LONG, sections, joins, gap sliders), BRAIN, WAVE, restoreHips() at the start of updateHorse, hips bone moved to the
   end of the line while LONG.n > 0. Rider merged as 1.3 (30347c7).
 
-## Wind: tail root fix (assigned to the wind agent, user 2026-12-03) - DONE in wind.html 1.7.2-Wind, waiting for merge approval
+## Wind: tail root fix (assigned to the wind agent, user 2026-12-03) - DONE, merged as Version 1.7.3
 Built 2026-12-03 in the new wind fork (wind.html, label 1.7.2-Wind, from horse-main.html 1.7.2).
 - Real cause of the black wedge: a bug in the shared `Strands` class (`side[j] || side`, `nrm[j] || nrm`). When one
   side or normal is passed for the whole strand, the first points read a number instead of an array, so they got NaN.
