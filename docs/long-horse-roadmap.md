@@ -328,6 +328,12 @@ See "Skin + rearing coordination" above before starting.
     the inside swells into a round thigh / hip, first pair crouched, no back curve / reach tricks, pairs behind
     straight (drop the 60 / 30 % bend). Asked: odd counts (front-type first pair crouches or not); keep the sag or not.
     Waiting for the user's go-ahead.
+  - User's 2nd and 3rd drawings (22:42): docs/look/rear-bowl-drawing-long-2026-12-03.jpg (long line) and
+    rear-bowl-drawing-6legs-2026-12-03.jpg (1 section). Read: every hind-type pair crouches (hoof forward) with a
+    round hip / thigh mass over it - including his own hind pair at the end; front-type pairs stand straight; a small
+    bump over each hip mass. User confirmed (22:43): the back DIPS slightly between the pairs (like a real horse's
+    back between withers and croup), and a gentle dip just before the front rises - keep it.
+  - Still to confirm: "all hind pairs crouch, front pairs straight" replaces the 100 / 60 / 30 % bend.
 Problem on main (user's iPhone screenshot): his body pitches up 50 deg about his own hip, but on a long horse his
 hindquarters have moved to the end of the line. So the front rears about the cut point J, every section stays level
 (they only rise and fall with J: `bob`), and the back folds sharply at the cut. With 1 section his hindquarters at the
