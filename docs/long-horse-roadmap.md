@@ -333,7 +333,20 @@ See "Skin + rearing coordination" above before starting.
     round hip / thigh mass over it - including his own hind pair at the end; front-type pairs stand straight; a small
     bump over each hip mass. User confirmed (22:43): the back DIPS slightly between the pairs (like a real horse's
     back between withers and croup), and a gentle dip just before the front rises - keep it.
-  - Still to confirm: "all hind pairs crouch, front pairs straight" replaces the 100 / 60 / 30 % bend.
+  - User (22:46-22:52): pairs crouch under the load whatever their type, but ONLY the 3 pairs nearest the load,
+    sloping down (the 100 / 60 / 30 % idea), none from the 4th pair on - adjustable in the app with a slider.
+  - BUILT (2026-12-03 ~23:15, horse-rearing-up.html, copied into long-horse-test.html 1.7.6-Long):
+    - His back stays straight (REAR_WAIST 0, the loin curve is gone).
+    - The bowl: his front sits REAR_REACH (0.4 m at the top) ahead of the front of the line, so the skin between
+      him and the first pair sweeps up in one long curve; the first pair is at the bottom of it.
+    - Crouch: the REAR_SPREAD (3) pairs nearest him bend, 100 / 65 / 30 % of REAR_CROUCH (0.3 rad = 17 deg at each
+      leg joint), none after; his own hind pair crouches too when it's one of the nearest (1-2 sections). Hooves
+      stay on the ground (each crouched pair drops by however much its legs shortened).
+    - Drawer, Long horse group: Rear crouch (0-34 deg), Rear spread (1-6 pairs), Rear reach (0-0.8 m) sliders,
+      Show hidden rule longHorse; not saved.
+    - Tests: rear1.js all passed (6.7 min), showhidden1.js all passed (5.5 min).
+    - Not done yet: the round hip / thigh mass at the bottom of the bowl (to add if the bowl still looks thin),
+      the dip between pairs (comes from the crouch for now).
 Problem on main (user's iPhone screenshot): his body pitches up 50 deg about his own hip, but on a long horse his
 hindquarters have moved to the end of the line. So the front rears about the cut point J, every section stays level
 (they only rise and fall with J: `bob`), and the back folds sharply at the cut. With 1 section his hindquarters at the
