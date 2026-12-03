@@ -11,7 +11,7 @@ Long horse details: [docs/long-horse-roadmap.md](docs/long-horse-roadmap.md). Ho
 | `horse-turns.html` | **Main page.** Version number at the bottom (`<div id="ver">Version 1.x</div>`). May be renamed `horse-main.html` later - if so, update every fork and doc. | Only at merge time, when the user asks (or when the user asks for work straight on main). |
 | `rider.html` | Rider off/on fork (getting on/off, rider on foot). | The agent given the rider off/on role. |
 | `long-horse-test.html` | Long horse + horseback polish fork. | The agent given the long horse / horseback polish role. |
-| `horse-skin.html` | Continuous skin + camera close-up fork (long horse), label `1.7-Skin`, from `horse-turns.html` 1.7. | The agent given the long horse continuous skin role. |
+| `horse-skin.html` | Continuous skin + camera close-up fork (long horse), label `1.7.2-Skin`, from `horse-turns.html` 1.7, rebased onto 1.7.2. | The agent given the long horse continuous skin role. |
 | `horse-types.html` (to come) | Horse types / breeds fork. | The agent given the horse types role. |
 | `index.html` | Landing page. | Small edits only, called out in the commit. |
 

@@ -59,7 +59,7 @@ details). Copy of claude/long-horse-roadmap.md.
 ## Roadmap (user, 2026-12-03)
 
 ### Continuous skin (next, user, 2026-12-03) - rewrite of the long horse body
-- STATUS 1.7-Skin (2026-12-03, horse-skin.html, forked from horse-turns.html 1.7) - built, waiting for the user's
+- STATUS 1.7.2-Skin (2026-12-03, horse-skin.html, forked from horse-turns.html 1.7, rebased onto 1.7.2) - built, waiting for the user's
   look and for merge approval:
   - One tube of skin from his front body (at the cut J) to his hindquarters. Each section type's trunk (barrel,
     topline, withers ridge, ribcage, flank tuck) is sliced into ring outlines every 1 cm; along a section the tube
