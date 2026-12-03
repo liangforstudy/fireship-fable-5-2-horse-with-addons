@@ -10,6 +10,7 @@ look and motion (anatomy, muscle and coat shading, hair, weight, gaits) judged a
 single HTML page running in a phone browser, so the code may take any shortcut that gets the look there: baked or
 faked lighting, screen-space tricks, painted detail, procedural animation instead of motion capture, lower detail
 far away. What counts is how it looks and moves on screen, not how "properly" it is computed.
+
 Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-turns.html (Version 1.4 as of
 2026-12-03 09:30: 1.3 (rider work) + the long horse and horseback polish work - F B F B legs, his own hindquarters
 at the back, gap sliders, Brain gait, body wave).
