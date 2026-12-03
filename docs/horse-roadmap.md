@@ -24,7 +24,7 @@ How agents work (forks on main, no branches, merges, version numbers), ownership
 - Handover (2026-12-03 13:50): the user hands the remaining bug fixes to the next agent (ask the user for your role
   and the bug list). Then the multi-horse rewrite (plan approved, below), starting with M0 - see tests/horse-tests
   README for why golden-mh.js hung and how to fix it.
-- Version 1.7.2 (2026-12-03 14:05, committed on main, not pushed yet): long horse canter / gallop and gait-change
+- Version 1.7.2 (pushed 2026-12-03 14:12): long horse canter / gallop and gait-change
   fix (1.7.1 only covered walk <-> stand). The replayed back pairs read one bin past the recording, which still held
   the pose from a stride ago - after a gait change that's the old gait (pops of 60-74 deg at canter / gallop -> trot,
   70 deg walking off a canter). And at canter / gallop 2-3 phase bins pass per frame and all got the same pose, so
