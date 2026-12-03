@@ -105,6 +105,12 @@ details). Copy of claude/long-horse-roadmap.md.
   (1 / 2 / 4 / 8 cm by detail level), so the small muscle and surface bumps the sculpted pieces had are gone, and with
   them the shading detail; (c) mid-distance sections drop to the coarser levels. Compare One skin vs Pieces from the
   same camera at near / mid / far distance first.
+- User's reference shots, same camera, 31 sections, standing (iPhone, 2026-12-03):
+  [One skin](look/skin-one-skin-2026-12-03.png) vs [Pieces](look/skin-pieces-2026-12-03.png). In Pieces every unit
+  still shows its own relief: shoulder and hip bulges with highlights, darker grooves between them and along the
+  barrel, a richer, darker, more mottled coat. In One skin the same body is smooth, lighter and evenly lit, with only
+  soft swells where the legs join. So the main loss is the shape relief and the shading it gives (cause b), with the
+  washed-out grain (cause a) on top. Target: Pieces' relief and coat, without its seams.
 
 #### Handover (2026-12-03 15:55) - for the next agent on horse-skin.html
 See "Skin + rearing coordination" (below, before Rearing): rearing needs the skin, so the skin merges first.
