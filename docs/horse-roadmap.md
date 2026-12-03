@@ -12,9 +12,9 @@ single HTML page running in a phone browser, so the code may take any shortcut t
 faked lighting, screen-space tricks, painted detail, procedural animation instead of motion capture, lower detail
 far away. What counts is how it looks and moves on screen, not how "properly" it is computed.
 
-Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-turns.html (Version 1.4 as of
-2026-12-03 09:30: 1.3 (rider work) + the long horse and horseback polish work - F B F B legs, his own hindquarters
-at the back, gap sliders, Brain gait, body wave).
+Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-turns.html (Version 1.5 as of
+2026-12-03 11:30: 1.4 + one "Show hidden buttons" system. 1.4 = 1.3 (rider work) + the long horse and horseback
+polish work - F B F B legs, his own hindquarters at the back, gap sliders, Brain gait, body wave).
 
 ## Coordination (2026-12-03)
 Several agents work at once (wind/hair, long horse sections, horseback polish / gallop wave, rider off/on, horse
@@ -54,8 +54,10 @@ is the shared plan: read it before starting, edit only your own section.
 - Hiding / greying controls (user, 2026-12-03, ALL agents, every page): whenever a control should be hidden or
   greyed out because it doesn't apply right now, it goes through the one "Show hidden buttons" system (see "Version
   1.5 - One Show hidden system" below). Never hide or grey a control by itself (no own CSS class, no bare
-  `disabled`, no `style.display`), because then "Show hidden buttons" can't see it. Until 1.5 is merged, use the
-  existing `.na` class (hidden normally, greyed with Show hidden buttons on) and nothing else.
+  `disabled`, no `style.display`), because then "Show hidden buttons" can't see it. Hints follow the same rule.
+  How (in horse-turns.html 1.5): add a rule to AVAIL, tag the element `data-when="rule"` (or `data-why="rule"` for a
+  hint explaining why something is unavailable), call refreshAvail() after the state changes, and check
+  canUse(button) in any key handler. Forks still on 1.4: use only the `.na` class until you rebase onto 1.5.
 - Contracts: the saddle anchor (front section on a long horse) stays a stable named object the rider attaches to;
   the spine wave writes bone offsets on top of Bend, never replaces it.
 - Rider work is PAUSED after the merge (user, 2026-12-03) until the wind, long horse and horseback polish agents
@@ -138,9 +140,17 @@ is the shared plan: read it before starting, edit only your own section.
   flicker1 tests unchanged. Long horse words, details and tests: claude/long-horse-roadmap.md (also in the repo as
   docs/long-horse-roadmap.md).
 
-## Version 1.5 - One "Show hidden buttons" system (user, 2026-12-03): PLANNED
-For the main page (horse-turns.html); it gets the next version number, 1.5, when merged. Then the forks
-(rider.html, long-horse-test.html, and any new ones) take it over at their next rebase.
+## Version 1.5 - One "Show hidden buttons" system (user, 2026-12-03): DONE in horse-turns.html 1.5
+Built straight on the main page (user asked). The forks (rider.html, long-horse-test.html, and any new ones) take
+it over at their next rebase. Test: tests/horse-tests/showhidden1.js (all pass, ~3 min headless).
+
+As built: block "ONE Show hidden buttons system" near the top of the script (AVAIL rules: rider, seated, riderOff,
+onfoot, apples, fastGaits, springs, brain, oddFF, oddBB; refreshAvail(); canUse()). Unavailable elements get `.na`
+(+ inert, aria-disabled); "why" hints whose control is fine get `.gone`. Also runs every 12 frames and after every
+click / key / pointer-up. The on-screen joystick and Get on button (on foot) follow it too, so with Show hidden on
+they show greyed on the viewer when he isn't on foot. Show hidden is saved (localStorage horseTurns.showAll).
+Hints: user chose that hints grey out as well (hidden normally, greyed with Show hidden on), including the "why"
+hints (Give apple: no apples in reach; Hitched: canter and gallop don't apply).
 
 The rule: a control that doesn't apply right now is HIDDEN normally and shown GREYED OUT (can't be pressed) while
 "Show hidden buttons" is on. Every control obeys this rule; nothing hides or greys itself on its own.

@@ -9,7 +9,7 @@ const times = [], fails = [];
 const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) fails.push(msg); };
 (async () => {
   // test copy: expose the step function
-  const src = fs.readFileSync(path.join(__dirname, '../../horse-turns.html'), 'utf8').replace('window.horse = { HAIR,', 'window.horse = { upd: updateHorse, HAIR,');
+  const src = fs.readFileSync(path.join(__dirname, '../../horse-turns.html'), 'utf8').replace('window.horse = { ', 'window.horse = { upd: updateHorse, ');
   if (!src.includes('upd: updateHorse')) throw new Error('could not expose updateHorse');
   const page = path.join(os.tmpdir(), 'horse-springs-test.html'); fs.writeFileSync(page, src);
   const gpu = process.env.GPU === '1';

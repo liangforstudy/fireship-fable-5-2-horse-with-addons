@@ -6,7 +6,7 @@ Headless Chrome tests used while building horse-turns.html (Playwright + local t
     npm i three@0.170.0 playwright-core
     mkdir t && cd t && ln -s ../node_modules node_modules
     # test copy that exposes the step function (most step/pose tests need this one, saved as index.html):
-    sed 's#https://cdn.jsdelivr.net/npm/three@0.170.0/#/node_modules/three/#g; s#window.horse = { state,#window.horse = { upd: updateHorse, state,#' ../horse-turns.html > index.html
+    sed 's#https://cdn.jsdelivr.net/npm/three@0.170.0/#/node_modules/three/#g; s#window.horse = { #window.horse = { upd: updateHorse, #' ../horse-turns.html > index.html
     # plain copy for live-page tests (live.js, live2.js, drawer.js, toast.js, load2.js), saved as live.html:
     sed 's#https://cdn.jsdelivr.net/npm/three@0.170.0/#/node_modules/three/#g' ../horse-turns.html > live.html
     python3 -m http.server 8765
@@ -32,6 +32,13 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
 - springs.js - tail springs stepped at 60 fps (stop swing, turn fling, settling, no blow-up) at default / Push 0 / floppy
   settings, plus the Hair panel, Show hidden, no tooltips and Far shadows default. Prints timings for each part and
   the total. `node springs.js`; env `PW` = path to playwright-core, `GPU=1` to render on the graphics card.
+
+## Show hidden buttons (live.html)
+- showhidden1.js - v1.5 one "Show hidden buttons" system: walks no rider / riding / on foot / cart / springs off /
+  Brain / long horse odd-even and checks every tagged control and hint is shown, hidden (Show hidden off) or greyed and
+  unclickable (Show hidden on); F / J / V / gait keys do nothing while their button is hidden; the switch is
+  remembered after a reload; source check that no `.disabled =`, `style.display`, rideOnly / off-now are left.
+  Prints timings per part (~3 min headless). `node showhidden1.js`
 
 ## Long horse and grass
 - long2.js, long4.js - triangle counts with N body sections, with the whole body in view

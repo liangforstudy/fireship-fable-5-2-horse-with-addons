@@ -1,0 +1,96 @@
+// v1.5 one "Show hidden buttons" system: walks every state and checks each tagged control is
+//   available -> shown normally; unavailable -> hidden (Show hidden off) / greyed + unclickable (Show hidden on).
+// Also: "why" hints, keys follow their buttons, Show hidden is remembered across reloads, and a source check that
+// nothing hides or greys itself the old way. Needs live.html (see README). `node showhidden1.js`
+const PW = process.env.PW || '/tmp/node_modules/playwright-core';
+const { chromium } = require(PW);
+const fs = require('fs'), path = require('path');
+let fails = 0; const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) fails++; };
+const T0 = Date.now(), lap = (() => { let t = Date.now(); return n => { const d = Date.now() - t; t = Date.now(); console.log(`  [${n}: ${(d / 1000).toFixed(1)} s]`); }; })();
+
+// source check: the old ways are gone
+const src = fs.readFileSync(path.join(__dirname, '../../horse-turns.html'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+check(!/\.disabled\s*=/.test(src), 'source: no bare .disabled = toggles');
+check(!/\bdisabled>/.test(src) && !/ disabled[ >]/.test(src.replace(/button:disabled/g, '')), 'source: no disabled attributes in the markup');
+check(!/style\.display\s*=/.test(src), 'source: no style.display hiding');
+check(!/rideOnly|off-now|'riding'/.test(src), 'source: old classes (rideOnly, off-now, riding) gone');
+
+(async () => {
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await b.newPage({ viewport: { width: 1200, height: 800 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://localhost:8765/live.html'); await p.waitForFunction(() => window.horse, null, { timeout: 120000 }); await p.waitForTimeout(500);
+  await p.evaluate(() => { try { localStorage.removeItem('horseTurns.showAll'); } catch (e) {} });
+  lap('load');
+  const st = sel => p.evaluate(sel => { horse.refreshAvail(); const el = document.querySelector(sel), c = getComputedStyle(el);
+    return { shown: c.display !== 'none', grey: +c.opacity < 0.5 && c.pointerEvents === 'none', na: el.classList.contains('na') }; }, sel);
+  const showAll = on => p.evaluate(on => { if (document.body.classList.contains('showAll') !== on) document.getElementById('showAll').click(); }, on);
+  // expect 'ok' (shown, not grey), 'off' (hidden normally, grey with Show hidden on), 'gone' (hidden either way)
+  async function expect(label, map) {
+    for (const sa of [false, true]) { await showAll(sa);
+      for (const [sel, want] of Object.entries(map)) { const s = await st(sel);
+        const good = want === 'ok' ? s.shown && !s.grey : want === 'gone' ? !s.shown : sa ? s.shown && s.grey : !s.shown;
+        check(good, `${label} | Show hidden ${sa ? 'on ' : 'off'} | ${sel} ${want} -> ${JSON.stringify(s)}`); } }
+    await showAll(false);
+  }
+  const riderCtl = ['#clothes', '#trotBtn', '#bodyType', '#basketBtn', '#offBtn'];
+  const all = (ids, w) => Object.fromEntries(ids.map(i => [i, w]));
+
+  await expect('no rider', { ...all(riderCtl, 'off'), '#feedBtn': 'off', '#jumpBtn': 'off', '#ctrlBtn': 'off', '#joy': 'off', '#mountF': 'off',
+    '#feedWhy': 'off', '#cartWhy': 'gone', '[data-g="4"]': 'ok', '#leadB': 'off', '#rowFF': 'off', '#rowBB': 'off', '.tailOpt': 'ok' });
+  // a greyed control can't be clicked: Show hidden on, click the greyed Clothes -> nothing changes
+  await showAll(true);
+  const clk = await p.evaluate(() => { const el = document.elementFromPoint(...(r => [r.x + r.width / 2, r.y + r.height / 2])(document.getElementById('clothes').getBoundingClientRect()));
+    return el && el.id; });
+  check(clk !== 'clothes', 'greyed Clothes does not take a click (hit: ' + clk + ')');
+  await showAll(false);
+  await p.keyboard.press('KeyF'); await p.keyboard.press('KeyJ'); await p.waitForTimeout(200);
+  check(await p.evaluate(() => horse.RF.mode === 'seated'), 'no rider: F / J do nothing');
+  lap('no rider');
+
+  await p.click('#tack'); await p.waitForFunction(() => horse.riderRoot() && horse.state.ridden, null, { timeout: 120000 }); await p.waitForTimeout(800);
+  await expect('riding', { ...all(riderCtl, 'ok'), '#jumpBtn': 'ok', '#ctrlBtn': 'off', '#joy': 'off', '#mountF': 'off', '#feedBtn': 'off', '#feedWhy': 'off' });
+  await p.click('#basketBtn');
+  await expect('riding + basket', { '#feedBtn': 'ok', '#feedWhy': 'gone' });
+  await p.keyboard.press('KeyV'); await p.waitForTimeout(100);
+  check(await p.evaluate(() => horse.RF.ctrl === 'horse'), 'riding: V (Steer greyed) does nothing');
+  lap('riding');
+
+  await p.keyboard.press('KeyF'); await p.waitForFunction(() => horse.RF.mode === 'foot', null, { timeout: 120000 }); await p.waitForTimeout(300);
+  await expect('rider on foot', { '#offBtn': 'ok', '#jumpBtn': 'off', '#ctrlBtn': 'ok', '#joy': 'ok', '#mountF': 'ok' });
+  await p.keyboard.press('KeyJ'); await p.waitForTimeout(100);
+  check(await p.evaluate(() => horse.RF.mode === 'foot'), 'on foot: J (Jump off hidden) does nothing');
+  await p.keyboard.press('KeyV'); await p.waitForTimeout(150);
+  await expect('on foot, steering horse', { '#joy': 'off', '#mountF': 'off', '#ctrlBtn': 'ok' });
+  lap('on foot');
+
+  await p.evaluate(() => horse.toggleCart()); await p.waitForFunction(() => horse.CART.on, null, { timeout: 120000 }); await p.waitForTimeout(200);
+  await expect('cart hitched', { '[data-g="3"]': 'off', '[data-g="4"]': 'off', '[data-g="2"]': 'ok', '#cartWhy': 'off' });
+  await p.keyboard.press('Digit5'); await p.waitForTimeout(100);
+  check(await p.evaluate(() => horse.state.gait) === 0, 'cart: key 5 (Gallop hidden) does nothing');
+  await p.evaluate(() => horse.toggleCart()); await p.waitForFunction(() => !horse.CART.on, null, { timeout: 60000 });
+  await expect('cart unhitched', { '[data-g="4"]': 'ok', '#cartWhy': 'gone' });
+  lap('cart');
+
+  await p.click('#tailSpr'); await expect('springs off', { '.tailOpt': 'off' }); await p.click('#tailSpr');
+  await p.click('#gaitMode'); await expect('Brain on', { '#leadB': 'ok' }); await p.click('#gaitMode');
+  lap('hair + brain');
+
+  await p.evaluate(() => horse.setLongCount(3)); await p.waitForTimeout(200);
+  const odd = await p.evaluate(() => horse.LONG.odd);
+  await expect('long n=3 ' + odd, { '#rowFF': odd === 'FFB' ? 'ok' : 'off', '#rowBB': odd === 'FBB' ? 'ok' : 'off' });
+  await p.click('#oddB'); await p.waitForTimeout(100);
+  await expect('long n=3 swapped', { '#rowFF': odd === 'FFB' ? 'off' : 'ok', '#rowBB': odd === 'FBB' ? 'off' : 'ok' });
+  await p.evaluate(() => horse.setLongCount(2)); await p.waitForTimeout(100);
+  await expect('long n=2', { '#rowFF': 'off', '#rowBB': 'off' });
+  await p.evaluate(() => horse.setLongCount(0));
+  lap('long horse');
+
+  await showAll(true); await p.reload(); await p.waitForFunction(() => window.horse, null, { timeout: 120000 });
+  check(await p.evaluate(() => document.body.classList.contains('showAll') && document.getElementById('showAll').classList.contains('on')), 'Show hidden buttons remembered after reload');
+  await showAll(false);
+  lap('reload');
+  check(errs.length === 0, 'no page errors ' + JSON.stringify(errs));
+  await b.close();
+  console.log(`\n${fails ? fails + ' FAILED' : 'all passed'} in ${((Date.now() - T0) / 1000).toFixed(1)} s`);
+  process.exit(fails ? 1 : 0);
+})();

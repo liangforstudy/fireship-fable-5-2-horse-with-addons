@@ -23,11 +23,12 @@
   button:disabled { opacity: .35; cursor: default; background: rgba(255,255,255,.06); }
   button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   #turns button.busy { background: rgba(255,255,255,.32); }
-  .rideOnly { display: none; } body.riding .rideOnly { display: block; }
-  /* "Show hidden": controls that don't apply right now are shown greyed out instead of hidden */
-  body.showAll:not(.riding) .rideOnly { display: block; }
-  body.showAll:not(.riding) .rideOnly, .off-now { opacity: .35; pointer-events: none; }
-  .na { opacity: .35; pointer-events: none; } body:not(.showAll) .na { display: none; }   /* not used right now: greyed with Show hidden buttons, else hidden */
+  /* ONE "Show hidden buttons" system (v1.5): a control that doesn't apply right now gets .na from refreshAvail()
+     (rules in AVAIL, listed on the element as data-when / data-why). Hidden normally, greyed out with Show hidden
+     buttons on. Nothing hides or greys itself any other way (no own class, no bare disabled, no style.display).
+     .gone = a "why" hint whose control is fine right now: nothing to explain, hidden either way. */
+  .na { opacity: .35 !important; pointer-events: none !important; cursor: default; }
+  body:not(.showAll) .na, .gone { display: none !important; }
   .hint { margin: 6px 0 0; font-size: 11px; line-height: 1.35; opacity: .55; }
   .slide { display: grid; grid-template-columns: 92px 1fr 40px; gap: 8px; align-items: center; margin-top: 6px; }
   .slide input { width: 100%; accent-color: #fff; }
@@ -42,10 +43,9 @@
   @keyframes toastIndet { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
   /* viewer + drawer (collapsing split drawer) */
   #view { position: fixed; inset: 0 calc(var(--pw, 360px) + 10px) 0 0; touch-action: none; background: #b7c9d9; }
-  #joy { position: absolute; left: 16px; bottom: 16px; width: 116px; height: 116px; border-radius: 50%; display: none; touch-action: none; z-index: 4; }
+  #joy { position: absolute; left: 16px; bottom: 16px; width: 116px; height: 116px; border-radius: 50%; display: block; touch-action: none; z-index: 4; }
   #joyK { position: absolute; left: 37px; top: 37px; width: 42px; height: 42px; border-radius: 50%; background: rgba(255, 255, 255, .8); pointer-events: none; }
-  #mountF { position: absolute; right: 16px; bottom: 30px; padding: 12px 18px; border-radius: 999px; color: #fff; border: 0; font: inherit; display: none; z-index: 4; }
-  html.onfoot #joy, html.onfoot #mountF { display: block; }
+  #mountF { position: absolute; right: 16px; bottom: 30px; padding: 12px 18px; border-radius: 999px; color: #fff; border: 0; font: inherit; display: block; z-index: 4; }
   #speed { position: absolute; top: 12px; right: 12px; padding: 7px 11px; border-radius: 999px; font-variant-numeric: tabular-nums; min-width: 70px; text-align: center; pointer-events: none; }
   /* gait bar: desktop = bottom of the viewer, every gait that fits; phone = top-left, current gait only, arrows step it */
   #bar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 3; display: flex; flex-wrap: wrap; justify-content: center;
@@ -111,15 +111,15 @@
 <div id="view">
   <canvas id="c" tabindex="0"></canvas>
   <div id="speed" class="glass">0 km/h</div>
-  <div id="joy" class="glass"><div id="joyK"></div></div>
-  <button id="mountF" class="glass">Get on</button>
+  <div id="joy" data-when="onfoot" class="glass"><div id="joyK"></div></div>
+  <button id="mountF" class="glass" data-when="onfoot">Get on</button>
   <div id="bar" class="glass">
     <button id="slower" class="gArrow" aria-label="Slower">◀</button>
     <button data-g="0" class="on">Stand</button>
     <button data-g="1">Walk</button>
     <button data-g="2">Trot</button>
-    <button data-g="3">Canter</button>
-    <button data-g="4">Gallop</button>
+    <button data-g="3" data-when="fastGaits">Canter</button>
+    <button data-g="4" data-when="fastGaits">Gallop</button>
     <button id="faster" class="gArrow" aria-label="Faster">▶</button>
   </div>
 </div>
@@ -146,7 +146,7 @@
       <button id="wire" class="pill">X-ray</button>
       <button id="sound" class="pill on">Sound</button>
     </div>
-    <div class="row"><span>Gait</span><button id="waveB" class="pill on">Body wave</button><button id="gaitMode" class="pill">Old</button><button id="leadB" class="pill">First step: front legs</button></div>
+    <div class="row"><span>Gait</span><button id="waveB" class="pill on">Body wave</button><button id="gaitMode" class="pill">Old</button><button id="leadB" class="pill" data-when="brain">First step: front legs</button></div>
     <p class="hint">Body wave: at the canter and gallop his back rolls like a wave (croup up first, then the withers), the neck pumps against it and he floats a little when all four hooves are off the ground. Gait - Old: the leg pairs of a long horse step in a fixed ripple. Brain: his brain is in his head; when he sets off, one pair steps first (front legs, or the pair behind them) and every pair starts after the pair in front of it and keeps time with it, each front-and-back unit moving like its own horse.</p>
     <p class="hint">Back pivots: standing turns pivot on the back legs (off: front legs step first). Bend: the spine bends into turns (off: rigid body). X-ray: shows the skeleton.</p>
   </section>
@@ -154,11 +154,11 @@
     <h2>Hair</h2>
     <div class="row"><button id="tailSpr" class="pill on">Tail springs</button></div>
     <p class="hint">The tail lags, bounces and flings out in turns. Off: the old fixed motion, and the sliders do nothing.</p>
-    <div class="slide tailOpt"><label for="tkS">Stiffness</label><input id="tkS" type="range" min="0.2" max="3" step="0.05" value="1"><output id="tkV">1.00</output></div>
-    <div class="slide tailOpt"><label for="tgS">Push</label><input id="tgS" type="range" min="0" max="3" step="0.05" value="1"><output id="tgV">1.00</output></div>
-    <p class="hint tailOpt">Stiffness (TK): how hard the tail is pulled back to its pose. Push (TG): how far braking, turns, bounce and breeze move it; 0 = none.</p>
-    <div class="slide tailOpt"><label for="stS">Strands</label><input id="stS" type="range" min="0" max="2" step="0.05" value="1"><output id="stV">1.00</output></div>
-    <p class="hint tailOpt">Strands: how much single hairs lift and flick on their own in the wind (mane and tail); 0 = they move only with their lock.</p>
+    <div class="slide tailOpt" data-when="springs"><label for="tkS">Stiffness</label><input id="tkS" type="range" min="0.2" max="3" step="0.05" value="1"><output id="tkV">1.00</output></div>
+    <div class="slide tailOpt" data-when="springs"><label for="tgS">Push</label><input id="tgS" type="range" min="0" max="3" step="0.05" value="1"><output id="tgV">1.00</output></div>
+    <p class="hint tailOpt" data-when="springs">Stiffness (TK): how hard the tail is pulled back to its pose. Push (TG): how far braking, turns, bounce and breeze move it; 0 = none.</p>
+    <div class="slide tailOpt" data-when="springs"><label for="stS">Strands</label><input id="stS" type="range" min="0" max="2" step="0.05" value="1"><output id="stV">1.00</output></div>
+    <p class="hint tailOpt" data-when="springs">Strands: how much single hairs lift and flick on their own in the wind (mane and tail); 0 = they move only with their lock.</p>
     <div class="slide"><label for="brS">Breeze</label><input id="brS" type="range" min="0" max="3" step="0.05" value="1"><output id="brV">1.00</output></div>
     <div class="slide"><label for="guS">Gusts</label><input id="guS" type="range" min="0" max="2" step="0.05" value="1"><output id="guV">1.00</output></div>
     <p class="hint">Breeze: strength of the wind (1 = about 1.2 m/s). Gusts: how much it comes and goes, rolling through the locks.</p>
@@ -167,27 +167,27 @@
     <h2>Rider</h2>
     <div class="row">
       <button id="tack" class="pill">+ Add rider</button>
-      <button id="clothes" class="pill on rideOnly">Clothes</button>
-      <button id="trotBtn" class="pill rideOnly">Rising trot</button>
-      <button id="bodyType" class="pill rideOnly">Anthro</button>
-      <button id="basketBtn" class="pill rideOnly">Basket</button>
-      <button id="feedBtn" class="pill rideOnly">Give apple</button>
+      <button id="clothes" class="pill on" data-when="rider">Clothes</button>
+      <button id="trotBtn" class="pill" data-when="rider">Rising trot</button>
+      <button id="bodyType" class="pill" data-when="rider">Anthro</button>
+      <button id="basketBtn" class="pill" data-when="rider">Basket</button>
+      <button id="feedBtn" class="pill" data-when="rider apples">Give apple</button>
     </div>
     <div class="row">
-      <button id="offBtn" class="pill rideOnly">Get off (F)</button>
-      <button id="jumpBtn" class="pill rideOnly">Jump off (J)</button>
-      <button id="ctrlBtn" class="pill rideOnly" disabled>Steer: Horse (V)</button>
+      <button id="offBtn" class="pill" data-when="rider">Get off (F)</button>
+      <button id="jumpBtn" class="pill" data-when="seated">Jump off (J)</button>
+      <button id="ctrlBtn" class="pill" data-when="riderOff">Steer: Horse (V)</button>
     </div>
-    <p class="hint rideOnly">Get off / on: he gets off on the horse's left side (the horse stops first if moving). On foot, walk him back to the ring by the left shoulder and press Get on. Anthro walks on two legs, Horse-like on all fours. Jump off: vaults off at speed and lands running. Steer: who the joystick / WASD moves while he's off (Shift = run).</p>
+    <p class="hint" data-when="rider">Get off / on: he gets off on the horse's left side (the horse stops first if moving). On foot, walk him back to the ring by the left shoulder and press Get on. Anthro walks on two legs, Horse-like on all fours. Jump off: vaults off at speed and lands running. Steer: who the joystick / WASD moves while he's off (Shift = run).</p>
     <p class="hint">Add rider: saddles up and adds a rider, or takes him off.</p>
-    <p class="hint rideOnly" id="feedWhy"></p>
-    <p class="hint rideOnly">Clothes on / off. Trot: how he rides the trot. Anthro: his body, anthro or shaped like his horse. Basket: apples behind the saddle (off: he reaches to the cart). Give apple: feed the horse now (he also does it by himself when standing).</p>
+    <p class="hint" id="feedWhy" data-why="apples">Give apple: no apples in reach. Turn the basket on or hitch the cart.</p>
+    <p class="hint" data-when="rider">Clothes on / off. Trot: how he rides the trot. Anthro: his body, anthro or shaped like his horse. Basket: apples behind the saddle (off: he reaches to the cart). Give apple: feed the horse now (he also does it by himself when standing).</p>
   </section>
   <section>
     <h2>Cart</h2>
     <div class="row"><button id="cartBtn" class="pill">+ Hitch cart</button></div>
     <p class="hint">Hitch a two-wheel cart full of apples, or unhitch and park it.</p>
-    <p class="hint" id="cartWhy"></p>
+    <p class="hint" id="cartWhy" data-why="fastGaits">Hitched: canter and gallop don't apply, carts go at walk and trot.</p>
   </section>
   <section>
     <h2>Long horse</h2>
@@ -196,8 +196,8 @@
     <div class="row"><span>Odd count</span><button id="oddB" class="pill">F B B</button></div>
     <div class="slide"><label for="gFB">Belly (F to B)</label><input id="gFB" type="range" min="0.5" max="2.5" step="0.02" value="1.18"><output id="gFBV">1.18 m</output></div>
     <div class="slide"><label for="gBF">Coupling (B to F)</label><input id="gBF" type="range" min="0.5" max="2.5" step="0.02" value="1.02"><output id="gBFV">1.02 m</output></div>
-    <div class="slide" id="rowFF"><label for="gFF">F to F gap</label><input id="gFF" type="range" min="0.5" max="2.5" step="0.02" value="1.08"><output id="gFFV">1.08 m</output></div>
-    <div class="slide" id="rowBB"><label for="gBB">B to B gap</label><input id="gBB" type="range" min="0.5" max="2.5" step="0.02" value="1.06"><output id="gBBV">1.06 m</output></div>
+    <div class="slide" id="rowFF" data-when="oddFF"><label for="gFF">F to F gap</label><input id="gFF" type="range" min="0.5" max="2.5" step="0.02" value="1.08"><output id="gFFV">1.08 m</output></div>
+    <div class="slide" id="rowBB" data-when="oddBB"><label for="gBB">B to B gap</label><input id="gBB" type="range" min="0.5" max="2.5" step="0.02" value="1.06"><output id="gBBV">1.06 m</output></div>
     <p class="hint">Hoof-to-hoof distance from a front pair to the back pair behind it (the belly), from a back pair to the next front pair (the coupling, where the train would split), and between two front or two back pairs in a row (odd counts only: F F B or F B B). The skin stretches between them.</p>
     <p class="hint">His own hind legs always stay at the back. With an odd number of added pairs, choose whether the extra pair is a back pair (F B B) or a front pair (F F B).</p>
     <div class="row"><button id="lodB" class="pill on">Detail by distance</button><button id="shB" class="pill on">Far shadows</button></div>
@@ -227,9 +227,9 @@
   </section>
   <section>
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
-    <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out.</p>
+    <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.4</div>
+  <div id="ver">Version 1.5</div>
 </div>
 
 <script type="module">
@@ -245,6 +245,41 @@ const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t 
 const frac = x => x - Math.floor(x);
 const wrapPi = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
+
+/* ─────────── ONE "Show hidden buttons" system (v1.5) ───────────
+   Every control or hint that only applies sometimes lists its rules on the element:
+     data-when="rule rule"  available only while ALL rules are true (else .na: hidden, greyed with Show hidden buttons)
+     data-why="rule"        a hint explaining why something is unavailable: shown (as .na) only while the rule is FALSE,
+                            gone while it is true (nothing to explain)
+   Add a rule to AVAIL, tag the element, and call refreshAvail() after the state changes (it also runs a few times a
+   second and after every click / key, so a forgotten call only delays it). Never hide or grey a control any other way.
+   Keys follow their buttons: check canUse(button) before acting. */
+let availTick = 0, riderAdded = false, availReady = false, availEls = null;
+const AVAIL = {
+  rider: () => riderAdded,                                             // a rider is added (on the horse or off it)
+  seated: () => riderAdded && RF.mode === 'seated' && state.ridden,    // Jump off
+  riderOff: () => riderAdded && RF.mode !== 'seated',                  // Steer: Horse / Rider
+  onfoot: () => riderAdded && RF.mode === 'foot' && RF.ctrl === 'rider', // on-screen joystick + Get on
+  apples: () => basketOn || cartReachable(),                           // Give apple
+  fastGaits: () => !CART.on,                                           // Canter / Gallop (not in the shafts)
+  springs: () => HAIR.on,                                              // Hair sliders
+  brain: () => BRAIN.on,                                               // First step
+  oddFF: () => LONG.n % 2 === 1 && LONG.odd === 'FFB',                 // F to F gap
+  oddBB: () => LONG.n % 2 === 1 && LONG.odd === 'FBB',                 // B to B gap
+};
+const ruleOk = r => { const f = AVAIL[r]; if (!f) { console.warn('Show hidden: unknown rule', r); return true; } return !!f(); };
+function refreshAvail() {
+  if (!availReady) return;
+  availEls ||= [...document.querySelectorAll('[data-when],[data-why]')];
+  for (const el of availEls) {
+    const when = el.dataset.when ? el.dataset.when.split(/\s+/).every(ruleOk) : true;
+    const gone = el.dataset.why ? ruleOk(el.dataset.why) : false;
+    const na = !gone && (!when || !!el.dataset.why);
+    if (el.classList.contains('na') !== na) { el.classList.toggle('na', na); el.inert = na; el.setAttribute('aria-disabled', na); }
+    if (el.classList.contains('gone') !== gone) el.classList.toggle('gone', gone);
+  }
+}
+const canUse = el => { if (typeof el === 'string') el = document.getElementById(el); refreshAvail(); return !!el && !el.classList.contains('na') && !el.classList.contains('gone'); };
 // tail clumps: n spring chains of 3 nodes (1/3, 2/3, tip); offsets in the horse's frame, read by the hair shader
 const CLUMP = { n: 20, off: Array.from({ length: 60 }, () => new V3()), vel: Array.from({ length: 60 }, () => new V3()), wind: new V3(), k: [], g: [], dir: [], gp: [] };
 for (let c = 0; c < CLUMP.n; c++) { const a = (c % (CLUMP.n / 2) + 0.5) / (CLUMP.n / 2) * TAU, outer = c >= CLUMP.n / 2, h = frac(Math.sin(c * 12.9898 + 1) * 43758.5453);
@@ -1399,10 +1434,10 @@ function crunch(v = 1, wet = 0) {
   src.connect(lp).connect(g).connect(master); src.start(t0, Math.random() * 0.5, 0.15);
 }
 const NOFEED = { w: 0, tgt: null, twist: 0, lean: 0, roll: 0, look: 0 }, FD = { ...NOFEED };
-const feedBtnEl = document.getElementById('feedBtn');
+let feedCan = null;
 function updateFeed(dt) {
   const F = FEED, can = basketOn || cartReachable();
-  if (feedBtnEl.disabled === can) { feedBtnEl.disabled = !can; document.getElementById('feedWhy').textContent = can ? '' : 'Give apple is greyed out: no apples in reach. Turn the basket on or hitch the cart.'; }
+  if (feedCan !== can) { feedCan = can; refreshAvail(); }
   // idle: every so often, when he's standing still with a rider, it's apple time
   const calm = state.ridden && state.idle && state.v < 0.05 && state.turnTo === null && state.rear < 0 && (basketOn || cartReachable());
   if (F.t < 0) { F.next = calm ? F.next - dt : Math.max(F.next, 4); if (F.next <= 0) { if (!startFeed()) F.next = 4; } }
@@ -1827,7 +1862,7 @@ function buildTack() {
 }
 let tackBuilding = null;
 async function setTack(on) {
-  document.body.classList.toggle('riding', on);
+  riderAdded = on; refreshAvail();
   if (!tack) {
     if (!on) return;
     if (!tackBuilding) tackBuilding = (async () => {
@@ -2245,17 +2280,14 @@ function rfUI() {
   const off = document.getElementById('offBtn'), jb = document.getElementById('jumpBtn'), cb = document.getElementById('ctrlBtn'), mf = document.getElementById('mountF');
   if (!off) return;
   off.textContent = RF.mode === 'seated' ? 'Get off (F)' : RF.mode === 'foot' ? 'Get on (F)' : RF.mode === 'mount' ? 'Getting on…' : 'Getting off…';
-  jb.disabled = RF.mode !== 'seated';
   cb.textContent = 'Steer: ' + (RF.mode === 'seated' || RF.ctrl === 'horse' ? 'Horse' : 'Rider') + ' (V)';
-  cb.disabled = RF.mode === 'seated';
   if (mf) mf.textContent = RF.auto ? 'Cancel' : 'Get on';
-  document.documentElement.classList.toggle('onfoot', RF.mode === 'foot' && RF.ctrl === 'rider');
-  document.documentElement.classList.toggle('riderOff', RF.mode !== 'seated');
+  refreshAvail();
 }
 function rfKey(e) {
-  if (e.code === 'KeyF') { if (!e.repeat) rfToggle(); return true; }
-  if (e.code === 'KeyJ') { if (!e.repeat) rfJump(); return true; }
-  if (e.code === 'KeyV') { if (!e.repeat) rfSwitch(); return true; }
+  if (e.code === 'KeyF') { if (!e.repeat && canUse('offBtn')) rfToggle(); return true; }      // keys follow their buttons
+  if (e.code === 'KeyJ') { if (!e.repeat && canUse('jumpBtn')) rfJump(); return true; }
+  if (e.code === 'KeyV') { if (!e.repeat && canUse('ctrlBtn')) rfSwitch(); return true; }
   if (RF.mode === 'foot' && RF.ctrl === 'rider' && /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)) {
     e.preventDefault(); RF.keys.add(e.code); return true; }
   return false;
@@ -2301,9 +2333,7 @@ function layoutPitch() {
   LONG.legS = [legS];
   for (let i = 0; i < n; i++) { legS += LONG.pitch[i]; LONG.legS.push(legS); LONG.sAt.push(legS - lead + LEGX[o[i + 1]]); }
   legS += LONG.pitch[n]; LONG.legS.push(legS); LONG.sAt.push(legS - (J_CUT + 0.70));   // his own hindquarters
-  const odd = n % 2 === 1;
-  document.getElementById('rowFF')?.classList.toggle('na', !(odd && LONG.odd === 'FFB'));
-  document.getElementById('rowBB')?.classList.toggle('na', !(odd && LONG.odd === 'FBB'));
+  refreshAvail();
 }
 function longOrder(n) { let s = 'F'; for (let i = 0; i < n; i++) s += sectionType(i, n); return s + 'B'; }
 function shiftPrim(P, dx) {
@@ -2873,8 +2903,7 @@ async function setCart() {
   const on = cartWant;                                   // the latest choice, even if it changed while building
   if (on === CART.on && CART.group.visible) return;
   CART.on = on;
-  for (const b of gaitButtons) if (+b.dataset.g > 2) { b.disabled = on; }
-  document.getElementById('cartWhy').textContent = on ? 'Hitched: canter and gallop are greyed out, carts go at walk and trot.' : '';
+  refreshAvail();
   if (on && state.gait > 2) setGait(2);
   if (on && state.turnResume > 2) state.turnResume = 2;
   if (on) { CART.group.visible = true; cancelTurn(); updateCart(1 / 60, true); }   // hitch: put it straight behind him
@@ -3055,7 +3084,7 @@ function whinny() {
 }
 
 /* ───────────────────────────── input / UI ───────────────────────────── */
-const gaitButtons = [...document.querySelectorAll('[data-g]')];
+const gaitButtons = [...document.querySelectorAll('[data-g]')].sort((a, b) => a.dataset.g - b.dataset.g);
 function setGait(i, user) {
   if (user && i <= 0 && state.turnTo !== null && CART.on) { state.turnResume = -1; cancelTurn(); }   // Stand always stops a cart turn
   state.gait = clamp(i, 0, CART.on ? 2 : 4);        // in the shafts: walk and trot only
@@ -3118,7 +3147,7 @@ for (const [id, key] of [['gFB', 'gapFB'], ['gBF', 'gapBF'], ['gFF', 'gapFF'], [
 }
 {
   const gm = document.getElementById('gaitMode'), lb = document.getElementById('leadB');
-  const sync = () => { gm.textContent = BRAIN.on ? 'Brain' : 'Old'; gm.classList.toggle('on', BRAIN.on); lb.classList.toggle('na', !BRAIN.on);
+  const sync = () => { gm.textContent = BRAIN.on ? 'Brain' : 'Old'; gm.classList.toggle('on', BRAIN.on); refreshAvail();
     lb.textContent = BRAIN.lead === 0 ? 'First step: front legs' : 'First step: legs behind'; };
   gm.addEventListener('click', () => { BRAIN.on = !BRAIN.on; sync(); });
   const wb = document.getElementById('waveB'); wb.addEventListener('click', () => { WAVE.on = !WAVE.on; wb.classList.toggle('on', WAVE.on); });
@@ -3129,12 +3158,16 @@ document.getElementById('oddB').addEventListener('click', e => { LONG.odd = LONG
 for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => changeLong(d));
 // Hair: tail springs toggle + sliders (greyed out while springs are off, since they do nothing then)
 document.getElementById('tailSpr').addEventListener('click', e => { HAIR.on = !HAIR.on; e.currentTarget.classList.toggle('on', HAIR.on);
-  document.querySelectorAll('.tailOpt').forEach(el => el.classList.toggle('off-now', !HAIR.on)); });
+  refreshAvail(); });
 for (const [id, key] of [['tkS', 'k'], ['tgS', 'g'], ['stS', 'strand'], ['brS', 'breeze'], ['guS', 'gust']]) {
   const inp = document.getElementById(id), out = document.getElementById(id.slice(0, 2) + 'V');
   inp.addEventListener('input', () => { HAIR[key] = +inp.value; out.value = (+inp.value).toFixed(2); });
 }
-document.getElementById('showAll').addEventListener('click', e => e.currentTarget.classList.toggle('on', document.body.classList.toggle('showAll')));
+{ // Show hidden buttons: remembered across reloads
+  const sa = document.getElementById('showAll'), set = on => { document.body.classList.toggle('showAll', on); sa.classList.toggle('on', on); };
+  try { set(localStorage.getItem('horseTurns.showAll') === '1'); } catch (e) {}
+  sa.addEventListener('click', () => { const on = !document.body.classList.contains('showAll'); set(on); try { localStorage.setItem('horseTurns.showAll', on ? '1' : '0'); } catch (e) {} });
+}
 const tgL = (id, key, after) => document.getElementById(id).addEventListener('click', e => { LONG[key] = !LONG[key]; e.currentTarget.classList.toggle('on', LONG[key]); after && after(); });
 tgL('lodB', 'lod', () => LONG.sections.forEach(S => S.lod = -1)); tgL('shB', 'farShadow', () => PERF.shOff = false);   // a hand choice wins over Auto quality
 document.getElementById('autoQ').addEventListener('click', e => { PERF.auto = !PERF.auto; e.currentTarget.classList.toggle('on', PERF.auto);
@@ -3237,7 +3270,7 @@ window.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   initAudio();
   if (rfKey(e)) return;
-  if (e.code.startsWith('Digit')) { const n = +e.code.slice(5); if (n >= 1 && n <= 5) setGait(n - 1, true); return; }
+  if (e.code.startsWith('Digit')) { const n = +e.code.slice(5); if (n >= 1 && n <= 5 && canUse(gaitButtons[n - 1])) setGait(n - 1, true); return; }
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) rearUp(); return; }
   if (e.repeat) return;
   if (e.code === 'KeyQ') { turnBy(1); return; }
@@ -3315,6 +3348,7 @@ function frame(now) {
   updateCart(dt);
   renderer.render(scene, camera);
   updatePerf(dt);
+  if ((availTick = (availTick + 1) % 12) === 0) refreshAvail();   // catches state changes nobody announced (e.g. cart in reach)
   requestAnimationFrame(frame);
 }
 
@@ -3327,7 +3361,9 @@ setTimeout(() => {
     horse.updateMatrixWorld(true);
     for (const L of legs) { homeWorld(L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${bodyMesh.geometry.attributes.position.count} vertices, ${bodyMesh.geometry.index.count / 3} triangles, ${boneList.length} bones`);
-    window.horse = { WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
+    window.horse = { refreshAvail, AVAIL, canUse, WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
+    availReady = true; refreshAvail();
+    for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));
     document.getElementById('loader').classList.add('done');
     last = performance.now(); requestAnimationFrame(frame);
   } catch (err) {
