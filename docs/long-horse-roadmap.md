@@ -73,7 +73,7 @@ details). Copy of claude/long-horse-roadmap.md.
     spacing 2 / 4 / 8 cm, same points round so neighbours always meet). Colour and fine hair grain eased across gaps.
   - "Body: One skin / Pieces" toggle (Long horse section, Show hidden rule longHorse) to compare; One skin default.
   - X-ray: the long body (skin, legs, joins) now goes see-through too (bones per segment still to do, see X-ray).
-  - Camera close-up: new Camera section - Off / Fade (default) / Keep out / Keep out + fade; fade style Dots /
+  - Camera close-up: new Camera section - Off / Fade / Keep out / Keep out + fade (default); fade style Dots /
     See-through / Cut-away, "Fade starts at" distance, "Fade what's in the way" (camera-to-target corridor). Works on
     everything wearing the coat (his body, the long body, rider). Keep out pushes the camera softly out of a line
     through the body.
@@ -95,6 +95,17 @@ details). Copy of claude/long-horse-roadmap.md.
     shoulder blade meets the topline; fine hair grain doesn't quite continue where the first section's legs meet his
     front body.
 
+#### Skin: user's look (2026-12-03 17:20, iPhone, 31 sections curled round, cart hitched, One skin)
+- Camera close-up default set to Keep out + fade with the See-through style. Fade (the Dots screen-door style as
+  default) needs more work than the user expected - open, not urgent.
+- NEEDS WORK before merging: the One skin has lost the coat's texture look - the long body reads smooth and flat next
+  to his own body and to the old Pieces, which keep it. Likely causes (not yet checked): (a) the fine hair grain is
+  the mix of two noise samples across a gap (hairAt at two offsets, mixed by aNx.z), and averaging two independent
+  noises halves their contrast, so it washes out over every gap; (b) the tube is built from smooth ring outlines
+  (1 / 2 / 4 / 8 cm by detail level), so the small muscle and surface bumps the sculpted pieces had are gone, and with
+  them the shading detail; (c) mid-distance sections drop to the coarser levels. Compare One skin vs Pieces from the
+  same camera at near / mid / far distance first.
+
 #### Handover (2026-12-03 15:55) - for the next agent on horse-skin.html
 See "Skin + rearing coordination" (below, before Rearing): rearing needs the skin, so the skin merges first.
 Ask the user for your role first (AGENTS.md). State: everything above is pushed (last skin commit bfd3170); the fork is
@@ -102,8 +113,8 @@ Ask the user for your role first (AGENTS.md). State: everything above is pushed 
 
 Waiting on the user:
 1. Their look on the phone (One skin vs Pieces toggle, gaits, gap sliders).
-2. The Camera close-up default (Fade for now; Off / Fade / Keep out / Keep out + fade; styles Dots / See-through /
-   Cut-away).
+2. DONE (user, 2026-12-03 17:20): Camera close-up default = Keep out + fade, style See-through (was Fade + Dots).
+   The user found Fade needs more work than expected - see "Skin: user's look (2026-12-03)" below.
 3. Merge approval -> three-way merge into horse-main.html (base = horse-main.html 1.7.2, ours = horse-skin.html,
    theirs = main page at that time), next version number from the user. Main has the multi-horse rewrite next;
    merging before it starts saves that agent a merge.
@@ -218,7 +229,7 @@ Who owns what (so nobody edits the other's code):
   rearing stays with the rearing agent (it comes from his hindquarters jumping between poses).
 
 Order (proposed, waits for the user):
-1. Skin agent: finish the user's look check, the Camera close-up default, then the three-way merge of horse-skin.html
+1. Skin agent: finish the user's look check (texture, see below; Camera default is set), then the three-way merge of horse-skin.html
    into horse-main.html (base 1.7.2) as the next version, with the user's approval. Also saves the multi-horse
    rewrite a merge.
 2. Rearing agent: rebase horse-rearing-up.html onto that new main (three-way, base 1.7.2, theirs = new main), check

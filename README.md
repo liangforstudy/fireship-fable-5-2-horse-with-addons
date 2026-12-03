@@ -4,6 +4,9 @@ Based on the Realistic procedural horse from [typescript.dev](https://typescript
 
 Soon: (when this game is near completion) an achievement system that is designed to encourage you to explore what I have added to it!
 
+Achievements so far (planned, see [the roadmap](docs/horse-roadmap.md#achievements-user-2026-12-03)):
+- **Self-service** - make the horse eat an apple from the cart he's pulling himself.
+
 If my game inspires you, Ideas welcome! Just send me an issue or a pr!
 
 ## What is this about ?

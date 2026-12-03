@@ -71,7 +71,8 @@ What's left, in order (summary; details further down):
   includes horse types T0). Then wind and rider carry on, horse separation, rider as a second horse (types T8).
   Continuous skin (long horse) doesn't depend on it and can go before or alongside.
 - Continuous skin + Camera close-up + X-ray on long horses: built in horse-skin.html (1.7.2-Skin, 2026-12-03), waiting
-  for the user's look, the Camera close-up default and merge approval (would go into horse-main.html as the next
+  for the texture fix (the One skin lost the coat's texture look, user 2026-12-03) and merge approval; Camera
+  close-up default set to Keep out + See-through (would go into horse-main.html as the next
   version; user picks the number). Handed over 2026-12-03 15:55 - see "Handover" in docs/long-horse-roadmap.md.
 - rider.html (rider-1.3) and long-horse-test.html stay as working copies; both are still based on 1.3 / 1.4, so they
   rebase onto the current main page (1.7.2) before new work.
@@ -341,8 +342,7 @@ one fixed ripple.
   reactions to the wave. Not until the user lifts the hold.
 
 ### New long horse items (see claude/long-horse-roadmap.md)
-- BUILT in horse-skin.html (1.7.2-Skin), waiting for the user's look, the Camera close-up default and merge
-  approval: continuous skin - rewrite the long horse body as one skin along the whole chain instead of overlapping
+- BUILT in horse-skin.html (1.7.2-Skin), waiting for the texture fix and merge approval: continuous skin - rewrite the long horse body as one skin along the whole chain instead of overlapping
   pieces, to remove the seams seen close up. Long horse code only; no dependency on the rider or the multi-horse
   refactor; built one skin per horse so separation can cut it later. Before horse separation.
   Includes a camera close-up fade (user): body parts too close to the camera, or between the camera and what it
@@ -491,6 +491,14 @@ Fun extras for v1.4 (in keeping with Bouncing / Rag doll):
 - More horse breeds and other animals: plan in docs/horse-types-plan.md (fork horse-types.html, after the
   multi-horse rewrite).
 - Merge the horse model into the main Mixmo app.
+
+### Achievements (user, 2026-12-03)
+An achievement system for when the game is near completion (README: it should encourage players to explore what
+the user has added). Achievements found so far:
+- "Self-service" (working name): the horse eats an apple from the cart he is pulling himself. Found on the iPhone:
+  a long horse curled round (31 sections, cart hitched) so his head reaches his own cart. Needs: his head eating
+  from a cart in reach (today only the rider's apple idle feeds him), a check that the cart is hitched to this same
+  horse, then the award.
 
 ## Story
 - Rider and horse share the same markings (bay, star, black points, same-side white sock). Relation still open
