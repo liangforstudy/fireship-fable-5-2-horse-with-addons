@@ -235,7 +235,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.7.1</div>
+  <div id="ver">Version 1.7.2</div>
 </div>
 
 <script type="module">
@@ -2553,17 +2553,23 @@ function pathAt(s, out) {
 const HIND_REC = ['femL', 'tibL', 'hcanL', 'hpasL', 'femR', 'tibR', 'hcanR', 'hpasR'], NBIN = 64;
 function recordHind() {
   if (!LONG.table) LONG.table = Array.from({ length: NBIN }, () => ({ t: -99, q: HIND_REC.map(() => new THREE.Quaternion()) }));
-  // fill every bin passed since last frame, not just the current one: at a trot (or a low frame rate) a stride
-  // takes fewer frames than there are bins, and skipped bins kept old poses from another gait - that flickered
-  const cur = Math.floor(frac(state.phase) * NBIN) % NBIN, last = LONG.lastBin ?? cur;
+  if (!LONG.live) { LONG.live = HIND_REC.map(() => new THREE.Quaternion()); LONG.prevQ = HIND_REC.map(() => new THREE.Quaternion()); }
+  // 1.7.2: bin i holds his pose at phase exactly i / NBIN. Every bin crossed since last frame gets the pose in between
+  // last frame's and this frame's (at a canter / gallop 2-3 bins pass per frame; copying this frame's pose into all
+  // of them made a staircase, and the replayed legs moved in uneven jerks). His live pose is kept for the replay.
+  HIND_REC.forEach((nm, k) => LONG.live[k].copy(B[nm].quaternion));
+  const h = frac(state.phase) * NBIN, cur = Math.floor(h) % NBIN;
   // 1.7.1 fix: standing still, every bin holds the standing pose, so setting off never replays an old stride
-  if (state.act < 0.01) { for (const b of LONG.table) { HIND_REC.forEach((nm, k) => b.q[k].copy(B[nm].quaternion)); b.t = state.time; } LONG.lastBin = cur; }
-  const steps = (cur - last + NBIN) % NBIN, from = steps > 0 && steps < NBIN / 2 ? steps : 0;
-  for (let s = from; s >= 0; s--) {
-    const b = LONG.table[(cur - s + NBIN) % NBIN];
-    HIND_REC.forEach((nm, k) => b.q[k].copy(B[nm].quaternion)); b.t = state.time;
+  if (state.act < 0.01 || LONG.lastH == null) { for (const b of LONG.table) { HIND_REC.forEach((_, k) => b.q[k].copy(LONG.live[k])); b.t = state.time; } }
+  else {
+    const span = (h - LONG.lastH + NBIN) % NBIN;                     // bins travelled since last frame
+    if (span >= NBIN / 2) { for (let s = 0; s <= Math.min(NBIN - 1, Math.floor(span)); s++) { const b = LONG.table[(cur - s + NBIN) % NBIN]; HIND_REC.forEach((_, k) => b.q[k].copy(LONG.live[k])); b.t = state.time; } }
+    else for (let x = Math.floor(LONG.lastH) + 1; x <= LONG.lastH + span + 1e-9; x++) {   // each bin boundary crossed
+      const b = LONG.table[x % NBIN], w = span > 0 ? clamp((x - LONG.lastH) / span, 0, 1) : 1;
+      HIND_REC.forEach((_, k) => b.q[k].copy(LONG.prevQ[k]).slerp(LONG.live[k], w)); b.t = state.time;
+    }
   }
-  LONG.lastBin = cur;
+  LONG.lastH = h; LONG.lastBin = cur; HIND_REC.forEach((_, k) => LONG.prevQ[k].copy(LONG.live[k]));
   // how long one stride takes right now, so replay knows when a recorded pose is out of date
   const dp = frac(state.phase - (LONG.lastPh ?? state.phase) + 0.5) - 0.5, dt = state.time - (LONG.lastT ?? state.time);
   if (dt > 0) LONG.phRate = lerp(LONG.phRate ?? 0, Math.max(0, dp / dt), Math.min(1, dt * 4));
@@ -2614,8 +2620,14 @@ function brainOwnLegs() {
   else if (sH < 1) HIND_REC.forEach((nm, k) => B[nm].quaternion.slerp(BRAIN.snapH[k], 1 - sH));
 }
 function replayHind(S, delay, seq = 1) {
-  const ph = frac(state.phase - delay) * NBIN, i0 = Math.floor(ph) % NBIN, i1 = (i0 + 1) % NBIN, u = ph - Math.floor(ph);
-  const A = LONG.table[i0], C = LONG.table[i1];
+  // 1.7.2: never read past the recording head. Between the last recorded bin and his phase now, blend that bin into
+  // his live pose; the bin after it still held the pose from one stride ago (from the old gait after a gait change:
+  // 60-74 deg pops at canter / gallop -> trot -> walk).
+  const h = LONG.lastH ?? frac(state.phase) * NBIN, lb = Math.floor(h), back = Math.max(0, delay) * NBIN;
+  const ahead = back <= h - lb, x = h - back, xf = Math.floor(x);
+  const i0 = ahead ? lb % NBIN : ((xf % NBIN) + NBIN) % NBIN, i1 = (i0 + 1) % NBIN;
+  const u = ahead ? (h - lb > 1e-6 ? (x - lb) / (h - lb) : 1) : x - xf;
+  const A = LONG.table[i0], C = ahead ? null : LONG.table[i1];
   // a recorded pose is fresh for 1.5 strides (a slow walk stride is over a second, so a fixed limit flickered between
   // the recording and his current pose); past that it fades smoothly to his current pose (standing still)
   const keep = clamp(1.5 / Math.max(LONG.phRate ?? 0, 0.05), 1.2, 30);
@@ -2627,11 +2639,11 @@ function replayHind(S, delay, seq = 1) {
   //   re-recorded no longer snaps the leg.
   const settle = 1 - sstep(0.03, 0.45, state.act);
   const old = b => Math.max(b.t < BRAIN.t0 ? 1 : 0, clamp((state.time - b.t - keep) / 0.5, 0, 1), settle);
-  const wA = old(A), wC = old(C);
+  const wA = old(A), wC = C ? old(C) : 0;
   for (let k = 0; k < 8; k++) {
-    const cur = B[HIND_REC[k]].quaternion;
+    const cur = LONG.live[k];                                               // his live pose this frame
     _qb.copy(A.q[k]); if (wA > 0) _qb.slerp(cur, wA);
-    _qc.copy(C.q[k]); if (wC > 0) _qc.slerp(cur, wC);
+    _qc.copy(C ? C.q[k] : LONG.live[k]); if (wC > 0) _qc.slerp(cur, wC);
     _qa.copy(_qb).slerp(_qc, u);
     if (seq < 1) _qa.slerp(BRAIN.snapH[k], 1 - seq);                        // not its turn yet: still standing
     (S ? S.bones[1 + k] : B[HIND_REC[k]]).quaternion.copy(_qa);              // S = null: his own hind legs

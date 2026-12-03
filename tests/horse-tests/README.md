@@ -46,6 +46,12 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   One case per run: `node stopstart1.js ../../horse-turns.html ss.html 1 0` (sections, first step 0 = front / 1 =
   behind). ~1.5 min per case.
 
+## Long horse canter / gallop and gait changes (1.7.2)
+- gaitstop2.js - sets off into a gait, holds it, stops, then trot -> gait -> trot -> walk; prints the biggest one-frame
+  jump of the replayed hind legs (vs his front legs) and the distance from standing after the stop. Run it with 0
+  sections for the reference (no replay): 1.7.2 matches it at every gait. `node gaitstop2.js ../../horse-turns.html
+  gs.html 3 1 4` (sections, first step 0 front / 1 behind, gait 2-4). ~1 min per case; 3 cases in parallel ~2 min.
+
 ## Multi-horse rewrite golden test (M0)
 - golden-mh.js - steps the page at a fixed 60 fps with a seeded Math.random through a scripted run (gaits, turns,
   skid, rear, rider trot / gallop / get off / walk back / get on, cart, long horse 3 sections Brain gait) and records
