@@ -1,4 +1,7 @@
-# Horse roadmap (horse-turns.html, from the typescript.dev horse)
+# Horse roadmap (horse-main.html, from the typescript.dev horse)
+
+The main page was renamed from horse-turns.html to horse-main.html on 2026-12-03 (horse-turns.html now just
+redirects to it). Older notes below were updated to the new name.
 
 The main roadmap for this repo (2026-12-03: the old ROADMAP.md at the repo root was folded in here and removed).
 Mirrors claude/horse-roadmap.md in the Mixmo project (the shared coordination plan). Long horse details:
@@ -12,7 +15,7 @@ single HTML page running in a phone browser, so the code may take any shortcut t
 faked lighting, screen-space tricks, painted detail, procedural animation instead of motion capture, lower detail
 far away. What counts is how it looks and moves on screen, not how "properly" it is computed.
 
-Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-turns.html (Version 1.7.2 as of
+Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html (Version 1.7.2 as of
 2026-12-03 14:12; what each version added is under Current status).
 
 ## Coordination rules: see [AGENTS.md](../AGENTS.md)
@@ -66,7 +69,7 @@ What's left, in order (summary; details further down):
   includes horse types T0). Then wind and rider carry on, horse separation, rider as a second horse (types T8).
   Continuous skin (long horse) doesn't depend on it and can go before or alongside.
 - Continuous skin + Camera close-up + X-ray on long horses: built in horse-skin.html (1.7.2-Skin, 2026-12-03), waiting
-  for the user's look, the Camera close-up default and merge approval (would go into horse-turns.html as the next
+  for the user's look, the Camera close-up default and merge approval (would go into horse-main.html as the next
   version; user picks the number). Handed over 2026-12-03 15:55 - see "Handover" in docs/long-horse-roadmap.md.
 - rider.html (rider-1.3) and long-horse-test.html stay as working copies; both are still based on 1.3 / 1.4, so they
   rebase onto the current main page (1.7.2) before new work.
@@ -82,7 +85,7 @@ and state. Unblocks: rider as a second, scaled-down horse (rider-1.3 LATER, type
 horse), the wind and rider work that is waiting, pushmi-pullyu / multi-headed horse, and horse types (T0 is done
 inside this rewrite, see docs/horse-types-plan.md).
 
-### Where it is today (horse-turns.html 1.7.2)
+### Where it is today (horse-main.html 1.7.2)
 Everything about the horse exists once for the whole page:
 - Body: `horse` group, `B` / `boneList` / `boneIndex`, `REST`, `skeleton`, `bodyMesh`, `coatMat`, `hairU`,
   `eyeMeshes`, `hoofMeshes`, built by `buildHorse()` -> `defineAnatomy()` + `coatColor()`.
@@ -169,7 +172,7 @@ Everything about the horse exists once for the whole page:
   (could flail if split off later; user chose to skip it). At the gallop the beats kick him while he's still in the
   air, so he floats up like a helium balloon - user loves it, kept as is. Possible later option: thrown off and
   dragged along the ground by the reins.
-- Everything from the long-horse test moved into horse-turns.html (2026-11-28): the cheaper grass, the body sections
+- Everything from the long-horse test moved into horse-main.html (2026-11-28): the cheaper grass, the body sections
   (+/- buttons, detail by distance, far shadows) and the performance dashboard (fps, triangles, draws, resolution,
   grass) with Auto quality (grass first, then resolution). long-horse-test.html was retired then; revived on
   2026-12-03 as the long horse working copy (see Coordination).
@@ -210,15 +213,15 @@ Everything about the horse exists once for the whole page:
     follow the hands. Arms are their own mesh (no armpit web when they swing or stretch).
   - Sound (softened 2026-11-28): a crunchy bite (burst of tiny cracks over a juicy thump), then one crunch per jaw
     cycle while he chews, each softer and wetter.
-- rider.html created (2026-12-03): copy of horse-turns.html 1.2, title "Horse - Rider (getting on/off)".
-- Version 1.3 (2026-12-03): rider work merged into horse-turns.html (see Coordination). Smoke test on horse-turns.html:
+- rider.html created (2026-12-03): copy of horse-main.html 1.2, title "Horse - Rider (getting on/off)".
+- Version 1.3 (2026-12-03): rider work merged into horse-main.html (see Coordination). Smoke test on horse-main.html:
   add rider, get off, get back on, no errors.
-- Version 1.4 (2026-12-03): long horse and horseback polish merged into horse-turns.html (P0 and P1 below). Checked
+- Version 1.4 (2026-12-03): long horse and horseback polish merged into horse-main.html (P0 and P1 below). Checked
   headless: rider on a 3-segment Brain-gait long horse, gallop, get off and on - no errors; long5, wave1 and
   flicker1 tests unchanged. Long horse words, details and tests: claude/long-horse-roadmap.md (also in the repo as
   docs/long-horse-roadmap.md).
 
-## Version 1.5 - One "Show hidden buttons" system (user, 2026-12-03): DONE in horse-turns.html 1.5
+## Version 1.5 - One "Show hidden buttons" system (user, 2026-12-03): DONE in horse-main.html 1.5
 Built straight on the main page (user asked). The forks (rider.html, long-horse-test.html, and any new ones) take
 it over at their next rebase. Test: tests/horse-tests/showhidden1.js (all pass, ~3 min headless).
 
@@ -267,7 +270,7 @@ Plan:
 - Bare hooves on the anthro legs are bulb-shaped and clip the stirrups: still open.
 
 ## v1.3 onwards: horseback polish (planned 2026-12-03, status updated 2026-12-03 09:30)
-Owner: horseback polish. Working file: long-horse-test.html (1.4-Long). P0 and P1 are in horse-turns.html 1.4.
+Owner: horseback polish. Working file: long-horse-test.html (1.4-Long). P0 and P1 are in horse-main.html 1.4.
 Long horse details, words (segment / unit / coupling / belly / barrel / flank), separation and X-ray plans:
 claude/long-horse-roadmap.md.
 
@@ -280,7 +283,7 @@ the one in front; a back pair keeps time with the front pair ahead). From now on
 nod, breathing, sounds) should follow each pair's Brain timing, so every unit moves like its own horse, instead of
 one fixed ripple.
 
-### P0 - Long horse back: DONE (1.2.1-Long), in horse-turns.html 1.4
+### P0 - Long horse back: DONE (1.2.1-Long), in horse-main.html 1.4
 - F B F B leg rule with odd-count toggle (F B B / F F B); his own hindquarters always at the back.
 - Joins without seams: body cut at his slimmest point (x = -0.35), cut edges tucked into rounded joins, skin
   stretched across each joint (end bones pulled onto the neighbour).
@@ -291,7 +294,7 @@ one fixed ripple.
   flicker fixed; Brain gait with slight body stretch between pairs.
 - Test: tests/horse-tests/long5.js (plus gaps1, brain1, flicker1, joins1, joinstop1).
 
-### P1 - Gallop body wave: DONE (1.2.3-Long, commit 9010c94), in horse-turns.html 1.4
+### P1 - Gallop body wave: DONE (1.2.3-Long, commit 9010c94), in horse-main.html 1.4
 - Along the long horse's segments: ~4.5 cm hump, full at the gallop, half at the canter, held at zero at both
   ends; it rides with each pair's timing (Brain or Old), so the hump runs with the legs.
 - On his own spine (normal horse too): croup rises as the hind legs push off, then the withers (loin and chest
@@ -336,7 +339,7 @@ one fixed ripple.
   legs still to do.
 
 ## v1.3 onwards: getting off and on (planned 2026-12-03, both Human and Anthro riders)
-Built in rider.html (see Coordination), merged into horse-turns.html as Version 1.3.
+Built in rider.html (see Coordination), merged into horse-main.html as Version 1.3.
 Note: "v1.3 / v1.4 / v1.5" below are the old plan's names, not page versions. Built and merged (page 1.3): rider on
 foot, get on / off, Jump off. Still open: clumsy Beginner / Rag doll mounts, Thrown off, horse brace / saddle roll,
 Horse on its own.
@@ -375,7 +378,7 @@ mount/dismount clips hand him over between the two.
   Breeze, Gusts) apply. Riding: lies along the horse's topline to its tail head (riderCtx.topline). Off the horse:
   hangs behind him, carried out and streaming as he runs, odd lazy swish. Tiny shared changes:
   makeHairMaterial(amount, clumpOff) and Strands.mesh(mat, parent, skel) take optional args (defaults unchanged).
-- MERGED into horse-turns.html as Version 1.3 (commit 30347c7).
+- MERGED into horse-main.html as Version 1.3 (commit 30347c7).
 - LATER - user chose Option 1 (the proper way), after the other agents finish: make the horse code run several
   horses (today B, legs, state, the gait engine and tail springs are page-wide singletons), then the Horse-like rider
   is a scaled-down second horse that mirrors the main one (same shapes, proportions, markings; user: "more or less

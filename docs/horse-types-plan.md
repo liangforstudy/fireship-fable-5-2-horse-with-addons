@@ -1,6 +1,6 @@
 # Horse types plan (horse types agent, 2026-12-03)
 
-Owner: horse types agent. Working file (when building starts): `horse-types.html`, forked from `horse-turns.html` 1.4.
+Owner: horse types agent. Working file (when building starts): `horse-types.html`, forked from `horse-main.html` 1.4.
 Scope (from docs/horse-roadmap.md): breeds = shapes, proportions, coats. Extended by the user (2026-12-03) to
 **other animals with a similar body** - more mammals (cow, fox, weasel, sea otter...) and reptiles - for **both the
 main horse and the rider's horse-like body**.
@@ -18,7 +18,7 @@ Note (user, 2026-12-03): the hard-coding below is fixed by the **multi-horse ("m
 plan. This plan only says what the type system needs from that rewrite (a `type` per animal, shapes / coat / gait /
 feet read from it), so the rewrite can be shaped for it. Phase T0 below is done as part of that rewrite.
 
-| Piece | Today in horse-turns.html | Problem for types |
+| Piece | Today in horse-main.html | Problem for types |
 |---|---|---|
 | Shape | `defineAnatomy()` - ~90 `RC`/`EL` primitives with literal coordinates | One body only |
 | Head | `POLL`, `HD`, `HN`, `HP()` head frame; `EYE`, `MUZZLE`, `STAR`, `NOSTRIL` constants | One head only |

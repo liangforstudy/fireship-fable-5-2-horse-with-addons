@@ -1,6 +1,6 @@
 // Tail springs + Hair panel + Show hidden + Far shadows default.
 // Stepped at a fixed 60 fps (numbers don't depend on render speed). Prints timings for each part.
-//   node springs.js            (from this folder; loads ../../horse-turns.html, three.js from the CDN)
+//   node springs.js            (from this folder; loads ../../horse-main.html, three.js from the CDN)
 // Env: PW = path to playwright-core (default: the fla-viewer-fix copy on this PC), GPU=1 to use the graphics card.
 const t0 = Date.now(), fs = require('fs'), path = require('path'), os = require('os');
 const { chromium } = require(process.env.PW || 'D:/Claude_Projects/fla-viewer-fix/fla-viewer-fix/node_modules/playwright-core');
@@ -9,7 +9,7 @@ const times = [], fails = [];
 const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) fails.push(msg); };
 (async () => {
   // test copy: expose the step function
-  const src = fs.readFileSync(path.join(__dirname, '../../horse-turns.html'), 'utf8').replace('window.horse = { ', 'window.horse = { upd: updateHorse, ');
+  const src = fs.readFileSync(path.join(__dirname, '../../horse-main.html'), 'utf8').replace('window.horse = { ', 'window.horse = { upd: updateHorse, ');
   if (!src.includes('upd: updateHorse')) throw new Error('could not expose updateHorse');
   const page = path.join(os.tmpdir(), 'horse-springs-test.html'); fs.writeFileSync(page, src);
   const gpu = process.env.GPU === '1';

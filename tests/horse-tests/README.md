@@ -1,14 +1,14 @@
 # Horse test scripts
 
-Headless Chrome tests used while building horse-turns.html (Playwright + local three.js 0.170).
+Headless Chrome tests used while building horse-main.html (Playwright + local three.js 0.170).
 
 ## Setup
     npm i three@0.170.0 playwright-core
     mkdir t && cd t && ln -s ../node_modules node_modules
     # test copy that exposes the step function (most step/pose tests need this one, saved as index.html):
-    sed 's#https://cdn.jsdelivr.net/npm/three@0.170.0/#/node_modules/three/#g; s#window.horse = { #window.horse = { upd: updateHorse, #' ../horse-turns.html > index.html
+    sed 's#https://cdn.jsdelivr.net/npm/three@0.170.0/#/node_modules/three/#g; s#window.horse = { #window.horse = { upd: updateHorse, #' ../horse-main.html > index.html
     # plain copy for live-page tests (live.js, live2.js, drawer.js, toast.js, load2.js), saved as live.html:
-    sed 's#https://cdn.jsdelivr.net/npm/three@0.170.0/#/node_modules/three/#g' ../horse-turns.html > live.html
+    sed 's#https://cdn.jsdelivr.net/npm/three@0.170.0/#/node_modules/three/#g' ../horse-main.html > live.html
     python3 -m http.server 8765
 
 Scripts expect Chrome at /usr/bin/google-chrome, pages at http://localhost:8765/, and
@@ -43,20 +43,20 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
 ## Long horse walk <-> stand (1.7.1)
 - stopstart1.js - trot then stop then walk off with body sections; back-type section legs and his own hind legs must
   settle into the standing pose (~2.6 deg by 2 s) and not snap when setting off (biggest one-frame jump ~10 deg).
-  One case per run: `node stopstart1.js ../../horse-turns.html ss.html 1 0` (sections, first step 0 = front / 1 =
+  One case per run: `node stopstart1.js ../../horse-main.html ss.html 1 0` (sections, first step 0 = front / 1 =
   behind). ~1.5 min per case.
 
 ## Long horse canter / gallop and gait changes (1.7.2)
 - gaitstop2.js - sets off into a gait, holds it, stops, then trot -> gait -> trot -> walk; prints the biggest one-frame
   jump of the replayed hind legs (vs his front legs) and the distance from standing after the stop. Run it with 0
-  sections for the reference (no replay): 1.7.2 matches it at every gait. `node gaitstop2.js ../../horse-turns.html
+  sections for the reference (no replay): 1.7.2 matches it at every gait. `node gaitstop2.js ../../horse-main.html
   gs.html 3 1 4` (sections, first step 0 front / 1 behind, gait 2-4). ~1 min per case; 3 cases in parallel ~2 min.
 
 ## Multi-horse rewrite golden test (M0)
 - golden-mh.js - steps the page at a fixed 60 fps with a seeded Math.random through a scripted run (gaits, turns,
   skid, rear, rider trot / gallop / get off / walk back / get on, cart, long horse 3 sections Brain gait) and records
   every bone, the tail springs, horse state, rider, cart and long sections every 5th frame.
-  `node golden-mh.js record ../../horse-turns.html` writes golden-mh-1.6.json (rename to the page's version);
+  `node golden-mh.js record ../../horse-main.html` writes golden-mh-1.6.json (rename to the page's version);
   `node golden-mh.js check ../../multi-horse.html` compares (env TOL, default 2e-4). Needs the live-page server setup
   above (/tmp/t on :8765, the server must stay running for the whole run).
   STATUS: written, NOT yet run successfully. Likely cause (found while building stopstart1.js, 2026-12-03): it stops

@@ -8,12 +8,13 @@ Long horse details: [docs/long-horse-roadmap.md](docs/long-horse-roadmap.md). Ho
 
 | File | What it is | Who edits it |
 |---|---|---|
-| `horse-turns.html` | **Main page.** Version number at the bottom (`<div id="ver">Version 1.x</div>`). May be renamed `horse-main.html` later - if so, update every fork and doc. | Only at merge time, when the user asks (or when the user asks for work straight on main). |
+| `horse-main.html` | **Main page.** Version number at the bottom (`<div id="ver">Version 1.x</div>`). Renamed from `horse-turns.html` on 2026-12-03 (every doc updated; `horse-turns.html` is now only a redirect here for old links, and the saved settings still use the `horseTurns` localStorage prefix so nobody's settings reset). | Only at merge time, when the user asks (or when the user asks for work straight on main). |
 | `rider.html` | Rider off/on fork (getting on/off, rider on foot). | The agent given the rider off/on role. |
 | `long-horse-test.html` | Long horse + horseback polish fork. | The agent given the long horse / horseback polish role. |
-| `horse-skin.html` | Continuous skin + camera close-up fork (long horse), label `1.7.2-Skin`, from `horse-turns.html` 1.7, rebased onto 1.7.2. | The agent given the long horse continuous skin role. |
-| `horse-rearing-up.html` | Long horse rearing fork, label `1.7.2-Rear`, from `horse-turns.html` 1.7.2 (work in progress). | The agent working on long horse rearing. |
+| `horse-skin.html` | Continuous skin + camera close-up fork (long horse), label `1.7.2-Skin`, from `horse-main.html` 1.7, rebased onto 1.7.2. | The agent given the long horse continuous skin role. |
+| `horse-rearing-up.html` | Long horse rearing fork, label `1.7.2-Rear`, from `horse-main.html` 1.7.2 (work in progress). | The agent working on long horse rearing. |
 | `horse-types.html` (to come) | Horse types / breeds fork. | The agent given the horse types role. |
+| `horse-turns.html` | Redirect only (old address of the main page). Don't put work in it. | Nobody. |
 | `index.html` | Landing page. | Small edits only, called out in the commit. |
 
 Live on GitHub Pages: `https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/<file>.html`

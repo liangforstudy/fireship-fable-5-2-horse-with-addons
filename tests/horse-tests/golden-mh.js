@@ -2,7 +2,7 @@
 // run (every gait, turns, skid, rear, rider on / rising trot / get off / walk back / get on, cart, long horse 3
 // sections with Brain gait) and records, every 5th frame: every bone's world position, the tail springs, horse state,
 // rider root + rider bones, cart and long-section positions.
-//   node golden-mh.js record ../../horse-turns.html      -> writes golden-mh-1.6.json next to this script
+//   node golden-mh.js record ../../horse-main.html      -> writes golden-mh-1.6.json next to this script
 //   node golden-mh.js check  ../../multi-horse.html      -> compares against it (max error per channel)
 // Needs: three@0.170.0 + playwright-core in /tmp/node_modules, a static server on :8765 serving /tmp/t with
 // /tmp/t/node_modules -> /tmp/node_modules (see README). Env PW, SERVE_DIR, PORT override those.

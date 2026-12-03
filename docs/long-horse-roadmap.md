@@ -47,8 +47,8 @@ details). Copy of claude/long-horse-roadmap.md.
   then the withers; neck pumps against it; 3 cm lift while all four hooves are off the ground; full at the gallop,
   half at the canter, fades in the skid; "Body wave" toggle. The segments' hump now follows each pair's timing.
 
-- 1.3-Long (2026-12-03): long-horse-test.html rebuilt on horse-turns.html 1.3 (rider work merged).
-- v1.4 (2026-12-03): all of the above merged into horse-turns.html (the main page). long-horse-test.html stays as
+- 1.3-Long (2026-12-03): long-horse-test.html rebuilt on horse-main.html 1.3 (rider work merged).
+- v1.4 (2026-12-03): all of the above merged into horse-main.html (the main page). long-horse-test.html stays as
   the working copy for new long horse work (label 1.4-Long) and gets merged into the main page again when approved.
 
 ## Tests (tests/horse-tests, see its README)
@@ -59,7 +59,7 @@ details). Copy of claude/long-horse-roadmap.md.
 ## Roadmap (user, 2026-12-03)
 
 ### Continuous skin (next, user, 2026-12-03) - rewrite of the long horse body
-- STATUS 1.7.2-Skin (2026-12-03, horse-skin.html, forked from horse-turns.html 1.7, rebased onto 1.7.2) - built, waiting for the user's
+- STATUS 1.7.2-Skin (2026-12-03, horse-skin.html, forked from horse-main.html 1.7, rebased onto 1.7.2) - built, waiting for the user's
   look and for merge approval:
   - One tube of skin from his front body (at the cut J) to his hindquarters. Each section type's trunk (barrel,
     topline, withers ridge, ribcage, flank tuck) is sliced into ring outlines every 1 cm; along a section the tube
@@ -97,13 +97,13 @@ details). Copy of claude/long-horse-roadmap.md.
 
 #### Handover (2026-12-03 15:55) - for the next agent on horse-skin.html
 Ask the user for your role first (AGENTS.md). State: everything above is pushed (last skin commit bfd3170); the fork is
-1.7.2-Skin = horse-turns.html 1.7.2 + the skin work. Not merged into the main page - the user decides.
+1.7.2-Skin = horse-main.html 1.7.2 + the skin work. Not merged into the main page - the user decides.
 
 Waiting on the user:
 1. Their look on the phone (One skin vs Pieces toggle, gaits, gap sliders).
 2. The Camera close-up default (Fade for now; Off / Fade / Keep out / Keep out + fade; styles Dots / See-through /
    Cut-away).
-3. Merge approval -> three-way merge into horse-turns.html (base = horse-turns.html 1.7.2, ours = horse-skin.html,
+3. Merge approval -> three-way merge into horse-main.html (base = horse-main.html 1.7.2, ours = horse-skin.html,
    theirs = main page at that time), next version number from the user. Main has the multi-horse rewrite next;
    merging before it starts saves that agent a merge.
 

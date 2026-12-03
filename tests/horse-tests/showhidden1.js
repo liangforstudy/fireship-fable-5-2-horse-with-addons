@@ -9,7 +9,7 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ')
 const T0 = Date.now(), lap = (() => { let t = Date.now(); return n => { const d = Date.now() - t; t = Date.now(); console.log(`  [${n}: ${(d / 1000).toFixed(1)} s]`); }; })();
 
 // source check: the old ways are gone
-const src = fs.readFileSync(path.join(__dirname, '../../horse-turns.html'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const src = fs.readFileSync(path.join(__dirname, '../../horse-main.html'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 check(!/\.disabled\s*=/.test(src), 'source: no bare .disabled = toggles');
 check(!/\bdisabled>/.test(src) && !/ disabled[ >]/.test(src.replace(/button:disabled/g, '')), 'source: no disabled attributes in the markup');
 check(!/style\.display\s*=/.test(src), 'source: no style.display hiding');

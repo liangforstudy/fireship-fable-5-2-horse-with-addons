@@ -1,5 +1,5 @@
 // simulate the auto-quality controller on a jittery fps trace near the threshold
-const fs=require('fs');const src=fs.readFileSync('/home/claude/horse/horse-turns.html','utf8');
+const fs=require('fs');const src=fs.readFileSync('/home/claude/horse/horse-main.html','utf8');
 const a=src.indexOf('function autoQuality(fps) {'),b=src.indexOf('\n}\n',a)+2;
 let PERF={auto:true,pr:2,prMax:2,good:0,slow:0,cool:0,lastUp:-99,lockUntil:0,t:0},grassQ={density:1,target:1},changes=0,last='';
 const renderer={setPixelRatio(){}};
