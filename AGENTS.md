@@ -10,7 +10,7 @@ Long horse details: [docs/long-horse-roadmap.md](docs/long-horse-roadmap.md). Ho
 |---|---|---|
 | `horse-main.html` | **Main page.** Version number at the bottom (`<div id="ver">Version 1.x</div>`). Renamed from `horse-turns.html` on 2026-12-03 (every doc updated; `horse-turns.html` is now only a redirect here for old links, and the saved settings still use the `horseTurns` localStorage prefix so nobody's settings reset). | Only at merge time, when the user asks (or when the user asks for work straight on main). |
 | `rider.html` | Rider off/on fork (getting on/off, rider on foot). | The agent given the rider off/on role. |
-| `long-horse-test.html` | Long horse + horseback polish fork. | The agent given the long horse / horseback polish role. |
+| `long-horse-test.html` | Long horse fork, label `1.7.6-Long` (2026-12-03: rebuilt as `horse-main.html` 1.7.6 + all of `horse-rearing-up.html`, i.e. the skin and the centaur rear). | The agent given the long horse role (since 2026-12-03 evening: the skin / rearing agent). |
 | `horse-skin.html` | Continuous skin + camera close-up fork (long horse), label `1.7.2-Skin`, from `horse-main.html` 1.7, rebased onto 1.7.2. | The agent given the long horse continuous skin role. |
 | `horse-rearing-up.html` | Long horse rearing fork, label `1.7.2-Rear`, from `horse-main.html` 1.7.2, with all of `horse-skin.html` merged in (work in progress). | The agent working on long horse rearing (since 2026-12-03 evening: the skin agent). |
 | `wind.html` | Wind fork (hair springs, breeze, gusts, tail and mane hair), label `1.7.3-Wind` (= `horse-main.html` 1.7.3 after the tail root fix merge). Waits for the multi-horse rewrite. | The agent given the wind role. |

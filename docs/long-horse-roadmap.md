@@ -1,6 +1,7 @@
 # Long horse roadmap (long-horse-test.html)
 
 Working copy: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/long-horse-test.html
+(1.7.6-Long, 2026-12-03: = horse-main.html 1.7.6 + horse-rearing-up.html, i.e. the One skin and the centaur rear.)
 Shared plan and coordination rules: claude/horse-roadmap.md in the Mixmo project (this file holds the long horse
 details). Copy of claude/long-horse-roadmap.md.
 
@@ -300,6 +301,25 @@ See "Skin + rearing coordination" above before starting.
     min), stopstart1.js 1 section front first: 2.6 deg by 2 s, biggest jump 9.1 deg (0.7 min), as before.
   - Still open: a faint light lip on top at the waist (where his body's skin meets the tube); the tail flick check
     by eye (rear1 tail tip jump is 3.7 cm/frame, same as with no sections); merge into main when the user approves.
+  - User's look (iPhone, 2026-12-03 20:07): NOT smooth - the waist where his tipped-up front meets the line folds in
+    a notch on top and a corner underneath. Tried (not pushed): front body REAR_REACH 0.3-0.5 m ahead of the line +
+    back curve REAR_WAIST 0.85 - rounder, but the waist turns into a thin stretched tube, like a second neck.
+- REARING DESIGN - OPEN, waiting for the user's drawing (2026-12-03 20:33). Nothing more is built until then.
+  - User's references: the normal single horse rearing (0 sections) looks smooth because his back stays straight and
+    the whole bend happens at the hip, inside the thick round croup and thighs; the underside runs in one curve from
+    the belly into the crouched hind legs.
+  - Agent's reading so far: the corner should sit inside something thick and round (a hip / rump), not on the thin
+    cut between his body and the line. Ideas raised: (a) the line grows a rounded croup-and-thigh mass at the waist
+    while he rears; (b) the first section plays his hindquarters (pitched with him, crouched under him, like the
+    old rearing agent's version) and gets a rounded rump, with the rest of the line joining from the back of it.
+  - User's corrections (20:33): the backbone DOES curve - like a bowl, or a skateboard / Red Bull ramp (the user will
+    draw it). And the line does NOT just come straight back out of his rump level (the user's quick paint-over isn't
+    the final picture). The user will perfect the drawing and come back.
+  - Open questions for the user (asked 20:27): does the rump shape show only while rearing or always; the rear part
+    has no tail (his real tail stays at the far end) - fine?; odd counts where the first section has front-type legs:
+    crouch those, or use the first section with hind legs?
+  - Kept meanwhile (pushed, works): the centaur version above - every hoof on the ground, his end level, no holes
+    (rear1.js all passed); only the waist look is wrong.
 Problem on main (user's iPhone screenshot): his body pitches up 50 deg about his own hip, but on a long horse his
 hindquarters have moved to the end of the line. So the front rears about the cut point J, every section stays level
 (they only rise and fall with J: `bob`), and the back folds sharply at the cut. With 1 section his hindquarters at the
