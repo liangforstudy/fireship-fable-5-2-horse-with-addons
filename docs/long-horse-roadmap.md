@@ -402,6 +402,12 @@ The horse train (long horse) reacts to the world along its whole length, not onl
   the spook starts at that segment and runs along the body from there.
 - Needs a terrain / world system first (today the ground is flat grass). The per-segment reaction fits the Brain
   idea (each unit like its own horse) and the multi-horse rewrite (each segment able to react on its own).
+- Living bridge (user, 2026-12-04): at a valley, canyon or river, the long horse rears up on its many legs
+  ("Giddy up!"), then tumbles forward so the front lands on the far side and his body spans the gap as a bridge,
+  while the rider clings on as the bridge forms. Needs: the terrain system (gaps to detect), the long horse rear,
+  the front pairs planting on the far bank while the back pairs hold the near bank, and a rider "cling on" pose
+  (Rider off/on role). Open: how he gets up again and crosses (walks over himself? folds back up?), how long the
+  gap may be for his length, and whether other horses or riders can walk across him.
 
 ### X-ray on long horses
 - Today X-ray only shows his own body; the segments stay solid. Fix: segments and joins switch to the
