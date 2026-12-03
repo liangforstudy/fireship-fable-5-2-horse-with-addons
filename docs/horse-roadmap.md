@@ -40,7 +40,7 @@ How agents work (forks on main, no branches, merges, version numbers), ownership
 - Merged so far: rider work (1.3), long horse + horseback polish (1.4). Wind and rider are incomplete on purpose:
   they wait for the multi-horse rewrite (user, 2026-12-03).
 - Everything in the forks is merged (Flank tuck, commit d943209, went in as 1.6).
-- NEXT: the multi-horse rewrite - plan drafted below ("Multi-horse rewrite - PLAN"), waiting for approval (several horses with their own skeleton, legs, state, gait engine and tail springs;
+- NEXT: the multi-horse rewrite - plan approved below ("Multi-horse rewrite - PLAN") (several horses with their own skeleton, legs, state, gait engine and tail springs;
   includes horse types T0). Then wind and rider carry on, horse separation, rider as a second horse (types T8).
   Continuous skin (long horse) doesn't depend on it and can go before or alongside.
 - rider.html (rider-1.3) and long-horse-test.html stay as working copies; both are still based on 1.3 / 1.4, so they
@@ -51,7 +51,7 @@ How agents work (forks on main, no branches, merges, version numbers), ownership
   (LONG, sections, joins, gap sliders), BRAIN, WAVE, restoreHips() at the start of updateHorse, hips bone moved to the
   end of the line while LONG.n > 0. Rider merged as 1.3 (30347c7).
 
-## Multi-horse rewrite - PLAN (draft 2026-12-03, waiting for the user's approval)
+## Multi-horse rewrite - PLAN (APPROVED by the user, 2026-12-03 12:03)
 Goal: the page can run several animals at once, each with its own body, skeleton, legs, gait engine, tail springs
 and state. Unblocks: rider as a second, scaled-down horse (rider-1.3 LATER, types T8), horse separation (long
 horse), the wind and rider work that is waiting, pushmi-pullyu / multi-headed horse, and horse types (T0 is done
@@ -108,10 +108,13 @@ Everything about the horse exists once for the whole page:
   added elsewhere meanwhile would have to be redone by hand.
 - Every step: golden test + the existing horse-tests that still apply + showhidden1, timings reported.
 
-### Questions for the user
-1. "+ Add horse" in M4: a normal button in the drawer, or a debug / test button only?
-2. Merge into the main page after M3 (same page, rewritten inside) or only after M5?
-3. OK to freeze code on the other forks during M1-M3?
+### Answers (user, 2026-12-03)
+1. "+ Add horse" in M4: yes, as a button for testing. The user has a wacky idea for how the 2nd horse really
+   appears (summoned via a recursion glitch / bypass, added to the main page later) - they will explain it then.
+2. Merge into the main page after M3, then again after M5.
+3. Code freeze: the user has already asked the other agents to stop.
+- Before M0: the remaining bug fixes (next agent, see Current status). Record the baseline from the main page as it
+  is after those fixes.
 
 ## Done (2026-11-21)
 - Turn buttons like Mixmo (90° left/right, 180°, Spook; keys Q E R T). Every turn ends square on a main direction.
