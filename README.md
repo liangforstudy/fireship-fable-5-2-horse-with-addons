@@ -2,7 +2,7 @@
 
 Based on the Realistic procedural horse from [typescript.dev](https://typescript.dev) but something seems off...
 
-Soon: (when this game is near completion) an achievement system that is designed to encourage you to explore what I have added on top of it!
+Soon: (when this game is near completion) an achievement system that is designed to encourage you to explore what I have added to it!
 
 If my game inspires you, Ideas welcome! Just send me an issue or a pr!
 
