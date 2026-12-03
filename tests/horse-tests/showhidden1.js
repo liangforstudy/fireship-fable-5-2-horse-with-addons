@@ -36,7 +36,7 @@ check(!/rideOnly|off-now|'riding'/.test(src), 'source: old classes (rideOnly, of
   const all = (ids, w) => Object.fromEntries(ids.map(i => [i, w]));
 
   await expect('no rider', { ...all(riderCtl, 'off'), '#feedBtn': 'off', '#jumpBtn': 'off', '#ctrlBtn': 'off', '#joy': 'off', '#mountF': 'off',
-    '#feedWhy': 'off', '#cartWhy': 'gone', '[data-g="4"]': 'ok', '#leadB': 'off', '#rowFF': 'off', '#rowBB': 'off', '.tailOpt': 'ok' });
+    '#feedWhy': 'off', '#cartWhy': 'gone', '[data-g="4"]': 'ok', '#leadB': 'off', '#rowFF': 'off', '#rowBB': 'off', '#flankB': 'off', '.tailOpt': 'ok' });
   // a greyed control can't be clicked: Show hidden on, click the greyed Clothes -> nothing changes
   await showAll(true);
   const clk = await p.evaluate(() => { const el = document.elementFromPoint(...(r => [r.x + r.width / 2, r.y + r.height / 2])(document.getElementById('clothes').getBoundingClientRect()));
@@ -81,7 +81,15 @@ check(!/rideOnly|off-now|'riding'/.test(src), 'source: old classes (rideOnly, of
   await p.click('#oddB'); await p.waitForTimeout(100);
   await expect('long n=3 swapped', { '#rowFF': odd === 'FFB' ? 'off' : 'ok', '#rowBB': odd === 'FBB' ? 'off' : 'ok' });
   await p.evaluate(() => horse.setLongCount(2)); await p.waitForTimeout(100);
-  await expect('long n=2', { '#rowFF': 'off', '#rowBB': 'off' });
+  await expect('long n=2', { '#rowFF': 'off', '#rowBB': 'off', '#flankB': 'ok' });
+  // 1.6 flank tuck: on by default -> tuck join + tucked back-section geometry; off -> the old belly / plain joins
+  const fl = () => p.evaluate(() => { const L = horse.LONG, S = L.sections[1];
+    return { flank: L.flank, tuck: L.joinBtuck.visible, belly: L.joinBbelly.visible, plain: L.joinBplain.visible,
+      tuckGeo: S.B.meshes[0].geometry === L.lods.Bt[0].geo }; });
+  const f1 = await fl(); check(f1.flank && f1.tuck && !f1.belly && !f1.plain && f1.tuckGeo, 'flank tuck on (default): ' + JSON.stringify(f1));
+  await p.click('#flankB'); await p.waitForTimeout(100);
+  const f2 = await fl(); check(!f2.flank && !f2.tuck && (f2.belly || f2.plain) && !f2.tuckGeo, 'flank tuck off: ' + JSON.stringify(f2));
+  await p.click('#flankB');
   await p.evaluate(() => horse.setLongCount(0));
   lap('long horse');
 

@@ -193,7 +193,8 @@
     <h2>Long horse</h2>
     <div class="row"><span>Body sections</span><button id="lm10">−10</button><button id="lm1">−</button><b id="longN">0</b><button id="lp1">+</button><button id="lp10">+10</button></div>
     <div class="row"><span>Legs</span><b id="longOrder">F B</b></div>
-    <div class="row"><span>Odd count</span><button id="oddB" class="pill">F B B</button></div>
+    <div class="row"><span>Odd count</span><button id="oddB" class="pill">F B B</button><button id="flankB" class="pill on" data-when="longHorse">Flank tuck</button></div>
+    <p class="hint" data-when="longHorse">Flank tuck: in front of each pair of hind legs the belly line rises toward the leg, like a real horse's flank. Off: the rounder belly from before.</p>
     <div class="slide"><label for="gFB">Belly (F to B)</label><input id="gFB" type="range" min="0.5" max="2.5" step="0.02" value="1.18"><output id="gFBV">1.18 m</output></div>
     <div class="slide"><label for="gBF">Coupling (B to F)</label><input id="gBF" type="range" min="0.5" max="2.5" step="0.02" value="1.02"><output id="gBFV">1.02 m</output></div>
     <div class="slide" id="rowFF" data-when="oddFF"><label for="gFF">F to F gap</label><input id="gFF" type="range" min="0.5" max="2.5" step="0.02" value="1.08"><output id="gFFV">1.08 m</output></div>
@@ -229,7 +230,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.5</div>
+  <div id="ver">Version 1.6</div>
 </div>
 
 <script type="module">
@@ -264,6 +265,7 @@ const AVAIL = {
   fastGaits: () => !CART.on,                                           // Canter / Gallop (not in the shafts)
   springs: () => HAIR.on,                                              // Hair sliders
   brain: () => BRAIN.on,                                               // First step
+  longHorse: () => LONG.n > 0,                                        // Flank tuck (needs body sections)
   oddFF: () => LONG.n % 2 === 1 && LONG.odd === 'FFB',                 // F to F gap
   oddBB: () => LONG.n % 2 === 1 && LONG.odd === 'FBB',                 // B to B gap
 };
@@ -2310,7 +2312,7 @@ function camTarget(out) {   // the camera follows whoever you steer; switching e
 // Speed tricks: one shared shape per type and detail level, 3 detail levels by distance, no shadows from far
 // sections, off-screen sections skipped, automatic render resolution.
 const LONG = { n: 0, built: false, lods: { F: [], B: [] }, sections: [], path: [], cap: null, lod: true, farShadow: true,
-  odd: 'FBB', legS: [], gapFB: 1.18, gapBF: 1.02, gapFF: 1.08, gapBB: 1.06, pitch: [], sAt: [], table: null, hipsMoved: false, end: { x: 0, z: 0, yaw: 0, y: 0 } };
+  odd: 'FBB', flank: true, legS: [], gapFB: 1.18, gapBF: 1.02, gapFF: 1.08, gapBB: 1.06, pitch: [], sAt: [], table: null, hipsMoved: false, end: { x: 0, z: 0, yaw: 0, y: 0 } };
 const SEC_LEN = 0.78, SEC_X0 = -0.12, SEC_X1 = 0.80, SEC_OV = 0.07;   // section pitch, slice extent, overlap into the front
 const J_CUT = -0.35, J_Y = 1.34;   // where the body is opened up (horse space x, his slimmest point): sections go in behind it
 const HIND_DX = 1.10;          // back-type legs are the horse's own hind legs moved forward into the slice
@@ -2355,7 +2357,7 @@ function buildLongShapes() {
     if (fleg) { const c = { ...P, bb: P.bb.slice() }; c.tag = name; pickF.push(c); }
     if (hleg) { const c = shiftPrim(P, HIND_DX); c.tag = name.startsWith('hhoof') ? 'hpas' + name.slice(-1) : name; pickB.push(c); }
   }
-  const define = (pick, front) => () => {
+  const define = (pick, front, tuck) => () => {
     for (const P of pick) prims.push(P);
     // an even barrel and topline through the slice. Their rounded ends start SEC_OV in from each cut, so every cut
     // end is slightly smaller than the full barrel of the neighbour it overlaps and stays hidden inside it
@@ -2369,13 +2371,15 @@ function buildLongShapes() {
       EL('body', [0.30, 1.10, 0], [0.26, 0.28, 0.30], { k: 0.09 }); tagLast('trunk');
     } else {       // back pairs: a ribcage and belly behind the leg, in the B to F stretch toward the next front pair
       EL('body', [0.14, 1.10, 0], [0.22, 0.30, 0.31], { k: 0.10 }); tagLast('trunk');
+      // flank tuck: in front of the stifle the belly line rises toward the hind leg, like a real flank
+      if (tuck) { EL('body', [0.60, 0.84, 0], [0.17, 0.15, 0.14], { k: 0.07, sub: true }); tagLast('trunk'); }
     }
   };
   const box = [SEC_X0, 0.02, SEC_X1, 1.78, 0.40];
   // same coat material at every detail level, so a section doesn't change colour as it switches level
   const coat = makeCoatMaterial();
-  const build = (kind) => [0.011, 0.019, 0.034].map(h => {
-    const m = sculpt(define(kind === 'F' ? pickF : pickB, kind === 'F'), box, h), g = m.geometry, pos = g.attributes.position, n = pos.count, tag = m.userData.tag;
+  const build = (kind, tuck) => [0.011, 0.019, 0.034].map(h => {
+    const m = sculpt(define(kind === 'F' ? pickF : pickB, kind === 'F', tuck), box, h), g = m.geometry, pos = g.attributes.position, n = pos.count, tag = m.userData.tag;
     const col = g.attributes.color.array, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), BI = { root: 0 };
     if (kind === 'F') ['L', 'R'].forEach((x, k) => { BI['scap' + x] = BI['hum' + x] = 1 + 3 * k; BI['rad' + x] = 2 + 3 * k; BI['can' + x] = BI['pas' + x] = 3 + 3 * k; });
     else ['L', 'R'].forEach((x, k) => { BI['fem' + x] = 1 + 4 * k; BI['tib' + x] = 2 + 4 * k; BI['hcan' + x] = 3 + 4 * k; BI['hpas' + x] = 4 + 4 * k; });
@@ -2396,7 +2400,7 @@ function buildLongShapes() {
     g.boundingSphere = new THREE.Sphere(new V3(0.34, 0.85, 0), 1.05);
     return { geo: g, mat: coat, tris: g.index.count / 3 };
   });
-  LONG.lods.F = build('F'); LONG.lods.B = build('B');
+  LONG.lods.F = build('F'); LONG.lods.B = build('B'); LONG.lods.Bt = build('B', true);
   // his own skin, cut in two at J: in front of the cut everything rides his front bones, behind it his hips, and
   // the ring of triangles across the cut is left out - otherwise that skin stretches into a tube through the sections
   {
@@ -2439,10 +2443,12 @@ function buildLongShapes() {
   const joinBdef = belly => () => {
     RC('body', [J_CUT, 1.21, 0], [-0.64, 1.27, 0], 0.33, 0.29, { sz: 0.86, k: 0.06 }); tagLast('trunk');
     RC('body', [J_CUT, SEC_TOP, 0], [-0.62, 1.525, 0], 0.075, 0.08, { sz: 1.6, k: 0.08 }); tagLast('trunk');
-    if (belly) { EL('body', [-0.40, 1.10, 0], [0.18, 0.30, 0.30], { k: 0.10 }); tagLast('trunk'); }
+    if (belly === true) { EL('body', [-0.40, 1.10, 0], [0.18, 0.30, 0.30], { k: 0.10 }); tagLast('trunk'); }
+    if (belly === 'tuck') { EL('body', [-0.50, 0.85, 0], [0.14, 0.16, 0.30], { k: 0.07, sub: true }); tagLast('trunk'); }   // flank tuck: his own flank shows
   };
   LONG.joinBplain = join('hips', joinBdef(false), [-0.95, 0.7, J_CUT + 0.08, 1.75, 0.40]);
   LONG.joinBbelly = join('hips', joinBdef(true), [-0.95, 0.7, J_CUT + 0.08, 1.75, 0.40]);
+  LONG.joinBtuck = join('hips', joinBdef('tuck'), [-0.95, 0.7, J_CUT + 0.08, 1.75, 0.40]);
   LONG.joinB = LONG.joinBbelly;
   LONG.built = true;
 }
@@ -2483,7 +2489,10 @@ function layoutLong() {
   layoutPitch();
   if (LONG.joinF) {   // belly in front of his own hind legs only when a front pair is in front of them
     const n = LONG.n, lastB = n > 0 && sectionType(n - 1, n) === 'B';
-    LONG.joinF.visible = n > 0; LONG.joinBplain.visible = n > 0 && lastB; LONG.joinBbelly.visible = n > 0 && !lastB;
+    const t = LONG.flank;   // flank tuck on: his own flank shows in front of his hind legs, back pairs get a tuck too
+    LONG.joinF.visible = n > 0; LONG.joinBtuck.visible = n > 0 && t;
+    LONG.joinBplain.visible = n > 0 && !t && lastB; LONG.joinBbelly.visible = n > 0 && !t && !lastB;
+    for (const S of LONG.sections) S.B.meshes.forEach((m, k) => { const g = (t ? LONG.lods.Bt : LONG.lods.B)[k].geo; if (m.geometry !== g) m.geometry = g; });
   }
   const el = document.getElementById('longOrder'); if (el) el.textContent = LONG.n ? longOrder(LONG.n).split('').join(' ') : 'F B';
 }
@@ -3154,6 +3163,7 @@ for (const [id, key] of [['gFB', 'gapFB'], ['gBF', 'gapBF'], ['gFF', 'gapFF'], [
   lb.addEventListener('click', () => { BRAIN.lead = 1 - BRAIN.lead; sync(); });
   sync();
 }
+document.getElementById('flankB').addEventListener('click', e => { LONG.flank = !LONG.flank; e.currentTarget.classList.toggle('on', LONG.flank); layoutLong(); });
 document.getElementById('oddB').addEventListener('click', e => { LONG.odd = LONG.odd === 'FBB' ? 'FFB' : 'FBB'; e.currentTarget.textContent = LONG.odd.split('').join(' '); layoutLong(); });
 for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => changeLong(d));
 // Hair: tail springs toggle + sliders (greyed out while springs are off, since they do nothing then)

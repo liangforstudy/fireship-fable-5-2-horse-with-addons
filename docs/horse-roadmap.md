@@ -13,7 +13,7 @@ faked lighting, screen-space tricks, painted detail, procedural animation instea
 far away. What counts is how it looks and moves on screen, not how "properly" it is computed.
 
 Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-turns.html (Version 1.5 as of
-2026-12-03 11:30: 1.4 + one "Show hidden buttons" system. 1.4 = 1.3 (rider work) + the long horse and horseback
+2026-12-03 11:30: 1.4 + one "Show hidden buttons" system; 1.6 adds the Flank tuck toggle. 1.4 = 1.3 (rider work) + the long horse and horseback
 polish work - F B F B legs, his own hindquarters at the back, gap sliders, Brain gait, body wave).
 
 ## Coordination rules: see [AGENTS.md](../AGENTS.md)
@@ -21,10 +21,12 @@ How agents work (forks on main, no branches, merges, version numbers), ownership
 "Show hidden buttons" system and the page rules all live in AGENTS.md at the repo root. This doc keeps the plan.
 
 ## Current status (2026-12-03 11:35)
-- Main page horse-turns.html is Version 1.5 (1.4 + one "Show hidden buttons" system, built straight on main).
+- Main page horse-turns.html is Version 1.6 (1.5 + the long horse Flank tuck toggle from 1.4.1-Long, merged
+  2026-12-03 11:40; the toggle and its hint follow Show hidden: they only apply with body sections).
+  1.5 = 1.4 + one "Show hidden buttons" system, built straight on main.
 - Merged so far: rider work (1.3), long horse + horseback polish (1.4). Wind and rider are incomplete on purpose:
   they wait for the multi-horse rewrite (user, 2026-12-03).
-- NOT merged yet: long-horse-test.html 1.4.1-Long "Flank tuck" toggle (commit d943209, after the 1.4 merge).
+- Everything in the forks is merged (Flank tuck, commit d943209, went in as 1.6).
 - NEXT: the multi-horse rewrite (several horses with their own skeleton, legs, state, gait engine and tail springs;
   includes horse types T0). Then wind and rider carry on, horse separation, rider as a second horse (types T8).
   Continuous skin (long horse) doesn't depend on it and can go before or alongside.
