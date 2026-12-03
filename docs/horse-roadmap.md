@@ -57,7 +57,8 @@ How agents work (forks on main, no branches, merges, version numbers), ownership
   includes horse types T0). Then wind and rider carry on, horse separation, rider as a second horse (types T8).
   Continuous skin (long horse) doesn't depend on it and can go before or alongside.
 - Continuous skin + Camera close-up + X-ray on long horses: built in horse-skin.html (1.7.2-Skin, 2026-12-03), waiting
-  for the user's look and merge approval - details in docs/long-horse-roadmap.md.
+  for the user's look, the Camera close-up default and merge approval (would go into horse-turns.html as the next
+  version; user picks the number). Handed over 2026-12-03 15:55 - see "Handover" in docs/long-horse-roadmap.md.
 - rider.html (rider-1.3) and long-horse-test.html stay as working copies; both are still based on 1.3 / 1.4, so they
   rebase onto 1.5 before new work.
 - Horse types: own fork (e.g. horse-types.html), plan in docs/horse-types-plan.md; its T0 step is done inside the

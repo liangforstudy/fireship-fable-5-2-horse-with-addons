@@ -94,6 +94,49 @@ details). Copy of claude/long-horse-roadmap.md.
   - Still open: the old section-piece sculpt before the skin is one ~1.2 s step (headless); faint groove where the
     shoulder blade meets the topline; fine hair grain doesn't quite continue where the first section's legs meet his
     front body.
+
+#### Handover (2026-12-03 15:55) - for the next agent on horse-skin.html
+Ask the user for your role first (AGENTS.md). State: everything above is pushed (last skin commit bfd3170); the fork is
+1.7.2-Skin = horse-turns.html 1.7.2 + the skin work. Not merged into the main page - the user decides.
+
+Waiting on the user:
+1. Their look on the phone (One skin vs Pieces toggle, gaits, gap sliders).
+2. The Camera close-up default (Fade for now; Off / Fade / Keep out / Keep out + fade; styles Dots / See-through /
+   Cut-away).
+3. Merge approval -> three-way merge into horse-turns.html (base = horse-turns.html 1.7.2, ours = horse-skin.html,
+   theirs = main page at that time), next version number from the user. Main has the multi-horse rewrite next;
+   merging before it starts saves that agent a merge.
+
+Open items (small first): the old section-piece sculpt (buildLongShapes(false), ~1.2 s headless) is still one step -
+split it per kind / detail level like skinSteps; real-phone fps check (skin piece ~4.3k tris per section at full
+detail, plus legs: F 25k / B 31k at full detail, LOD 3 levels); faint leg edge at the gallop with 0.5 m gap sliders;
+shoulder-blade groove; hair grain where the first section's legs meet his front body. Bigger: X-ray bones per segment,
+horse separation (cut the one skin at a coupling; needs the multi-horse rewrite), legs growing out of the belly.
+
+Where things are in horse-skin.html (search these names):
+- Block "continuous skin (1.7-Skin)" (after setLongCount): SKIN state; sampleProfile / profAt (ring outlines r(angle)
+  every 1 cm, angle 0 = up); skinSteps / buildSkinShapes (build in steps; the + button runs the steps with the toast,
+  setLongCount() called directly builds all at once); buildSkinLegs (section legs minus the trunk skin, edges sunk);
+  clipBody (his skin cut on two planes: front body ends SKIN_FWD = 0.20 m in front of J_CUT, hindquarters start at
+  J_CUT; deltaF / deltaB = his cut edges vs the sampled outline); skinAnchors (his front, each section, his hips:
+  outline range sa..sb, rigid range ra..rb from the legs' edges, outline ease pt, frame blend st, piece boundary m);
+  skinBlend / ringAt (the tube's shape at distance s behind J); buildPiece (one piece of tube per anchor, 3 detail
+  levels, shared end rings, cached by pieceKey); legVariant (each section's legs made for their place, cached in
+  SKIN.legCache); rebuildSkin (runs from updateLong when SKIN.dirty); applyLongMaterials (X-ray).
+- Frames: front = SKIN.holdF (child of loin, = his rest coordinates), back = SKIN.holdB (child of hips), sections =
+  their root bone. The tube's skeleton per piece is [prev, own, next] frame with translation-only bone inverses.
+- Coat material (makeCoatMaterial) has the camera fade (CAMF, FADE_GLSL) for everything wearing the coat, and a
+  {skin: true} variant that eases the hair grain between sections (attribute aNx). camClose() runs in the main loop
+  before render (Keep out push + fade uniforms).
+- Drawer: "Body: One skin / Pieces" (Long horse, rule longHorse), Camera section (rule camFade).
+
+Tests (tests/horse-tests, README): skin1.js (holes + One skin vs Pieces shots, ~8 min), skinload1.js (loading and
+rebuild timings, ~35 s), plus long5 / gaps1 / gaitstop2 / stopstart1 / showhidden1. Headless gotchas found:
+- python http.server on :8765 sometimes dies between runs - restart it in a loop (while true; do python3 -m
+  http.server 8765; done) in /tmp/t.
+- Stepped tests stub requestAnimationFrame; anything that awaits nextFrame() (X-ray's first toggle, the + button's
+  build) then never finishes - give it a timer-based rAF for that step.
+- Regenerate /tmp/t/index.html and live.html (README sed lines) from horse-skin.html after every edit.
 - Why: each segment is its own overlapping piece of body, so close up you see seams: a vertical ridge where one
   segment's edge sits on the next, a faint line along the side where the back's top piece meets the barrel, a dimple
   where the end piece meets his own hindquarters, and smeared coat where the skin is stretched across a gap.
