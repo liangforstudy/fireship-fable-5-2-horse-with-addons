@@ -88,9 +88,11 @@ details). Copy of claude/long-horse-roadmap.md.
 - P2 More life in the gaits (walk nod, hip roll, breathing, sweat, in-between strides), per unit with Brain timing.
 - P3 Feedback and feel (hoof dust, hoof sounds per pair with a cap for phones, wave camera, ears).
 
-### Flank tuck (idea, 2026-12-03)
-- The belly bulge in front of his own hind legs sits where a real flank tucks inward; option to reshape it (and
-  the area in front of each back pair) into a flank tuck. Waiting for the user's go.
+### Flank tuck: DONE (1.4.1-Long, 2026-12-03)
+- "Flank tuck" toggle (Long horse section, on by default): in front of each pair of hind legs the belly line rises
+  toward the leg like a real flank - his own flank shows through the back join, and back segments get the same
+  tuck in front of the stifle. Off: the rounder belly from before (bulge in front of his own hind legs unless a
+  back pair is in front of them).
 
 ### Earlier ideas still open
 - Drag the rump to stretch the body; legs grow out of the belly at about 1.6x (user's plan, 2026-11-26).
