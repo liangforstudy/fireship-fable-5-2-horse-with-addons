@@ -75,7 +75,8 @@ Everything about the horse exists once for the whole page:
   WX / HX / BMAX, hoof sizes, sounds. `defineAnatomy(type)` and `coatColor(type, ...)` read it.
 
 ### Steps (each one ends with the page looking and moving exactly the same unless it says otherwise)
-- M0 Golden baseline (before touching code): record a scripted run on 1.6 - stand, walk, trot, canter, gallop,
+- M0 Golden baseline (before touching code) - recorder written (tests/horse-tests/golden-mh.js), not yet run
+  successfully; baseline to be recorded from 1.7 (the json name in the script says 1.6 - rename it): record a scripted run on 1.6 - stand, walk, trot, canter, gallop,
   turns, skid, rear, rider on / off / mount, cart, long horse n=3 Brain gait - saving bone positions and hoof
   positions every frame at a fixed 60 fps, plus a few renders. New test tests/horse-tests/golden-mh.js compares
   against it (numbers within 1e-5, renders pixel diff ~0).

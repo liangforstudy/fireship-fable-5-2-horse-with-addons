@@ -40,6 +40,17 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   the layout never moves (hitch cart); the pressed control stays put; the switch starts off after a reload; source check that no `.disabled =`, `style.display`, rideOnly / off-now are left.
   Prints timings per part (~3 min headless). `node showhidden1.js`
 
+## Multi-horse rewrite golden test (M0)
+- golden-mh.js - steps the page at a fixed 60 fps with a seeded Math.random through a scripted run (gaits, turns,
+  skid, rear, rider trot / gallop / get off / walk back / get on, cart, long horse 3 sections Brain gait) and records
+  every bone, the tail springs, horse state, rider, cart and long sections every 5th frame.
+  `node golden-mh.js record ../../horse-turns.html` writes golden-mh-1.6.json (rename to the page's version);
+  `node golden-mh.js check ../../multi-horse.html` compares (env TOL, default 2e-4). Needs the live-page server setup
+  above (/tmp/t on :8765, the server must stay running for the whole run).
+  STATUS: written, NOT yet run successfully. The one attempt was stopped after 10 min without output - first job is
+  to get it running (likely: the server wasn't up, or the async waits for rider / long horse builds stall while the
+  frame loop is stopped) and maybe shorten the script; then record the baseline from 1.7.
+
 ## Long horse and grass
 - long2.js, long4.js - triangle counts with N body sections, with the whole body in view
 - grass.js, grass2.js, grass3.js - old vs new grass triangles, side-by-side look, cell visibility/counts
