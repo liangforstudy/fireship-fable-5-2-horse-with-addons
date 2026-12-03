@@ -1,4 +1,12 @@
-# Realistic horse
+# Fireship’s Fable 5.2 Realistic horse
+
+Based on top of the Realistic horse from typescript.dev but something definitely seems off:
+
+Soon: (when this game is near completion) an achievement system that is designed to encourage you to explore what I have added on top of it!
+
+If my game inspires you, Ideas welcome! Just send me an issue or a pr!
+
+## what is this about ?
 
 A playable, procedural horse in a single HTML file (three.js): walk, trot, canter, gallop and turns, a rider, a two-wheel cart full of apples, and an apple-feeding idle.
 
