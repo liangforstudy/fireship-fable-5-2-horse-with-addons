@@ -130,6 +130,18 @@ details). Copy of claude/long-horse-roadmap.md.
   - Tests: skin1.js 0 holes stand / walk / gallop / turn (~8 min), new skinlook1.js (One skin + Relief / plain /
     Pieces from the same camera near / mid / far, ~1 min), showhidden1.js all passed (~5 min).
   - Waiting: the user's look on the phone (is the crease deep enough / too much).
+- Relief customising - ON HOLD until after the multi-horse rewrite (user, 2026-12-03: these are add-ons, not bug
+  fixes). Planned:
+  - Sliders under the Relief switch: crease depth / width, crease on back and belly vs sides, rib depth / spacing,
+    muscle (boost or flatten the shoulder and thigh swells).
+  - Randomizer: dice + seed number; each unit gets its own small differences, same seed = same horse, with a
+    strength slider (0 = every unit alike).
+  - Per unit for now (one setting / pattern repeated on every unit). Shaping the whole body section by section
+    needs a preset system first - later.
+  - No saving between visits for now; if settings are saved later, it comes with a reset button (like Mixmo).
+  - Painting the relief (raise / lower / smooth / erase brush in a Paint mode, later coat colour too) comes last,
+    after the rewrite and after the sliders. The tube is addressed by (distance along the body, angle round), so a
+    painted height map fits it directly.
 
 #### Handover (2026-12-03 15:55) - for the next agent on horse-skin.html
 See "Skin + rearing coordination" (below, before Rearing): rearing needs the skin, so the skin merges first.
