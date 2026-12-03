@@ -13,6 +13,9 @@ details). Copy of claude/long-horse-roadmap.md.
 - Belly: the stretch from a front pair to the back pair behind it. Slider: "Belly (F to B)".
 - Withers: the ridge on a horse's back between the shoulder blades, just behind the neck (where the saddle's front
   sits). Croup: the top of the rump.
+- Barrel (real horse anatomy): the trunk - ribcage and belly between the front legs and the hindquarters. In a long
+  horse, the body of the belly stretch (F to B) is a barrel. Flank: the back end of the barrel, between the last
+  rib and the hind leg, where the belly tucks up. Coupling (B to F) has no real-horse equivalent.
 
 ## Design direction (user, 2026-12-03)
 - A long horse reads as a horse train: a chain of units, each with its own shoulders, ribcage and belly. That's
@@ -39,6 +42,10 @@ details). Copy of claude/long-horse-roadmap.md.
 - 1.2.3-Long (2026-12-03): P1 body wave on his own spine (normal horse too): croup rises as the hind legs push off,
   then the withers; neck pumps against it; 3 cm lift while all four hooves are off the ground; full at the gallop,
   half at the canter, fades in the skid; "Body wave" toggle. The segments' hump now follows each pair's timing.
+
+- 1.3-Long (2026-12-03): long-horse-test.html rebuilt on horse-turns.html 1.3 (rider work merged).
+- v1.4 (2026-12-03): all of the above merged into horse-turns.html (the main page). long-horse-test.html stays as
+  the working copy for new long horse work (label 1.4-Long) and gets merged into the main page again when approved.
 
 ## Tests (tests/horse-tests, see its README)
 - long5.js (leg order, topline steps), wave1.js (body wave), gaps1.js (gap sliders, belly join), brain1.js (Brain
@@ -76,6 +83,10 @@ details). Copy of claude/long-horse-roadmap.md.
 ### Next from the horseback polish plan
 - P2 More life in the gaits (walk nod, hip roll, breathing, sweat, in-between strides), per unit with Brain timing.
 - P3 Feedback and feel (hoof dust, hoof sounds per pair with a cap for phones, wave camera, ears).
+
+### Flank tuck (idea, 2026-12-03)
+- The belly bulge in front of his own hind legs sits where a real flank tucks inward; option to reshape it (and
+  the area in front of each back pair) into a flank tuck. Waiting for the user's go.
 
 ### Earlier ideas still open
 - Drag the rump to stretch the body; legs grow out of the belly at about 1.6x (user's plan, 2026-11-26).
