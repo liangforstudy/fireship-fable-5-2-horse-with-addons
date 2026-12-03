@@ -342,11 +342,23 @@ See "Skin + rearing coordination" above before starting.
     - Crouch: the REAR_SPREAD (3) pairs nearest him bend, 100 / 65 / 30 % of REAR_CROUCH (0.3 rad = 17 deg at each
       leg joint), none after; his own hind pair crouches too when it's one of the nearest (1-2 sections). Hooves
       stay on the ground (each crouched pair drops by however much its legs shortened).
-    - Drawer, Long horse group: Rear crouch (0-34 deg), Rear spread (1-6 pairs), Rear reach (0-0.8 m) sliders,
-      Show hidden rule longHorse; not saved.
+    - Drawer, Long horse group: Rear crouch (0-46 deg, default 23 since 23:40), Rear spread (1-6 pairs) sliders
+      (Rear reach removed 23:40), Show hidden rule longHorse; not saved.
     - Tests: rear1.js all passed (6.7 min), showhidden1.js all passed (5.5 min).
     - Not done yet: the round hip / thigh mass at the bottom of the bowl (to add if the bowl still looks thin),
       the dip between pairs (comes from the crouch for now).
+  - User's look (23:12): (1) the legs bent only as he went up and came down, not during the rear; (2) the part in
+    the air "mysteriously extends" while rearing. Talked through (23:13-23:17): a smooth arc needs body length that
+    isn't there today (the gap in front of the first pair is ~11 cm). Options: A) share the turn over the loin, the
+    gap and a tipped first section (three gentler bends); B) a real bendy spine with joints along each section;
+    C) borrow length from the gap behind. USER CHOSE B, for the multi-horse rewrite agent - written up in
+    docs/horse-roadmap.md under the rewrite steps ("Long horse bendy spine - the rearing bowl").
+  - FIXED (23:40): (1) the hind-type pairs' crouch folded the leg the wrong way - it straightened the already-bent
+    hind leg and lifted the section 14 cm, so mid-rear they looked unstressed (the bend seen at the start / end was
+    the blend with his own rearing hind legs). Now they fold properly (stifle forward, hock back); default crouch
+    REAR_CROUCH 0.4 rad (23 deg) at each joint - a hind-type pair sinks ~23 cm, a front-type one less. (2) The reach
+    trick is gone (REAR_REACH 0, the Rear reach slider removed): nothing stretches; the waist is the tight bend again
+    until the bendy spine. rear1.js now also checks the nearest pair really crouches at the peak.
 Problem on main (user's iPhone screenshot): his body pitches up 50 deg about his own hip, but on a long horse his
 hindquarters have moved to the end of the line. So the front rears about the cut point J, every section stays level
 (they only rise and fall with J: `bob`), and the back folds sharply at the cut. With 1 section his hindquarters at the

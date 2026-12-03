@@ -208,10 +208,9 @@
     <div class="slide" id="rowBB" data-when="oddBB"><label for="gBB">B to B gap</label><input id="gBB" type="range" min="0.5" max="2.5" step="0.02" value="1.06"><output id="gBBV">1.06 m</output></div>
     <p class="hint">Hoof-to-hoof distance from a front pair to the back pair behind it (the belly), from a back pair to the next front pair (the coupling, where the train would split), and between two front or two back pairs in a row (odd counts only: F F B or F B B). The skin stretches between them.</p>
     <p class="hint">His own hind legs always stay at the back. With an odd number of added pairs, choose whether the extra pair is a back pair (F B B) or a front pair (F F B).</p>
-    <div class="slide" data-when="longHorse"><label for="rCr">Rear crouch</label><input id="rCr" type="range" min="0" max="0.6" step="0.01" value="0.3"><output id="rCrV">17°</output></div>
+    <div class="slide" data-when="longHorse"><label for="rCr">Rear crouch</label><input id="rCr" type="range" min="0" max="0.8" step="0.01" value="0.4"><output id="rCrV">23°</output></div>
     <div class="slide" data-when="longHorse"><label for="rSp">Rear spread</label><input id="rSp" type="range" min="1" max="6" step="1" value="3"><output id="rSpV">3 pairs</output></div>
-    <div class="slide" data-when="longHorse"><label for="rRe">Rear reach</label><input id="rRe" type="range" min="0" max="0.8" step="0.02" value="0.4"><output id="rReV">0.40 m</output></div>
-    <p class="hint" data-when="longHorse">Rearing with body sections: his front tips up from the front of the line and the pairs nearest him crouch under the load. Rear crouch: how far the nearest pair bends at each leg joint. Rear spread: how many pairs bend, each a little less going back (3 = 100 / 65 / 30 %), none after that. Rear reach: how far his front sits ahead of the line at the top, so his back sweeps up in one long curve (0 = a tight bend).</p>
+    <p class="hint" data-when="longHorse">Rearing with body sections: his front tips up from the front of the line and the pairs nearest him crouch under the load. Rear crouch: how far the nearest pair bends at each leg joint. Rear spread: how many pairs bend, each a little less going back (3 = 100 / 65 / 30 %), none after that.</p>
     <div class="row"><button id="lodB" class="pill on">Detail by distance</button><button id="shB" class="pill on">Far shadows</button></div>
   </section>
   <section>
@@ -3234,11 +3233,12 @@ const HIPS_REST = new V3(REST.hips[0] - REST.loin[0], REST.hips[1] - REST.loin[1
 function restoreHips() { if (!LONG.hipsMoved) return; B.hips.position.copy(HIPS_REST); B.hips.quaternion.identity(); B.hips.updateMatrixWorld(true); LONG.hipsMoved = false; }
 const _rearV = new THREE.Vector3(), _rearA = new THREE.Vector3(), _rearQ = new THREE.Quaternion();
 // rearing on a long horse (user's drawings, 2026-12-03, docs/look/rear-bowl-drawing-*.jpg): his back stays
-// straight (REAR_WAIST 0); his front sits REAR_REACH m ahead of the line at the top, so the skin between them sweeps
-// up in one long bowl; the REAR_SPREAD pairs nearest the load crouch (front-type or hind-type, his own hind pair
-// too if it's one of them), sloping down 100 / 65 / 30 % (3 pairs) of REAR_CROUCH rad at each leg joint, none
-// from the next pair on (user, 2026-12-03); hooves kept on the ground. Sliders: Rear crouch / Rear spread / Rear reach.
-let REAR_WAIST = 0, REAR_REACH = 0.4, REAR_CROUCH = 0.3, REAR_SPREAD = 3;
+// straight (REAR_WAIST 0); REAR_REACH (his front ahead of the line) is 0 - it stretched the body (user: "mysteriously
+// extends"). The real bowl back needs a bendy spine: left to the multi-horse rewrite. The REAR_SPREAD pairs nearest
+// the load crouch (front-type or hind-type, his own hind pair too if it's one of them), sloping down 100 / 65 / 30 %
+// (3 pairs) of REAR_CROUCH rad at each leg joint, none from the next pair on (user, 2026-12-03), for the whole rear;
+// hooves kept on the ground. Sliders: Rear crouch / Rear spread.
+let REAR_WAIST = 0, REAR_REACH = 0, REAR_CROUCH = 0.4, REAR_SPREAD = 3;
 const rearBendW = i => i >= REAR_SPREAD ? 0 : REAR_SPREAD === 1 ? 1 : 1 - 0.7 * i / (REAR_SPREAD - 1);   // i = pair behind him (0 = first section, LONG.n = his own hind pair)
 // hoof (sole) in the lowest leg bone's frame, so a bent pair can be lowered until its hooves are back on the ground
 const REAR_HOOF = { F: [0.525 - 0.455, 0.08 - 0.50, 0], B: [-0.70 + 0.775, 0.08 - 0.21, 0] };
@@ -3250,7 +3250,8 @@ function rearBend(K, type, i, rw) {
     for (const j of type === 'B' ? [4, 8] : [3, 6]) y = Math.min(y, K.bones[j].localToWorld(_rearV.set(...REAR_HOOF[type])).y); return y; };
   const y0 = hoofY(), a = REAR_CROUCH * w;
   // a zig-zag bend (upper bone, middle bone back twice as far, lower bone), so each hoof stays under its pair
-  const zz = type === 'B' ? [[1, -a], [2, 2 * a], [3, -a], [5, -a], [6, 2 * a], [7, -a]] : [[1, a], [2, -2 * a], [3, a], [4, a], [5, -2 * a], [6, a]];
+  const zz = type === 'B' ? [[1, a], [2, -2 * a], [3, a], [5, a], [6, -2 * a], [7, a]] :   // hind legs fold the other way (stifle forward, hock back)
+    [[1, a], [2, -2 * a], [3, a], [4, a], [5, -2 * a], [6, a]];
   for (const [j, ang] of zz) K.bones[j].quaternion.premultiply(_rearQ.setFromAxisAngle(ZA, ang));
   const drop = hoofY() - y0; K.group.position.y -= drop;
   if (i === 0) LONG.rearDrop0 = drop;
@@ -3337,7 +3338,7 @@ function updateLong(dt) {
   if (rw > 0) {   // rearing: his own hind legs, far behind, stand - and crouch under the load like every pair
     HIND_REC.forEach((nm, k) => B[nm].quaternion.slerp(LONG.standH[k], rw));
     const a = REAR_CROUCH * rw * rearBendW(LONG.n);
-    for (const [nm, ang] of [['femL', -a], ['tibL', 2 * a], ['hcanL', -a], ['femR', -a], ['tibR', 2 * a], ['hcanR', -a]]) B[nm].quaternion.premultiply(_rearQ.setFromAxisAngle(ZA, ang));
+    for (const [nm, ang] of [['femL', a], ['tibL', -2 * a], ['hcanL', a], ['femR', a], ['tibR', -2 * a], ['hcanR', a]]) B[nm].quaternion.premultiply(_rearQ.setFromAxisAngle(ZA, ang));
   }
   // his own hindquarters at the end: J sits on the path n sections back, facing along the path
   const sE = LONG.sAt[LONG.n] + brainSlack(LONG.n + 1); pathAt(sE, _pa); pathAt(sE + 0.4, _pb);
@@ -3840,7 +3841,7 @@ async function changeLong(d) {
   }
   setLongCount(n);
 }
-for (const [id, set, fmt] of [['rCr', v => REAR_CROUCH = v, v => Math.round(v * 180 / Math.PI) + '°'], ['rSp', v => REAR_SPREAD = v, v => v + (v === 1 ? ' pair' : ' pairs')], ['rRe', v => REAR_REACH = v, v => v.toFixed(2) + ' m']]) {
+for (const [id, set, fmt] of [['rCr', v => REAR_CROUCH = v, v => Math.round(v * 180 / Math.PI) + '°'], ['rSp', v => REAR_SPREAD = v, v => v + (v === 1 ? ' pair' : ' pairs')]]) {
   const inp = document.getElementById(id), out = document.getElementById(id + 'V');
   inp.addEventListener('input', () => { set(+inp.value); out.value = fmt(+inp.value); });
 }

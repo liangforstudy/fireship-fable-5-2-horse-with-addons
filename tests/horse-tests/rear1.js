@@ -1,6 +1,7 @@
 // 1.7.2-Rear: rearing on a long horse. For 0-3 body sections (odd and even), One skin and Pieces: rears from a stand,
 // steps to the peak (fixed 60 fps) and checks
 //  - his hindquarters at the end of the line stay level (pitch of the hips frame, deg) and on the ground (hoof heights)
+//  - the nearest pair is really crouched at the peak (its section sank by > 1 cm)
 //  - every pair keeps its hooves on the ground: height of the lowest hoof (sole point of the last leg bone, m)
 //  - the topline along the body has no sharp V (biggest bend between neighbouring samples, deg)
 //  - the One skin has no holes (rays all round the tube, like skin1.js)
@@ -75,7 +76,8 @@ const T0 = Date.now(), lap = t => ((Date.now() - t) / 1000).toFixed(1) + ' s';
         }
       }
       meshes.forEach((m, i) => m.boundingSphere = saved[i]);
-      return { peak: +best.toFixed(3), peakAt, hipPitch, hisHind, pairLow: pairLow.map(v => +v.toFixed(3)), maxBend: +maxBend.toFixed(1), bendAt: +bendAt.toFixed(1), holes: miss + '/' + tot, tailJump: +(maxJump * 100).toFixed(1) };
+      const drop0 = h.LONG.rearDrop0 || 0;   // how far the nearest pair sank by crouching (m) - it must really crouch mid-rear
+      return { drop0: +drop0.toFixed(3), peak: +best.toFixed(3), peakAt, hipPitch, hisHind, pairLow: pairLow.map(v => +v.toFixed(3)), maxBend: +maxBend.toFixed(1), bendAt: +bendAt.toFixed(1), holes: miss + '/' + tot, tailJump: +(maxJump * 100).toFixed(1) };
     }, {n, on});
     const k = on ? 'skin' : 'pieces';
     for (const [name, side, f] of [['side', 4.5 + n * 1.2, 0.45], ['end', 3, 0.95], ['waist', 2.2, 0.02]]) {
@@ -86,6 +88,7 @@ const T0 = Date.now(), lap = t => ((Date.now() - t) / 1000).toFixed(1) + ' s';
     }
     const bad = [];
     if (r.peak < 0.9) bad.push('no rear');
+    if (n > 0 && r.drop0 < 0.01) bad.push(`nearest pair not crouched at the peak (sank ${r.drop0} m)`);
     if (n > 0 && Math.abs(r.hipPitch) > 8) bad.push('his end tips ' + r.hipPitch.toFixed(1) + ' deg');
     if (n > 0 && r.hisHind > 0.12) bad.push('his hind hooves off the ground ' + r.hisHind.toFixed(2));
     r.pairLow.forEach((y, i) => { if (Math.abs(y - 0.08) > 0.05) bad.push(`pair ${i} hoof at ${y.toFixed(2)} m`); });

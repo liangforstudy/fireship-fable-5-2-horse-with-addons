@@ -229,6 +229,16 @@ Everything about the horse exists once for the whole page:
   front-type section legs sliding mid-stride (~4 m per 6 s at the walk, found with brainslip1.js while making 1.7.4).
   The Brain ripple (seq / D per pair) then only times when each pair starts; waiting pairs stay planted. Changes how
   the legs move, so it comes after the golden-matched steps (M1-M3), not inside them.
+- Long horse bendy spine - the rearing "bowl" (user's choice B, 2026-12-03 23:17; for the rewrite agent): when a long
+  horse rears, his front tips up 50 deg and the backbone must sweep up from the level line in ONE smooth arc, like a
+  bowl or a skateboard / Red Bull ramp (user's drawings: docs/look/rear-bowl-drawing-*.jpg), with nothing stretching.
+  Today each body section is rigid and the skin only bends in the short gaps between sections (~11 cm in front of
+  the first pair), so 50 deg there is a notch; moving his front ahead of the line to make room stretched the body
+  (user: "mysteriously extends") and was removed. Needed: joints along each section's length (a spine bone chain
+  through the skin pieces and the section legs' upper muscles), so the bend spreads over his back, the gap and the
+  front of the first section. Also from the drawings: a round hip / thigh mass at the bottom of the bowl over each
+  crouched pair, and a slight dip in the back between pairs. Details and what's built today (crouch of the 3 nearest
+  pairs, Rear crouch / Rear spread sliders): docs/long-horse-roadmap.md, "Rearing". After M3 (sections on `A`).
 
 ### Working rules for the rewrite
 - Fork: multi-horse.html from the main page as it is after the bug fixes (1.7.2 today), label e.g. "1.7.2-MH".
