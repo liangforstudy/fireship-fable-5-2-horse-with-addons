@@ -1,6 +1,6 @@
 # Fireship’s Fable 5.2 Realistic horse
 
-Based on top of the Realistic horse from typescript.dev but something definitely seems off:
+Based on the Realistic procedural horse from [typescript.dev](https://typescript.dev). but something seems off...
 
 Soon: (when this game is near completion) an achievement system that is designed to encourage you to explore what I have added on top of it!
 
@@ -23,8 +23,6 @@ A playable, procedural horse in a single HTML file (three.js): walk, trot, cante
 See each tests folder's README for how to run them.
 
 See [ROADMAP.md](ROADMAP.md) for what's done and what's next. Planned to be brought into [Mixmo](https://github.com/liangforstudy/mixmo).
-
-Based on the procedural horse from [typescript.dev](https://typescript.dev).
 
 ## How it was extracted
 
