@@ -51,6 +51,11 @@ is the shared plan: read it before starting, edit only your own section.
 - Shared hot spots (main loop, drawer UI, horse root and spine bone transforms, saddle anchor, version number):
   note them in the commit message so the merge into the main page knows; the main page's version number changes
   only at merge time (forks use their own labels, e.g. 1.4-Long).
+- Hiding / greying controls (user, 2026-12-03, ALL agents, every page): whenever a control should be hidden or
+  greyed out because it doesn't apply right now, it goes through the one "Show hidden buttons" system (see "Version
+  1.5 - One Show hidden system" below). Never hide or grey a control by itself (no own CSS class, no bare
+  `disabled`, no `style.display`), because then "Show hidden buttons" can't see it. Until 1.5 is merged, use the
+  existing `.na` class (hidden normally, greyed with Show hidden buttons on) and nothing else.
 - Contracts: the saddle anchor (front section on a long horse) stays a stable named object the rider attaches to;
   the spine wave writes bone offsets on top of Bend, never replaces it.
 - Rider work is PAUSED after the merge (user, 2026-12-03) until the wind, long horse and horseback polish agents
@@ -132,6 +137,39 @@ is the shared plan: read it before starting, edit only your own section.
   headless: rider on a 3-segment Brain-gait long horse, gallop, get off and on - no errors; long5, wave1 and
   flicker1 tests unchanged. Long horse words, details and tests: claude/long-horse-roadmap.md (also in the repo as
   docs/long-horse-roadmap.md).
+
+## Version 1.5 - One "Show hidden buttons" system (user, 2026-12-03): PLANNED
+For the main page (horse-turns.html); it gets the next version number, 1.5, when merged. Then the forks
+(rider.html, long-horse-test.html, and any new ones) take it over at their next rebase.
+
+The rule: a control that doesn't apply right now is HIDDEN normally and shown GREYED OUT (can't be pressed) while
+"Show hidden buttons" is on. Every control obeys this rule; nothing hides or greys itself on its own.
+
+Why: in 1.4 four separate systems do this, and only some of them follow the button:
+- `.rideOnly` (rider controls): hidden when there's no rider, greyed with Show hidden. Follows the button.
+- `.na` (gap sliders FF / BB, Brain's lead button): follows the button.
+- `.off-now` (Hair sliders while tail springs are off): always greyed, never hidden. Ignores the button.
+- Bare `button.disabled` (Give apple with no apples in reach, Jump off / Get on by rider state, Canter / Gallop
+  with the cart, Steer): always greyed, never hidden. Ignores the button.
+
+Plan:
+- One helper, e.g. `setAvail(el, ok, why)`: marks a control (button, slider row, hint, whole group) available or
+  not, with an optional reason. It only adds or removes one class (`na`) and sets `aria-disabled`; CSS does the
+  rest: `body:not(.showAll) .na { display: none }`, `.na { opacity: .35; pointer-events: none }`.
+- Conditions are named rules in one table, e.g. `{ rider: () => riding, springs: () => HAIR.on, cartGait: ... }`;
+  a control lists its rule with `data-when="rider"` (several allowed). One `refreshAvail()` runs the table after any
+  state change (add/delete rider, hitch, get off/on, toggles), so no control is forgotten.
+- Move everything over: `.rideOnly` -> `data-when="rider"`, `.off-now` -> `data-when="springs"`, the four
+  `disabled` cases -> rules. Remove the old classes and the bare `disabled` toggles.
+- Reasons: the "why" text (feedWhy, cartWhy) shows only while its control is unavailable and Show hidden is on
+  (or always, if the user prefers - ask), so the hint lines follow the same rule.
+- Keyboard keys follow the same rules (F, J, V, C, gait keys do nothing while their button is unavailable).
+- Show hidden buttons state is saved (localStorage, try/catch) so it stays on across reloads.
+- Test: a headless test that walks every state (no rider / riding / off, cart on/off, springs on/off, long horse
+  odd/even, Brain on/off) and checks, for each control, hidden with Show hidden off, greyed and unclickable with
+  it on, normal when it applies. Plus a grep check: no `.disabled =`, `style.display` or old classes left in the
+  page.
+- Shared hot spot (drawer UI): call it out in the commit message.
 
 ## Next (user's order, 2026-11-28)
 - Polish the long horse look (and a harness on the last section when the cart is hitched to it).
@@ -332,7 +370,8 @@ Fun extras for v1.4 (in keeping with Bouncing / Rag doll):
   between the two heads every frame, so it flickers like z-fighting. The flicker is the joke.
 
 ### Multi-headed horse (user, 2026-12-03)
-- A horse with 2 to 6 heads. Each side can have up to six heads.
+- A horse with 2 to 6 heads. Each side (the front end and the back end) can have up to six heads, so up to 12
+  heads in total.
 - Its own feature, separate from the pushmi-pullyu idea above.
 
 ### More
