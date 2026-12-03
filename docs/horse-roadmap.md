@@ -24,6 +24,12 @@ How agents work (forks on main, no branches, merges, version numbers), ownership
 - Handover (2026-12-03 13:50): the user hands the remaining bug fixes to the next agent (ask the user for your role
   and the bug list). Then the multi-horse rewrite (plan approved, below), starting with M0 - see tests/horse-tests
   README for why golden-mh.js hung and how to fix it.
+- horse-rearing-up.html 1.7.2-Rear (2026-12-03 15:25, work in progress): long horse rearing. Main rears about a hip
+  that has moved to the end of the line, so the back folds at the cut and (1 section) his end hindquarters tip up 50
+  deg. Here the first section sits in his body's frame while rearing (legs under his hip, crouched like his own hind
+  legs), the path is held, sections behind stay at standing height with standing legs, end hindquarters stay level.
+  Still open: a V-shaped dip at the joint behind the first section (the continuous skin in horse-skin.html may smooth
+  it), and the tail flicks out with 1 section.
 - Version 1.7.2 (pushed 2026-12-03 14:12): long horse canter / gallop and gait-change
   fix (1.7.1 only covered walk <-> stand). The replayed back pairs read one bin past the recording, which still held
   the pose from a stride ago - after a gait change that's the old gait (pops of 60-74 deg at canter / gallop -> trot,

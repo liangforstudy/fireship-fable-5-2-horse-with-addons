@@ -12,6 +12,7 @@ Long horse details: [docs/long-horse-roadmap.md](docs/long-horse-roadmap.md). Ho
 | `rider.html` | Rider off/on fork (getting on/off, rider on foot). | The agent given the rider off/on role. |
 | `long-horse-test.html` | Long horse + horseback polish fork. | The agent given the long horse / horseback polish role. |
 | `horse-skin.html` | Continuous skin + camera close-up fork (long horse), label `1.7.2-Skin`, from `horse-turns.html` 1.7, rebased onto 1.7.2. | The agent given the long horse continuous skin role. |
+| `horse-rearing-up.html` | Long horse rearing fork, label `1.7.2-Rear`, from `horse-turns.html` 1.7.2 (work in progress). | The agent working on long horse rearing. |
 | `horse-types.html` (to come) | Horse types / breeds fork. | The agent given the horse types role. |
 | `index.html` | Landing page. | Small edits only, called out in the commit. |
 
