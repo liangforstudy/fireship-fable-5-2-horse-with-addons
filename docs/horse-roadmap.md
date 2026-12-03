@@ -28,6 +28,8 @@ What's left, in order (summary; details further down):
 2. Multi-horse rewrite M0-M5 (plan approved, below). Code freeze on the forks during M1-M3.
 3. Waiting on the user: continuous skin + Camera close-up + X-ray in horse-skin.html (look, default, merge approval).
 4. Long horse rearing (horse-rearing-up.html, work in progress): dip behind the first section, tail flick, test.
+   Needs the skin: skin merges first, then rearing rebases onto it ("Skin + rearing coordination" in
+   docs/long-horse-roadmap.md).
 5. After the rewrite: wind and rider carry on, horse separation, rider as a second animal, horse types T1+.
 6. Not started / on hold: horseback polish P2 (gait life) and P3 (dust, sounds, camera), P4 saddle (on hold),
    harness on the last front pair with the cart, bare anthro hooves clipping the stirrups, clumsy mounts / thrown

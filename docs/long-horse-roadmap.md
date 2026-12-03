@@ -96,6 +96,7 @@ details). Copy of claude/long-horse-roadmap.md.
     front body.
 
 #### Handover (2026-12-03 15:55) - for the next agent on horse-skin.html
+See "Skin + rearing coordination" (below, before Rearing): rearing needs the skin, so the skin merges first.
 Ask the user for your role first (AGENTS.md). State: everything above is pushed (last skin commit bfd3170); the fork is
 1.7.2-Skin = horse-main.html 1.7.2 + the skin work. Not merged into the main page - the user decides.
 
@@ -186,7 +187,52 @@ rebuild timings, ~35 s), plus long5 / gaps1 / gaitstop2 / stopstart1 / showhidde
   walk on its own (AI) or stand; can two horses join back together; which half keeps the saddle and rider (the
   front, under the saddle-anchor contract).
 
+### Skin + rearing coordination (user, 2026-12-03: rearing needs the skin)
+Two agents, two forks, both from horse-main.html 1.7.2: horse-skin.html (1.7.2-Skin, skin agent) and
+horse-rearing-up.html (1.7.2-Rear, rearing agent). The rearing look is only final with the One skin, so they have to
+come together. Read this before either of you starts.
+
+Where they overlap (diff vs main, 2026-12-03): both edit `updateLong`, but not the same lines.
+- Skin adds three hooks there: `rebuildSkin()` when SKIN.dirty (top), `setPieceLod` per section (after castShadow),
+  and the end pieces instead of `stretchJoints()` (bottom). Everything else of the skin is its own block.
+- Rearing changes the motion only: path held, `bob` faded, first section moved into `bodyFrame('loin', ...)`, leg
+  poses (`LONG.live`, `LONG.standH`), `LONG.end.y`, rear pitch taken out of `_hq`. Plus `_Mr` and a few lines in
+  `recordHind`. No skin code.
+- Both also change the version label (line ~238) - keep main's number, the user picks the new one.
+So a merge is small and mostly mechanical.
+
+Why it should just work: the skin's tube follows frames, it isn't re-sculpted while moving. Front piece = SKIN.holdF
+(child of loin, so it pitches up with the rear), each section = its root (the first section's root is the one rearing
+puts in his body frame), back = SKIN.holdB (child of hips, which rearing keeps level). So the tube bends with
+whatever rearing does - the V-shaped dip behind the first section becomes one 50 deg bend in the skin, across the
+gap between the pitched first section and the level second one.
+
+Who owns what (so nobody edits the other's code):
+- Rearing agent: where the sections, legs and his ends are while rearing (all of the rearing lines above), the tail
+  flick, the rearing test.
+- Skin agent: how the tube looks across a joint (skinBlend / ringAt / frame blend `st`, piece frames). If the skin
+  pinches, folds or shows its inside across the 50 deg bend, that's a skin fix, not a rearing one.
+- The dip itself: rearing first tries it with One skin on; if the shape still dips (it's where the sections are, not
+  the skin), the rearing options stand (share the bend over 1-2 sections, or pivot the first section nearer its back).
+- Tail (look of the tail root): the wind agent, see horse-roadmap "Wind: tail root fix". The tail flick while
+  rearing stays with the rearing agent (it comes from his hindquarters jumping between poses).
+
+Order (proposed, waits for the user):
+1. Skin agent: finish the user's look check, the Camera close-up default, then the three-way merge of horse-skin.html
+   into horse-main.html (base 1.7.2) as the next version, with the user's approval. Also saves the multi-horse
+   rewrite a merge.
+2. Rearing agent: rebase horse-rearing-up.html onto that new main (three-way, base 1.7.2, theirs = new main), check
+   the rear at the peak with 0-3 sections in One skin and Pieces, odd and even counts, then fix the dip / tail flick.
+3. Skin agent, if step 2 shows skin faults at the bend: fix them in the skin block on its own fork, merge again.
+4. Rearing merges into main when the user approves.
+If the user wants rearing checked before the skin is approved: the rearing agent may make a local, unpushed test copy
+(horse-skin.html + the rearing lines) just to look, then throws it away - no third fork, no pushing to someone
+else's page.
+Timing: both merges should land before the multi-horse rewrite starts M1 (code freeze on forks during M1-M3).
+Tests to run together: skin1, skinload1, long5, gaps1, gaitstop2, stopstart1, showhidden1, plus the new rearing test.
+
 ### Rearing (horse-rearing-up.html, 1.7.2-Rear, work in progress, 2026-12-03)
+See "Skin + rearing coordination" above before starting.
 Problem on main (user's iPhone screenshot): his body pitches up 50 deg about his own hip, but on a long horse his
 hindquarters have moved to the end of the line. So the front rears about the cut point J, every section stays level
 (they only rise and fall with J: `bob`), and the back folds sharply at the cut. With 1 section his hindquarters at the
