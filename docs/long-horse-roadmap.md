@@ -359,6 +359,14 @@ See "Skin + rearing coordination" above before starting.
     REAR_CROUCH 0.4 rad (23 deg) at each joint - a hind-type pair sinks ~23 cm, a front-type one less. (2) The reach
     trick is gone (REAR_REACH 0, the Rear reach slider removed): nothing stretches; the waist is the tight bend again
     until the bendy spine. rear1.js now also checks the nearest pair really crouches at the peak.
+  - User (23:47): rearing is now called "Giddy up!" in the app (the button, its hint, the Space key line, the
+    Giddy-up crouch / Giddy-up spread sliders) - "rear" was confusing next to the back (rear) legs. Code names stay
+    (rearUp, state.rear, REAR_*). Giddy-up crouch default 9 deg (user). Fixed: only the hind-type pairs looked
+    stressed - at the same angle a front leg sank ~10x less (0.3 cm vs 8 cm at 9 deg). Now every pair sinks the same
+    for its share: hind-type pairs bend by the slider, front-type pairs bend as far as it takes (bisection) to sink
+    REAR_SINK 0.52 m per rad like a hind pair would. At 9 deg, 3 sections: 8.0 / 5.3 / 2.2 cm (100 / 65 / 30 %).
+    Open: at a deep crouch (~23 deg) a small pale patch (the skin's inside) shows on the belly by a front-type pair.
+    Tests: rear1.js all passed (7.1 min), showhidden1.js all passed (5.5 min).
 Problem on main (user's iPhone screenshot): his body pitches up 50 deg about his own hip, but on a long horse his
 hindquarters have moved to the end of the line. So the front rears about the cut point J, every section stays level
 (they only rise and fall with J: `bob`), and the back folds sharply at the cut. With 1 section his hindquarters at the
