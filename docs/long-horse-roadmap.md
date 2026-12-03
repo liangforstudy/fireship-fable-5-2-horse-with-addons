@@ -108,6 +108,19 @@ details). Copy of claude/long-horse-roadmap.md.
   walk on its own (AI) or stand; can two horses join back together; which half keeps the saddle and rider (the
   front, under the saddle-anchor contract).
 
+### Terrain, water and electricity (user, 2026-12-03)
+The horse train (long horse) reacts to the world along its whole length, not only at the head:
+- Terrain and slopes: every leg pair stands on the ground under it, so the body follows hills and dips segment by
+  segment (each unit pitches and rolls with its own pair). On ground steep or slippery enough to make a horse
+  slide, it slides - per segment, so part of the train can slip while the rest holds. Open: which ground counts as
+  slippery (steepness, mud, ice) and what the slide looks like.
+- Water: shallow water (splashes, slower, legs lift higher) and deep water (wades, then swims; segments float
+  and paddle). Each segment reacts when it reaches the water, so the train enters it pair by pair.
+- Electricity: spooked by electricity (e.g. an electric fence) touched by the front OR by any segment of the train;
+  the spook starts at that segment and runs along the body from there.
+- Needs a terrain / world system first (today the ground is flat grass). The per-segment reaction fits the Brain
+  idea (each unit like its own horse) and the multi-horse rewrite (each segment able to react on its own).
+
 ### X-ray on long horses
 - Today X-ray only shows his own body; the segments stay solid. Fix: segments and joins switch to the
   see-through X-ray material too.
