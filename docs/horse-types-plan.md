@@ -179,6 +179,11 @@ Goal (user, rider-1.3 notes): the horse-like rider "more or less mirrors the mai
   keeps one rhythm (the front-most type's gait table, or Brain gait) so the legs stay in step.
 - UI: a "Type" picker per part (rider, each head, each section, each pushmi-pullyu end), defaulting to "Same as
   horse", plus Animal-like / Human-like. Part pickers live with their feature (Long horse group, Heads group...).
+- **Clothes** (user, 2026-12-03): a separate clothes agent may add real cloth simulation, or faked cloth that
+  moves like real cloth, for the human / Human-like riders. This plan doesn't own clothes; it only promises the
+  cloth agent what it needs per type: body shape to fit clothes over (chest, waist, arm and leg sizes), where the
+  tail comes out (a tail hole), hooves / paws instead of shoes, and a collider body (same shapes as the rider) so
+  cloth doesn't sink into a fox's fur or a cow's belly.
 - Needs the multi-horse rewrite to treat a part as "type + look + slot", not hard-coded horse pieces.
 
 ## 8. How it fits the other agents
