@@ -79,6 +79,20 @@ What's left, in order (summary; details further down):
   (LONG, sections, joins, gap sliders), BRAIN, WAVE, restoreHips() at the start of updateHorse, hips bone moved to the
   end of the line while LONG.n > 0. Rider merged as 1.3 (30347c7).
 
+## Wind: tail root fix (assigned to the wind agent, user 2026-12-03)
+Seen on the iPhone (horse-main.html 1.7.2, standing, side view): the top of the tail looks wrong. Diagnosis from the
+picture and the code (not yet tested):
+1. Solid black wedge at the top: buildHorse() paints the whole dock (bone tail0) black from close to the croup, and
+   all 1000 tail strands root in that small area (cx0 -0.888..-0.98, cy0 1.50..1.26), so the top is solid black
+   with a hard edge, while lower down the strands spread (Rm up to 0.12) and look thinner and greyer.
+2. A small spike above the tail head: the highest roots start at y 1.50, about 4 cm above the dock's top (1.46).
+3. The dock points almost straight down (RC tail0 from [-0.89, 1.46] to [-0.975, 1.27]), so the hair hangs like a
+   flat sheet against the buttocks instead of arching out a little and then falling.
+Fix idea: keep the top of the dock in the body coat colour (bay), root the hair on the sides and underside of the
+dock only (none above it), give the dock a slight outward arch, and thin the black in gradually at the top.
+Code: defineAnatomy (RC 'tail0'), buildHorse (dock colour loop and tail Strands), the tail spring chain (CLUMP).
+Shared hot spot: none, but tail0 is skinned with the hips - check the rider's tail lying on the topline still fits.
+
 ## Multi-horse rewrite - PLAN (APPROVED by the user, 2026-12-03 12:03)
 Goal: the page can run several animals at once, each with its own body, skeleton, legs, gait engine, tail springs
 and state. Unblocks: rider as a second, scaled-down horse (rider-1.3 LATER, types T8), horse separation (long
