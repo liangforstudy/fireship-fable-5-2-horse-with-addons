@@ -26,6 +26,15 @@ How agents work (forks on main, no branches, merges, version numbers), ownership
 What's left, in order (summary; details further down):
 0. Tail root fix: DONE, merged into horse-main.html as Version 1.7.3 (2026-12-03 19:00).
 1. Remaining bug fixes on the main page (next agent asks the user for its role and the bug list).
+   Bug reports (user, 2026-12-04; not assigned yet - the user gives each one a role):
+   - Saddle sinks slightly into the horse's body. Not in the rider or wind sections; closest is Horseback polish
+     P4 "Saddle and above" (on hold), but a sinking saddle is a bug fix, so it can go before the rewrite.
+   - Spook and the 180 turn make the horse clip into himself, as if his own body weren't a hitbox. Check whether it
+     is only the long horse (sections follow the path, so turning on the spot folds the chain back through his body)
+     or the plain horse too (head / neck through the body).
+   - The longer the horse, the longer he takes to stop. Hint: the speed braking doesn't read LONG.n; the back pairs
+     replay his recorded legs with a delay that grows with each pair (BRAIN.D in brainUpdate), so they keep stepping
+     for that long after the front has stopped.
 2. Multi-horse rewrite M0-M5 (plan approved, below). Code freeze on the forks during M1-M3.
 3. Waiting on the user: continuous skin + Camera close-up + X-ray in horse-skin.html (look, default, merge approval).
 4. Long horse rearing (horse-rearing-up.html, work in progress): dip behind the first section, tail flick, test.
