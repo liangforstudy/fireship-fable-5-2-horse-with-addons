@@ -48,8 +48,8 @@ What's left, in order (summary; details further down):
      test uses the body tube and misses the legs); body parts the camera isn't inside or close to should stay.
    - UI improvement (user, 2026-12-04; small, do it BEFORE the rewrite - next agent): while a 90 deg turn is in
      progress, its button flashes - a pulse that ramps up quickly, then fades out slowly, repeating until the turn
-     is done (then the button is back to normal). Probably the same for the 180 and Spook buttons while theirs run
-     (ask the user). Drawer UI hot spot; keep it a CSS animation on a class, not a new hide / grey mechanism.
+     is done (then the button is back to normal). Same for the 180 and Spook buttons while theirs run (user
+     confirmed 2026-12-04). Drawer UI hot spot; keep it a CSS animation on a class, not a new hide / grey mechanism.
    - Open-items review (2026-12-04 09:08-09:35, long horse / skin agent + user):
      - BUGS (fix before the rewrite): the faint leg edge at the gallop with very short gaps (0.5 m sliders); the
        anthro rider's bare hooves (bulb-shaped) clipping the stirrups; the ~1.2 s loading step (old section-piece
