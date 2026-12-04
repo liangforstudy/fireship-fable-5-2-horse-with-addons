@@ -10,7 +10,7 @@ Roles are still given by the user. This page is the suggested split; an agent st
 | # | Role | Fork | Bugs | Status |
 |---|---|---|---|---|
 | 5 | Wind | `wind.html` (rebased to 1.7.9-Wind) | Tail jitter during Giddy up!, with and without sections | done, waiting for merge approval (2026-12-04) |
-| 4 | Rider off/on | `rider.html` | Saddle sinks into the body (saddle anchor hot spot); anthro rider's bulb hooves clip the stirrups | Waiting |
+| 4 | Rider off/on | `rider.html` | Saddle sinks into the body (saddle anchor hot spot); anthro rider's bulb hooves clip the stirrups | rebased to 1.7.9-Rider (= main, nothing to merge); both bugs moved to after the rewrite (user, 2026-12-04 17:03) - docs/rider-saddle-types.md |
 | 3 | Horseback polish | `gait-fix.html` | Longer horse takes longer to stop (`BRAIN.D` / `LONG.n` in `brainUpdate`); amber flash on 90 / 180 / Spook buttons while they run (drawer UI hot spot, CSS class) | Waiting |
 | 2 | Long horse - skin / camera | `horse-skin.html` | Close-up Fade hides legs; faint leg edge at the gallop with 0.5 m gaps; ~1.2 s loading freeze (split the section sculpt into loading-toast steps) | Waiting |
 | 1 | Long horse - path / clipping | `long-horse-test.html` | Spook / 180 self-clipping + the 200-section ring crossing itself (old behaviour as a toggle, fix on by default); sections bunching while he stands (extend the path straight back) | Waiting - biggest job |
@@ -18,7 +18,7 @@ Roles are still given by the user. This page is the suggested split; an agent st
 Watch: agents 1 and 3 both touch `brainUpdate` and the path code - name those hot spots in every commit.
 
 ## Merge order
-Wind (5) first, since it starts first. Then 4 -> 3 -> 2 -> 1 (smallest first, the big path change last). After all
+Wind (5) first, since it starts first. Then 3 -> 2 -> 1 (4's saddle bugs wait for the rewrite) (smallest first, the big path change last). After all
 of them: record the M0 golden baseline from the main page and fork `multi-horse.html`.
 
 ## Cornered by his own body (agent 1)

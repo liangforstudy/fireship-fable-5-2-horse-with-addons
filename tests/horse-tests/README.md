@@ -34,6 +34,13 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
 - bounce.js  - Rising / Sitting / Bouncing: rises per stride and height range
 - rag.js     - Rag doll: max height, pitch, roll, head snap, horse annoyance + filmstrip
 
+## Saddle (index.html, rider on)
+- saddle1.js - saddle on the back: stand / walk / trot / canter / gallop, steering turns, 90 / 180 / Spook, Giddy up!,
+  for 0 / 1 / 3 sections; every 2nd frame measures in the saddle's frame the skin under it vs the saddle's underside
+  (sink / float) and top (poke). `node saddle1.js [page] [counts]` (env SINK / FLOAT thresholds, default 4 / 6 mm).
+  ~55 s. Treats the saddle as rigid - see docs/rider-saddle-types.md before using it on a fitted saddle.
+  Fails on 1.7.9 (the bug): sink 80-100 mm, poke 30-55 mm.
+
 ## Hair (self-contained: no server or setup copy needed)
 - springs.js - tail springs stepped at 60 fps (stop swing, turn fling, settling, no blow-up) at default / Push 0 / floppy
   settings, plus the Hair panel, Show hidden, no tooltips and Far shadows default. Prints timings for each part and

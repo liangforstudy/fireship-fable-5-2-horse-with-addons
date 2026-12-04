@@ -137,6 +137,15 @@ dead (`rw = sstep(0, 0.12, rearR)` in updateLong), and rise the same way at the 
 Tests on 1.7.9-Wind (headless, software rendering): tailjit1.js new, all passed (34 s; 9 of 9 checks fail on main
 1.7.9); rear1.js 0-3 sections all passed (8.0 min); tailroot1.js all passed (16 s); springs.js all passed (22 s).
 
+## Rider: rebase onto 1.7.9 (agent 4, rider.html 1.7.9-Rider, 2026-12-04)
+- rider.html rebased from rider-1.3 onto horse-main.html 1.7.9 (three-way; rider-1.3 was merged into main as 1.3 and
+  never changed after, so main 1.3 is the real base and only the label clashed). Now = main 1.7.9 + rider title.
+  Tests: showhidden1.js 130 pass / 0 fail (4 min 6 s); legs.js 49 s, post2.js 2 rises in 2 strides 47 s, bounce.js
+  Rising 2 / Sitting 4 / Bouncing 4 rises 47 s, rag.js 48 s (all patched to build the rider before stubbing the frame
+  loop); tail.js not run (out of date).
+- New test saddle1.js: saddle vs back gap / overlap across gaits, turns, Giddy up! and 0 / 1 / 3 sections. Before
+  numbers on 1.7.9 in docs/rider-saddle-types.md. The saddle and stirrup bugs themselves wait for the rewrite.
+
 ## Gait fix (gait-fix.html, 1.7.3-Gait, user 2026-12-03 19:02) - DONE, merged as Version 1.7.5
 - Merged 2026-12-03 19:45 (user approved): three-way merge, base 1.7.3, ours gait-fix.html, theirs main 1.7.4 (Brain
   gait slide fix). Only conflict: the version line. gait-fix.html rebased onto it as 1.7.5-Gait.

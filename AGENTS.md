@@ -3,7 +3,7 @@
 Several AI agents work on this repo at the same time. These are the rules (set by the user, liangforstudy).
 What's next: [docs/horse-roadmap.md](docs/horse-roadmap.md) ("Current status"). What's done: [docs/horse-done.md](docs/horse-done.md).
 Who does what and merge order: [docs/coordination.md](docs/coordination.md).
-Long horse details: [docs/long-horse-roadmap.md](docs/long-horse-roadmap.md). Horse types: [docs/horse-types-plan.md](docs/horse-types-plan.md).
+Long horse details: [docs/long-horse-roadmap.md](docs/long-horse-roadmap.md). Horse types: [docs/horse-types-plan.md](docs/horse-types-plan.md). Saddle types (after the rewrite): [docs/rider-saddle-types.md](docs/rider-saddle-types.md).
 
 ## 1. The pages
 

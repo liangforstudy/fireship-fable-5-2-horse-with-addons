@@ -27,8 +27,9 @@ What's left, in order (summary; details further down):
 0. Tail root fix: DONE, merged into horse-main.html as Version 1.7.3 (2026-12-03 19:00).
 1. Remaining bug fixes on the main page (next agent asks the user for its role and the bug list).
    Bug reports (user, 2026-12-04; not assigned yet - the user gives each one a role):
-   - Saddle sinks slightly into the horse's body. Not in the rider or wind sections; closest is Horseback polish
-     P4 "Saddle and above" (on hold), but a sinking saddle is a bug fix, so it can go before the rewrite.
+   - Saddle sinking into the body + the anthro rider's bulb hooves clipping the stirrups: AFTER THE REWRITE (user,
+     2026-12-04 17:03: "we will fix this after the rewrite"). Cause, before numbers (saddle1.js), the shared fix and
+     the English / Western saddle types: docs/rider-saddle-types.md.
    - Long horse only (user confirmed; the plain horse is fine): Spook and the 180 turn make him clip into himself, as
      if his own body weren't a hitbox. Likely cause: the sections follow the path, so turning on the spot folds the
      chain back through his body. Long horse role.
@@ -57,8 +58,7 @@ What's left, in order (summary; details further down):
      is done (then the button is back to normal). Same for the 180 and Spook buttons while theirs run (user
      confirmed 2026-12-04). Drawer UI hot spot; keep it a CSS animation on a class, not a new hide / grey mechanism.
    - Open-items review (2026-12-04 09:08-09:35, long horse / skin agent + user):
-     - BUGS (fix before the rewrite): the faint leg edge at the gallop with very short gaps (0.5 m sliders); the
-       anthro rider's bare hooves (bulb-shaped) clipping the stirrups; the ~1.2 s loading step (old section-piece
+     - BUGS (fix before the rewrite): the faint leg edge at the gallop with very short gaps (0.5 m sliders); the ~1.2 s loading step (old section-piece
        sculpt in one go - freezes the phone; user confirmed). Plus 3 and 4 above. Also add to the clipping bug above:
        with 200 sections curled round, where the ring crosses itself the body passes through the other part of the
        line (user's iPhone shot).
@@ -79,9 +79,9 @@ What's left, in order (summary; details further down):
 3. Continuous skin: DONE, merged into horse-main.html as Version 1.7.7 (2026-12-04, user: "that's all for the skin").
 4. Long horse rearing - "Giddy up!" in the app: DONE, merged into horse-main.html as Version 1.7.8 (2026-12-04).
    The smooth "bowl" back needs a bendy spine: handed to the multi-horse rewrite (step after M3, below).
-5. After the rewrite: wind and rider carry on, horse separation, rider as a second animal, horse types T1+.
+5. After the rewrite: wind and rider carry on (rider: saddle types + the two saddle bugs, docs/rider-saddle-types.md), horse separation, rider as a second animal, horse types T1+.
 6. Not started / on hold: horseback polish P2 (gait life) and P3 (dust, sounds, camera), P4 saddle (on hold),
-   harness on the last front pair with the cart, bare anthro hooves clipping the stirrups, clumsy mounts / thrown
+   harness on the last front pair with the cart, clumsy mounts / thrown
    off, Horse on its own (AI), pushmi-pullyu, multi-headed horse, merge into Mixmo.
 
 
@@ -178,7 +178,8 @@ Everything about the horse exists once for the whole page:
   open: a harness on the last front pair when the cart is hitched to it.
 - Rider's tail end following the horse's hips: probably fixed by the rider-1.3 tail (merged in 1.3; it lies along the
   horse's topline to his tail head) - check in hard bends before closing.
-- Bare hooves on the anthro legs are bulb-shaped and clip the stirrups: still open.
+- Bare hooves on the anthro legs are bulb-shaped and clip the stirrups: after the rewrite, with the saddle types
+  (docs/rider-saddle-types.md).
 
 ## v1.3 onwards: horseback polish (planned 2026-12-03, status updated 2026-12-03 09:30)
 Owner: horseback polish. Working file: long-horse-test.html (1.4-Long). P0 and P1 are in horse-main.html 1.4.
