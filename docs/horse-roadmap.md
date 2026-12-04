@@ -603,6 +603,14 @@ Fun extras for v1.4 (in keeping with Bouncing / Rag doll):
 - Decision AI when riderless: graze, wander, drink/eat apples from the cart or basket, look at the rider.
 - Whistle (button / key) and it walks or trots to you and stops in the mount spot.
 - Lead by the reins: rider walks at the horse's head, horse follows at walk.
+- More commands / behaviours (user, 2026-12-04; after the rewrite, with the rest of this AI):
+  - Curl up / bunch up like a snake: a long horse coils itself into a tight spiral (the head leads in shrinking
+    circles, the body follows its path), and uncoils again.
+  - Chase his own hind end, with or without the apple cart: the head keeps steering toward his hindquarters (or the
+    cart hitched behind) so the long body runs round in a ring - with the cart it's the way into the Self-service
+    achievement (eating from his own cart, see Achievements).
+  - Both need the long horse self-clipping fix first (Current status: the body must not pass through itself when
+    it turns tight or crosses its own line).
 
 ### Needs and risks
 - Clean attach/detach: convert saddle <-> world space on the clip's first/last frame.
