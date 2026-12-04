@@ -6,6 +6,11 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
 
 ## Main page versions (horse-main.html)
 
+- Version 1.7.10 (pushed 2026-12-04, user approved): wind.html merged (three-way: base main 1.7.9, ours wind.html
+  1.7.9-Wind, theirs main 1.7.9; no clashes) - smooth tail during Giddy up! on a plain and a long horse (details:
+  "Wind: tail jitter during Giddy up!" below). Tests on 1.7.10: tailjit1.js all passed (39 s); tailroot1.js all
+  passed (16 s); springs.js all passed (22 s); showhidden1.js all passed (6.5 min); rear1.js 0-3 sections all passed
+  on the same code as 1.7.9-Wind (8.0 min). Fork: wind.html 1.7.10-Wind (= main).
 - Version 1.7.9 (pushed 2026-12-04, straight on main - user's ask): Camera close-up "Fade what's in the way" is off by
   default (CAMF.between false, its pill starts unlit, shader uniform 0). Not saved between visits, as before. Test:
   showhidden1.js all passed (4.9 min); a quick check that it starts off and turns on when tapped, no errors. Forks
@@ -99,7 +104,7 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   follows as 1.7.6-Gait. springs.js: "default" case is now 3 / 3 (old 1 / 1 kept as "1x"); all passed (15 s):
   at 3 / 3 the tail swings ~3x further on a stop from a gallop and ~4x in turns, no blow-up, settles at rest.
 
-## Wind: tail jitter during Giddy up! (agent 5, wind.html 1.7.9-Wind, 2026-12-04) - DONE, waiting for merge approval
+## Wind: tail jitter during Giddy up! (agent 5, wind.html 1.7.9-Wind, 2026-12-04) - DONE, merged as Version 1.7.10
 
 wind.html rebased first: three-way merge, base = main 1.7.3, ours = wind.html 1.7.3-Wind, theirs = main 1.7.9 (wind
 only differed by title and label) -> 1.7.9-Wind. tailroot1.js and springs.js all passed after the rebase.
@@ -133,6 +138,7 @@ Result, tailjit1.js (tail tip incl. its lock offset, Giddy up! from a stand; jer
 (Springs off, the biggest one-frame move is a swish - fast, but smooth now.) Seen but left for the long horse role:
 on a short long horse (1-3 sections) his own hindquarters drop ~4.5 cm in ~0.1 s at the start of the crouch and stop
 dead (`rw = sstep(0, 0.12, rearR)` in updateLong), and rise the same way at the end; the tail now rides over it.
+Filed as a bug for the long horse agent (agent 1) in horse-roadmap.md and coordination.md.
 
 Tests on 1.7.9-Wind (headless, software rendering): tailjit1.js new, all passed (34 s; 9 of 9 checks fail on main
 1.7.9); rear1.js 0-3 sections all passed (8.0 min); tailroot1.js all passed (16 s); springs.js all passed (22 s).
