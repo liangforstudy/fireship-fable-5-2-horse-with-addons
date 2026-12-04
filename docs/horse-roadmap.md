@@ -40,11 +40,25 @@ What's left, in order (summary; details further down):
      (user, 2026-12-04: a bug). Fix idea (user): extend behind instead of bunching up - when the saved path is
      shorter than the horse, continue it straight back along his body's heading, so new sections line up in a row
      behind him; the real path takes over once he walks. Long horse role.
-   - Open-items review (2026-12-04 09:08): the long horse / skin agent listed every open item from the docs
-     (bugs vs wait-for-rewrite); the user decided 3 and 4 above and will check the rest later: pale patch at a deep
-     Giddy-up crouch, faint leg edge with 0.5 m gaps, anthro bare hooves clipping the stirrups, ~1.2 s loading step,
-     phone fps check, tail flick with 1 section on Giddy up!, rider tail in hard bends (check), and the polish items
-     (shoulder-blade groove, hair grain at the first section, waist lip, Fade + Dots style, rider all-fours pose).
+   - Open-items review (2026-12-04 09:08-09:35, long horse / skin agent + user):
+     - BUGS (fix before the rewrite): the faint leg edge at the gallop with very short gaps (0.5 m sliders); the
+       anthro rider's bare hooves (bulb-shaped) clipping the stirrups; the ~1.2 s loading step (old section-piece
+       sculpt in one go - freezes the phone; user confirmed). Plus 3 and 4 above. Also add to the clipping bug above:
+       with 200 sections curled round, where the ring crosses itself the body passes through the other part of the
+       line (user's iPhone shot).
+     - CHECKED, closed: tail flick with 1 section on Giddy up! (rear1.js: tail tip <= ~4 cm / frame with sections,
+       ~6.5 with none - not worse than a plain horse; reopen if seen); phone fps (user's iPhone, 1.7.8, Auto
+       quality on): 30 sections galloping 36 fps / 588k tris, 30 curled round standing 47 fps / 774k tris, 200
+       sections 45 fps / 1440k tris / 658 draws at res x1.00.
+     - WAITS: pale patch at a deep Giddy-up crouch (user: the camera can't get that low for now); polish items -
+       shoulder-blade groove / lumpy withers, hair grain where the first section's legs meet his front body, waist
+       lip when rearing, Fade + Dots style, rider's crouchy all-fours pose / mount = dismount reversed; rider's tail
+       in hard bends (check only).
+     - "Wait for the rewrite" does NOT mean the rewrite fixes them - after it, each still has to be built:
+       needs the rewrite first: section-leg foot planting, the bowl back (bendy spine), horse separation, rider as
+       a second horse, cart harness on the last front pair; could be built any time, waiting only because new
+       features hold until the rewrite is done: Relief sliders / randomizer / painting, X-ray bones per segment,
+       legs growing from the belly, P2 gait life, P3 dust / sounds / camera.
 2. Multi-horse rewrite M0-M5 (plan approved, below). Code freeze on the forks during M1-M3.
 3. Continuous skin: DONE, merged into horse-main.html as Version 1.7.7 (2026-12-04, user: "that's all for the skin").
 4. Long horse rearing - "Giddy up!" in the app: DONE, merged into horse-main.html as Version 1.7.8 (2026-12-04).
