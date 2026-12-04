@@ -9,7 +9,7 @@ Roles are still given by the user. This page is the suggested split; an agent st
 
 | # | Role | Fork | Bugs | Status |
 |---|---|---|---|---|
-| 5 | Wind | `wind.html` (rebase 1.7.3 -> 1.7.9 first) | Tail jitter during Giddy up!, with and without sections | Starts FIRST (user, 2026-12-04), later - not yet |
+| 5 | Wind | `wind.html` (rebased to 1.7.9-Wind) | Tail jitter during Giddy up!, with and without sections | done, waiting for merge approval (2026-12-04) |
 | 4 | Rider off/on | `rider.html` | Saddle sinks into the body (saddle anchor hot spot); anthro rider's bulb hooves clip the stirrups | Waiting |
 | 3 | Horseback polish | `gait-fix.html` | Longer horse takes longer to stop (`BRAIN.D` / `LONG.n` in `brainUpdate`); amber flash on 90 / 180 / Spook buttons while they run (drawer UI hot spot, CSS class) | Waiting |
 | 2 | Long horse - skin / camera | `horse-skin.html` | Close-up Fade hides legs; faint leg edge at the gallop with 0.5 m gaps; ~1.2 s loading freeze (split the section sculpt into loading-toast steps) | Waiting |

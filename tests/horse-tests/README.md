@@ -42,6 +42,10 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
 - tailroot1.js - tail root fix (1.7.2-Wind): no NaN points / normals in the hair meshes, no tail root poking up over
   the tail head, upper dock has roots on its top and a bare underside (real horse), mane roots on the crest.
   `node tailroot1.js [page]` (default ../../wind.html; env PW, CHROME). ~11 s. Fails 4 of 6 on horse-main.html 1.7.2.
+- tailjit1.js - tail jitter during Giddy up! (1.7.9-Wind): 0 / 1 / 30 sections, springs on and off; follows the tail
+  tip (with its lock offset) per frame and prints jump / jerk (2nd difference) / rms in cm. Passes at jerk < 2.5 cm and
+  rms < 0.5 cm with springs on. `node tailjit1.js [page]` (default ../../wind.html; env PW, CHROME). ~35 s.
+  Offline (no CDN): point CHROME at a wrapper that adds --allow-file-access-from-files and serve three from /node_modules.
 - tail.js is out of date: the rider is now built through the loading toast, which it never lets finish (it stubs
   requestAnimationFrame first), so its shots show no rider.
 

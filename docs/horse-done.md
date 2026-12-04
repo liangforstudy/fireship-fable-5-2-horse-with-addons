@@ -99,6 +99,44 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   follows as 1.7.6-Gait. springs.js: "default" case is now 3 / 3 (old 1 / 1 kept as "1x"); all passed (15 s):
   at 3 / 3 the tail swings ~3x further on a stop from a gallop and ~4x in turns, no blow-up, settles at rest.
 
+## Wind: tail jitter during Giddy up! (agent 5, wind.html 1.7.9-Wind, 2026-12-04) - DONE, waiting for merge approval
+
+wind.html rebased first: three-way merge, base = main 1.7.3, ours = wind.html 1.7.3-Wind, theirs = main 1.7.9 (wind
+only differed by title and label) -> 1.7.9-Wind. tailroot1.js and springs.js all passed after the rebase.
+
+Causes found (measured frame by frame at a fixed 60 fps):
+1. The rear's balancing tremble (`0.03 * sin(9t)` on rearR in updateRear) switched on at 0.9 s and off at 1.6 s in one
+   frame - a ~3 % jump of the whole rear pose. The tail's inertia (2nd difference of the hips' position) read it as a
+   4-8 m/s2 shove and flicked: the two jolts, plain horse and long horse alike. Now it fades in / out (0.8-1.0 s,
+   1.45-1.65 s). Outside the wind role, small; rear pose = root / spine bones hot spot.
+2. Long horse: the tail read its inertia from where his hips would be under him, not where they are (the end of the
+   line), and the dock still turned back by the full rear pitch (~57 deg) although updateLong keeps his hindquarters
+   level - the tail stuck out stiffly behind him through the whole rear. Now: `tailSample()` (first line of
+   updateHorse, main-loop hot spot) reads the hips at the end of last frame, and the hang takes the rear part out on a
+   long horse.
+3. The hips' acceleration for the tail (and the hair locks) is smoothed in two stages (~12 Hz) instead of one at 20 Hz,
+   so a one-frame step in the pose (leg re-solve, a crouching pair) no longer gets through as a flick. Stops and turns
+   still fling the tail (springs.js unchanged).
+4. Springs off: a swish started at full speed in one frame; it eases in over 0.12 s now.
+
+Result, tailjit1.js (tail tip incl. its lock offset, Giddy up! from a stand; jerk = biggest 2nd difference per frame):
+
+| Case | before (main 1.7.9) jump / jerk / rms cm | after (1.7.9-Wind) |
+|---|---|---|
+| 0 sections, springs on | 10.58 / 7.70 / 1.18 | 3.22 / 0.66 / 0.23 |
+| 0 sections, springs off | 5.18 / 4.83 / 0.53 | 6.01 / 1.84 / 0.36 |
+| 1 section, springs on | 5.97 / 4.54 / 0.81 | 3.84 / 1.19 / 0.30 |
+| 1 section, springs off | 5.84 / 3.96 / 0.70 | 5.76 / 1.90 / 0.37 |
+| 30 sections, springs on | 6.18 / 4.86 / 0.82 | 3.91 / 1.12 / 0.30 |
+| 30 sections, springs off | 4.61 / 3.41 / 0.66 | 5.83 / 1.90 / 0.37 |
+
+(Springs off, the biggest one-frame move is a swish - fast, but smooth now.) Seen but left for the long horse role:
+on a short long horse (1-3 sections) his own hindquarters drop ~4.5 cm in ~0.1 s at the start of the crouch and stop
+dead (`rw = sstep(0, 0.12, rearR)` in updateLong), and rise the same way at the end; the tail now rides over it.
+
+Tests on 1.7.9-Wind (headless, software rendering): tailjit1.js new, all passed (34 s; 9 of 9 checks fail on main
+1.7.9); rear1.js 0-3 sections all passed (8.0 min); tailroot1.js all passed (16 s); springs.js all passed (22 s).
+
 ## Gait fix (gait-fix.html, 1.7.3-Gait, user 2026-12-03 19:02) - DONE, merged as Version 1.7.5
 - Merged 2026-12-03 19:45 (user approved): three-way merge, base 1.7.3, ours gait-fix.html, theirs main 1.7.4 (Brain
   gait slide fix). Only conflict: the version line. gait-fix.html rebased onto it as 1.7.5-Gait.

@@ -1377,6 +1377,10 @@ function solveAllLegs() {
 const HAIR = { on: true, k: 3, g: 3, strand: 1, breeze: 1, gust: 1 };   // tail springs on/off, stiffness (TK) and push (TG) multipliers (default 3 / 3 since 1.7.6, user); per-strand motion, breeze, gusts
 const lookTarget = new V3(), pointer = new THREE.Vector2(0, 0), raycaster = new THREE.Raycaster();
 let pointerTime = -99;
+// 1.7.9-Wind: the tail's inertia comes from where the tail head really is. On a long horse his hindquarters sit at the
+// end of the line (moved there after the legs are solved), so read the hips at the end of the frame, not under him.
+const _tsP = new V3();
+function tailSample() { const TS = state.tailS; if (!TS) return; B.hips.getWorldPosition(_tsP); (TS.sp || (TS.sp = new V3())).copy(_tsP); TS.spOk = true; }
 function poseSecondary(dt) {
   const a = state.act, r = state.rearR, t = state.time, w = state.wind;
   // neck + head: nod with the gait, stretch out at speed, follow the cursor
@@ -1428,16 +1432,24 @@ function poseSecondary(dt) {
   state.swish += dt; state.nextSwish -= dt;
   if ((state.annoy || 0) > 0.5 && state.nextSwish > 1.4) state.nextSwish = 0.5 + Math.random() * 0.9;   // irritated swishing
   if (state.nextSwish < 0) { state.nextSwish = 3 + Math.random() * 6; state.swish = 0; state.swishDir = Math.random() < 0.5 ? -1 : 1; }
-  const lift = [0.62, 0.16, 0.02, -0.05, -0.07], wv = TAU * state.phase, hang = -(state.pitch + B.loin.rotation.z);
+  // hang: the dock turns back against the hips' tilt so the tail keeps hanging. On a long horse the hindquarters at the
+  // end stay level while he rears (updateLong takes the rear pitch out of them), so don't turn it back for that part
+  // (1.7.9-Wind: it used to tip the tail 57 deg forward under him at the top of a long horse's rear)
+  const rLevel = LONG.n && state.rear >= 0 ? sstep(0, 0.12, state.rearR) * state.rearR * (50 * D2R + 0.12) * (1 - REAR_WAIST) : 0;
+  const lift = [0.62, 0.16, 0.02, -0.05, -0.07], wv = TAU * state.phase, hang = -(state.pitch + B.loin.rotation.z) + rLevel;
   // what pushes the tail: the breeze (running air is already in the lift) and inertia, i.e. the hips' acceleration felt backwards
-  const TS = state.tailS || (state.tailS = { ax: [0, 0, 0, 0, 0], az: [0, 0, 0, 0, 0], vx: [0, 0, 0, 0, 0], vz: [0, 0, 0, 0, 0], hp: null, hv: new V3(), ha: new V3(), init: false });
-  B.hips.getWorldPosition(_t);
+  const TS = state.tailS || (state.tailS = { ax: [0, 0, 0, 0, 0], az: [0, 0, 0, 0, 0], vx: [0, 0, 0, 0, 0], vz: [0, 0, 0, 0, 0], hp: null, hv: new V3(), ha: new V3(), ha1: new V3(), init: false });
+  if (TS.spOk) _t.copy(TS.sp); else B.hips.getWorldPosition(_t);   // tail head at the end of last frame (see tailSample)
   if (TS.hp && dt > 0) {
     const vx = (_t.x - TS.hp.x) / dt, vy = (_t.y - TS.hp.y) / dt, vz = (_t.z - TS.hp.z) / dt;
     if (TS.hv.lengthSq() || vx || vz) {   // world accel -> horse frame, smoothed so frame-time noise doesn't shake it
       const ax = (vx - TS.hv.x) / dt, ay = (vy - TS.hv.y) / dt, az = (vz - TS.hv.z) / dt, c = Math.cos(state.yaw), s = Math.sin(state.yaw);
-      const k = 1 - Math.exp(-dt * 20);
-      TS.ha.x += (clamp(ax * c - az * s, -30, 30) - TS.ha.x) * k; TS.ha.y += (clamp(ay, -30, 30) - TS.ha.y) * k; TS.ha.z += (clamp(ax * s + az * c, -30, 30) - TS.ha.z) * k;
+      // 1.7.9-Wind: two smoothing stages (~12 Hz each) instead of one at 20: a second difference of the hips' position
+      // turns any one-frame step in the pose (leg re-solve, a pair settling) into a spike, and one stage let it through
+      // as a flick. Two stages keep the real shoves (stops, turns, the rear) and drop the one-frame spikes.
+      const k = 1 - Math.exp(-dt * 12), H1 = TS.ha1;
+      H1.x += (clamp(ax * c - az * s, -30, 30) - H1.x) * k; H1.y += (clamp(ay, -30, 30) - H1.y) * k; H1.z += (clamp(ax * s + az * c, -30, 30) - H1.z) * k;
+      TS.ha.x += (H1.x - TS.ha.x) * k; TS.ha.y += (H1.y - TS.ha.y) * k; TS.ha.z += (H1.z - TS.ha.z) * k;
     }
     TS.hv.set(vx, vy, vz);
   }
@@ -1447,7 +1459,7 @@ function poseSecondary(dt) {
   const TK = [260, 170, 120, 90, 70].map(v => v * HAIR.k), TG = [0.3, 0.7, 1.0, 1.2, 1.4].map(v => v * HAIR.g);   // stiff at the dock, floppy at the end; scaled by the Hair sliders
   const tgt = (k) => {
     const tau = Math.max(0, state.swish - k * 0.09);
-    const sw = (state.swishDir || 1) * 0.5 * (1 + 0.8 * (state.annoy || 0)) * Math.sin(TAU * 1.5 * tau) * Math.exp(-2.4 * tau) * (1 - 0.6 * w);
+    const sw = (state.swishDir || 1) * 0.5 * (1 + 0.8 * (state.annoy || 0)) * Math.sin(TAU * 1.5 * tau) * Math.exp(-2.4 * tau) * (1 - 0.6 * w) * sstep(0, 0.12, tau);   // eases in (1.7.9-Wind: with springs off it started at full speed in one frame)
     const wave = Math.sin(2 * wv - k * 0.9) * (0.02 + 0.06 * w) * (k ? 1 : 0.4) * a;
     return [sw * (k ? 0.5 : 0.7) + 0.02 * Math.sin(t * 0.9 + k) * (1 - a), -lift[k] * w + (k ? 0 : hang) + wave];
   };
@@ -1487,7 +1499,10 @@ function updateRear(dt) {
   if (state.rear < 0) { state.rearR = 0; state.rearOff = 0; return; }
   const t = (state.rear += dt);
   const up = sstep(0.22, 0.95, t), down = sstep(1.55, 2.2, t);
-  state.rearR = (up - down) * (1 + 0.03 * Math.sin(t * 9) * (t > 0.9 && t < 1.6 ? 1 : 0));
+  // 1.7.9-Wind: the balancing tremble at the top fades in and out (it used to switch on at 0.9 s and off at 1.6 s in one
+  // frame, a 3 % jump of the whole rear that the tail's inertia read as a hard shove - the Giddy-up tail jitter)
+  const trem = sstep(0.8, 1.0, t) * (1 - sstep(1.45, 1.65, t));
+  state.rearR = (up - down) * (1 + 0.03 * Math.sin(t * 9) * trem);
   state.rearOff = (t < 0.28 ? -0.05 * Math.sin(Math.PI * t / 0.28) : 0) + (t > 2.2 ? -0.06 * Math.sin(Math.PI * (t - 2.2) / 0.45) * Math.exp(-(t - 2.2) * 2) : 0);
   if (t > 2.14 && !state.rearLanded) { state.rearLanded = true; hoofSound(1); setTimeout(() => hoofSound(0.9), 70); }
   if (t > 2.65) { state.rear = -1; state.rearLanded = false; state.rearR = 0; state.rearOff = 0;
@@ -3710,6 +3725,7 @@ function updatePerf(dt) {
 }
 
 function updateHorse(dt) {
+  tailSample();    // 1.7.9-Wind: where his hips (the tail head) really ended up last frame, before they go back under him
   restoreHips();   // long horse: his hindquarters go back under him while the legs are solved
   state.time += dt;
   updateRear(dt);

@@ -62,9 +62,8 @@ What's left, in order (summary; details further down):
        sculpt in one go - freezes the phone; user confirmed). Plus 3 and 4 above. Also add to the clipping bug above:
        with 200 sections curled round, where the ring crosses itself the body passes through the other part of the
        line (user's iPhone shot).
-     - CHECKED: tail flick with 1 section on Giddy up! (rear1.js: tail tip <= ~4 cm / frame with sections,
-       ~6.5 with none - not worse than a plain horse). User (09:43): saw some tail jittering that could be improved -
-       NEXT AGENT: look at the tail during Giddy up! (with and without sections) and smooth it; phone fps (user's iPhone, 1.7.8, Auto
+     - Tail jitter during Giddy up!: fixed in wind.html 1.7.9-Wind (agent 5), waiting for merge approval - see
+       docs/horse-done.md. Phone fps (user's iPhone, 1.7.8, Auto
        quality on): 30 sections galloping 36 fps / 588k tris, 30 curled round standing 47 fps / 774k tris, 200
        sections 45 fps / 1440k tris / 658 draws at res x1.00.
      - WAITS: pale patch at a deep Giddy-up crouch (user: the camera can't get that low for now); polish items -
