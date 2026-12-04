@@ -1,6 +1,6 @@
 # Fireship’s Fable 5.2 Realistic horse
 
-Based on the Realistic procedural horse from [typescript.dev](https://typescript.dev) but something seems off...
+Based on the Realistic horse from fireship's youtube video https://youtu.be/1FurWDiK9A4 [typescript.dev](https://typescript.dev) but something seems off...
 
 Soon: (when this game is near completion) an achievement system that is designed to encourage you to explore what I have added to it!
 
