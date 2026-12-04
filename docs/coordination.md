@@ -44,11 +44,21 @@ User's call (2026-12-04 19:19): the fix is **distance based, not time based**.
 User's calls (2026-12-04 16:34):
 - **Steer away comes first:** a path-finding look-ahead that sees and plans what's ahead of the horse, for the horse,
   and bends his path round his own body before he gets stuck.
-- **What steer away does (user, 2026-12-04 19:14):** a long horse can't turn on the spot, so a 180 or Spook
-  becomes a U-turn whose width grows with his length, swinging to whichever side is clear. When the player steers
-  him into his own body, he curves round it instead. Built on one shared self-hitbox (a cheap grid of his body
-  along the path, skipping the stretch just behind his neck) that steer away, wait, stoop, jump, push aside and
-  the clip toggle all use.
+- **What steer away does = wall-following (user, 2026-12-04 19:58; replaces the 19:14 wide U-turn):** his own
+  body is an invisible wall. On a 180 or Spook he:
+  1. **Scans once** at the start: free space left vs right in the self-hitbox grid. He picks the clearer side and
+     **commits** to it, with no re-choosing every frame, so he doesn't wobble.
+  2. **Turns** that way until a few short feelers ahead of his chest touch his own body.
+  3. **Slides along it:** his heading lines up with the wall and he walks beside himself at a fixed gap (body
+     width + margin, so legs don't clip), like a horse along a fence.
+  4. **Peels away** past his tail end. The wall follows his path, so its end comes toward him and he meets it
+     after about half his length, then straightens out.
+  The result is the tightest hairpin his body allows, not one sized to his length. Steering him into his own body
+  uses the same slide. **Loop exit:** if he's been following the wall too long, or has gone all the way round
+  (e.g. a 200-section ring), he drops to the next step of the ladder. Open (ask the user): should a left / right
+  180 prefer its own side when both sides are clear?
+- **Shared self-hitbox:** a cheap grid of his body along the path, skipping the stretch just behind his neck.
+  Steer away (feelers + side scan), wait, stoop, jump, push aside and the clip toggle all use it.
 - **Untangle is in:** when he's truly stuck, his bum reverses along his own path, the same way the long
   pushmi-pullyu will do later. Build it so the pushmi-pullyu can reuse it.
 - **Clip through comes last:** only if nothing else works (it's also the old-behaviour toggle).
@@ -56,7 +66,7 @@ User's calls (2026-12-04 16:34):
   to see them in action first.
 
 Suggested ladder (the middle order is the agent's suggestion until the user picks one):
-1. Steer away (look-ahead path finding)
+1. Steer away (scan, pick a side, wall-follow along his own body)
 2. Stop and wait: the blocking stretch halts like traffic while he crosses
 3. Stoop: the blocking stretch crouches (like the Giddy-up crouch) so his front can pass over
 4. Jump it: he hops over a low or crouched stretch (pairs with stoop)
