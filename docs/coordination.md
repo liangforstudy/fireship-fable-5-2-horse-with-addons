@@ -26,6 +26,11 @@ of them: record the M0 golden baseline from the main page and fork `multi-horse.
 User's calls (2026-12-04 16:34):
 - **Steer away comes first:** a path-finding look-ahead that sees and plans what's ahead of the horse, for the horse,
   and bends his path round his own body before he gets stuck.
+- **What steer away does (user, 2026-12-04 19:14):** a long horse can't turn on the spot, so a 180 or Spook
+  becomes a U-turn whose width grows with his length, swinging to whichever side is clear. When the player steers
+  him into his own body, he curves round it instead. Built on one shared self-hitbox (a cheap grid of his body
+  along the path, skipping the stretch just behind his neck) that steer away, wait, stoop, jump, push aside and
+  the clip toggle all use.
 - **Untangle is in:** when he's truly stuck, his bum reverses along his own path, the same way the long
   pushmi-pullyu will do later. Build it so the pushmi-pullyu can reuse it.
 - **Clip through comes last:** only if nothing else works (it's also the old-behaviour toggle).

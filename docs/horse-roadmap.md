@@ -38,7 +38,9 @@ What's left, in order (summary; details further down):
      When he's cornered by his own body (so the fix doesn't leave him stuck): 8 ideas (user + agent, 2026-12-04).
      User's calls (2026-12-04 16:34): steer away FIRST - a path-finding look-ahead that sees and plans what's ahead
      of the horse, for the horse; untangle is in - his bum reverses along his own path the way the long pushmi-pullyu
-     will later (works for a normal long horse too); clip through LAST, only if nothing else works. The other 5
+     will later (works for a normal long horse too); clip through LAST, only if nothing else works. Steer away
+     (user, 2026-12-04 19:14): a 180 / Spook becomes a U-turn as wide as his length needs, to the clear side;
+     steering into his own body curves him round it. The other 5
      (stoop, stop and wait, jump it, push aside, back up / refuse) the user wants to SEE in action before picking
      their order. Ladder, debug picker and build order: docs/coordination.md.
    - The longer the horse, the longer he takes to stop. Hint: the speed braking doesn't read LONG.n; the back pairs
