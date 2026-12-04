@@ -641,6 +641,12 @@ Fun extras for v1.4 (in keeping with Bouncing / Rag doll):
 - A horse with 2 to 6 heads. Each side (the front end and the back end) can have up to six heads, so up to 12
   heads in total.
 - Its own feature, separate from the pushmi-pullyu idea above.
+- Needs the multi-horse rewrite (asked 2026-12-04): each extra head needs its own neck bones, head, eyes, ears, head
+  motion (nods, looking) and mane springs (the wind work waits for the rewrite too); today there is one neck / head
+  rig. Heads at the back end need the back end to become a front first (the pushmi-pullyu step), so they come with
+  or after it. Each head picking its own type is the types plan's mix-and-match (docs/horse-types-plan.md, T9).
+- Long neck (user, 2026-12-04): once the giraffe type is running (types plan T6b, 7 neck bones), a horse head can
+  use the giraffe's neck - picked per head, so any of the six heads can have a long neck.
 
 ### More
 - More horse breeds and other animals: plan in docs/horse-types-plan.md (fork horse-types.html, after the
