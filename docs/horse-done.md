@@ -104,6 +104,19 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   follows as 1.7.6-Gait. springs.js: "default" case is now 3 / 3 (old 1 / 1 kept as "1x"); all passed (15 s):
   at 3 / 3 the tail swings ~3x further on a stop from a gallop and ~4x in turns, no blow-up, settles at rest.
 
+## Squeeze speed + queued section presses (agent 1, long-horse-test.html 1.7.11-Long, 2026-12-05) - NOT merged yet
+
+- **Squeeze speed** (user, 2026-12-05): squeezing between two stretches of his own body, the narrower the gap the slower
+  he goes: full speed at 2.6 m (centre to centre) or wider, down to walk speed (1.5 m/s) where it only just fits (1.7 m),
+  eased in between (`FEN.SQ0 / SQ1` in `cornerFence`). A 2.2 m gap tops out at 17 km/h, a 4.4 m gap is full gallop.
+  (Correction to step 1b: its channel test was really 4.4 m wide; corner1.js chan is now 2.2 m, chanwide 4.4 m.)
+- **+ / +10 / - queue while the first sections load** (user, 2026-12-05): presses during the first build used to be
+  dropped (`changeLong` returned while `longBusy`). Now they add up in `longWant`, the count label shows the total
+  asked for, and the build ends on that count. Drawer UI hot spot (Long horse buttons' handler).
+- Tests: corner1.js 3 / 10 / 30 / 100 sections all ok (298 s; chan 17 km/h top speed then stops 3.0 m short, chanwide
+  40 km/h); new queue1.js PASS (38 s; + then +10, +10, - during the build = 20; FAIL on the step 1b page: 1);
+  showhidden1.js all passed (49 s).
+
 ## Cornered by his own body, step 1b: the user's 200-section bugs (agent 1, long-horse-test.html 1.7.11-Long, 2026-12-05) - NOT merged yet
 
 Fork rebased onto main 1.7.11 first (three-way: base main 1.7.10, ours 1.7.10-Long, theirs main 1.7.11; only the

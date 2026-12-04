@@ -100,7 +100,10 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
 ## Long horse and grass
 - corner1.js  - long-horse-test.html, Cornered by his own body (1.7.11-Long): 180 / Spook / 180 from a walk / ring
                (trot, left held 40 s) / 90x2 (90, wait, 90) / chan + chanwalk (his body laid out as a 2.2 m channel with a
-               dead end, gallop / walk in; 30+ sections; measured until Auto first clips) in Cornered = Clip and Auto, for each section count; smallest distance between two
+               dead end, gallop / walk in; chanwide = 4.4 m; 30+ sections; measured until Auto first clips; prints the
+               top speed in the gap)
+- queue1.js   - live.html from long-horse-test.html: + / +10 / - pressed during the first section build queue up
+               (+ then +10, +10, - = 20 sections). ~40 s. in Cornered = Clip and Auto, for each section count; smallest distance between two
                parts of his body > 3 m apart along it (passes >= 0.75 m), side picked and why, heading error, gait
                after. Top views in /tmp/corner_*.png. Renders are stubbed while stepping, so it's quick: `node corner1.js
                [page] [counts] [moves]` (default 3,10,30; env PW, CHROME). ~30 s per count (100 sections ~90 s).

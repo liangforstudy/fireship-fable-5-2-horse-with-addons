@@ -10,7 +10,7 @@
 // mid-turn and at the end to /tmp/corner_<n>_<move>_<mode>_{mid,end}.png. Needs the /tmp/t server on :8765 (README). 
 const { chromium } = require(process.env.PW || '/tmp/node_modules/playwright-core'); const fs = require('fs');
 const file = process.argv[2] || __dirname + '/../../long-horse-test.html';
-const counts = (process.argv[3] || '3,10,30').split(',').map(Number), moves = (process.argv[4] || '180,spook,180walk,ring,90x2,chan,chanwalk').split(',');
+const counts = (process.argv[3] || '3,10,30').split(',').map(Number), moves = (process.argv[4] || '180,spook,180walk,ring,90x2,chan,chanwide,chanwalk').split(',');
 let src = fs.readFileSync(file, 'utf8').replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.170\.0\//g, '/node_modules/three/')
   .replace('const dt = Math.min(0.05,', 'const dt = window.__dt || Math.min(0.05,').replace('  requestAnimationFrame(frame);\n}', '  if (!window.__manual) requestAnimationFrame(frame);\n}')
   .replace('window.horse = { ', 'window.__frame = frame; window.horse = { ');
@@ -54,8 +54,9 @@ fs.writeFileSync('/tmp/t/corner.html', src);
             const Lb = L.sAt[L.n] + 1, Ls = Math.max(6, (Lb - 12) / 3), P = [];
             const seg = (x0, z0, x1, z1) => { const d = Math.hypot(x1 - x0, z1 - z0), k = Math.ceil(d / 0.05); for (let i = P.length ? 1 : 0; i <= k; i++) P.push([x0 + (x1 - x0) * i / k, z0 + (z1 - z0) * i / k]); };
             const arc = (cx, cz, r, a0, a1) => { const k = Math.ceil(Math.abs(a1 - a0) * r / 0.05); for (let i = 1; i <= k; i++) { const a = a0 + (a1 - a0) * i / k; P.push([cx + r * Math.cos(a), cz + r * Math.sin(a)]); } };
-            seg(0, 0, -Ls * 0.6, 0); arc(-Ls * 0.6, -1.1, 1.1, Math.PI / 2, 3 * Math.PI / 2); seg(-Ls * 0.6, -2.2, Ls, -2.2); arc(Ls, 0, 2.2, -Math.PI / 2, Math.PI / 2); seg(Ls, 2.2, -3 * Ls, 2.2);
-            L.path.length = 0; P.forEach(q => L.path.push(q)); st.x = 0.35; st.z = 0.2; T.Ls = Ls;
+            const W = mv === 'chanwide' ? 2.2 : 1.1; T.W = W;   // strands at -W and +W: a gap of 2W
+            seg(0, 0, -Ls * 0.6, 0); arc(-Ls * 0.6, -W / 2, W / 2, Math.PI / 2, 3 * Math.PI / 2); seg(-Ls * 0.6, -W, Ls, -W); arc(Ls, 0, W, -Math.PI / 2, Math.PI / 2); seg(Ls, W, -3 * Ls, W);
+            L.path.length = 0; P.forEach(q => L.path.push(q)); st.x = 0.35; st.z = 0.1; T.Ls = Ls; T.vmax = 0;
             h.setGait(mv === 'chanwalk' ? 1 : 4, true);
           }
           else if (mv === 'ring') { h.setGait(2, true); st.steer = 1; } else if (mv === 'spook') h.spook(); else if (mv === '90x2') { h.turnBy(1); T.second = true; } else h.turnBy(2);
@@ -67,7 +68,8 @@ fs.writeFileSync('/tmp/t/corner.html', src);
           while (T.frames < 60 * 150 && (T.busy() || T.second || T.frames < 30)) {
             if (T.second && !T.busy()) { T.second = false; T.F(30); h.turnBy(1); }   // 90 done: press 90 again
             if (until && Math.abs(st.headF - T.h0) > (T.ring ? 4 * until : until)) return false;
-            T.F(1); T.frames++; if (C.clipT > 0 && T.stuckAt === null) T.stuckAt = { t: T.frames / 60, x: st.x, worst: T.worst.m, end: T.Ls + 2.2 };
+            T.F(1); T.frames++; if (C.clipT > 0 && T.stuckAt === null) T.stuckAt = { t: T.frames / 60, x: st.x, worst: T.worst.m, end: T.Ls + T.W };
+            if (T.Ls && st.x > 2 && st.x < Math.max(4, T.Ls - 14)) T.vmax = Math.max(T.vmax, st.v);
             if (T.stuckAt) continue;   // the clip rung passes through on purpose, and the rest of his body follows it: stop measuring
             if (T.frames % 3 === 0) { const c = T.clear(); if (c.m < T.worst.m) { T.worst = c; T.wf = T.frames; } } }
           return true;
@@ -91,13 +93,13 @@ fs.writeFileSync('/tmp/t/corner.html', src);
       if (!(await p.evaluate(() => T.run(2.0)))) { await p.evaluate(() => T.view()); await p.screenshot({ path: `/tmp/corner_${tag}_mid.png`, clip: await cv() }); }
       const r = await p.evaluate(() => { T.run(0); if (!T.stuckAt) { T.F(90); const a = T.clear(); if (a.m < T.worst.m) T.worst = a; }
         const st = horse.state, err = Math.abs(Math.abs(st.headF - T.h0) - Math.PI), C = horse.CORNER;
-        return { stuckAt: T.stuckAt, H: T.H, last: C.last && C.last.end, secs: (T.frames / 60).toFixed(1), worst: T.worst.m.toFixed(2), at: T.worst.at, wf: T.wf, err: (err * 57.3).toFixed(1), gait: st.gait, gait0: T.gait0 }; });
+        return { vmax: T.vmax, stuckAt: T.stuckAt, H: T.H, last: C.last && C.last.end, secs: (T.frames / 60).toFixed(1), worst: T.worst.m.toFixed(2), at: T.worst.at, wf: T.wf, err: (err * 57.3).toFixed(1), gait: st.gait, gait0: T.gait0 }; });
       await p.evaluate(() => T.view()); await p.screenshot({ path: `/tmp/corner_${tag}_end.png`, clip: await cv() });
       const chan = mv.startsWith('chan');
       const ok = mode === 'clip' || (+r.worst >= 0.75 && (mv === 'ring' || chan || (+r.err < 3 && r.gait === r.gait0)) && (!chan || !r.stuckAt || r.stuckAt.end - r.stuckAt.x > 1.5));
       if (!ok) fails++;
       console.log(`n=${n} ${mv} ${mode}: ${ok ? 'ok ' : 'FAIL'} min clearance ${r.worst} m (s ${r.at ? r.at.join('/') : '-'} at ${(r.wf / 60).toFixed(1)} s), took ${r.secs} s, heading err ${r.err} deg, gait ${r.gait0}->${r.gait}` +
-        (r.stuckAt ? (chan ? `, stopped ${(r.stuckAt.end - r.stuckAt.x).toFixed(1)} m before the dead end,` : ', cornered,') + ` Auto clipped at ${r.stuckAt.t.toFixed(1)} s` : '') + (r.H ? `, side ${r.H.side > 0 ? 'left' : 'right'} (${r.H.why}), ended ${r.last}` : '') + `  [${((Date.now() - t0) / 1000).toFixed(0)} s]`);
+        (chan && r.vmax ? `, fastest in the gap ${(r.vmax * 3.6).toFixed(0)} km/h` : '') + (r.stuckAt ? (chan ? `, stopped ${(r.stuckAt.end - r.stuckAt.x).toFixed(1)} m before the dead end,` : ', cornered,') + ` Auto clipped at ${r.stuckAt.t.toFixed(1)} s` : '') + (r.H ? `, side ${r.H.side > 0 ? 'left' : 'right'} (${r.H.why}), ended ${r.last}` : '') + `  [${((Date.now() - t0) / 1000).toFixed(0)} s]`);
     }
     console.log(`  n=${n} page + build ${((Date.now() - t1) / 1000).toFixed(0)} s total`);
     await p.close();
