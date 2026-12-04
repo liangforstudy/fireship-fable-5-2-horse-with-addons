@@ -1,7 +1,8 @@
 # AGENTS.md - read this before you change anything
 
 Several AI agents work on this repo at the same time. These are the rules (set by the user, liangforstudy).
-What's done and what's next: [docs/horse-roadmap.md](docs/horse-roadmap.md) (see its "Current status" section).
+What's next: [docs/horse-roadmap.md](docs/horse-roadmap.md) ("Current status"). What's done: [docs/horse-done.md](docs/horse-done.md).
+Who does what and merge order: [docs/coordination.md](docs/coordination.md).
 Long horse details: [docs/long-horse-roadmap.md](docs/long-horse-roadmap.md). Horse types: [docs/horse-types-plan.md](docs/horse-types-plan.md).
 
 ## 1. The pages
@@ -96,6 +97,7 @@ code you changed, add one for new behaviour, and report how long they took. Note
 
 - Commit as the user: name `liangforstudy`, email `36067395+liangforstudy@users.noreply.github.com`.
 - Commit message: what changed, the hot spots touched, tests run. End with the attribution lines your harness gives you.
-- Update your own section of `docs/horse-roadmap.md` (or `docs/long-horse-roadmap.md`) when you finish something.
-  One roadmap only - don't create another one.
+- When you finish something, move it out of the roadmap: add it to `docs/horse-done.md` (what it is, version, tests)
+  and leave only what's still open in `docs/horse-roadmap.md` / `docs/long-horse-roadmap.md`. Assignment changes go in
+  `docs/coordination.md`. Don't create other plan docs.
 - Licence: MIT.

@@ -1,0 +1,49 @@
+# Coordination plan - who does what before the multi-horse rewrite
+
+Plan from the main agent (2026-12-04), user's calls marked. Rules for how agents work: [AGENTS.md](../AGENTS.md).
+The bugs themselves: [horse-roadmap.md](horse-roadmap.md), "Current status". Done work: [horse-done.md](horse-done.md).
+
+Roles are still given by the user. This page is the suggested split; an agent starts only when the user says so.
+
+## Assignments (one fork file per agent, so no two agents edit the same file)
+
+| # | Role | Fork | Bugs | Status |
+|---|---|---|---|---|
+| 5 | Wind | `wind.html` (rebase 1.7.3 -> 1.7.9 first) | Tail jitter during Giddy up!, with and without sections | Starts FIRST (user, 2026-12-04), later - not yet |
+| 4 | Rider off/on | `rider.html` | Saddle sinks into the body (saddle anchor hot spot); anthro rider's bulb hooves clip the stirrups | Waiting |
+| 3 | Horseback polish | `gait-fix.html` | Longer horse takes longer to stop (`BRAIN.D` / `LONG.n` in `brainUpdate`); amber flash on 90 / 180 / Spook buttons while they run (drawer UI hot spot, CSS class) | Waiting |
+| 2 | Long horse - skin / camera | `horse-skin.html` | Close-up Fade hides legs; faint leg edge at the gallop with 0.5 m gaps; ~1.2 s loading freeze (split the section sculpt into loading-toast steps) | Waiting |
+| 1 | Long horse - path / clipping | `long-horse-test.html` | Spook / 180 self-clipping + the 200-section ring crossing itself (old behaviour as a toggle, fix on by default); sections bunching while he stands (extend the path straight back) | Waiting - biggest job |
+
+Watch: agents 1 and 3 both touch `brainUpdate` and the path code - name those hot spots in every commit.
+
+## Merge order
+Wind (5) first, since it starts first. Then 4 -> 3 -> 2 -> 1 (smallest first, the big path change last). After all
+of them: record the M0 golden baseline from the main page and fork `multi-horse.html`.
+
+## Cornered by his own body (agent 1)
+
+User's calls (2026-12-04 16:34):
+- **Steer away comes first:** a path-finding look-ahead that sees and plans what's ahead of the horse, for the horse,
+  and bends his path round his own body before he gets stuck.
+- **Untangle is in:** when he's truly stuck, his bum reverses along his own path, the same way the long
+  pushmi-pullyu will do later. Build it so the pushmi-pullyu can reuse it.
+- **Clip through comes last:** only if nothing else works (it's also the old-behaviour toggle).
+- **The middle 5 aren't ordered yet:** stoop, stop and wait, jump it, push aside, back up / refuse. The user wants
+  to see them in action first.
+
+Suggested ladder (the middle order is the agent's suggestion until the user picks one):
+1. Steer away (look-ahead path finding)
+2. Stop and wait: the blocking stretch halts like traffic while he crosses
+3. Stoop: the blocking stretch crouches (like the Giddy-up crouch) so his front can pass over
+4. Jump it: he hops over a low or crouched stretch (pairs with stoop)
+5. Push aside: the blocking part slides sideways and eases back
+6. Back up / refuse: he stops, snorts and backs out a few steps
+7. Untangle: his bum reverses along his own path (after ~2 s truly stuck)
+8. Clip through (safety valve)
+
+So the user can watch each one before choosing, agent 1 adds a debug picker, "Cornered: Auto / Steer / Wait / Stoop
+/ Jump / Push / Back up / Untangle / Clip". Auto runs the ladder; any other choice forces that one move. The picker
+follows the Show hidden rules (it only applies with body sections). Build order: steer away + clip through first
+(the two ends), then untangle, then the middle 5 one at a time, each one pushed live so the user can try it. The
+user then sets the final order and the picker can stay as a debug option or go.

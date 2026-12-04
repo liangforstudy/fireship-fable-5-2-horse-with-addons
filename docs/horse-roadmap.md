@@ -16,13 +16,13 @@ faked lighting, screen-space tricks, painted detail, procedural animation instea
 far away. What counts is how it looks and moves on screen, not how "properly" it is computed.
 
 Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html (Version 1.7.9 as of
-2026-12-04 11:00; what each version added is under Current status).
+Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html (Version 1.7.9 as of
+2026-12-04). What each version added: [horse-done.md](horse-done.md).
 
-## Coordination rules: see [AGENTS.md](../AGENTS.md)
-How agents work (forks on main, no branches, merges, version numbers), ownership, hot spots, contracts, the one
-"Show hidden buttons" system and the page rules all live in AGENTS.md at the repo root. This doc keeps the plan.
+This file is the PLAN only (what's next). Done work: [horse-done.md](horse-done.md). Who does what, merge order:
+[coordination.md](coordination.md). Agent rules: [AGENTS.md](../AGENTS.md).
 
-## Current status (2026-12-03 16:50)
+## Current status (2026-12-04)
 What's left, in order (summary; details further down):
 0. Tail root fix: DONE, merged into horse-main.html as Version 1.7.3 (2026-12-03 19:00).
 1. Remaining bug fixes on the main page (next agent asks the user for its role and the bug list).
@@ -34,14 +34,12 @@ What's left, in order (summary; details further down):
      chain back through his body. Long horse role.
      User (2026-12-04): keep the old behaviour as a toggle next to the fix - both live side by side, the fix on by
      default (follow the Show hidden rules if the toggle only applies to long horses).
-     When he's cornered by his own body (so the fix doesn't leave him stuck) - ideas (user + agent, 2026-12-04),
-     user to pick: (1) clip through - the old-mode toggle, the quick safety valve; (2) stoop (user) - the body in his
-     way crouches low, like the Giddy-up crouch, so his front can pass over, then stands back up; (3) stop (user) -
-     that stretch of body halts and waits like traffic while he crosses, then carries on; (4) jump it - he hops over
-     a low / crouched stretch (pairs with 2); (5) push aside - the blocking part slides sideways and eases back; (6)
-     back up / refuse - he stops, snorts, backs out a few steps like a horse at a fence; (7) steer away - he bends his
-     path round his own body (player steering is a wish); (8) untangle - truly stuck for ~2 s, the body backs along
-     its own path until there's room. Agent's suggestion: 1 as the safety valve, 2 or 3 as the default.
+     When he's cornered by his own body (so the fix doesn't leave him stuck): 8 ideas (user + agent, 2026-12-04).
+     User's calls (2026-12-04 16:34): steer away FIRST - a path-finding look-ahead that sees and plans what's ahead
+     of the horse, for the horse; untangle is in - his bum reverses along his own path the way the long pushmi-pullyu
+     will later (works for a normal long horse too); clip through LAST, only if nothing else works. The other 5
+     (stoop, stop and wait, jump it, push aside, back up / refuse) the user wants to SEE in action before picking
+     their order. Ladder, debug picker and build order: docs/coordination.md.
    - The longer the horse, the longer he takes to stop. Hint: the speed braking doesn't read LONG.n; the back pairs
      replay his recorded legs with a delay that grows with each pair (BRAIN.D in brainUpdate), so they keep stepping
      for that long after the front has stopped. User (2026-12-04): fix BEFORE the rewrite - otherwise the M0 golden
@@ -87,166 +85,8 @@ What's left, in order (summary; details further down):
    harness on the last front pair with the cart, bare anthro hooves clipping the stirrups, clumsy mounts / thrown
    off, Horse on its own (AI), pushmi-pullyu, multi-headed horse, merge into Mixmo.
 
-- Version 1.7.9 (pushed 2026-12-04, straight on main - user's ask): Camera close-up "Fade what's in the way" is off by
-  default (CAMF.between false, its pill starts unlit, shader uniform 0). Not saved between visits, as before. Test:
-  showhidden1.js all passed (4.9 min); a quick check that it starts off and turns on when tapped, no errors. Forks
-  horse-skin.html / horse-rearing-up.html / long-horse-test.html = main (1.7.9-Skin / -Rear / -Long).
-- Version 1.7.8 (pushed 2026-12-04): horse-rearing-up.html merged (user: 1.7.7 still reared a long horse the old way -
-  his end tipped up ~58 deg, the first pair lifted ~77 cm). Main unchanged since 1.7.7, so the merge is the rear fork
-  as it was. Brings "Giddy up!" (rearing renamed in the app), the centaur rear on a long horse (line stays level, his
-  end level), the 3 nearest pairs crouch 100 / 65 / 30 % with front-type pairs matched to hind ones, Giddy-up crouch
-  (9 deg) / Giddy-up spread (3) sliders. Tests on 1.7.8: rear1.js all passed 0-3 sections (6.4 min); skin1.js 0 holes
-  stand / walk / gallop / turn (8.1 min); showhidden1.js all passed (4.7 min); brainslip1.js PASS (31 s);
-  tailroot1.js all passed (11 s); slidestop1.js all ok (10 s); stopstart1.js 1 section: same as 1.7.6 (32 s).
-  Forks: horse-rearing-up.html 1.7.8-Rear and long-horse-test.html 1.7.8-Long (= main).
-- Version 1.7.7 (pushed 2026-12-04): horse-skin.html merged (three-way: base main 1.7.2, ours horse-skin.html
-  1.7.2-Skin, theirs main 1.7.6; only the version line clashed). Brings: the long horse's continuous skin ("Body: One
-  skin / Pieces", One skin default), Camera close-up (Fade default), X-ray for the skin, the coat look fixes (muscle
-  swells kept, coat mottling and hair grain keep their contrast across gaps) and the Relief switch (crease between
-  units + rib hint, on by default). Details: docs/long-horse-roadmap.md, skin sections. Tests on 1.7.7: skin1.js 0
-  holes stand / walk / gallop / turn, no errors (6.3 min); showhidden1.js all passed (3.8 min); brainslip1.js 12
-  sections walk PASS (24 s); tailroot1.js all passed (11 s); slidestop1.js all ok (10 s); stopstart1.js 1 section,
-  both leads: 2.3 deg by 2 s, biggest jump 9.9 deg - same as 1.7.6 (27 s each). Forks rebased: horse-skin.html
-  1.7.7-Skin (= main), horse-rearing-up.html 1.7.7-Rear and long-horse-test.html 1.7.7-Long (rear fork re-merged
-  with base = the old 1.7.2-Skin, since it already had the skin; only the version line clashed).
-- Handover (2026-12-03 13:50): the user hands the remaining bug fixes to the next agent (ask the user for your role
-  and the bug list). Then the multi-horse rewrite (plan approved, below), starting with M0 - see tests/horse-tests
-  README for why golden-mh.js hung and how to fix it.
-- horse-rearing-up.html 1.7.2-Rear (2026-12-03 15:25, work in progress): long horse rearing. Main rears about a hip
-  that has moved to the end of the line, so the back folds at the cut and (1 section) his end hindquarters tip up 50
-  deg. Here the first section sits in his body's frame while rearing (legs under his hip, crouched like his own hind
-  legs), the path is held, sections behind stay at standing height with standing legs, end hindquarters stay level.
-  Still open: a V-shaped dip at the joint behind the first section (the continuous skin in horse-skin.html may smooth
-  it), and the tail flicks out with 1 section.
-- Version 1.7.4 (pushed 2026-12-03 19:15): Brain gait, very long horse, sliding legs fix (built straight on main,
-  user's ask). A leg pair waits for its turn in its standing pose, which rides along with the body, so it slid: pair k
-  started k x 0.22 s after setting off, and with 12 added pairs the last one slid ~3.5 m at the walk before its first
-  step (First step: front legs slightly worse, the forelegs take the first turn). The start ripple now also runs on
-  distance: every pair has started by the time the body has moved BRAIN_REACH = 0.25 m, so on a long horse the wave
-  runs faster down the body. Worst slide before a pair starts: 3.48 -> 0.25 m (walk), 0.86 -> 0.25 m (gallop).
-  Changed code: brainUpdate only (no hot spots). Test: tests/horse-tests/brainslip1.js. Still open, found while
-  testing: front-type section legs slide during their stride too (plain sine swing, not matched to ground speed) -
-  waits for the multi-horse rewrite ("Long horse foot planting" under its steps, user 2026-12-03); sections added
-  while standing still bunch up at the end of the short saved path until he walks (not decided yet).
-- Version 1.7.3 (pushed 2026-12-03 19:00): wind.html 1.7.2-Wind merged (main unchanged since 1.7.2, so a straight
-  copy). Tail root fix: the solid black wedge was NaN normals on the top 3 points of every tail strand (Strands bug,
-  which also made the mane float above the crest - both fixed); the dock arches out a little then down; long hair roots
-  on the top and sides of the dock from the tail head, underside bare, like a real horse; coat ends at the dock with a
-  soft edge. Details in "Wind: tail root fix". wind.html stays as the wind working copy (now 1.7.3-Wind).
-  For forks based on 1.7.2 (horse-skin.html, horse-rearing-up.html): rebase onto 1.7.3. Changed code: Strands.add
-  (side / normal per point, optional root fade), defineAnatomy (DOCK line, dock is two round cones on tail0),
-  buildHorse (dockDark dock colour, tail strand roots). No hot spots, no bone or UI changes.
-- Version 1.7.2 (pushed 2026-12-03 14:12): long horse canter / gallop and gait-change
-  fix (1.7.1 only covered walk <-> stand). The replayed back pairs read one bin past the recording, which still held
-  the pose from a stride ago - after a gait change that's the old gait (pops of 60-74 deg at canter / gallop -> trot,
-  70 deg walking off a canter). And at canter / gallop 2-3 phase bins pass per frame and all got the same pose, so
-  replayed legs moved in jerks. Now each bin holds the pose at its exact phase (interpolated between frames) and the
-  replay blends into his live pose instead of reading past the recording. Biggest one-frame jumps now equal his own
-  unreplayed hind legs at every gait (tests/horse-tests/gaitstop2.js); stopstart1 unchanged (2.6 deg, walk-off 9 deg).
-- Version 1.7.1 (pushed 2026-12-03 13:45): long horse walk <-> stand fix. After a
-  trot, stopping left the 2nd leg pair (the back-type section, white sock) frozen mid-stride (~16 deg off standing,
-  forever) - the replay of recorded hind poses stops with the phase and its age fade waited up to 30 s. Now every
-  replayed pair eases into his standing legs as he slows, and when he sets off old recorded poses are ignored
-  (per bin), so the 30-44 deg one-frame snap is gone (now ~10 deg = normal hoof flick). Both first-step settings,
-  odd and even counts. Test: tests/horse-tests/stopstart1.js; flicker1 unchanged.
-- Version 1.7 (pushed 2026-12-03 12:35): Brain gait is the default; iOS guard (no
-  double-tap zoom, no text magnifier / callout on the UI); Show hidden buttons: with it on, nothing appears or
-  disappears (only normal / grey, layout never moves - fixes the Hitch cart hint jump), starts off on every load (not
-  remembered), and the control you pressed stays put when others hide / show.
-- Version 1.6 = 1.5 + the long horse Flank tuck toggle from 1.4.1-Long, merged
-  2026-12-03 11:40; the toggle and its hint follow Show hidden: they only apply with body sections).
-  1.5 = 1.4 + one "Show hidden buttons" system, built straight on main.
-- Merged so far: rider work (1.3), long horse + horseback polish (1.4). Wind and rider are incomplete on purpose:
-  they wait for the multi-horse rewrite (user, 2026-12-03).
-- Everything in the forks is merged (Flank tuck, commit d943209, went in as 1.6).
-- NEXT: the multi-horse rewrite - plan approved below ("Multi-horse rewrite - PLAN") (several horses with their own skeleton, legs, state, gait engine and tail springs;
-  includes horse types T0). Then wind and rider carry on, horse separation, rider as a second horse (types T8).
-  Continuous skin (long horse) doesn't depend on it and can go before or alongside.
-- Continuous skin + Camera close-up + X-ray on long horses: built in horse-skin.html (1.7.2-Skin, 2026-12-03), waiting
-  for the texture fix (the One skin lost the coat's texture look, user 2026-12-03) and merge approval; Camera
-  close-up default set to Keep out + See-through (would go into horse-main.html as the next
-  version; user picks the number). Handed over 2026-12-03 15:55 - see "Handover" in docs/long-horse-roadmap.md.
-- rider.html (rider-1.3) and long-horse-test.html stay as working copies; both are still based on 1.3 / 1.4, so they
-  rebase onto the current main page (1.7.4) before new work.
-- Horse types: own fork (e.g. horse-types.html), plan in docs/horse-types-plan.md; its T0 step is done inside the
-  multi-horse rewrite.
-- 1.4 history: long-horse-test.html rebased onto 1.3 (0bdee00), merged as 1.4 (2b6eba2) - added the long horse block
-  (LONG, sections, joins, gap sliders), BRAIN, WAVE, restoreHips() at the start of updateHorse, hips bone moved to the
-  end of the line while LONG.n > 0. Rider merged as 1.3 (30347c7).
 
-## Version 1.7.6 (user, 2026-12-03 19:45): tail Stiffness and Push default to 3.00 (were 1.00)
-- Hair panel sliders and HAIR.k / HAIR.g start at 3 / 3 (not saved, so every load starts there). gait-fix.html
-  follows as 1.7.6-Gait. springs.js: "default" case is now 3 / 3 (old 1 / 1 kept as "1x"); all passed (15 s):
-  at 3 / 3 the tail swings ~3x further on a stop from a gallop and ~4x in turns, no blow-up, settles at rest.
-
-## Gait fix (gait-fix.html, 1.7.3-Gait, user 2026-12-03 19:02) - DONE, merged as Version 1.7.5
-- Merged 2026-12-03 19:45 (user approved): three-way merge, base 1.7.3, ours gait-fix.html, theirs main 1.7.4 (Brain
-  gait slide fix). Only conflict: the version line. gait-fix.html rebased onto it as 1.7.5-Gait.
-  Tests on 1.7.5: trans1 all ok (12 s), slidestop1 all ok (11 s), step / step2 same as before (13-14 s), brainslip1
-  12 sections walk and gallop PASS (17-18 s), gaitstop2 n=3 gallop same as the fork (23 s). stopstart1 n=3:
-  walk-off jump 24.8 deg - already 22.0 on main 1.7.4 before this merge (1.7.3: 9.1), so it comes from the Brain
-  ripple change, not the gait fix; for whoever owns Brain gait next.
-Plan: Realistic horse project doc claude/gallop-stop-and-trot-fix-plan.md. Fork of horse-main.html 1.7.3.
-- Gallop -> trot legs (and every slow-down / speed-up): the footfall offsets used to slide with speed while hooves
-  were planted (canter -> trot moves FR's by 0.44 of a stride in ~0.55 s), which nearly froze that leg: it stayed
-  down ~0.55 s, got dragged ~2.6 m behind and the front sank 20 cm, then the hind end 20 cm. Now each leg keeps its
-  own offset (L.off, set at touchdown) and its swing speeds up or slows down (0.65x-1.6x) to land on the new pattern's
-  beat. Safety net: a planted leg stretched past its reach, late in its stance, is picked up if its partner is down;
-  a swinging leg whose partner is stretched hurries down. Long horse front-type sections follow his own forelegs'
-  live offsets (LEG_OFF).
-- Sliding stop: Stand or Walk picked at a canter / gallop (v > 5) skids like the 180 at speed - same scrape + thud,
-  braking, haunches, braced legs, rider leaning back (shared startSlide / slowing()). Stand stops in ~1 s; Walk
-  slides down to walking speed and walks on. No slide: trot -> Stand, one gait down (S / Down / Slower), in the
-  shafts, while rearing, the rider's "Stopping to get off" (setGait(..., noSlide)). Trot / Canter / Gallop during the
-  slide calls it off (the skid lets go fast); 180 during it turns it into the 180 with no second sound. In any skid
-  the gait keys are held (no run-down through canter / trot / walk), the stride clock nearly stops, and hind hooves
-  slide along under him (fronts at 0.92 of his speed, was 0.8 for all).
-- Tests: tests/horse-tests/trans1.js (main 1.7.3: 7 of 8 cases fail, 20 cm sinks; fork: all ok, sinks <= 3 cm,
-  ~11 s) and slidestop1.js (9 cases, all ok, ~11 s). step.js / step2.js output identical to main (~15 s each);
-  gaitstop2.js n=3 gallop and stopstart1.js n=3 no worse than main (~25-30 s each); showhidden1.js all passed (258 s).
-- Hot spots touched: main loop (updateHorse: braking, skid, gait sampling, stride clock), setGait.
-
-## Wind: tail root fix (assigned to the wind agent, user 2026-12-03) - DONE, merged as Version 1.7.3
-Built 2026-12-03 in the new wind fork (wind.html, label 1.7.2-Wind, from horse-main.html 1.7.2).
-- Real cause of the black wedge: a bug in the shared `Strands` class (`side[j] || side`, `nrm[j] || nrm`). When one
-  side or normal is passed for the whole strand, the first points read a number instead of an array, so they got NaN.
-  Tail: the top 3 points of all 1000 strands had NaN normals and rendered pure black (the solid wedge with the hard
-  edge). Mane: the first 2 points of every lock had NaN positions, so the mane started a few cm above the crest
-  (floating); forelock: 3rd point. Fixed (checks whether it got one per point). The rider's tail was not affected.
-- Dock: now arches out from the croup a little and then turns down (`DOCK` line, two round cones on tail0; the bones
-  didn't move, so the springs, golden numbers and the rider's topline are untouched), so the hair stands off the
-  buttocks before it falls.
-- Dock colour (`dockDark`): like a real bay, the body coat ends where the dock leaves the croup (soft, noisy edge) and
-  the whole dock is dark: top and sides under the tail hair, underside bare dark skin.
-- Roots, the way a real horse grows them (user 2026-12-03: "the goal is to be realistic"): the long hair roots on the
-  top and sides of the dock, the top ones starting up on its rounded cap at the tail head and lying back along it; the
-  underside (facing the buttocks) is bare, with hair only near the dock's end. No spike (highest root 1.497, lying
-  flat on the cap; main 1.508). Each strand has a short soft fade from a hint of the coat to black at the root (new
-  optional `root` argument of `Strands.add`), the ones near the tail head are finer. Same random draws per strand.
-  (First pushed version had it the other way round - bay dock top, hair on the sides and underside - as the
-  diagnosis suggested; from behind that read as a bald bay knob.)
-- Tests: tests/horse-tests/tailroot1.js (new; passes on wind.html, 4 of 6 fail on horse-main.html 1.7.2 as expected,
-  ~11 s), springs.js on wind.html all passed (~18 s; same numbers as main, turnSide varies run to run on both). Looked at
-  stand / trot / gallop, rear and 3/4 close-ups, the mane, and the rider's tail (same as on main). Long horse: loads
-  with 2 sections, no errors (not looked at closely).
-- Hot spots: none. Shared code touched: `Strands` (mane, tail, rider tail all use it).
-- Also checked moving (vs main): irritated swish frames, turn at the trot, stop from a gallop - the hair stays on the
-  dock and swings with it, no gap, wedge or spike.
-Original diagnosis (from the iPhone picture):
-Seen on the iPhone (horse-main.html 1.7.2, standing, side view): the top of the tail looks wrong. Diagnosis from the
-picture and the code (not yet tested):
-1. Solid black wedge at the top: buildHorse() paints the whole dock (bone tail0) black from close to the croup, and
-   all 1000 tail strands root in that small area (cx0 -0.888..-0.98, cy0 1.50..1.26), so the top is solid black
-   with a hard edge, while lower down the strands spread (Rm up to 0.12) and look thinner and greyer.
-2. A small spike above the tail head: the highest roots start at y 1.50, about 4 cm above the dock's top (1.46).
-3. The dock points almost straight down (RC tail0 from [-0.89, 1.46] to [-0.975, 1.27]), so the hair hangs like a
-   flat sheet against the buttocks instead of arching out a little and then falling.
-Fix idea: keep the top of the dock in the body coat colour (bay), root the hair on the sides and underside of the
-dock only (none above it), give the dock a slight outward arch, and thin the black in gradually at the top.
-Code: defineAnatomy (RC 'tail0'), buildHorse (dock colour loop and tail Strands), the tail spring chain (CLUMP).
-Shared hot spot: none, but tail0 is skinned with the hips - check the rider's tail lying on the topline still fits.
-
-## Multi-horse rewrite - PLAN (APPROVED by the user, 2026-12-03 12:03)
+## Multi-horse rewrite
 Goal: the page can run several animals at once, each with its own body, skeleton, legs, gait engine, tail springs
 and state. Unblocks: rider as a second, scaled-down horse (rider-1.3 LATER, types T8), horse separation (long
 horse), the wind and rider work that is waiting, pushmi-pullyu / multi-headed horse, and horse types (T0 is done
@@ -333,122 +173,6 @@ Everything about the horse exists once for the whole page:
 - Before M0: the remaining bug fixes (next agent, see Current status). Record the baseline from the main page as it
   is after those fixes.
 
-## Done (2026-11-21)
-- Turn buttons like Mixmo (90° left/right, 180°, Spook; keys Q E R T). Every turn ends square on a main direction.
-- Front-led turning: the front sets the heading, the hips trail. Spine bend into turns (Bend switch = rigid fallback).
-- Standing turns: "Back pivots" (turn on the haunches) or "Front first". Outside legs cross over in front of the inside legs.
-- 180° at speed: skid (sits back on the haunches, hooves slide, scrape sound), turn on the spot, resume the gait.
-- Spook: fast 180 on the haunches, then trots off (stands still if ridden).
-- Hind-leg hole above the hock filled (gaskin/Achilles web).
-- Rider: "+ Add rider" / "Delete rider". Saddle, pad, flaps, girth, stirrups, reins to the bit.
-  - Sculpted with the horse's distance fields: an anthro bay matching his horse (star, black points, near-side sock).
-  - Body: Anthro / Horse-like. Clothes on / off (off = horse build with hooves). Each combination builds on first use.
-  - Ridden horse: slower turns, neater crossing, head flexed toward the turn, no cursor-following.
-  - Rider posts at the trot (rising trot), crouches like a jockey at the gallop, leans into turns, leans back in the skid.
-- Repo (2026-12-02): published as [liangforstudy/fireship-fable-5-2-horse-with-addons](https://github.com/liangforstudy/fireship-fable-5-2-horse-with-addons),
-  MIT, playable on GitHub Pages. No source repo or licence was found for the typescript.dev original; it is credited
-  in the README.
-
-- Rider legs bend (2026-11-28): feet stay in the stirrups, knees bend as the hips move (rising trot), jockey rides
-  with shorter stirrups and knees up; stirrups and leathers follow the feet. All rider bodies.
-- Rider's tail base follows his hips (rising trot, jockey crouch); the rest lies on the horse's rump.
-- Trot styles (2026-11-28, user's idea): Rising (one rise per stride, hips forward and up), Sitting (hips absorb it),
-  Bouncing (a beginner who doesn't rise: thrown up every beat, lands late with a thump, head nods).
-- Rag doll (user's idea, Mr Bean / crash test dummy): flung by every beat (up to ~30 cm), springy landings, body
-  wobbles and rolls, head snaps, legs dangle out of the stirrups. Works at every gait. The horse gets annoyed by
-  Beginner and Rag doll: ears pinned back, irritated tail swishes, head tosses. Arms are still part of the body mesh
-  (could flail if split off later; user chose to skip it). At the gallop the beats kick him while he's still in the
-  air, so he floats up like a helium balloon - user loves it, kept as is. Possible later option: thrown off and
-  dragged along the ground by the reins.
-- Everything from the long-horse test moved into horse-main.html (2026-11-28): the cheaper grass, the body sections
-  (+/- buttons, detail by distance, far shadows) and the performance dashboard (fps, triangles, draws, resolution,
-  grass) with Auto quality (grass first, then resolution). long-horse-test.html was retired then; revived on
-  2026-12-03 as the long horse working copy (see Coordination).
-- Auto quality calmed down (flashing fix): lowers only after 3 s of low fps, raises only after 8 s of high fps, rests
-  4 s after a change, stays down a minute if a raise backfired; grass density changes fade in over ~2 s.
-- UI moved into a collapsing split drawer (user's drawer skill, 2026-11-28): viewer on top with only the speed
-  readout; controls in a drawer grouped Move / Horse / Rider / Long horse / Performance / About. Phone: starts as a
-  collapsed strip, tap to open, tap elsewhere to collapse, drag to resize (saved). Desktop: side panel with a drag
-  divider. Resize-flicker fix: draw right after every resize and resolution change.
-- Background loading (2026-11-28): Add rider, Clothes, Body type, X-ray and the first Long horse sections show a toast
-  with a progress bar; the rider is built in steps with frames in between, and new shaders compile off screen
-  (compileAsync) before the parts appear. X-ray uses its own pre-compiled see-through material; its toast says
-  "Giving it a skeleton…".
-- Loading screen ("Sculpting a horse from math") now sits above the drawer instead of under its divider.
-- Test scripts: horse-tests.zip has 31 headless tests (movement, rider, long horse and grass, UI) with a README.
-- By v1.2: human rider (default) + Anthro option, apple basket / Give apple, two-wheel cart (C), hair springs.
-- Cart (2026-11-28): "+ Hitch cart" (key C). Two-wheel wooden cart with iron tyres and shafts, heaped with ~250
-  apples (a mound with a layer of apples on top). Harness: breast collar, backband with tug loops on the shafts
-  (its top is hidden under the saddle when ridden), traces. Trails like a trailer, swings at most 12 deg in the
-  shafts, pitches with the horse's bob, wheels roll separately, low wheel rumble. In the shafts: turns no tighter
-  than 6 m, spine bend max 11 deg, no turning on the spot (turn buttons from a stand walk the turn, then stop), the
-  180 at speed is a wide U-turn (no skid), Spook = the 180, no rearing. Unhitch parks the cart where it is,
-  tipped forward on its shaft tips. With long-horse sections it hitches to the last section (harness hidden).
-  Walk and trot only in the shafts (Canter/Gallop greyed out; hitching at speed drops to a trot).
-  Tail and mane can't enter the cart: a soft collider in the hair shader pushes hair that would end up inside
-  onto the front board or over its top (measured: at walk/trot up to ~25% of tail vertices clipped before).
-  Turns can be called off: press the lit turn button again (any time), or Stand (with the cart).
-  Bed front sits just behind the tail (about 1.2 m behind the saddle), as close as the hind legs and tail allow.
-- Apple idle (2026-11-28): when standing with a rider (every ~7-15 s, or "Give apple"), he twists round, takes an
-  apple, holds it out; the horse turns his head round to his right, takes it with a crunch, chews (ears pricked),
-  turns back. Moving off cancels it.
-  - Basket (user's idea): woven wicker basket on the croup behind the saddle (on the hips bone, tied to the cantle).
-    "Basket" switch (off by default when the rider is added). The apple appears in his hand down inside the basket
-    where the walls hide it (user's idea), so the basket never empties. Same in the cart's heap.
-  - Basket off + cart hitched: he reaches all the way to the cart; the arm stretches smoothly as far as needed
-    (user's idea). No basket and no cart: no apple. Give apple is greyed out then.
-  - The rider's arms are skinned (shoulder, elbow, wrist bones; two-bone IK, stretch past full reach); the reins
-    follow the hands. Arms are their own mesh (no armpit web when they swing or stretch).
-  - Sound (softened 2026-11-28): a crunchy bite (burst of tiny cracks over a juicy thump), then one crunch per jaw
-    cycle while he chews, each softer and wetter.
-- rider.html created (2026-12-03): copy of horse-main.html 1.2, title "Horse - Rider (getting on/off)".
-- Version 1.3 (2026-12-03): rider work merged into horse-main.html (see Coordination). Smoke test on horse-main.html:
-  add rider, get off, get back on, no errors.
-- Version 1.4 (2026-12-03): long horse and horseback polish merged into horse-main.html (P0 and P1 below). Checked
-  headless: rider on a 3-segment Brain-gait long horse, gallop, get off and on - no errors; long5, wave1 and
-  flicker1 tests unchanged. Long horse words, details and tests: claude/long-horse-roadmap.md (also in the repo as
-  docs/long-horse-roadmap.md).
-
-## Version 1.5 - One "Show hidden buttons" system (user, 2026-12-03): DONE in horse-main.html 1.5
-Built straight on the main page (user asked). The forks (rider.html, long-horse-test.html, and any new ones) take
-it over at their next rebase. Test: tests/horse-tests/showhidden1.js (all pass, ~3 min headless).
-
-As built: block "ONE Show hidden buttons system" near the top of the script (AVAIL rules: rider, seated, riderOff,
-onfoot, apples, fastGaits, springs, brain, oddFF, oddBB; refreshAvail(); canUse()). Unavailable elements get `.na`
-(+ inert, aria-disabled); "why" hints whose control is fine get `.gone`. Also runs every 12 frames and after every
-click / key / pointer-up. The on-screen joystick and Get on button (on foot) follow it too, so with Show hidden on
-they show greyed on the viewer when he isn't on foot. Show hidden is saved (localStorage horseTurns.showAll).
-Hints: user chose that hints grey out as well (hidden normally, greyed with Show hidden on), including the "why"
-hints (Give apple: no apples in reach; Hitched: canter and gallop don't apply).
-
-The rule: a control that doesn't apply right now is HIDDEN normally and shown GREYED OUT (can't be pressed) while
-"Show hidden buttons" is on. Every control obeys this rule; nothing hides or greys itself on its own.
-
-Why: in 1.4 four separate systems do this, and only some of them follow the button:
-- `.rideOnly` (rider controls): hidden when there's no rider, greyed with Show hidden. Follows the button.
-- `.na` (gap sliders FF / BB, Brain's lead button): follows the button.
-- `.off-now` (Hair sliders while tail springs are off): always greyed, never hidden. Ignores the button.
-- Bare `button.disabled` (Give apple with no apples in reach, Jump off / Get on by rider state, Canter / Gallop
-  with the cart, Steer): always greyed, never hidden. Ignores the button.
-
-Plan:
-- One helper, e.g. `setAvail(el, ok, why)`: marks a control (button, slider row, hint, whole group) available or
-  not, with an optional reason. It only adds or removes one class (`na`) and sets `aria-disabled`; CSS does the
-  rest: `body:not(.showAll) .na { display: none }`, `.na { opacity: .35; pointer-events: none }`.
-- Conditions are named rules in one table, e.g. `{ rider: () => riding, springs: () => HAIR.on, cartGait: ... }`;
-  a control lists its rule with `data-when="rider"` (several allowed). One `refreshAvail()` runs the table after any
-  state change (add/delete rider, hitch, get off/on, toggles), so no control is forgotten.
-- Move everything over: `.rideOnly` -> `data-when="rider"`, `.off-now` -> `data-when="springs"`, the four
-  `disabled` cases -> rules. Remove the old classes and the bare `disabled` toggles.
-- Reasons: the "why" text (feedWhy, cartWhy) shows only while its control is unavailable and Show hidden is on
-  (or always, if the user prefers - ask), so the hint lines follow the same rule.
-- Keyboard keys follow the same rules (F, J, V, C, gait keys do nothing while their button is unavailable).
-- Show hidden buttons state is saved (localStorage, try/catch) so it stays on across reloads.
-- Test: a headless test that walks every state (no rider / riding / off, cart on/off, springs on/off, long horse
-  odd/even, Brain on/off) and checks, for each control, hidden with Show hidden off, greyed and unclickable with
-  it on, normal when it applies. Plus a grep check: no `.disabled =`, `style.display` or old classes left in the
-  page.
-- Shared hot spot (drawer UI): call it out in the commit message.
 
 ## Next (user's order, 2026-11-28)
 - Polish the long horse look: mostly done (P0, P1, Flank tuck; continuous skin waiting in horse-skin.html). Still
@@ -471,26 +195,8 @@ the one in front; a back pair keeps time with the front pair ahead). From now on
 nod, breathing, sounds) should follow each pair's Brain timing, so every unit moves like its own horse, instead of
 one fixed ripple.
 
-### P0 - Long horse back: DONE (1.2.1-Long), in horse-main.html 1.4
-- F B F B leg rule with odd-count toggle (F B B / F F B); his own hindquarters always at the back.
-- Joins without seams: body cut at his slimmest point (x = -0.35), cut edges tucked into rounded joins, skin
-  stretched across each joint (end bones pulled onto the neighbour).
-- Grown past the plan (user's requests): shoulders (withers ridge + shoulder blades) and ribcage on front segments -
-  overrides the plan's "no repeated withers bumps" (horse-train design, so it can split up later); ribcage behind
-  back segments; belly in front of his own hind legs unless a back pair is in front of them; hoof-to-hoof gap
-  sliders (Belly F-B 1.18, Coupling B-F 1.02, F-F 1.08, B-B 1.06; F-F and B-B only for odd counts); back-pair leg
-  flicker fixed; Brain gait with slight body stretch between pairs.
-- Test: tests/horse-tests/long5.js (plus gaps1, brain1, flicker1, joins1, joinstop1).
 
-### P1 - Gallop body wave: DONE (1.2.3-Long, commit 9010c94), in horse-main.html 1.4
-- Along the long horse's segments: ~4.5 cm hump, full at the gallop, half at the canter, held at zero at both
-  ends; it rides with each pair's timing (Brain or Old), so the hump runs with the legs.
-- On his own spine (normal horse too): croup rises as the hind legs push off, then the withers (loin and chest
-  bones, on top of the spine flex and Bend); neck pumps against the withers so the head stays steadier; 3 cm lift
-  while all four hooves are off the ground; fades in the skid. "Body wave" toggle in the Horse section.
-- Test: tests/horse-tests/wave1.js - Stand flat; gallop with the wave on: croup swing ~10 cm, withers ~21 cm,
-  withers follow the croup by ~6 frames, 3 cm lift (off: no lift, smaller swing). Also gallop1.js (stride frames).
-- Saddle untouched (it rides the body bone, which the wave doesn't bend).
+P0 and P1 are done - see horse-done.md.
 
 ### P2 - More life in the gaits: NEXT
 - Walk: four-beat head nod, slight hip roll. Trot: each hip drops a little on its stance side.
@@ -538,40 +244,8 @@ Attachment (user, 2026-12-03): while riding he stays attached to the horse (chil
 rides every wave, bend and bounce for free. Only when he's off does he become a free object in the world. The
 mount/dismount clips hand him over between the two.
 
-### Status: first pass in rider.html (2026-12-03, commit d00c259)
-- Code in one marked block "RIDER ON FOOT + GETTING ON / OFF" (state object RF, functions rf*), plus small hooks:
-  riderRoot group (all rider parts; child of tack while riding), solveRiderLegs(jk, feetW, stirOn) takes world foot
-  targets, updateTack hands over to rfUpdate when he's off, camera follows camTarget() (horse or rider, eased).
-- On foot: "Anthro" body walks / runs upright (arm swing, bob, lean); "Horse-like" body on all fours (hands step as
-  forelegs, head lifted). Joystick (bottom-left) + "Get on" button on screen; WASD + Shift on keyboard, camera-relative.
-  Oval collision so he can't walk through the horse.
-- F = Get off / Get on. Off: if moving, horse stops first ("Stopping to get off…"), then the dismount clip (2 s) on
-  the near side. On: from within 4 m he walks himself to the ring at the left shoulder, turns to face the horse, then
-  the mount clip (2.6 s; 3 s for Horse-like, who stands up first): left foot into the stirrup, hands to withers and
-  saddle, two little bounces, spring up and lean over, turn forward, right leg arcs over the rump, sit.
-- J = Jump off at speed: vaults clear to the near side, lands running (Horse-like drops to all fours); the horse
-  slows down riderless (gait steps down, Stand after ~3 s).
-- V = Steer horse or rider while he's off. Reins rest on the neck to the pommel while he's off.
-- Delete rider while he's off snaps him back first, then removes him.
-- Headless test (Playwright) ran off -> walk/run -> walk-up + mount -> gallop -> jump, both bodies, no errors.
-- Known rough spots: Horse-like all-fours pose is crouchy (short arms vs long legs); mount is the dismount reversed
-  in places; no horse brace / saddle roll yet; facing is the horse (not the rear) at the start pose.
-- Not done yet: clumsy Beginner / Rag doll versions, thrown off, v1.5 horse AI, teleport debug buttons (not needed).
 
-### rider-1.3 (user, 2026-12-03)
-- DONE (commit 499ef35): rider's tail uses the main horse's hair system. Sculpted tail cut to a short dock; the hair
-  is ~600 skinned ribbons on a 5-bone spring chain (block "RIDER TAIL", state RT, buildRiderTail / rtUpdate), 16 locks
-  with their own offsets, same hair shader (strand flick, gusts) and the Hair sliders (Stiffness, Push, Strands,
-  Breeze, Gusts) apply. Riding: lies along the horse's topline to its tail head (riderCtx.topline). Off the horse:
-  hangs behind him, carried out and streaming as he runs, odd lazy swish. Tiny shared changes:
-  makeHairMaterial(amount, clumpOff) and Strands.mesh(mat, parent, skel) take optional args (defaults unchanged).
-- MERGED into horse-main.html as Version 1.3 (commit 30347c7).
-- LATER - user chose Option 1 (the proper way), after the other agents finish: make the horse code run several
-  horses (today B, legs, state, the gait engine and tail springs are page-wide singletons), then the Horse-like rider
-  is a scaled-down second horse that mirrors the main one (same shapes, proportions, markings; user: "more or less
-  mirror the main horse", current legs too long). Off the horse he walks / trots / canters on four legs with the real
-  gait engine. Also sets up more breeds, the pushmi-pullyu and long horse separation. Open question for then: his
-  riding pose (sitting in the saddle) on that horse body.
+Status of the first pass (rider.html): see horse-done.md.
 
 ### v1.3 - The rider on foot
 - Off the horse: detach into the world, keeping his exact pose (no pop); on mount, re-attach to the saddle anchor.
