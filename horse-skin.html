@@ -139,9 +139,9 @@
       <button id="tR">90&deg; &#8631;</button>
       <button id="tU">&#10226; 180&deg;</button>
       <button id="tK">Spook</button>
-      <button id="rear">Rear</button>
+      <button id="rear">Giddy up!</button>
     </div>
-    <p class="hint">◀ ▶ steer while held. 90° / 180° turn. Spook: spin round on the haunches. Rear: rear up (or tap the horse).</p>
+    <p class="hint">◀ ▶ steer while held. 90° / 180° turn. Spook: spin round on the haunches. Giddy up!: he rears up on his hind legs (or tap the horse).</p>
   </section>
   <section>
     <h2>Horse</h2>
@@ -208,6 +208,9 @@
     <div class="slide" id="rowBB" data-when="oddBB"><label for="gBB">B to B gap</label><input id="gBB" type="range" min="0.5" max="2.5" step="0.02" value="1.06"><output id="gBBV">1.06 m</output></div>
     <p class="hint">Hoof-to-hoof distance from a front pair to the back pair behind it (the belly), from a back pair to the next front pair (the coupling, where the train would split), and between two front or two back pairs in a row (odd counts only: F F B or F B B). The skin stretches between them.</p>
     <p class="hint">His own hind legs always stay at the back. With an odd number of added pairs, choose whether the extra pair is a back pair (F B B) or a front pair (F F B).</p>
+    <div class="slide" data-when="longHorse"><label for="rCr">Giddy-up crouch</label><input id="rCr" type="range" min="0" max="0.8" step="0.01" value="0.157"><output id="rCrV">9°</output></div>
+    <div class="slide" data-when="longHorse"><label for="rSp">Giddy-up spread</label><input id="rSp" type="range" min="1" max="6" step="1" value="3"><output id="rSpV">3 pairs</output></div>
+    <p class="hint" data-when="longHorse">Giddy up! with body sections: his front tips up from the front of the line and the pairs nearest him crouch under the load. Giddy-up crouch: how far the nearest pair bends (front legs bend further, so every pair sinks the same). Giddy-up spread: how many pairs bend, each a little less going back (3 = 100 / 65 / 30 %), none after that.</p>
     <div class="row"><button id="lodB" class="pill on">Detail by distance</button><button id="shB" class="pill on">Far shadows</button></div>
   </section>
   <section>
@@ -215,7 +218,7 @@
     <div class="row"><span>Close-up</span><button id="camM_off" class="pill">Off</button><button id="camM_fade" class="pill">Fade</button><button id="camM_keep" class="pill">Keep out</button><button id="camM_both" class="pill on">Keep out + fade</button></div>
     <div class="row" data-when="camFade"><span>Fade style</span><button id="camS_0" class="pill">Dots</button><button id="camS_1" class="pill on">See-through</button><button id="camS_2" class="pill">Cut-away</button></div>
     <div class="slide" data-when="camFade"><label for="camNear">Fade starts at</label><input id="camNear" type="range" min="0.3" max="3" step="0.05" value="1.0"><output id="camNearV">1.00 m</output></div>
-    <div class="row" data-when="camFade"><button id="camBetween" class="pill on">Fade what's in the way</button></div>
+    <div class="row" data-when="camFade"><button id="camBetween" class="pill">Fade what's in the way</button></div>
     <p class="hint">Close-up - Off: the camera can go right up to and into the body. Fade: body parts the camera is inside or too close to dissolve (and, with "Fade what's in the way", parts between the camera and what it follows), so you can see what's underneath. Keep out: the camera is pushed back out of the body. Keep out + fade: both.</p>
   </section>
   <section id="perf">
@@ -230,7 +233,7 @@
     <div class="keys">
       <kbd>1–5</kbd><span>stand · walk · trot · canter · gallop</span>
       <kbd>A / D</kbd><span>steer</span>
-      <kbd>Space</kbd><span>rear up (or tap the horse)</span>
+      <kbd>Space</kbd><span>giddy up! - rear up (or tap the horse)</span>
       <kbd>Q E R T</kbd><span>turn 90° left / right, 180°, spook</span>
       <kbd>C</kbd><span>hitch / unhitch the cart</span>
       <kbd>F</kbd><span>rider gets off / on</span>
@@ -245,7 +248,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.7.7-Skin</div>
+  <div id="ver">Version 1.7.9-Skin</div>
 </div>
 
 <script type="module">
@@ -798,8 +801,8 @@ const hoofMeshes = [];
 // Camera close-up fade (1.7-Skin): parts of anything wearing the coat that are too close to the camera, or between
 // the camera and what it follows, dissolve in a screen-door pattern (no transparency sorting, cheap on phones).
 const CAMF = { mode: 'both', style: 1,   // default Keep out + See-through (user, 2026-12-03: Fade / Dots need more work)
-  near: 1.0, between: true, R: 0.5,
-  U: { uFadeOn: { value: 1 }, uFadeCam: { value: new V3() }, uFadeTgt: { value: new V3() }, uFadeNear: { value: 1.0 }, uFadeBetween: { value: 1 },
+  near: 1.0, between: false, R: 0.5,   // "Fade what's in the way" off by default (user, 2026-12-04, Version 1.7.9)
+  U: { uFadeOn: { value: 1 }, uFadeCam: { value: new V3() }, uFadeTgt: { value: new V3() }, uFadeNear: { value: 1.0 }, uFadeBetween: { value: 0 },
        uFadeRad: { value: 0.45 }, uFadeKeep: { value: 0.8 }, uFadeStyle: { value: 1 } } };
 const FADE_GLSL = `
       uniform float uFadeOn, uFadeNear, uFadeBetween, uFadeRad, uFadeKeep, uFadeStyle;
@@ -3158,6 +3161,9 @@ function recordHind() {
   // last frame's and this frame's (at a canter / gallop 2-3 bins pass per frame; copying this frame's pose into all
   // of them made a staircase, and the replayed legs moved in uneven jerks). His live pose is kept for the replay.
   HIND_REC.forEach((nm, k) => LONG.live[k].copy(B[nm].quaternion));
+  // 1.7.2-Rear: his standing hind legs (not rearing), for the pairs that stay on the ground while he rears
+  if (!LONG.standH) LONG.standH = HIND_REC.map((_, k) => LONG.live[k].clone());
+  else if (state.act < 0.01 && state.rear < 0 && !state.pendingRear && state.rearR === 0) HIND_REC.forEach((_, k) => LONG.standH[k].copy(LONG.live[k]));
   const h = frac(state.phase) * NBIN, cur = Math.floor(h) % NBIN;
   // 1.7.1 fix: standing still, every bin holds the standing pose, so setting off never replays an old stride
   if (state.act < 0.01 || LONG.lastH == null) { for (const b of LONG.table) { HIND_REC.forEach((_, k) => b.q[k].copy(LONG.live[k])); b.t = state.time; } }
@@ -3290,22 +3296,76 @@ function stretchJoints() {
 // hips: back to rest before his legs are solved, moved to the end of the line afterwards
 const HIPS_REST = new V3(REST.hips[0] - REST.loin[0], REST.hips[1] - REST.loin[1], 0);
 function restoreHips() { if (!LONG.hipsMoved) return; B.hips.position.copy(HIPS_REST); B.hips.quaternion.identity(); B.hips.updateMatrixWorld(true); LONG.hipsMoved = false; }
+const _rearV = new THREE.Vector3(), _rearA = new THREE.Vector3(), _rearQ = new THREE.Quaternion();
+// rearing on a long horse (user's drawings, 2026-12-03, docs/look/rear-bowl-drawing-*.jpg): his back stays
+// straight (REAR_WAIST 0); REAR_REACH (his front ahead of the line) is 0 - it stretched the body (user: "mysteriously
+// extends"). The real bowl back needs a bendy spine: left to the multi-horse rewrite. The REAR_SPREAD pairs nearest
+// the load crouch (front-type or hind-type, his own hind pair too if it's one of them), sloping down 100 / 65 / 30 %
+// (3 pairs) of REAR_CROUCH rad at each leg joint, none from the next pair on (user, 2026-12-03), for the whole rear;
+// hooves kept on the ground. Sliders: Giddy-up crouch / Giddy-up spread ("Giddy up!" = rearing, user's name 2026-12-03).
+let REAR_WAIST = 0, REAR_REACH = 0, REAR_CROUCH = 9 * D2R, REAR_SPREAD = 3;
+const REAR_SINK = 0.52;   // m a hind-type pair sinks per rad of crouch (8 cm at 9 deg); front-type pairs are matched to it
+const rearBendW = i => i >= REAR_SPREAD ? 0 : REAR_SPREAD === 1 ? 1 : 1 - 0.7 * i / (REAR_SPREAD - 1);   // i = pair behind him (0 = first section, LONG.n = his own hind pair)
+// hoof (sole) in the lowest leg bone's frame, so a bent pair can be lowered until its hooves are back on the ground
+const REAR_HOOF = { F: [0.525 - 0.455, 0.08 - 0.50, 0], B: [-0.70 + 0.775, 0.08 - 0.21, 0] };
+function rearBend(K, type, i, rw) {
+  const w = rw * rearBendW(i);
+  if (i === 0) LONG.rearDrop0 = 0;
+  if (w <= 0) return;
+  const hoofY = () => { K.group.updateMatrixWorld(true); let y = 1e9;
+    for (const j of type === 'B' ? [4, 8] : [3, 6]) y = Math.min(y, K.bones[j].localToWorld(_rearV.set(...REAR_HOOF[type])).y); return y; };
+  const y0 = hoofY(), a = REAR_CROUCH * w;
+  // a zig-zag bend (upper bone, middle bone back twice as far, lower bone), so each hoof stays under its pair;
+  // hind legs fold the other way (stifle forward, hock back)
+  const js = type === 'B' ? [1, 2, 3, 5, 6, 7] : [1, 2, 3, 4, 5, 6], k = [1, -2, 1, 1, -2, 1];
+  const bend = b => { for (let n = 0; n < 6; n++) K.bones[js[n]].quaternion.premultiply(_rearQ.setFromAxisAngle(ZA, k[n] * b)); };
+  let drop;
+  if (type === 'B') { bend(a); drop = hoofY() - y0; }
+  else {
+    // a front leg sinks far less for the same angle (user: "only the back legs get the stress"), so it bends as far
+    // as it takes to sink like a hind leg would at this setting (REAR_SINK m per rad, measured on the hind legs)
+    const want = REAR_SINK * a, q0 = js.map(j => K.bones[j].quaternion.clone());
+    let lo = 0, hi = 1.3;
+    for (let it = 0; it < 9; it++) { const mid = (lo + hi) / 2; bend(mid); const d = hoofY() - y0; js.forEach((j, n) => K.bones[j].quaternion.copy(q0[n])); if (d < want) lo = mid; else hi = mid; }
+    bend((lo + hi) / 2); drop = hoofY() - y0;
+  }
+  K.group.position.y -= drop;
+  if (i === 0) LONG.rearDrop0 = drop;
+}
 const _pa = new V3(), _pb = new V3(), _cp = new V3(), _jw = new V3(), _hq = new THREE.Quaternion(), _lrq = new THREE.Quaternion(), _lq = new THREE.Quaternion(), _hp = new V3();
 function updateLong(dt) {
   if (SKIN.dirty) rebuildSkin();
   if (!LONG.n) { recordHind(); brainUpdate(dt); brainOwnLegs(); return; }
+  // 1.7.2-Rear rearing on a long horse = a centaur for a moment (user, 2026-12-03): the line behind him stays a
+  // level horse body on its legs, and his front body tips up from the front of it like a centaur's torso. His back
+  // (loin) takes part of the 50 deg as a curve, the skin joint the rest; his body is moved so the cut point stays at
+  // the front of the line (where it stood, lowered by however much the first pair bends). The path is held.
+  const rw = state.rear >= 0 ? sstep(0, 0.12, state.rearR) : 0, rPitch = state.rearR * (50 * D2R + 0.12);
+  if (rw > 0) {
+    B.loin.rotation.z -= REAR_WAIST * rPitch * rw;   // negative z lifts the hips end: the back curves level
+    B.loin.updateWorldMatrix(true, false);
+    _jw.set(J_CUT - REST.loin[0], 0, 0); B.loin.localToWorld(_jw);
+    const P0 = LONG.path[0];
+    if (P0) {
+      const fx = Math.cos(state.yaw), fz = -Math.sin(state.yaw), reach = REAR_REACH * state.rearR;
+      horse.worldToLocal(_rearV.set(P0[0] + fx * reach, J_Y - (LONG.rearDrop0 || 0), P0[1] + fz * reach)); horse.worldToLocal(_rearA.copy(_jw));
+      B.body.position.addScaledVector(_rearV.sub(_rearA), rw);
+    }
+  }
   B.loin.updateWorldMatrix(true, false);
   _jw.set(J_CUT - REST.loin[0], 0, 0); B.loin.localToWorld(_jw);         // the cut point on his back, in the world
   const P = LONG.path, c = Math.cos(state.yaw), s = Math.sin(state.yaw);
   if (!P.length) for (let i = 0; i < 400; i++) P.push([_jw.x - c * i * 0.05, _jw.z + s * i * 0.05]);   // start straight behind him
-  if (Math.hypot(_jw.x - P[0][0], _jw.z - P[0][1]) > 0.02) { P.unshift([_jw.x, _jw.z]); if (P.length > 6000) P.length = 6000; }
+  // rearing: the path is held (the cut point swings back as he goes up and would fold the path back on itself)
+  if (state.rear >= 0) { /* path held */ }
+  else if (Math.hypot(_jw.x - P[0][0], _jw.z - P[0][1]) > 0.02) { P.unshift([_jw.x, _jw.z]); if (P.length > 6000) P.length = 6000; }
   else P[0] = [_jw.x, _jw.z];
   const need = LONG.sAt[LONG.n] + 2 * SEC_LEN + 2;   // trim far history
   { let acc = 0; for (let i = 1; i < P.length; i++) { acc += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (acc > need) { P.length = i + 1; break; } } }
   recordHind(); brainUpdate(dt);
   camera.getWorldPosition(_cp);
   const a = state.act, amp = 0.38 * a, knee = G.knee * D2R * 0.7 * a;
-  const bob = _jw.y - J_Y;          // sections rise and fall with his back, so the joins stay lined up
+  const bob = (_jw.y - J_Y) * (1 - rw);   // sections rise and fall with his back, so the joins stay lined up (not while rearing)
   // gallop wave: a hump runs along the back from his croup toward his withers, once per stride (half size at the
   // canter). It is held at zero at both joins, so the front and his own hindquarters stay lined up.
   const wTarget = state.gait === 4 ? 1 : state.gait === 3 ? 0.5 : 0;
@@ -3334,7 +3394,12 @@ function updateLong(dt) {
     K.meshes[lod].castShadow = LONG.farShadow || (lod === 0 && i < 4);
     if (SKIN.on && SKIN.built) setPieceLod(SKIN.pieces[i + 1], lod, LONG.farShadow || (lod === 0 && i < 4));
     const delay = BRAIN.D[i + 1], seq = BRAIN.seq[i + 1];
-    if (S.type === 'B') { replayHind(K, delay, seq); continue; }
+    if (S.type === 'B') {
+      replayHind(K, delay, seq);
+      // rearing: they stand; the first few pairs bend to take his weight (rearBend)
+      if (rw > 0) { for (let k = 0; k < 8; k++) K.bones[1 + k].quaternion.slerp(LONG.standH[k], rw); rearBend(K, 'B', i, rw); }
+      continue;
+    }
     // front-type legs: a wave running down the body, timed to his gait
     for (let k = 0; k < 2; k++) {
       const p = frac(state.phase - LEG_OFF[k] - delay), sw = Math.sin(TAU * p);
@@ -3343,18 +3408,34 @@ function updateLong(dt) {
       K.bones[2 + 3 * k].rotation.z = -knee * seq * 0.25 * swing;
       K.bones[3 + 3 * k].rotation.z = knee * seq * swing;
     }
+    if (rw > 0) rearBend(K, 'F', i, rw);
   }
   brainOwnLegs();
+  if (rw > 0) {   // rearing: his own hind legs, far behind, stand - and crouch under the load like every pair
+    HIND_REC.forEach((nm, k) => B[nm].quaternion.slerp(LONG.standH[k], rw));
+    const a = REAR_CROUCH * rw * rearBendW(LONG.n);
+    for (const [nm, ang] of [['femL', a], ['tibL', -2 * a], ['hcanL', a], ['femR', a], ['tibR', -2 * a], ['hcanR', a]]) B[nm].quaternion.premultiply(_rearQ.setFromAxisAngle(ZA, ang));
+  }
   // his own hindquarters at the end: J sits on the path n sections back, facing along the path
   const sE = LONG.sAt[LONG.n] + brainSlack(LONG.n + 1); pathAt(sE, _pa); pathAt(sE + 0.4, _pb);
   const eyaw = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
-  LONG.end.x = _pa.x; LONG.end.z = _pa.z; LONG.end.yaw = eyaw; LONG.end.y = _jw.y;
+  LONG.end.x = _pa.x; LONG.end.z = _pa.z; LONG.end.yaw = eyaw; LONG.end.y = lerp(_jw.y, J_Y, rw);
   horse.getWorldQuaternion(_lrq); B.loin.getWorldQuaternion(_lq);
   _hq.copy(_lrq).invert().multiply(_lq);                       // loin's own tilt and bend relative to his body
+  if (rw > 0) _hq.premultiply(_lrq.setFromAxisAngle(ZA, -(1 - REAR_WAIST) * rPitch * rw));   // ...but not the rear (nor the back's curve against it): his hindquarters at the end stay level
   _lrq.setFromAxisAngle(YA, eyaw); _hq.premultiply(_lrq);       // ...carried over to the end of the line
   _hp.set(REST.hips[0] - J_CUT, REST.hips[1] - REST.loin[1], 0).applyQuaternion(_hq).add(_jw.set(_pa.x, LONG.end.y, _pa.z));
   B.loin.worldToLocal(_hp); B.hips.position.copy(_hp);
   B.hips.quaternion.copy(_lq.invert().multiply(_hq)); LONG.hipsMoved = true;
+  {   // his own hind hooves: back on the ground (a crouch shortens the legs); standing height kept as the target
+    B.hips.updateWorldMatrix(true, true);
+    const y = Math.min(B.hpasL.localToWorld(_rearV.set(...REAR_HOOF.B)).y, B.hpasR.localToWorld(_rearA.set(...REAR_HOOF.B)).y);
+    if (rw <= 0) LONG.hindY0 = y;
+    else if (LONG.hindY0 !== undefined) {
+      B.hips.getWorldPosition(_rearV); _rearA.copy(_rearV); _rearA.y -= y - LONG.hindY0;
+      B.loin.worldToLocal(_rearV); B.loin.worldToLocal(_rearA); B.hips.position.add(_rearA.sub(_rearV));
+    }
+  }
   if (!(SKIN.on && SKIN.built)) stretchJoints();
   else {   // his two ends: front piece always full detail, back piece by its distance
     setPieceLod(SKIN.pieces[0], 0, true);
@@ -3849,6 +3930,10 @@ async function changeLong(d) {
   }
   setLongCount(n);
 }
+for (const [id, set, fmt] of [['rCr', v => REAR_CROUCH = v, v => Math.round(v * 180 / Math.PI) + '°'], ['rSp', v => REAR_SPREAD = v, v => v + (v === 1 ? ' pair' : ' pairs')]]) {
+  const inp = document.getElementById(id), out = document.getElementById(id + 'V');
+  inp.addEventListener('input', () => { set(+inp.value); out.value = fmt(+inp.value); });
+}
 for (const [id, key] of [['gFB', 'gapFB'], ['gBF', 'gapBF'], ['gFF', 'gapFF'], ['gBB', 'gapBB']]) {
   const inp = document.getElementById(id), out = document.getElementById(id + 'V');
   inp.addEventListener('input', () => { LONG[key] = +inp.value; out.value = (+inp.value).toFixed(2) + ' m'; layoutPitch(); });
@@ -4124,7 +4209,7 @@ setTimeout(() => {
     horse.updateMatrixWorld(true);
     for (const L of legs) { homeWorld(L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${bodyMesh.geometry.attributes.position.count} vertices, ${bodyMesh.geometry.index.count / 3} triangles, ${boneList.length} bones`);
-    window.horse = { refreshAvail, AVAIL, canUse, WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
+    window.horse = { rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
     window.THREE_ = THREE;   // for the headless tests
     availReady = true; refreshAvail();
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));

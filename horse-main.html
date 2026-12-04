@@ -218,7 +218,7 @@
     <div class="row"><span>Close-up</span><button id="camM_off" class="pill">Off</button><button id="camM_fade" class="pill">Fade</button><button id="camM_keep" class="pill">Keep out</button><button id="camM_both" class="pill on">Keep out + fade</button></div>
     <div class="row" data-when="camFade"><span>Fade style</span><button id="camS_0" class="pill">Dots</button><button id="camS_1" class="pill on">See-through</button><button id="camS_2" class="pill">Cut-away</button></div>
     <div class="slide" data-when="camFade"><label for="camNear">Fade starts at</label><input id="camNear" type="range" min="0.3" max="3" step="0.05" value="1.0"><output id="camNearV">1.00 m</output></div>
-    <div class="row" data-when="camFade"><button id="camBetween" class="pill on">Fade what's in the way</button></div>
+    <div class="row" data-when="camFade"><button id="camBetween" class="pill">Fade what's in the way</button></div>
     <p class="hint">Close-up - Off: the camera can go right up to and into the body. Fade: body parts the camera is inside or too close to dissolve (and, with "Fade what's in the way", parts between the camera and what it follows), so you can see what's underneath. Keep out: the camera is pushed back out of the body. Keep out + fade: both.</p>
   </section>
   <section id="perf">
@@ -248,7 +248,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.7.8</div>
+  <div id="ver">Version 1.7.9</div>
 </div>
 
 <script type="module">
@@ -801,8 +801,8 @@ const hoofMeshes = [];
 // Camera close-up fade (1.7-Skin): parts of anything wearing the coat that are too close to the camera, or between
 // the camera and what it follows, dissolve in a screen-door pattern (no transparency sorting, cheap on phones).
 const CAMF = { mode: 'both', style: 1,   // default Keep out + See-through (user, 2026-12-03: Fade / Dots need more work)
-  near: 1.0, between: true, R: 0.5,
-  U: { uFadeOn: { value: 1 }, uFadeCam: { value: new V3() }, uFadeTgt: { value: new V3() }, uFadeNear: { value: 1.0 }, uFadeBetween: { value: 1 },
+  near: 1.0, between: false, R: 0.5,   // "Fade what's in the way" off by default (user, 2026-12-04, Version 1.7.9)
+  U: { uFadeOn: { value: 1 }, uFadeCam: { value: new V3() }, uFadeTgt: { value: new V3() }, uFadeNear: { value: 1.0 }, uFadeBetween: { value: 0 },
        uFadeRad: { value: 0.45 }, uFadeKeep: { value: 0.8 }, uFadeStyle: { value: 1 } } };
 const FADE_GLSL = `
       uniform float uFadeOn, uFadeNear, uFadeBetween, uFadeRad, uFadeKeep, uFadeStyle;

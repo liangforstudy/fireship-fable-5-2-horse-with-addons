@@ -15,8 +15,8 @@ single HTML page running in a phone browser, so the code may take any shortcut t
 faked lighting, screen-space tricks, painted detail, procedural animation instead of motion capture, lower detail
 far away. What counts is how it looks and moves on screen, not how "properly" it is computed.
 
-Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html (Version 1.7.8 as of
-2026-12-04 08:20; what each version added is under Current status).
+Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html (Version 1.7.9 as of
+2026-12-04 11:00; what each version added is under Current status).
 
 ## Coordination rules: see [AGENTS.md](../AGENTS.md)
 How agents work (forks on main, no branches, merges, version numbers), ownership, hot spots, contracts, the one
@@ -42,6 +42,10 @@ What's left, in order (summary; details further down):
      (user, 2026-12-04: a bug). Fix idea (user): extend behind instead of bunching up - when the saved path is
      shorter than the horse, continue it straight back along his body's heading, so new sections line up in a row
      behind him; the real path takes over once he walks. Long horse role.
+   - Camera close-up Fade (user, 2026-12-04): anything like legs - everything except (maybe) the horse's neck and
+     head - disappears inside the fade. Bug for the next agent: find which parts the fade hides and why the neck /
+     head behave differently (likely the fade shader is on some materials and not others, or its "inside the body"
+     test uses the body tube and misses the legs); body parts the camera isn't inside or close to should stay.
    - Open-items review (2026-12-04 09:08-09:35, long horse / skin agent + user):
      - BUGS (fix before the rewrite): the faint leg edge at the gallop with very short gaps (0.5 m sliders); the
        anthro rider's bare hooves (bulb-shaped) clipping the stirrups; the ~1.2 s loading step (old section-piece
@@ -71,6 +75,10 @@ What's left, in order (summary; details further down):
    harness on the last front pair with the cart, bare anthro hooves clipping the stirrups, clumsy mounts / thrown
    off, Horse on its own (AI), pushmi-pullyu, multi-headed horse, merge into Mixmo.
 
+- Version 1.7.9 (pushed 2026-12-04, straight on main - user's ask): Camera close-up "Fade what's in the way" is off by
+  default (CAMF.between false, its pill starts unlit, shader uniform 0). Not saved between visits, as before. Test:
+  showhidden1.js all passed (4.9 min); a quick check that it starts off and turns on when tapped, no errors. Forks
+  horse-skin.html / horse-rearing-up.html / long-horse-test.html = main (1.7.9-Skin / -Rear / -Long).
 - Version 1.7.8 (pushed 2026-12-04): horse-rearing-up.html merged (user: 1.7.7 still reared a long horse the old way -
   his end tipped up ~58 deg, the first pair lifted ~77 cm). Main unchanged since 1.7.7, so the merge is the rear fork
   as it was. Brings "Giddy up!" (rearing renamed in the app), the centaur rear on a long horse (line stays level, his
@@ -662,6 +670,23 @@ Fun extras for v1.4 (in keeping with Bouncing / Rag doll):
   sun light, light colours over the day, hair and coat taking those colours (a few uniforms per frame). Costly =
   volumetric clouds, extra shadow cascades, ambient occlusion, bloom, many night lights. Build the cheap set first and
   check fps on the iPhone (perf dashboard); costly parts only behind the existing PERF quality settings.
+
+### Lying down (user, 2026-12-04)
+- A horse lying-down animation, with poses: relaxed (lying on his side or chest, like real horses resting), loafing
+  or sphinx like a cat (legs folded under, chest down, head up).
+- Long horse: when the front horse's pair ("F B") lies down it sets off a domino effect down the body - each pair
+  takes its turn, so the last one goes down well after the first; some segments further back may start lying down
+  at random before the wave reaches them.
+- When (agent's suggestion, 2026-12-04): after the multi-horse rewrite. His own lying down could be built on today's
+  single rig, but it's a new feature (only bug fixes before the rewrite), and the long horse version needs every
+  section's legs to fold and plant on their own (they only replay his legs today) - the per-section legs come with
+  the rewrite (foot planting, sections on `A`).
+
+### Apple sparkle (user, 2026-12-04)
+- Pink smoke / sparkle, like a healing effect, whenever a horse eats an apple from a cart. On a long horse it
+  travels down his back from the head, fading as it goes, gone by the 10th leg pair (front or back type alike).
+- When (agent's suggestion): with the horse eating from a cart (Self-service, after the rewrite) - the effect itself
+  needs nothing from the rewrite (particles along the skin path) and could also fire on today's rider apple idle.
 
 ### Achievements (user, 2026-12-03)
 An achievement system for when the game is near completion (README: it should encourage players to explore what
