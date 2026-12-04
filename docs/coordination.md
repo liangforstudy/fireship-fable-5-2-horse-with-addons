@@ -11,7 +11,7 @@ Roles are still given by the user. This page is the suggested split; an agent st
 |---|---|---|---|---|
 | 5 | Wind | `wind.html` (1.7.10-Wind = main) | Tail jitter during Giddy up!, with and without sections | DONE, merged as 1.7.10 (2026-12-04) |
 | 4 | Rider off/on | `rider.html` | Saddle sinks into the body (saddle anchor hot spot); anthro rider's bulb hooves clip the stirrups | rebased to 1.7.9-Rider (= main, nothing to merge); both bugs moved to after the rewrite (user, 2026-12-04 17:03) - docs/rider-saddle-types.md |
-| 3 | Horseback polish | `gait-fix.html` | Longer horse takes longer to stop (`BRAIN.D` / `LONG.n` in `brainUpdate`); amber flash on 90 / 180 / Spook buttons while they run (drawer UI hot spot, CSS class) | Waiting |
+| 3 | Horseback polish | `gait-fix.html` | Longer horse takes longer to stop (`BRAIN.D` / `LONG.n` in `brainUpdate`) - fix is distance based, see "Slow stop on a long horse" below; amber flash on 90 / 180 / Spook buttons while they run (drawer UI hot spot, CSS class) | Waiting |
 | 2 | Long horse - skin / camera | `horse-skin.html` | Close-up Fade hides legs; faint leg edge at the gallop with 0.5 m gaps; ~1.2 s loading freeze (split the section sculpt into loading-toast steps) | Waiting |
 | 1 | Long horse - path / clipping | `long-horse-test.html` | Spook / 180 self-clipping + the 200-section ring crossing itself (old behaviour as a toggle, fix on by default); sections bunching while he stands (extend the path straight back); NEW from agent 5: hindquarters drop 4.5 cm in 0.1 s at the start of Giddy up! with 1-3 sections (see horse-roadmap.md) | Waiting - biggest job |
 
@@ -20,6 +20,24 @@ Watch: agents 1 and 3 both touch `brainUpdate` and the path code - name those ho
 ## Merge order
 Wind (5) first, since it starts first. Then 3 -> 2 -> 1 (4's saddle bugs wait for the rewrite) (smallest first, the big path change last). After all
 of them: record the M0 golden baseline from the main page and fork `multi-horse.html`.
+
+## Slow stop on a long horse (agent 3)
+
+User's call (2026-12-04 19:19): the fix is **distance based, not time based**.
+
+- Why: when he sets off, `brainUpdate` already has a ripple clock driven by how far the body has moved, but stopping
+  has nothing like it. Each back pair replays his recorded legs `BRAIN.D[k]` seconds late, so after the front stops,
+  the last pair keeps stepping for that long, and longer horses have longer delays.
+- Decision: a leg pair only steps while its own part of the body is still moving. When the body stops, each pair
+  settles to standing based on how far its section still has to travel along the path, not on the time delay.
+  This mirrors the start ripple, and a 2-section and a 200-section horse both stop when their body stops.
+  Just shrinking `BRAIN.D` while braking was ruled out: it only hides the symptom.
+- Test: a new headless test measures stop time across several section counts (it must not grow with `LONG.n`).
+- Order: this goes in before the amber flash, and before agent 1's path work. It's small, so it gets pushed early
+  with the `brainUpdate` hot spot named, and agent 1 rebases onto it once. It must land before the M0 golden
+  baseline so the slow stop isn't recorded.
+- Fork: `gait-fix.html` starts again as a fresh copy of main 1.7.10, labelled `1.7.10-Gait`. Its old gait work was
+  already merged as 1.7.5.
 
 ## Cornered by his own body (agent 1)
 
