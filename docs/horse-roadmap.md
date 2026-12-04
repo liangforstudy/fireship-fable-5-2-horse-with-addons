@@ -32,6 +32,8 @@ What's left, in order (summary; details further down):
    - Long horse only (user confirmed; the plain horse is fine): Spook and the 180 turn make him clip into himself, as
      if his own body weren't a hitbox. Likely cause: the sections follow the path, so turning on the spot folds the
      chain back through his body. Long horse role.
+     User (2026-12-04): keep the old behaviour as a toggle next to the fix - both live side by side, the fix on by
+     default (follow the Show hidden rules if the toggle only applies to long horses).
    - The longer the horse, the longer he takes to stop. Hint: the speed braking doesn't read LONG.n; the back pairs
      replay his recorded legs with a delay that grows with each pair (BRAIN.D in brainUpdate), so they keep stepping
      for that long after the front has stopped. User (2026-12-04): fix BEFORE the rewrite - otherwise the M0 golden
@@ -46,8 +48,9 @@ What's left, in order (summary; details further down):
        sculpt in one go - freezes the phone; user confirmed). Plus 3 and 4 above. Also add to the clipping bug above:
        with 200 sections curled round, where the ring crosses itself the body passes through the other part of the
        line (user's iPhone shot).
-     - CHECKED, closed: tail flick with 1 section on Giddy up! (rear1.js: tail tip <= ~4 cm / frame with sections,
-       ~6.5 with none - not worse than a plain horse; reopen if seen); phone fps (user's iPhone, 1.7.8, Auto
+     - CHECKED: tail flick with 1 section on Giddy up! (rear1.js: tail tip <= ~4 cm / frame with sections,
+       ~6.5 with none - not worse than a plain horse). User (09:43): saw some tail jittering that could be improved -
+       NEXT AGENT: look at the tail during Giddy up! (with and without sections) and smooth it; phone fps (user's iPhone, 1.7.8, Auto
        quality on): 30 sections galloping 36 fps / 588k tris, 30 curled round standing 47 fps / 774k tris, 200
        sections 45 fps / 1440k tris / 658 draws at res x1.00.
      - WAITS: pale patch at a deep Giddy-up crouch (user: the camera can't get that low for now); polish items -
@@ -627,6 +630,10 @@ Fun extras for v1.4 (in keeping with Bouncing / Rag doll):
 - Cart and apple idle done by v1.2 (see Done). Later: getting off to feed him.
 
 ### Pushmi-pullyu
+- Needs the multi-horse rewrite (asked 2026-12-04): the back end becomes a second front (head, neck, front legs)
+  that must lead with its own gait and legs when the rider switches direction - two front halves joined, i.e. two
+  animals' worth of rig; today there is only one. A show-only mirrored front glued on now would be thrown away.
+  Each end picks a type later (docs/horse-types-plan.md, T9).
 - A horse with a head at both ends. "Let the rider decide!" button for which way it faces: the rider switches
   between the two heads every frame, so it flickers like z-fighting. The flicker is the joke.
 
