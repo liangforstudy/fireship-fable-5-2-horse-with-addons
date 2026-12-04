@@ -55,8 +55,27 @@ User's calls (2026-12-04 16:34):
      after about half his length, then straightens out.
   The result is the tightest hairpin his body allows, not one sized to his length. Steering him into his own body
   uses the same slide. **Loop exit:** if he's been following the wall too long, or has gone all the way round
-  (e.g. a 200-section ring), he drops to the next step of the ladder. Open (ask the user): should a left / right
-  180 prefer its own side when both sides are clear?
+  (e.g. a 200-section ring), he drops to the next step of the ladder.
+- **Which side - the open side, not the coil side (user, 2026-12-04 20:08; answers the open question):** his body
+  is joined to him, so when he meets it, one side leads into the pocket his own body wraps round (he'd coil into
+  himself) and the other side is open. He always takes the **open** side. How: the path from his neck back to the
+  touch point plus the short gap from his chest to it make a closed loop; its winding (left or right turning) says
+  which side is inside the pocket, so no free-space guess is needed.
+  - **Tie** (no pocket yet, e.g. a 180 with his body still straight behind him): weigh the free space left vs right
+    first, then a coin flip if they're even.
+  - **On purpose:** if the player steers him into the pocket (to coil up or make a fancy shape inside himself),
+    follow the player. The wall still stops him clipping.
+  - **A 2nd long horse** (multi-horse rewrite, M4+): that body isn't joined to him, so there's no pocket. Weigh, then
+    coin flip. The self-hitbox grid stores which horse each cell belongs to, so it's ready for this.
+- **Three kinds of move, one owner (user + agent 1, 2026-12-04 20:02):** wall-following goes *round* his body; stoop,
+  jump, push aside and clip go *across* it, so they'd fight if both ran. When his chest meets his body, one
+  decision picks a move, and that move owns the turn until it's done (no switching halfway, except through the loop
+  exit or the "truly stuck" timer).
+  - **Go round:** wall-follow (Auto's default).
+  - **Go across:** stoop, jump, push aside, clip last. Auto uses these only when wall-following fails (loop exit, or no
+    room on either side).
+  - **Go back:** back up / refuse, then untangle.
+  Forcing a crossing move in the debug picker turns wall-following off for that turn, so each one can be seen.
 - **Shared self-hitbox:** a cheap grid of his body along the path, skipping the stretch just behind his neck.
   Steer away (feelers + side scan), wait, stoop, jump, push aside and the clip toggle all use it.
 - **Untangle is in:** when he's truly stuck, his bum reverses along his own path, the same way the long
@@ -64,6 +83,9 @@ User's calls (2026-12-04 16:34):
 - **Clip through comes last:** only if nothing else works (it's also the old-behaviour toggle).
 - **The middle 5 aren't ordered yet:** stoop, stop and wait, jump it, push aside, back up / refuse. The user wants
   to see them in action first.
+- **Stop and wait is built last (user, 2026-12-04 20:08), after the other middle moves.** Why it's hard: every
+  section sits at a fixed distance behind his head along the path, so the body only moves when his front moves; if
+  his front waits for the blocking stretch to clear, it never clears. Rethink it when the others are in.
 
 Suggested ladder (the middle order is the agent's suggestion until the user picks one):
 1. Steer away (scan, pick a side, wall-follow along his own body)
@@ -78,5 +100,6 @@ Suggested ladder (the middle order is the agent's suggestion until the user pick
 So the user can watch each one before choosing, agent 1 adds a debug picker, "Cornered: Auto / Steer / Wait / Stoop
 / Jump / Push / Back up / Untangle / Clip". Auto runs the ladder; any other choice forces that one move. The picker
 follows the Show hidden rules (it only applies with body sections). Build order: steer away + clip through first
-(the two ends), then untangle, then the middle 5 one at a time, each one pushed live so the user can try it. The
+(the two ends), then untangle, then the middle moves one at a time (stop and wait last), each one pushed live so
+the user can try it. The
 user then sets the final order and the picker can stay as a debug option or go.

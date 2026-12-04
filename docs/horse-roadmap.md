@@ -41,7 +41,10 @@ What's left, in order (summary; details further down):
      will later (works for a normal long horse too); clip through LAST, only if nothing else works. Steer away
      (user, 2026-12-04 19:58, replaces the 19:14 wide U-turn): wall-following - a 180 / Spook scans once, commits
      to the clearer side, turns until feelers touch his own body, then slides along it like a fence and peels away
-     past his tail; steering into his own body slides the same way; a loop exit drops to the next ladder step. The other 5
+     past his tail; steering into his own body slides the same way; a loop exit drops to the next ladder step. Side
+     (user, 20:08): always the open side, never the pocket his own body wraps round (unless the player steers into it);
+     tie = weigh, then coin flip (also for a 2nd long horse). Round / across / back moves: one owns the turn. Stop and
+     wait is built last. The other 5
      (stoop, stop and wait, jump it, push aside, back up / refuse) the user wants to SEE in action before picking
      their order. Ladder, debug picker and build order: docs/coordination.md.
    - The longer the horse, the longer he takes to stop. Hint: the speed braking doesn't read LONG.n; the back pairs
