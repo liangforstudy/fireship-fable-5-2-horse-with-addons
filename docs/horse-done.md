@@ -104,6 +104,38 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   follows as 1.7.6-Gait. springs.js: "default" case is now 3 / 3 (old 1 / 1 kept as "1x"); all passed (15 s):
   at 3 / 3 the tail swings ~3x further on a stop from a gallop and ~4x in turns, no blow-up, settles at rest.
 
+## Cornered by his own body, step 1 (agent 1, long-horse-test.html 1.7.10-Long, 2026-12-04) - NOT merged yet
+
+Fork refreshed from main 1.7.10 first (it was 1.7.9 with no own changes). Plan: docs/coordination.md, "Cornered by his
+own body". Hot spots touched: main loop (`updateHorse`: speed target + turn command), `turnBy` / `spook` /
+`cancelTurn` / `turnUI` (turn buttons), drawer UI (Long horse section, one new row + hint), `window.horse` exports.
+`brainUpdate` and the path code are NOT changed (the path still records the cut point).
+- **Self-hitbox grid** (`CORNER`, `selfGrid`, `selfNear`): samples of his body along the path every 0.25 m, from 1.2 m
+  behind the cut point to his rump, in 1 m cells. When the saved path is shorter than the horse it carries on
+  straight back. Each sample keeps a horse id (0 for now) for a 2nd horse after the rewrite.
+- **Steer away** on a 180 or Spook with body sections (`startCorner`, `cornerUpdate`): he scans once (`pickSide`), then
+  commits. Pocket test first: if his chest already faces his body, the loop through his back, his body and the touch
+  point says which side is the pocket, and he takes the other one. Otherwise he weighs the free space left vs right,
+  then flips a coin. He walks slowly (0.65 m/s, Spook 0.9), turns that way until his chest finds his own body, then
+  walks beside it at a 1.3 m gap (centre to centre) at up to walk speed, and peels away past his tail end. A normal
+  turn then squares him onto the main direction and he goes back to his gait (Stand after a standing 180). At speed he
+  slows to 1.8 m/s first, with no skid. Loop exit (walked 1.4x his length + 20 m, or turned more than a full circle):
+  Auto drops to Clip for now (untangle comes next). Steer just stops him. Pressing the lit button or steering cancels it.
+- **Fence** (`cornerFence`): when he's moving, not in a corner move, and steering (or drifting) into his own body, he
+  slides along it. Turning further into it is capped, and he can always turn away. Looks ahead 0.9 s, and slows
+  toward 0.6 m/s when he's heading into it, so he can pivot round. This is what stops a long ring crossing itself.
+- **Cornered (debug)** row in Long horse: Auto (default) / Steer / Clip. Clip = the old on-the-spot turn, no fence.
+  Shown only with body sections (`data-when="longHorse"`).
+- Test: tests/horse-tests/corner1.js (new). 3 / 10 / 30 / 100 sections x 180 from a stand, Spook, 180 from a walk and
+  "ring" (trot with left held 40 s), each in Clip and Auto. Smallest distance between two parts of his body more than
+  3 m apart along it: Clip 0.00-0.03 m on every standing 180 / Spook, and on the ring from 30 sections up. Auto
+  0.95-2.9 m everywhere (100-section ring 0.95 m, 180s 1.25-1.41 m). Heading 0.0 deg off, gait back to where it was.
+  All ok in 196 s. showhidden1.js on the fork: all passed (256 s; it now takes env PAGE / CHROME).
+  Screenshots: project files agent1-cornered/.
+- Not done yet: untangle, the middle moves (stoop, jump, push aside, back up, stop and wait last), the standing spot
+  turn with the arrows (it still pivots on the spot and can swing his front into his body), sections bunching
+  while he stands, and the Giddy-up hindquarters drop.
+
 ## Skin / camera: Fade, leg edge, loading (agent 2, horse-skin.html 1.7.10-Skin, 2026-12-04) - NOT merged yet
 
 horse-skin.html refreshed first: plain copy of main 1.7.10 (the fork had nothing of its own since the 1.7.7 merge).

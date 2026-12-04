@@ -200,6 +200,8 @@
     <div class="row"><span>Legs</span><b id="longOrder">F B</b></div>
     <div class="row"><span>Odd count</span><button id="oddB" class="pill">F B B</button><button id="flankB" class="pill on" data-when="longHorse">Flank tuck</button></div>
     <p class="hint" data-when="longHorse">Flank tuck: in front of each pair of hind legs the belly line rises toward the leg, like a real horse's flank. Off: the rounder belly from before.</p>
+    <div class="row" data-when="longHorse"><span>Cornered</span><button class="pill on" data-corner="auto">Auto</button><button class="pill" data-corner="steer">Steer</button><button class="pill" data-corner="clip">Clip</button></div>
+    <p class="hint" data-when="longHorse">Cornered (debug): what he does when a 180 or a Spook would take him through his own body. Steer: he turns to the open side, walks beside his own body like a fence and peels away past his tail end. Clip: the old way, he spins on the spot and passes through himself. Auto: Steer, then Clip if he can't get round. More moves to come.</p>
     <div class="row" data-when="longHorse"><span>Body</span><button id="skinB" class="pill on">One skin</button><button id="reliefB" class="pill on" data-when="oneSkin">Relief</button></div>
     <p class="hint" data-when="longHorse">Body - One skin: one continuous skin from his shoulders to his hindquarters, no seams between sections. Pieces: the old overlapping section pieces (to compare). Relief (One skin only): a soft crease between neighbouring units and a faint rib hint behind each pair of front legs; off = the plain smooth skin.</p>
     <div class="slide"><label for="gFB">Belly (F to B)</label><input id="gFB" type="range" min="0.5" max="2.5" step="0.02" value="1.18"><output id="gFBV">1.18 m</output></div>
@@ -248,7 +250,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.7.9-Long</div>
+  <div id="ver">Version 1.7.10-Long</div>
 </div>
 
 <script type="module">
@@ -1377,6 +1379,10 @@ function solveAllLegs() {
 const HAIR = { on: true, k: 3, g: 3, strand: 1, breeze: 1, gust: 1 };   // tail springs on/off, stiffness (TK) and push (TG) multipliers (default 3 / 3 since 1.7.6, user); per-strand motion, breeze, gusts
 const lookTarget = new V3(), pointer = new THREE.Vector2(0, 0), raycaster = new THREE.Raycaster();
 let pointerTime = -99;
+// 1.7.9-Wind: the tail's inertia comes from where the tail head really is. On a long horse his hindquarters sit at the
+// end of the line (moved there after the legs are solved), so read the hips at the end of the frame, not under him.
+const _tsP = new V3();
+function tailSample() { const TS = state.tailS; if (!TS) return; B.hips.getWorldPosition(_tsP); (TS.sp || (TS.sp = new V3())).copy(_tsP); TS.spOk = true; }
 function poseSecondary(dt) {
   const a = state.act, r = state.rearR, t = state.time, w = state.wind;
   // neck + head: nod with the gait, stretch out at speed, follow the cursor
@@ -1428,16 +1434,24 @@ function poseSecondary(dt) {
   state.swish += dt; state.nextSwish -= dt;
   if ((state.annoy || 0) > 0.5 && state.nextSwish > 1.4) state.nextSwish = 0.5 + Math.random() * 0.9;   // irritated swishing
   if (state.nextSwish < 0) { state.nextSwish = 3 + Math.random() * 6; state.swish = 0; state.swishDir = Math.random() < 0.5 ? -1 : 1; }
-  const lift = [0.62, 0.16, 0.02, -0.05, -0.07], wv = TAU * state.phase, hang = -(state.pitch + B.loin.rotation.z);
+  // hang: the dock turns back against the hips' tilt so the tail keeps hanging. On a long horse the hindquarters at the
+  // end stay level while he rears (updateLong takes the rear pitch out of them), so don't turn it back for that part
+  // (1.7.9-Wind: it used to tip the tail 57 deg forward under him at the top of a long horse's rear)
+  const rLevel = LONG.n && state.rear >= 0 ? sstep(0, 0.12, state.rearR) * state.rearR * (50 * D2R + 0.12) * (1 - REAR_WAIST) : 0;
+  const lift = [0.62, 0.16, 0.02, -0.05, -0.07], wv = TAU * state.phase, hang = -(state.pitch + B.loin.rotation.z) + rLevel;
   // what pushes the tail: the breeze (running air is already in the lift) and inertia, i.e. the hips' acceleration felt backwards
-  const TS = state.tailS || (state.tailS = { ax: [0, 0, 0, 0, 0], az: [0, 0, 0, 0, 0], vx: [0, 0, 0, 0, 0], vz: [0, 0, 0, 0, 0], hp: null, hv: new V3(), ha: new V3(), init: false });
-  B.hips.getWorldPosition(_t);
+  const TS = state.tailS || (state.tailS = { ax: [0, 0, 0, 0, 0], az: [0, 0, 0, 0, 0], vx: [0, 0, 0, 0, 0], vz: [0, 0, 0, 0, 0], hp: null, hv: new V3(), ha: new V3(), ha1: new V3(), init: false });
+  if (TS.spOk) _t.copy(TS.sp); else B.hips.getWorldPosition(_t);   // tail head at the end of last frame (see tailSample)
   if (TS.hp && dt > 0) {
     const vx = (_t.x - TS.hp.x) / dt, vy = (_t.y - TS.hp.y) / dt, vz = (_t.z - TS.hp.z) / dt;
     if (TS.hv.lengthSq() || vx || vz) {   // world accel -> horse frame, smoothed so frame-time noise doesn't shake it
       const ax = (vx - TS.hv.x) / dt, ay = (vy - TS.hv.y) / dt, az = (vz - TS.hv.z) / dt, c = Math.cos(state.yaw), s = Math.sin(state.yaw);
-      const k = 1 - Math.exp(-dt * 20);
-      TS.ha.x += (clamp(ax * c - az * s, -30, 30) - TS.ha.x) * k; TS.ha.y += (clamp(ay, -30, 30) - TS.ha.y) * k; TS.ha.z += (clamp(ax * s + az * c, -30, 30) - TS.ha.z) * k;
+      // 1.7.9-Wind: two smoothing stages (~12 Hz each) instead of one at 20: a second difference of the hips' position
+      // turns any one-frame step in the pose (leg re-solve, a pair settling) into a spike, and one stage let it through
+      // as a flick. Two stages keep the real shoves (stops, turns, the rear) and drop the one-frame spikes.
+      const k = 1 - Math.exp(-dt * 12), H1 = TS.ha1;
+      H1.x += (clamp(ax * c - az * s, -30, 30) - H1.x) * k; H1.y += (clamp(ay, -30, 30) - H1.y) * k; H1.z += (clamp(ax * s + az * c, -30, 30) - H1.z) * k;
+      TS.ha.x += (H1.x - TS.ha.x) * k; TS.ha.y += (H1.y - TS.ha.y) * k; TS.ha.z += (H1.z - TS.ha.z) * k;
     }
     TS.hv.set(vx, vy, vz);
   }
@@ -1447,7 +1461,7 @@ function poseSecondary(dt) {
   const TK = [260, 170, 120, 90, 70].map(v => v * HAIR.k), TG = [0.3, 0.7, 1.0, 1.2, 1.4].map(v => v * HAIR.g);   // stiff at the dock, floppy at the end; scaled by the Hair sliders
   const tgt = (k) => {
     const tau = Math.max(0, state.swish - k * 0.09);
-    const sw = (state.swishDir || 1) * 0.5 * (1 + 0.8 * (state.annoy || 0)) * Math.sin(TAU * 1.5 * tau) * Math.exp(-2.4 * tau) * (1 - 0.6 * w);
+    const sw = (state.swishDir || 1) * 0.5 * (1 + 0.8 * (state.annoy || 0)) * Math.sin(TAU * 1.5 * tau) * Math.exp(-2.4 * tau) * (1 - 0.6 * w) * sstep(0, 0.12, tau);   // eases in (1.7.9-Wind: with springs off it started at full speed in one frame)
     const wave = Math.sin(2 * wv - k * 0.9) * (0.02 + 0.06 * w) * (k ? 1 : 0.4) * a;
     return [sw * (k ? 0.5 : 0.7) + 0.02 * Math.sin(t * 0.9 + k) * (1 - a), -lift[k] * w + (k ? 0 : hang) + wave];
   };
@@ -1487,7 +1501,10 @@ function updateRear(dt) {
   if (state.rear < 0) { state.rearR = 0; state.rearOff = 0; return; }
   const t = (state.rear += dt);
   const up = sstep(0.22, 0.95, t), down = sstep(1.55, 2.2, t);
-  state.rearR = (up - down) * (1 + 0.03 * Math.sin(t * 9) * (t > 0.9 && t < 1.6 ? 1 : 0));
+  // 1.7.9-Wind: the balancing tremble at the top fades in and out (it used to switch on at 0.9 s and off at 1.6 s in one
+  // frame, a 3 % jump of the whole rear that the tail's inertia read as a hard shove - the Giddy-up tail jitter)
+  const trem = sstep(0.8, 1.0, t) * (1 - sstep(1.45, 1.65, t));
+  state.rearR = (up - down) * (1 + 0.03 * Math.sin(t * 9) * trem);
   state.rearOff = (t < 0.28 ? -0.05 * Math.sin(Math.PI * t / 0.28) : 0) + (t > 2.2 ? -0.06 * Math.sin(Math.PI * (t - 2.2) / 0.45) * Math.exp(-(t - 2.2) * 2) : 0);
   if (t > 2.14 && !state.rearLanded) { state.rearLanded = true; hoofSound(1); setTimeout(() => hoofSound(0.9), 70); }
   if (t > 2.65) { state.rear = -1; state.rearLanded = false; state.rearR = 0; state.rearOff = 0;
@@ -3152,6 +3169,150 @@ function pathAt(s, out) {
   }
   const L = P[P.length - 1]; return out.set(L[0], 0, L[1]);
 }
+// ───── 1.7.10-Long (agent 1): cornered by his own body ─────
+// On a long horse a 180 or a Spook used to spin his front on the spot, so the path folded back and he walked through
+// his own sections. Now (Cornered: Auto / Steer) his body is an invisible wall: he scans once, commits to the open
+// side, turns until his chest meets his own body, walks beside it like a fence at a fixed gap and peels away past his
+// tail end (the tail end comes toward him, so that is after about half his length). Clip = the old on-the-spot turn.
+// Self-hitbox: samples of his body along the path every 0.25 m (from SKIP behind the cut point to his rump), bucketed
+// into 1 m grid cells. Each sample keeps its horse id (`h`, always 0 until the multi-horse rewrite) for a 2nd horse.
+const CORNER = { mode: 'auto', H: null, grid: new Map(), pts: [], GAP: 1.3, SKIP: 1.2, STEP: 0.25, CELL: 1, frame: -1, dbg: null };
+const cellKey = (ix, iz) => (ix + 50000) * 100000 + (iz + 50000);
+function selfGrid() {
+  const P = LONG.path, G = CORNER.grid, pts = CORNER.pts; G.clear(); pts.length = 0;
+  if (!LONG.n || P.length < 2) return;
+  const end = LONG.sAt[LONG.n] + 1.0, st = CORNER.STEP;   // + his own hindquarters to the rump
+  let acc = 0, next = CORNER.SKIP;
+  for (let i = 1; i < P.length && next <= end; i++) {
+    const dx = P[i][0] - P[i - 1][0], dz = P[i][1] - P[i - 1][1], d = Math.hypot(dx, dz);
+    if (d < 1e-6) continue;
+    while (next <= acc + d && next <= end) {
+      const u = (next - acc) / d, p = { x: P[i - 1][0] + dx * u, z: P[i - 1][1] + dz * u, s: next, tx: dx / d, tz: dz / d, h: 0 };
+      pts.push(p); const k = cellKey(Math.floor(p.x / CORNER.CELL), Math.floor(p.z / CORNER.CELL));
+      let c = G.get(k); if (!c) G.set(k, c = []); c.push(p); next += st;
+    }
+    acc += d;
+  }
+  // path shorter than the horse (he hasn't walked yet): his body still runs straight back from the last point
+  if (next <= end && P.length >= 2) {
+    const L = P[P.length - 1], M = P[Math.max(0, P.length - 6)], dx = L[0] - M[0], dz = L[1] - M[1], d = Math.hypot(dx, dz) || 1;
+    for (; next <= end; next += st) { const e = next - acc, p = { x: L[0] + dx / d * e, z: L[1] + dz / d * e, s: next, tx: dx / d, tz: dz / d, h: 0 };
+      pts.push(p); const k = cellKey(Math.floor(p.x / CORNER.CELL), Math.floor(p.z / CORNER.CELL)); let c = G.get(k); if (!c) G.set(k, c = []); c.push(p); }
+  }
+  CORNER.end = end;
+}
+// nearest body sample to (x, z) within R that passes keep(p)
+function selfNear(x, z, R, keep) {
+  const C = CORNER.CELL, i0 = Math.floor((x - R) / C), i1 = Math.floor((x + R) / C), j0 = Math.floor((z - R) / C), j1 = Math.floor((z + R) / C);
+  let best = null, bd = R;
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const c = CORNER.grid.get(cellKey(i, j)); if (!c) continue;
+    for (const p of c) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd && (!keep || keep(p))) { bd = d; best = p; } } }
+  return best ? { p: best, d: bd } : null;
+}
+// his chest (front of the front body) in the world, and the heading of his front
+function chestAt(out) {
+  const c = Math.cos(state.yaw), s = Math.sin(state.yaw), ch = Math.cos(state.headF), sh = Math.sin(state.headF);
+  return out.set(state.x + c * WX + ch * 0.5, 0, state.z - s * WX - sh * 0.5);
+}
+const _ch = new V3();
+// point-in-polygon (even-odd), polygon = [[x, z], ...]
+function inPoly(x, z, poly) { let ins = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j];
+    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) ins = !ins; }
+  return ins; }
+// Scan once, at the start: which side does he turn to? +1 = left, -1 = right.
+// 1. Pocket test: if his chest already faces his body (touch point T ahead), the path from his back to T plus the short
+//    gap T -> chest -> back is a closed loop; the side whose test point lies inside that loop is the pocket his own
+//    body wraps round, so he takes the other (open) side.  2. Tie (no pocket, e.g. body straight behind him): weigh
+//    the free space left vs right.  3. Still even: coin flip.
+function pickSide() {
+  selfGrid(); chestAt(_ch);
+  const h = state.headF, fx = Math.cos(h), fz = -Math.sin(h), lx = -Math.sin(h), lz = -Math.cos(h), P = LONG.path;
+  const T = selfNear(_ch.x, _ch.z, 4, p => (p.x - _ch.x) * fx + (p.z - _ch.z) * fz > 0.2 && p.s > 2.5);
+  if (T && P.length) {
+    const poly = [[_ch.x, _ch.z], [P[0][0], P[0][1]]];
+    for (const p of CORNER.pts) { if (p.s > T.p.s) break; if (p.s % 1 < CORNER.STEP) poly.push([p.x, p.z]); }
+    poly.push([T.p.x, T.p.z]);
+    const tx = _ch.x + fx * 0.3, tz = _ch.z + fz * 0.3;
+    const inL = inPoly(tx + lx * 0.6, tz + lz * 0.6, poly), inR = inPoly(tx - lx * 0.6, tz - lz * 0.6, poly);
+    if (inL !== inR) return { side: inL ? -1 : 1, why: 'open side (pocket ' + (inL ? 'left' : 'right') + ')' };
+  }
+  let wl = 0, wr = 0;
+  for (const p of CORNER.pts) { const dx = p.x - _ch.x, dz = p.z - _ch.z, d = Math.hypot(dx, dz); if (d > 6) continue;
+    const w = 1 / Math.max(d, 0.5), lat = dx * lx + dz * lz; if (Math.abs(lat) < 0.5) continue; if (lat > 0) wl += w; else wr += w; }   // straight behind him counts for neither side
+  if (Math.abs(wl - wr) > 0.15 * (wl + wr) + 0.3) return { side: wl < wr ? 1 : -1, why: `weighed (left ${wl.toFixed(1)} / right ${wr.toFixed(1)})` };
+  return { side: Math.random() < 0.5 ? 1 : -1, why: 'coin flip' };
+}
+// Fence: when the player (or anything but a corner move) turns him into his own body, he slides along it instead.
+// He can still turn away from it; turning further into it is capped at the turn that lines him up with the wall at
+// the gap. Looks further ahead the faster he goes. (Also what stops a long ring from crossing itself.)
+function cornerFence(cmd) {
+  CORNER.fenceV = null;
+  if (!LONG.n || CORNER.mode === 'clip' || CART.on || state.v < 0.2 || state.rear >= 0 || (!state.steer && state.gait === 0)) return cmd;   // not while he's stopping
+  selfGrid(); chestAt(_ch);
+  const h = state.headF, fx = Math.cos(h), fz = -Math.sin(h), look = clamp(state.v * 0.9, 0, 6), R = CORNER.GAP + 0.4 + look;
+  const W = selfNear(_ch.x + fx * look * 0.5, _ch.z + fz * look * 0.5, R, p => (p.x - _ch.x) * fx + (p.z - _ch.z) * fz > 0 && p.s > 2.5);
+  CORNER.fence = W ? W.d : null; CORNER.fenceV = null;
+  if (!W) return cmd;
+  const lat = (W.p.x - _ch.x) * -Math.sin(h) + (W.p.z - _ch.z) * -Math.cos(h), ws = lat >= 0 ? 1 : -1;   // +1 = wall on his left
+  let tx = W.p.tx, tz = W.p.tz; if (tx * fx + tz * fz < 0) { tx = -tx; tz = -tz; }
+  const hd = Math.atan2(-tz, tx) - ws * clamp(1.4 * (CORNER.GAP - W.d), 0, 0.9);   // only ever pushes away
+  const e = wrapPi(hd - h), wallCmd = clamp(3 * e, -2, 2);
+  if (ws * e > -0.04 && W.d > CORNER.GAP - 0.2) return cmd;   // already lined up (or heading away): leave him be
+  // heading into it and close: slow down (below ~1 m/s he can pivot round tightly; faster, his bend limits the turn)
+  if (Math.abs(e) > 0.3) CORNER.fenceV = lerp(0.6, 12, clamp((W.d - CORNER.GAP * 0.8) / (2 + 2 * Math.abs(e)), 0, 1) ** 2);
+  return ws > 0 ? Math.min(cmd, wallCmd) : Math.max(cmd, wallCmd);
+}
+const cornerWanted = () => LONG.n > 0 && CORNER.mode !== 'clip' && !CART.on;
+function startCorner(spooked) {
+  const pick = pickSide(), h0 = state.headF;
+  CORNER.H = { side: pick.side, why: pick.why, spook: spooked, phase: state.v > 1.8 ? 'slow' : 'turn', h0, target: Math.round(h0 / Q) * Q + pick.side * 2 * Q,
+    resume: state.turnResume >= 0 ? state.turnResume : state.gait, dist: 0, t: 0, lost: 0, minD: 1e9 };
+  state.turnTo = null; state.turnWait = false; state.turnResume = -1; state.sliding = null;
+  setGait(1);
+  if (spooked) { hoofSound(1); setTimeout(() => hoofSound(0.8), 90); }
+  turnUI(spooked ? 3 : 2);
+}
+function endCorner(how) {   // how: 'peel' = finish with a normal turn to the main direction, 'cancel', 'stuck'
+  const H = CORNER.H; if (!H) return; CORNER.H = null; CORNER.last = { ...H, end: how };
+  if (how === 'peel') { state.turnTo = H.target; state.turnWait = false; state.turnResume = H.resume; }
+  else if (how === 'stuck') {   // loop exit: next step of the ladder (Auto: clip through for now; Steer: stop)
+    if (CORNER.mode === 'auto') { setGait(0); state.turnTo = H.target; state.turnWait = false; state.turnResume = H.resume; }
+    else setGait(0);
+  } else setGait(H.resume);
+  turnUI();
+}
+// per frame while a corner move runs: returns the front's turn command and sets the speed he should walk at
+function cornerUpdate(dt) {
+  const H = CORNER.H;
+  if (state.rear >= 0 || state.pendingRear || !LONG.n) { endCorner('cancel'); return null; }
+  if (state.steer) { endCorner('cancel'); return null; }   // the player takes over
+  H.t += dt; H.dist += state.v * dt;
+  if (state.gait !== 1) setGait(1);
+  const turned = (state.headF - H.h0) * H.side, rate = H.spook ? 2.4 : 1.6;
+  if (H.dist > 1.4 * (CORNER.end || 0) + 20 || turned > TAU + 0.6) { endCorner('stuck'); return null; }   // loop exit
+  if (H.phase === 'slow') { H.v = 1.2; if (state.v < 1.8) H.phase = 'turn'; return 0; }
+  selfGrid(); chestAt(_ch);
+  const h = state.headF, fx = Math.cos(h), fz = -Math.sin(h), lx = -Math.sin(h) * H.side, lz = -Math.cos(h) * H.side;   // l = toward the wall side
+  const W = selfNear(_ch.x, _ch.z, CORNER.GAP + 1.4, p => { const dx = p.x - _ch.x, dz = p.z - _ch.z; return dx * fx + dz * fz > -0.25 && dx * lx + dz * lz > -0.3; });
+  if (W) H.minD = Math.min(H.minD, W.d);
+  CORNER.dbg = W ? { x: W.p.x, z: W.p.z, s: W.p.s, d: W.d } : null;
+  if (H.phase === 'turn') {
+    H.v = H.spook ? 0.9 : 0.65;
+    if (W && W.d < CORNER.GAP + 0.6 && turned > 0.6) H.phase = 'follow';
+    else { if (turned > Math.PI - 0.25) { endCorner('peel'); return null; } return H.side * rate; }
+  }
+  // follow: line up with the wall (his body's direction toward the tail end) and hold the gap
+  if (!W) { H.lost += dt; if (H.lost > 0.25 || turned > Math.PI - 0.3) { endCorner('peel'); return null; } return H.side * rate * 0.5; }
+  H.lost = 0;
+  const behind = (W.p.x - _ch.x) * fx + (W.p.z - _ch.z) * fz < -0.1;
+  if (W.p.s > CORNER.end - 0.5 && behind && turned > Math.PI - 0.6) { endCorner('peel'); return null; }   // past his tail end
+  let tx = W.p.tx, tz = W.p.tz; if (tx * fx + tz * fz < 0) { tx = -tx; tz = -tz; }
+  const hd = Math.atan2(-tz, tx) + H.side * clamp(1.4 * (W.d - CORNER.GAP), -0.7, 0.7);
+  const e = wrapPi(hd - h);
+  H.v = lerp(H.spook ? 2.2 : 1.5, 0.7, clamp(Math.abs(e) / 0.5, 0, 1));
+  return clamp(3 * e, -rate, rate);
+}
 // his own hind legs, recorded over one stride (64 phase bins), so back-type pairs can replay them a little later
 const HIND_REC = ['femL', 'tibL', 'hcanL', 'hpasL', 'femR', 'tibR', 'hcanR', 'hpasR'], NBIN = 64;
 function recordHind() {
@@ -3710,10 +3871,12 @@ function updatePerf(dt) {
 }
 
 function updateHorse(dt) {
+  tailSample();    // 1.7.9-Wind: where his hips (the tail head) really ended up last frame, before they go back under him
   restoreHips();   // long horse: his hindquarters go back under him while the legs are solved
   state.time += dt;
   updateRear(dt);
-  const target = (state.rear >= 0 || state.pendingRear) ? 0 : GAITS[state.gait].v, v0 = state.v;
+  const cornerCmd = CORNER.H ? cornerUpdate(dt) : null;   // 1.7.10-Long: cornered by his own body (wall-following)
+  const target = (state.rear >= 0 || state.pendingRear) ? 0 : CORNER.H ? CORNER.H.v : Math.min(GAITS[state.gait].v, CORNER.fenceV ?? 99), v0 = state.v;
   const acc = (target > state.v ? 1.3 + state.v * 0.4 : 2.4 + state.v * 0.55) * (slowing() ? 2.3 : 1);
   state.v = state.v < target ? Math.min(target, state.v + acc * dt) : Math.max(target, state.v - acc * dt);
   state.accel = damp(state.accel, (state.v - v0) / dt, 6, dt);
@@ -3731,6 +3894,8 @@ function updateHorse(dt) {
     cmd = Math.sign(err) * rate * clamp(Math.abs(err) / (state.spookT >= 0 ? 0.35 : 0.5), 0.15, 1);
     if (Math.abs(err) < 0.004) { state.headF = state.turnTo; cmd = 0; state.omegaF = 0; state.turnWait = 'settle'; }
   }
+  if (cornerCmd !== null && CORNER.H) cmd = cornerCmd;
+  else if (state.turnTo === null) cmd = cornerFence(cmd);
   if (CART.on) {                                             // in the shafts: wide turns only, never on the spot
     if (state.turnTo !== null && !state.turnWait && state.gait === 0) { if (state.turnResume < 0) state.turnResume = 0; setGait(1); }
     const cap = Math.max(0, state.v) / CART_R; cmd = clamp(cmd, -cap, cap);
@@ -3875,6 +4040,8 @@ const Q = Math.PI / 2, turnBtns = { '1': 'tL', '-1': 'tR', '2': 'tU', '3': 'tK' 
 function turnBy(dir) {          // 1 = left 90, -1 = right 90, 2 = turn around
   if (state.rear >= 0 || state.pendingRear) return;
   if (state.turnTo !== null && state.turnDir === dir && state.spookT < 0) { cancelTurn(); return; }   // press the lit button again to call the turn off
+  if (CORNER.H) { const same = state.turnDir === dir; endCorner('cancel'); if (same) return; }   // 1.7.10-Long
+  if (dir === 2 && cornerWanted()) { startCorner(false); return; }
   const base = state.turnTo !== null ? state.turnTo : state.headF, k = base / Q, eps = 0.05;
   if (dir === 1) state.turnTo = (Math.floor(k + eps) + 1) * Q;
   else if (dir === -1) state.turnTo = (Math.ceil(k - eps) - 1) * Q;
@@ -3889,9 +4056,10 @@ function turnBy(dir) {          // 1 = left 90, -1 = right 90, 2 = turn around
   turnUI(dir);
 }
 function turnUI(dir) { if (dir !== undefined) state.turnDir = dir;
-  for (const [d, id] of Object.entries(turnBtns)) document.getElementById(id).classList.toggle('busy', state.turnTo !== null && state.turnDir === +d); }
+  for (const [d, id] of Object.entries(turnBtns)) document.getElementById(id).classList.toggle('busy', (state.turnTo !== null || !!CORNER.H) && state.turnDir === +d); }
 function spook() {             // startle: whip round 180 on the haunches, then trot off if he was standing
-  if (state.rear >= 0 || state.pendingRear || state.spookT >= 0) return;
+  if (state.rear >= 0 || state.pendingRear || state.spookT >= 0 || (CORNER.H && CORNER.H.spook)) return;
+  if (cornerWanted()) { if (CORNER.H) endCorner('cancel'); startCorner(true); return; }   // 1.7.10-Long
   if (state.v > 2 || CART.on) { turnBy(2); return; }   // at speed (or in the shafts) a spook is just the 180
   const k = state.headF / Q, side = Math.random() < 0.5 ? 1 : -1;
   state.turnTo = Math.round(k) * Q + side * 2 * Q; state.turnWait = false; state.spookT = 0; state.spookGait = state.gait;
@@ -3899,7 +4067,7 @@ function spook() {             // startle: whip round 180 on the haunches, then 
   hoofSound(1); setTimeout(() => hoofSound(0.8), 90); turnUI(3);
 }
 document.getElementById('tK').addEventListener('click', () => { initAudio(); spook(); });
-function cancelTurn() { if (state.turnTo === null) return; state.turnTo = null; state.turnWait = false; state.spookT = -1;
+function cancelTurn() { if (CORNER.H) endCorner('cancel'); if (state.turnTo === null) return; state.turnTo = null; state.turnWait = false; state.spookT = -1;
   if (state.turnResume >= 0) { const g = state.turnResume; state.turnResume = -1; setGait(g); } turnUI(); }
 document.getElementById('tL').addEventListener('click', () => { initAudio(); turnBy(1); });
 document.getElementById('tR').addEventListener('click', () => { initAudio(); turnBy(-1); });
@@ -3947,6 +4115,7 @@ for (const [id, key] of [['gFB', 'gapFB'], ['gBF', 'gapBF'], ['gFF', 'gapFF'], [
   lb.addEventListener('click', () => { BRAIN.lead = 1 - BRAIN.lead; sync(); });
   sync();
 }
+document.querySelectorAll('[data-corner]').forEach(b => b.addEventListener('click', () => { CORNER.mode = b.dataset.corner; document.querySelectorAll('[data-corner]').forEach(x => x.classList.toggle('on', x === b)); }));   // 1.7.10-Long
 document.getElementById('flankB').addEventListener('click', e => { LONG.flank = !LONG.flank; e.currentTarget.classList.toggle('on', LONG.flank); layoutLong(); });
 // 1.7-Skin: Body - One skin / Pieces
 function setSkin(on) {
@@ -4209,7 +4378,7 @@ setTimeout(() => {
     horse.updateMatrixWorld(true);
     for (const L of legs) { homeWorld(L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${bodyMesh.geometry.attributes.position.count} vertices, ${bodyMesh.geometry.index.count / 3} triangles, ${boneList.length} bones`);
-    window.horse = { rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
+    window.horse = { CORNER, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
     window.THREE_ = THREE;   // for the headless tests
     availReady = true; refreshAvail();
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));

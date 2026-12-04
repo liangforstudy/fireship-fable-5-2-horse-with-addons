@@ -9,14 +9,14 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ')
 const T0 = Date.now(), lap = (() => { let t = Date.now(); return n => { const d = Date.now() - t; t = Date.now(); console.log(`  [${n}: ${(d / 1000).toFixed(1)} s]`); }; })();
 
 // source check: the old ways are gone
-const src = fs.readFileSync(path.join(__dirname, '../../horse-main.html'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const src = fs.readFileSync(path.join(__dirname, process.env.PAGE || '../../horse-main.html'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 check(!/\.disabled\s*=/.test(src), 'source: no bare .disabled = toggles');
 check(!/\bdisabled>/.test(src) && !/ disabled[ >]/.test(src.replace(/button:disabled/g, '')), 'source: no disabled attributes in the markup');
 check(!/style\.display\s*=/.test(src), 'source: no style.display hiding');
 check(!/rideOnly|off-now|'riding'/.test(src), 'source: old classes (rideOnly, off-now, riding) gone');
 
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1200, height: 800 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:8765/live.html'); await p.waitForFunction(() => window.horse, null, { timeout: 120000 }); await p.waitForTimeout(500);
   await p.evaluate(() => { try { localStorage.removeItem('horseTurns.showAll'); } catch (e) {} });
