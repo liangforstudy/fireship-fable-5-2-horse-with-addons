@@ -55,7 +55,7 @@ What's left, in order (summary; details further down):
      head behave differently (likely the fade shader is on some materials and not others, or its "inside the body"
      test uses the body tube and misses the legs); body parts the camera isn't inside or close to should stay.
    - UI improvement (user, 2026-12-04; small, do it BEFORE the rewrite - next agent): while a 90 deg turn is in
-     progress, its button flashes - a pulse that ramps up quickly, then fades out slowly, repeating until the turn
+     progress, its button flashes AMBER (user, 2026-12-04) - a pulse that ramps up quickly, then fades out slowly, repeating until the turn
      is done (then the button is back to normal). Same for the 180 and Spook buttons while theirs run (user
      confirmed 2026-12-04). Drawer UI hot spot; keep it a CSS animation on a class, not a new hide / grey mechanism.
    - Open-items review (2026-12-04 09:08-09:35, long horse / skin agent + user):
