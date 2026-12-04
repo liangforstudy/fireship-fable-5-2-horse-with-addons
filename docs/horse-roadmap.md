@@ -55,17 +55,16 @@ What's left, in order (summary; details further down):
      (user, 2026-12-04: a bug). Fix idea (user): extend behind instead of bunching up - when the saved path is
      shorter than the horse, continue it straight back along his body's heading, so new sections line up in a row
      behind him; the real path takes over once he walks. Long horse role.
-   - Camera close-up Fade (user, 2026-12-04): anything like legs - everything except (maybe) the horse's neck and
-     head - disappears inside the fade. Bug for the next agent: find which parts the fade hides and why the neck /
-     head behave differently (likely the fade shader is on some materials and not others, or its "inside the body"
-     test uses the body tube and misses the legs); body parts the camera isn't inside or close to should stay.
+   - Camera close-up Fade hiding the legs: FIXED in horse-skin.html 1.7.10-Skin (agent 2, 2026-12-04), waiting for
+     the user's look and merge approval - see docs/horse-done.md.
    - UI improvement (user, 2026-12-04; small, do it BEFORE the rewrite - next agent): while a 90 deg turn is in
      progress, its button flashes AMBER (user, 2026-12-04) - a pulse that ramps up quickly, then fades out slowly, repeating until the turn
      is done (then the button is back to normal). Same for the 180 and Spook buttons while theirs run (user
      confirmed 2026-12-04). Drawer UI hot spot; keep it a CSS animation on a class, not a new hide / grey mechanism.
    - Open-items review (2026-12-04 09:08-09:35, long horse / skin agent + user):
-     - BUGS (fix before the rewrite): the faint leg edge at the gallop with very short gaps (0.5 m sliders); the ~1.2 s loading step (old section-piece
-       sculpt in one go - freezes the phone; user confirmed). Plus 3 and 4 above. Also add to the clipping bug above:
+     - BUGS (fix before the rewrite): the faint leg edge at the gallop with very short gaps (0.5 m sliders) and the ~1.2 s
+       loading step: both FIXED in horse-skin.html 1.7.10-Skin (agent 2, 2026-12-04), not merged yet - see
+       docs/horse-done.md. Plus 3 and 4 above. Also add to the clipping bug above:
        with 200 sections curled round, where the ring crosses itself the body passes through the other part of the
        line (user's iPhone shot).
      - Tail jitter during Giddy up!: DONE, merged as Version 1.7.10 (agent 5) - see docs/horse-done.md.

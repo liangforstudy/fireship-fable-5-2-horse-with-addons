@@ -22,9 +22,9 @@ const {chromium} = require(PW);
     while (horse.LONG.n < 1) await new Promise(r => setTimeout(r, 50));
     const total = performance.now() - t0; await new Promise(r => setTimeout(r, 300)); on = false;
     const sorted = gaps.slice().sort((a, b) => b - a);
-    return { total: Math.round(total), frames: gaps.length, worst: sorted.slice(0, 5).map(Math.round), toastSteps: new Set(toast).size, skinMs: horse.SKIN.ms, steps: (horse.SKIN.steps || []).join(', '), pieceMs: horse.LONG.pieceMs };
+    return { total: Math.round(total), frames: gaps.length, worst: sorted.slice(0, 5).map(Math.round), toastSteps: new Set(toast).size, skinMs: horse.SKIN.ms, steps: (horse.SKIN.steps || []).join(', '), pieceMs: horse.LONG.pieceMs, pieceSteps: (horse.LONG.steps || []).join(', ') };
   });
-  console.log(`first section: ${r.total} ms in all, ${r.frames} frames drawn, longest frames ${r.worst.join(' / ')} ms, toast positions ${r.toastSteps}, skin build work ${r.skinMs} ms\n  old section pieces ${r.pieceMs} ms; skin steps: ${r.steps}`);
+  console.log(`first section: ${r.total} ms in all, ${r.frames} frames drawn, longest frames ${r.worst.join(' / ')} ms, toast positions ${r.toastSteps}, skin build work ${r.skinMs} ms\n  old section pieces ${r.pieceMs} ms (${r.pieceSteps}); skin steps: ${r.steps}`);
   const g = await p.evaluate(() => {
     const h = horse, out = [], time = f => { const t = performance.now(); f(); return Math.round(performance.now() - t); };
     for (const n of [2, 3, 4, 5, 6, 8, 10, 12, 50, 100, 200]) {

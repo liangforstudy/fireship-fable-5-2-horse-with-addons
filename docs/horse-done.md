@@ -104,6 +104,32 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   follows as 1.7.6-Gait. springs.js: "default" case is now 3 / 3 (old 1 / 1 kept as "1x"); all passed (15 s):
   at 3 / 3 the tail swings ~3x further on a stop from a gallop and ~4x in turns, no blow-up, settles at rest.
 
+## Skin / camera: Fade, leg edge, loading (agent 2, horse-skin.html 1.7.10-Skin, 2026-12-04) - NOT merged yet
+
+horse-skin.html refreshed first: plain copy of main 1.7.10 (the fork had nothing of its own since the 1.7.7 merge).
+- Close-up Fade hid the legs: the fade was a plain ball round the camera (`Fade starts at`, 1 m), so every part within
+  1 m dissolved - the legs right under or beside the camera too; the neck and head stayed only because they're usually
+  further away. Now every coat vertex knows how deep its own part is (`aThick`: from the surface straight in to the
+  deepest point of the shape's distance field, read off the grid meshField already fills; the tube's ring radius for
+  the one skin), and the shader fades a part only while the camera is inside it or within half the "Fade starts at"
+  distance of its surface. Legs the camera isn't at stay solid. "Fade what's in the way" is unchanged. Parts without
+  the attribute (ears) fade by distance as before. Costs ~0.25 s more on the headless horse build (2.0 -> 2.3 s).
+- Faint leg edge at the gallop with 0.5 m gaps: near each joint the one skin's tube blends between the neighbouring
+  sections' frames; with short gaps (and at the first section's front, at every gap) that blend reaches under the
+  legs, while the legs' edge rode only its own section, so it drifted out of the tube when the sections tilted in the
+  gallop wave (up to 17 cm at 0.5 m gaps, 3.7 cm at 1.08 m). Now in One skin mode each section's end bones carry the
+  neighbours' frames (`skinNeighbours`, each frame) and `legVariant` gives the trunk-riding edge the tube's own blend
+  weights. Pieces mode is unchanged (stretchJoints still owns the end bones there).
+- ~1.2 s loading freeze: the old section-piece sculpt (buildLongShapes) is now the generator `longSteps`, 14 steps
+  (3 kinds x 3 detail levels, his cut, 4 joins) behind the "Growing body sections" toast; longest step ~0.33 s
+  headless (was one ~1.4 s block). `buildLongShapes` still runs them all at once for direct setLongCount calls.
+- Hot spots: main loop (updateLong calls skinNeighbours), coat shader (makeCoatMaterial), nothing in the drawer.
+- Tests: new legedge1.js (leg edge vs tube at the gallop, gaps 0.5 / 1.08: 0.00 mm, was 170 / 37 mm on main, ~1 min);
+  skinload1.js (prints the 14 steps now) first section no frame gap past ~1.2 s headless (main: 2.3 s), ~1 min;
+  skin1.js 0 holes stand / walk / gallop / turn, no script errors (11 min); showhidden1.js all passed (5.3 min).
+  Not run: the other long horse tests (stopstart1, gaitstop2, rear1) - the gait / rear code is untouched.
+  Screenshots: Realistic horse project files agent2-fade/ (Fade before / after, leg edge before / after).
+
 ## Wind: tail jitter during Giddy up! (agent 5, wind.html 1.7.9-Wind, 2026-12-04) - DONE, merged as Version 1.7.10
 
 wind.html rebased first: three-way merge, base = main 1.7.3, ours = wind.html 1.7.3-Wind, theirs = main 1.7.9 (wind

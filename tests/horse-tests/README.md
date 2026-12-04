@@ -56,6 +56,12 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
 - tail.js is out of date: the rider is now built through the loading toast, which it never lets finish (it stubs
   requestAnimationFrame first), so its shots show no rider.
 
+## Skin / camera (index.html from horse-skin.html)
+- legedge1.js - leg edge at the gallop (1.7.10-Skin): 5 sections, every gap at 0.5 / 1.08 m, gallops at 60 fps and
+  measures how far the legs' trunk-riding edge sits from where the one skin's frames carry the same point (passes
+  < 1 mm; main 1.7.10: 170 / 37 mm). Close-up to /tmp/legedge_<gap>.png. `node legedge1.js [gaps]` (env SIDE=-1 =
+  picture from the other side). ~1 min.
+
 ## Show hidden buttons (live.html)
 - showhidden1.js - v1.5 one "Show hidden buttons" system: walks no rider / riding / on foot / cart / springs off /
   Brain / long horse odd-even and checks every tagged control and hint is shown, hidden (Show hidden off) or greyed and
