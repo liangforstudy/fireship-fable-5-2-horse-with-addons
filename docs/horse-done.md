@@ -136,7 +136,13 @@ own body". Hot spots touched: main loop (`updateHorse`: speed target + turn comm
   turn with the arrows (it still pivots on the spot and can swing his front into his body), sections bunching
   while he stands, and the Giddy-up hindquarters drop.
 
-## Skin / camera: Fade, leg edge, loading (agent 2, horse-skin.html 1.7.10-Skin, 2026-12-04) - NOT merged yet
+## Skin / camera: Fade, leg edge, loading (agent 2, horse-skin.html 1.7.10-Skin, 2026-12-04) - DONE, merged as Version 1.7.11
+
+Merged 2026-12-04 (user: "see if you can safely merge to main"). Main was still 1.7.10 (base = theirs), so the
+three-way merge is the fork as it is; horse-main.html = 1.7.11, horse-skin.html = 1.7.11-Skin (= main). On 1.7.11:
+legedge1.js all passed (48 s), showhidden1.js all passed (4.7 min). Checked before merging (user's report of an F-pair animation
+regression): with 3 sections at walk / trot / gallop the leg bones match 1.7.10 to 1e-4 rad and the legs' surface to
+< 1 mm - the user then put that report with the gait agent (agent 3).
 
 horse-skin.html refreshed first: plain copy of main 1.7.10 (the fork had nothing of its own since the 1.7.7 merge).
 - Close-up Fade hid the legs: the fade was a plain ball round the camera (`Fade starts at`, 1 m), so every part within

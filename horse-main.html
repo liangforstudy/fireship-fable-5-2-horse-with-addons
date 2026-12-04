@@ -248,7 +248,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.7.10</div>
+  <div id="ver">Version 1.7.11</div>
 </div>
 
 <script type="module">
@@ -766,7 +766,31 @@ function meshField(h, box = [-1.10, 0.02, 1.70, 2.14, 0.40]) {
     if (in0 !== (F[id + nx] < 0)) quad(cv(i - 1, j, k - 1), cv(i - 1, j, k), cv(i, j, k), cv(i, j, k - 1), !in0);
     if (in0 !== (F[id + sxy] < 0)) quad(cv(i - 1, j - 1, k), cv(i, j - 1, k), cv(i, j, k), cv(i - 1, j, k), !in0);
   }
-  return { pos: new Float32Array(pos), idx: new Uint32Array(idx) };
+  // 1.7.10-Skin: how deep each vertex's own part is (aThick), for the close-up fade: from the vertex straight in, the
+  // distance to the deepest point of the field (the middle of a leg, the barrel's core). The fade then dissolves a
+  // part only when the camera is inside it or close to it, instead of everything within a ball round the camera.
+  // Read off the field grid already filled above (trilinear), so it costs no extra shape evaluations.
+  const Fat = (x, y, z) => {
+    const u = (x - X0) / h, v = (y - Y0) / h, w = (z - Z0) / h;
+    if (u < 0 || v < 0 || w < 0 || u >= nx - 1 || v >= ny - 1 || w >= nz - 1) return 1e3;
+    const i = u | 0, j = v | 0, k = w | 0, a = u - i, b = v - j, c = w - k, o = i + nx * (j + ny * k);
+    const x00 = F[o] + (F[o + 1] - F[o]) * a, x10 = F[o + nx] + (F[o + nx + 1] - F[o + nx]) * a;
+    const x01 = F[o + sxy] + (F[o + sxy + 1] - F[o + sxy]) * a, x11 = F[o + sxy + nx] + (F[o + sxy + nx + 1] - F[o + sxy + nx]) * a;
+    return (x00 + (x10 - x00) * b) * (1 - c) + (x01 + (x11 - x01) * b) * c;
+  };
+  const nv = pos.length / 3, thick = new Float32Array(nv), st = Math.max(h, 0.012);
+  for (let q = 0; q < nv; q++) {
+    const x = pos[q * 3], y = pos[q * 3 + 1], z = pos[q * 3 + 2];
+    let gx = Fat(x + h, y, z) - Fat(x - h, y, z), gy = Fat(x, y + h, z) - Fat(x, y - h, z), gz = Fat(x, y, z + h) - Fat(x, y, z - h);
+    const gl = Math.hypot(gx, gy, gz); if (!(gl > 1e-9) || gl > 100) continue; gx /= gl; gy /= gl; gz /= gl;
+    let best = 0, bt = 0;
+    for (let t = st; t < 0.7; t += st) {
+      const f = Fat(x - gx * t, y - gy * t, z - gz * t);
+      if (-f > best) { best = -f; bt = t; } else if (f > 0 || -f < best - 2 * st) break;   // past the middle, or out the far side
+    }
+    thick[q] = bt;
+  }
+  return { pos: new Float32Array(pos), idx: new Uint32Array(idx), thick };
 }
 
 /* ── coat: a bay with black points, a star and one white sock ── */
@@ -808,11 +832,12 @@ const FADE_GLSL = `
       uniform float uFadeOn, uFadeNear, uFadeBetween, uFadeRad, uFadeKeep, uFadeStyle;
       uniform vec3 uFadeCam, uFadeTgt;
       varying vec3 vFadeW;
+      varying float vFadeP;
       float fadeBayer(vec2 p) { ivec2 q = ivec2(mod(p, 4.0)); int i = q.x + q.y * 4;
         float m[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.); return (m[i] + 0.5) / 16.0; }
       float fadeAmount() {
         if (uFadeOn < 0.5) return 0.0;
-        float a = 1.0 - smoothstep(uFadeNear * 0.55, uFadeNear, distance(vFadeW, uFadeCam));
+        float a = (1.0 - smoothstep(uFadeNear * 0.55, uFadeNear, distance(vFadeW, uFadeCam))) * vFadeP;
         if (uFadeBetween > 0.5) {
           vec3 ab = uFadeTgt - uFadeCam; float L = length(ab);
           if (L > 0.01) { vec3 u = ab / L; vec3 d = vFadeW - uFadeCam; float t = dot(d, u), r = length(d - u * t);
@@ -835,9 +860,16 @@ function makeCoatMaterial(opt = {}) {
   m.customProgramCacheKey = () => skin ? 'coat-skin' : 'coat';
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, CAMF.U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;\nvarying vec3 vFadeW;' + (skin ? '\nattribute vec3 aNx;\nvarying vec3 vNx;' : ''))
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;\nvarying vec3 vFadeW;\nvarying float vFadeP;\nattribute float aThick;\nuniform vec3 uFadeCam;\nuniform float uFadeNear;' + (skin ? '\nattribute vec3 aNx;\nvarying vec3 vNx;' : ''))
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;' + (skin ? '\nvNx = aNx;' : ''))
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvFadeW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      .replace('#include <project_vertex>', `#include <project_vertex>
+      vFadeW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+      // 1.7.10-Skin: fade only the parts the camera is inside or close to. aThick = how deep this vertex's part is
+      // (0 = not known: fade by distance alone, as before); the part's core is that far straight in from the surface.
+      vFadeP = 1.0;
+      if (aThick > 0.0) { vec3 nO = mat3(modelMatrix) * objectNormal; float sc = length(modelMatrix[0].xyz), r = aThick * sc;
+        float M = max(uFadeNear * 0.5, 0.08), gap = distance(uFadeCam, vFadeW - normalize(nO) * r) - r;
+        vFadeP = 1.0 - smoothstep(M * 0.4, M, gap); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vRest;${skin ? '\n      varying vec3 vNx;' : ''}${FADE_GLSL}
       float h31(vec3 p){ p = fract(p * 0.3183099 + vec3(.1,.2,.3)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -989,6 +1021,7 @@ function earGeometry() {
   if (g.attributes.normal.getX(mid) > 0) { const ix = g.index.array;
     for (let t = 0; t < ix.length; t += 3) { const s = ix[t + 1]; ix[t + 1] = ix[t + 2]; ix[t + 2] = s; }
     g.computeVertexNormals(); }
+  g.setAttribute('aThick', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));   // 0 = fade by distance alone
   return g;
 }
 
@@ -1001,7 +1034,7 @@ function dockDark(x, y, z) {                          // 0..1 how black the dock
 }
 function buildHorse() {
   defineAnatomy();
-  const { pos, idx } = meshField(0.0085);
+  const { pos, idx, thick } = meshField(0.0085);
   const nv = pos.length / 3;
   const col = new Float32Array(nv * 3), si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4);
   for (let i = 0; i < nv; i++) {
@@ -1018,6 +1051,7 @@ function buildHorse() {
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
   geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  geo.setAttribute('aThick', new THREE.BufferAttribute(thick, 1));   // close-up fade: depth of each vertex's part
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   const nor = new Float32Array(nv * 3), nn = [0, 0, 0];             // exact normals straight from the field gradient
   for (let i = 0; i < nv; i++) { fieldNormal(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], nn); nor.set(nn, i * 3); }
@@ -1652,7 +1686,7 @@ function sculpt(define, box, h, keep) {
   try {
     define();
     if (keep) { const all = prims.splice(0); prims.push(...all.filter(P => keep(P.tag))); }
-    const { pos, idx } = meshField(h, box), n = pos.length / 3, nor = new Float32Array(n * 3), tag = [], nn = [0, 0, 0];
+    const { pos, idx, thick } = meshField(h, box), n = pos.length / 3, nor = new Float32Array(n * 3), tag = [], nn = [0, 0, 0];
     for (let i = 0; i < n; i++) {
       const x = pos[3 * i], y = pos[3 * i + 1], z = pos[3 * i + 2];
       fieldNormal(x, y, z, nn); nor.set(nn, 3 * i);
@@ -1663,6 +1697,7 @@ function sculpt(define, box, h, keep) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.setAttribute('aThick', new THREE.BufferAttribute(thick, 1));
     const m = new THREE.Mesh(g, makeCoatMaterial()); m.castShadow = m.receiveShadow = true; m.userData.tag = tag;
     return m;
   } finally { prims.length = 0; prims.push(...saved); }
@@ -2501,7 +2536,12 @@ function shiftPrim(P, dx) {
   if (c.t === 0) c.ax += dx; else c.cx += dx;
   c.bb[0] += dx; c.bb[3] += dx; return c;
 }
-function buildLongShapes(withSkin = true) {
+// 1.7.10-Skin: built in steps like skinSteps (each yield = a moment the page can draw the loading toast); it used to be
+// one ~1.2 s step (headless) that froze the phone. buildLongShapes runs every step at once (setLongCount called directly).
+function buildLongShapes(withSkin = true) { for (const _ of longSteps()); if (withSkin) buildSkinShapes(...LONG.skinArgs); }
+function* longSteps() {
+  const t0 = performance.now(); let busy = 0, t1 = t0; LONG.steps = [];
+  const lap = name => { const t = performance.now(); busy += t - t1; LONG.steps.push(name + ' ' + Math.round(t - t1)); };
   const pickF = [], pickB = [];
   for (const P of prims) {
     if (P.sub) continue;
@@ -2536,7 +2576,7 @@ function buildLongShapes(withSkin = true) {
   const box = [SEC_X0, 0.02, SEC_X1, 1.78, 0.40];
   // same coat material at every detail level, so a section doesn't change colour as it switches level
   const coat = makeCoatMaterial();
-  const build = (kind, tuck) => [0.011, 0.019, 0.034].map(h => {
+  const build = (kind, tuck, h) => {
     const m = sculpt(define(kind === 'F' ? pickF : pickB, kind === 'F', tuck), box, h), g = m.geometry, pos = g.attributes.position, n = pos.count, tag = m.userData.tag;
     const col = g.attributes.color.array, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), BI = { root: 0 };
     if (kind === 'F') ['L', 'R'].forEach((x, k) => { BI['scap' + x] = BI['hum' + x] = 1 + 3 * k; BI['rad' + x] = 2 + 3 * k; BI['can' + x] = BI['pas' + x] = 3 + 3 * k; });
@@ -2557,8 +2597,15 @@ function buildLongShapes(withSkin = true) {
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
     g.boundingSphere = new THREE.Sphere(new V3(0.34, 0.85, 0), 1.05);
     return { geo: g, mat: coat, tris: g.index.count / 3 };
-  });
-  LONG.lods.F = build('F'); LONG.lods.B = build('B'); LONG.lods.Bt = build('B', true);
+  };
+  lap('picks'); yield 0.02;
+  for (const [key, kind, tuck] of [['F', 'F', false], ['B', 'B', false], ['Bt', 'B', true]]) {
+    LONG.lods[key] = [];
+    for (const [lod, h] of [0.011, 0.019, 0.034].entries()) {   // each kind and detail level is its own step
+      t1 = performance.now(); LONG.lods[key][lod] = build(kind, tuck, h); lap(key + lod); yield (LONG.steps.length - 1) / 14;
+    }
+  }
+  t1 = performance.now();
   // his own skin, cut in two at J: in front of the cut everything rides his front bones, behind it his hips, and
   // the ring of triangles across the cut is left out - otherwise that skin stretches into a tube through the sections
   {
@@ -2583,6 +2630,7 @@ function buildLongShapes(withSkin = true) {
     const keep = []; for (let t = 0; t < ix.length; t += 3) if (side[ix[t]] === side[ix[t + 1]] && side[ix[t]] === side[ix[t + 2]]) keep.push(ix[t], ix[t + 1], ix[t + 2]);
     LONG.skin = { whole: { si: g.attributes.skinIndex, ix: g.index, pos }, cut: { si: new THREE.BufferAttribute(si2, 4), ix: new THREE.BufferAttribute(new Uint32Array(keep), 1), pos: new THREE.BufferAttribute(p2, 3) } };
   }
+  lap('his cut'); yield 10 / 14; t1 = performance.now();
   // joins: a short barrel from his ribs into the first section (rides the loin), and one from the last section
   // up into his croup (rides the hips), so neither cut end of a section shows and the back runs through smoothly
   const join = (bone, def, box) => {
@@ -2596,6 +2644,7 @@ function buildLongShapes(withSkin = true) {
     EL('body', [-0.06, 1.10, 0], [0.24, 0.27, 0.30], { k: 0.09 }); tagLast('trunk');   // his ribcage carries on into the join
     RC('body', [0.0, SEC_TOP - 0.05, 0], [J_CUT, SEC_TOP, 0], 0.07, 0.075, { sz: 1.6, k: 0.08 }); tagLast('trunk');   // rises from under his back to the section topline
   }, [J_CUT - 0.08, 0.7, 0.42, 1.75, 0.40]);   // the rounded ends reach into the first section, like sections into each other
+  lap('joinF'); yield 11 / 14; t1 = performance.now();
   // two versions of the back join: with a belly bulge in front of his own hind legs (used when a front pair is in
   // front of them) and without (when a back pair is: B B at the end has no belly between them)
   const joinBdef = belly => () => {
@@ -2604,14 +2653,14 @@ function buildLongShapes(withSkin = true) {
     if (belly === true) { EL('body', [-0.40, 1.10, 0], [0.18, 0.30, 0.30], { k: 0.10 }); tagLast('trunk'); }
     if (belly === 'tuck') { EL('body', [-0.50, 0.85, 0], [0.14, 0.16, 0.30], { k: 0.07, sub: true }); tagLast('trunk'); }   // flank tuck: his own flank shows
   };
-  LONG.joinBplain = join('hips', joinBdef(false), [-0.95, 0.7, J_CUT + 0.08, 1.75, 0.40]);
-  LONG.joinBbelly = join('hips', joinBdef(true), [-0.95, 0.7, J_CUT + 0.08, 1.75, 0.40]);
+  LONG.joinBplain = join('hips', joinBdef(false), [-0.95, 0.7, J_CUT + 0.08, 1.75, 0.40]); lap('joinB'); yield 12 / 14; t1 = performance.now();
+  LONG.joinBbelly = join('hips', joinBdef(true), [-0.95, 0.7, J_CUT + 0.08, 1.75, 0.40]); lap('joinB belly'); yield 13 / 14; t1 = performance.now();
   LONG.joinBtuck = join('hips', joinBdef('tuck'), [-0.95, 0.7, J_CUT + 0.08, 1.75, 0.40]);
   LONG.joinB = LONG.joinBbelly;
   LONG.coat = coat;
   LONG.skinArgs = [define, pickF, pickB, box];
-  if (withSkin) buildSkinShapes(...LONG.skinArgs);
-  LONG.built = true;
+  LONG.built = true; lap('joinB tuck'); LONG.pieceMs = Math.round(busy); LONG.pieceWall = Math.round(performance.now() - t0);
+  yield 1;
 }
 function makeKind(kind) {
   const root = new THREE.Bone(), bones = [root];
@@ -2824,6 +2873,7 @@ function clipBody() {
       if (x < J_CUT) { if (!back.has(i)) SI[v * 4 + k] = boneIndex.hips; }
       else if (x < JF + 0.15) SI[v * 4 + k] = boneIndex.loin; } }
   const pos = Array.from(P), nor = Array.from(N), col = Array.from(C), si = Array.from(SI), sw = Array.from(SW), idx = [], edge = new Map(), rim = [[], []];
+  const TH = W.aThick.array, th = Array.from(TH);
   const side = v => P[v * 3] >= JF ? 0 : P[v * 3] < J_CUT ? 1 : 2;     // 2 = replaced by the tube
   const plane = S => S ? J_CUT : JF;
   const cutVert = (a, b, S) => {
@@ -2832,7 +2882,7 @@ function clipBody() {
     for (let c = 0; c < 3; c++) { pos.push(lerp(P[a * 3 + c], P[b * 3 + c], t)); col.push(lerp(C[a * 3 + c], C[b * 3 + c], t)); }
     pos[v * 3] = X;
     const nx = lerp(N[a * 3], N[b * 3], t), ny = lerp(N[a * 3 + 1], N[b * 3 + 1], t), nz = lerp(N[a * 3 + 2], N[b * 3 + 2], t), nl = Math.hypot(nx, ny, nz) || 1;
-    nor.push(nx / nl, ny / nl, nz / nl);
+    nor.push(nx / nl, ny / nl, nz / nl); th.push(lerp(TH[a], TH[b], t));
     const bi = S ? boneIndex.hips : boneIndex.loin; si.push(bi, bi, bi, bi); sw.push(1, 0, 0, 0);
     rim[S].push([pos[v * 3 + 1], pos[v * 3 + 2]]);
     edge.set(key, v); return v;
@@ -2850,7 +2900,8 @@ function clipBody() {
   const g = {
     position: new THREE.BufferAttribute(new Float32Array(pos), 3), normal: new THREE.BufferAttribute(new Float32Array(nor), 3),
     color: new THREE.BufferAttribute(new Float32Array(col), 3), skinIndex: new THREE.BufferAttribute(new Uint16Array(si), 4),
-    skinWeight: new THREE.BufferAttribute(new Float32Array(sw), 4), index: new THREE.BufferAttribute(new Uint32Array(idx), 1) };
+    skinWeight: new THREE.BufferAttribute(new Float32Array(sw), 4), index: new THREE.BufferAttribute(new Uint32Array(idx), 1),
+    aThick: new THREE.BufferAttribute(new Float32Array(th), 1) };
   // how far each cut edge sits from the sampled outline, per ring angle, so the tube's end rings land right on it
   const NA = SKIN.NA, H = SKIN.prof.H;
   const deltaOf = (pts, X) => {
@@ -2871,9 +2922,9 @@ function clipBody() {
 function setBodyVariant(v) {
   if (!SKIN.whole) return;
   const g = bodyMesh.geometry, W = SKIN.whole, K = LONG.skin;
-  const want = v === 'clip' ? SKIN.clip : v === 'cut' ? { position: K.cut.pos, normal: W.normal, color: W.color, skinIndex: K.cut.si, skinWeight: W.skinWeight, index: K.cut.ix } : W;
+  const want = v === 'clip' ? SKIN.clip : v === 'cut' ? { position: K.cut.pos, normal: W.normal, color: W.color, skinIndex: K.cut.si, skinWeight: W.skinWeight, aThick: W.aThick, index: K.cut.ix } : W;
   if (g.index === want.index && g.attributes.position === want.position) return;
-  for (const n of ['position', 'normal', 'color', 'skinIndex', 'skinWeight']) g.setAttribute(n, want[n]);
+  for (const n of ['position', 'normal', 'color', 'skinIndex', 'skinWeight', 'aThick']) g.setAttribute(n, want[n]);
   g.setIndex(want.index);
 }
 // skin material: the coat, with the fine hair grain eased between neighbouring sections (aNx = offsets + mix)
@@ -2918,7 +2969,7 @@ function* skinSteps(define, pickF, pickB, box) {
   SKIN.prof.Hb = sampleProfile((x, y, z) => { const h = field(x, y, z); return lerp(h, smin(h, evalPrim(belly, x, y, z), belly.k), sstep(J_CUT, J_CUT + 0.08, x)); }, J_CUT - 0.03, J_CUT + SKIN_FWD + 0.04);
   // his body: the full set, and the clean cut
   const g = bodyMesh.geometry;
-  SKIN.whole = { position: g.attributes.position, normal: g.attributes.normal, color: g.attributes.color, skinIndex: g.attributes.skinIndex, skinWeight: g.attributes.skinWeight, index: g.index };
+  SKIN.whole = { position: g.attributes.position, normal: g.attributes.normal, color: g.attributes.color, skinIndex: g.attributes.skinIndex, skinWeight: g.attributes.skinWeight, aThick: g.attributes.aThick, index: g.index };
   SKIN.clip = clipBody();
   // frames for his two ends: what his skin near the cut rides (loin in front, hips behind), in his rest coordinates
   ensureHolds();
@@ -3018,6 +3069,21 @@ function legVariant(kind, A, k, lod) {
   const P = (s, th, o) => { const R = atR(ringR(s), th); o[0] = J_CUT - s; o[1] = CY + Math.cos(th) * R; o[2] = Math.sin(th) * R; return o; };
   const a1 = [0, 0, 0], a2 = [0, 0, 0], b1 = [0, 0, 0], b2 = [0, 0, 0], dth = TAU / NA;
   const sinkF = f => b.depth * (1 - clamp((f - b.fc) / b.band, 0, 1)) ** 2;
+  // 1.7.10-Skin: the part of the legs that rides the trunk (weight 1 - wl on the root) follows the tube's frame blend
+  // too. Near a joint the tube blends toward the neighbour's frame; with short gaps (0.5 m) that blend reaches under the
+  // legs, and the leg edge riding only its own section poked out of the tube when the sections tilt at the gallop. The
+  // neighbours' frames are the end bones (in One skin mode they're set to them each frame: skinNeighbours).
+  const last = A.length - 1, eF = kind === 'F' ? 7 : 9, eB = eF + 1, si0 = g0.attributes.skinIndex.array, sw0 = g0.attributes.skinWeight.array;
+  let si = null, sw = null;
+  for (let v = 0; v < n; v++) {
+    const wr = sw0[v * 4 + 1]; if (si0[v * 4 + 1] !== 0 || wr <= 0) continue;
+    const s = J_CUT - (b.P0[v * 3] + Tk); let s0w = 0, s2w = 0;
+    if (k > 0 && s < A[k - 1].st[1]) s0w = 1 - smoother((s - A[k - 1].st[0]) / (A[k - 1].st[1] - A[k - 1].st[0]));
+    else if (k < last && s > A[k].st[0]) s2w = smoother((s - A[k].st[0]) / (A[k].st[1] - A[k].st[0]));
+    if (s0w <= 0 && s2w <= 0) continue;
+    if (!si) { si = si0.slice(); sw = sw0.slice(); }
+    sw[v * 4 + 1] = wr * (1 - s0w - s2w); si[v * 4 + 2] = eF; sw[v * 4 + 2] = wr * s0w; si[v * 4 + 3] = eB; sw[v * 4 + 3] = wr * s2w;
+  }
   for (let v = 0; v < n; v++) {
     const f = b.ft[v]; if (f >= 0.08) continue;
     const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], X = x + Tk, s = J_CUT - X, dy = y - CY, r = Math.hypot(dy, z), th = Math.atan2(z, dy);
@@ -3040,7 +3106,8 @@ function legVariant(kind, A, k, lod) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g.setAttribute('skinIndex', g0.attributes.skinIndex); g.setAttribute('skinWeight', g0.attributes.skinWeight); g.setIndex(g0.index);
+  g.setAttribute('skinIndex', si ? new THREE.BufferAttribute(si, 4) : g0.attributes.skinIndex); g.setAttribute('skinWeight', sw ? new THREE.BufferAttribute(sw, 4) : g0.attributes.skinWeight);
+  g.setAttribute('aThick', g0.attributes.aThick); g.setIndex(g0.index);
   g.boundingSphere = g0.boundingSphere.clone(); g.userData.legKind = kind;
   return g;
 }
@@ -3070,7 +3137,7 @@ function buildPiece(A, k, lod) {
     info.push({ s, X, ja, jb, t });
   }
   const n = nr * NA, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), nx3 = new Float32Array(n * 3),
-    si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), c1 = [0, 0, 0], c2 = [0, 0, 0], fn = [0, 0, 0];
+    si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), c1 = [0, 0, 0], c2 = [0, 0, 0], fn = [0, 0, 0], thk = new Float32Array(n);
   for (let j = 1; j <= nr; j++) {
     const I = info[j], { s, X, ja, jb, t } = I;
     // frame weights: slot 0 = anchor k-1, 1 = k, 2 = k+1
@@ -3081,6 +3148,7 @@ function buildPiece(A, k, lod) {
     for (let a = 0; a < NA; a++) {
       const v = (j - 1) * NA + a, o = (j * NA + a) * 3, oN = (j * NA + (a + 1) % NA) * 3, oP = (j * NA + (a + NA - 1) % NA) * 3, oF = ((j - 1) * NA + a) * 3, oB = ((j + 1) * NA + a) * 3;
       pos[v * 3] = P[o]; pos[v * 3 + 1] = P[o + 1]; pos[v * 3 + 2] = P[o + 2];
+      thk[v] = Math.hypot(P[o + 1] - SKIN.CY, P[o + 2]);   // close-up fade: the tube's core is its centre line
       const sx = P[oB] - P[oF], sy = P[oB + 1] - P[oF + 1], sz = P[oB + 2] - P[oF + 2];   // along the body (backward)
       const ax = P[oN] - P[oP], ay = P[oN + 1] - P[oP + 1], az = P[oN + 2] - P[oP + 2];   // round the ring
       let nx = sy * az - sz * ay, ny = sz * ax - sx * az, nz = sx * ay - sy * ax; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
@@ -3098,7 +3166,7 @@ function buildPiece(A, k, lod) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aNx', new THREE.BufferAttribute(nx3, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aNx', new THREE.BufferAttribute(nx3, 3)); g.setAttribute('aThick', new THREE.BufferAttribute(thk, 1));
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
   g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere();
   return g;
@@ -3308,6 +3376,23 @@ function stretchJoints() {
     if (i > 0) { const K = LONG.sections[i - 1][LONG.sections[i - 1].type]; setEnd(K.endB, _M[i - 1], tgt); }
   }
 }
+// 1.7.10-Skin: in One skin mode the end bones carry the neighbouring anchors' frames (in front / behind), placed where
+// the tube's pieces put them (offset by the anchors' spacing), so the legs' edge can blend between frames like the tube
+// does (legVariant). In Pieces mode stretchJoints uses them for the stretch over each joint instead.
+const _nbM = new THREE.Matrix4(), _nbG = new THREE.Matrix4(), _nbT = new THREE.Matrix4();
+function skinNeighbours() {
+  const A = SKIN.A, n = LONG.n; if (!A || A.length !== n + 2) return;
+  ensureHolds(); SKIN.holdF.updateWorldMatrix(true, false); SKIN.holdB.updateWorldMatrix(true, false);
+  for (let i = 0; i < n; i++) { const S = LONG.sections[i], K = S[S.type]; K.group.updateMatrixWorld(true); }
+  for (let i = 0; i < n; i++) {
+    const S = LONG.sections[i], K = S[S.type], k = i + 1;
+    _nbG.copy(K.group.matrixWorld).invert();
+    for (const [bone, j] of [[K.endF, k - 1], [K.endB, k + 1]]) {
+      _nbM.copy(frameOf(j).matrixWorld).multiply(_nbT.makeTranslation(A[k].T - A[j].T, 0, 0));
+      _nbM.premultiply(_nbG).decompose(bone.position, bone.quaternion, _sc);
+    }
+  }
+}
 // hips: back to rest before his legs are solved, moved to the end of the line afterwards
 const HIPS_REST = new V3(REST.hips[0] - REST.loin[0], REST.hips[1] - REST.loin[1], 0);
 function restoreHips() { if (!LONG.hipsMoved) return; B.hips.position.copy(HIPS_REST); B.hips.quaternion.identity(); B.hips.updateMatrixWorld(true); LONG.hipsMoved = false; }
@@ -3453,6 +3538,7 @@ function updateLong(dt) {
   }
   if (!(SKIN.on && SKIN.built)) stretchJoints();
   else {   // his two ends: front piece always full detail, back piece by its distance
+    skinNeighbours();
     setPieceLod(SKIN.pieces[0], 0, true);
     const PE = SKIN.pieces[LONG.n + 1];
     if (PE) { const d = _cp.distanceTo(_pb.set(_pa.x, _jw.y, _pa.z)), lod = !LONG.lod ? 0 : d < 7 ? 0 : d < 16 ? 1 : 2; setPieceLod(PE, lod, LONG.farShadow || lod === 0); }
@@ -3928,7 +4014,8 @@ async function changeLong(d) {
   const n = clamp(LONG.n + d, 0, 200);
   if (n > 0 && !LONG.built) {             // first time: sculpt the section shapes and compile them with a toast
     longBusy = true; toast.show('Growing body sections…', 0.05); await nextFrame();
-    { const t = performance.now(); buildLongShapes(false); LONG.pieceMs = Math.round(performance.now() - t); } toast.set(0.3); await nextFrame();
+    // 1.7.10-Skin: the section pieces are sculpted in steps too (they were one ~1.2 s freeze)
+    for (const f of longSteps()) { toast.set(0.05 + 0.25 * f); await nextFrame(); }
     // 1.7.2-Skin: the one skin is sculpted in steps, so the page keeps drawing (toast moves) instead of freezing
     for (const f of skinSteps(...LONG.skinArgs)) { toast.set(0.3 + 0.45 * f); await nextFrame(); }
     const S = makeSection(); LONG.sections.push(S);
