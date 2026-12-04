@@ -643,6 +643,10 @@ the user has added). Achievements found so far:
   a long horse curled round (31 sections, cart hitched) so his head reaches his own cart. Needs: his head eating
   from a cart in reach (today only the rider's apple idle feeds him), a check that the cart is hitched to this same
   horse, then the award.
+  When (asked 2026-12-04, agent's suggestion, user to confirm): after the multi-horse rewrite - it's a new feature
+  (only bug fixes go before the rewrite), it touches the head / neck pose and FEED (hot spots M1 moves anyway),
+  after M3 the cart belongs to an animal (`A.cart`) so "his own cart" is a plain check, and it fits Horse on its own
+  ("eat apples from the cart"): build the head-reaches-the-cart eating there, then the award.
 
 ## Story
 - Rider and horse share the same markings (bay, star, black points, same-side white sock). Relation still open
