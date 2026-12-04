@@ -34,7 +34,17 @@ What's left, in order (summary; details further down):
      chain back through his body. Long horse role.
    - The longer the horse, the longer he takes to stop. Hint: the speed braking doesn't read LONG.n; the back pairs
      replay his recorded legs with a delay that grows with each pair (BRAIN.D in brainUpdate), so they keep stepping
-     for that long after the front has stopped.
+     for that long after the front has stopped. User (2026-12-04): fix BEFORE the rewrite - otherwise the M0 golden
+     frames record the slow stop and lock the bug in.
+   - Long horse: sections added while he stands still bunch up at the end of the short saved path until he walks
+     (user, 2026-12-04: a bug). Fix idea (user): extend behind instead of bunching up - when the saved path is
+     shorter than the horse, continue it straight back along his body's heading, so new sections line up in a row
+     behind him; the real path takes over once he walks. Long horse role.
+   - Open-items review (2026-12-04 09:08): the long horse / skin agent listed every open item from the docs
+     (bugs vs wait-for-rewrite); the user decided 3 and 4 above and will check the rest later: pale patch at a deep
+     Giddy-up crouch, faint leg edge with 0.5 m gaps, anthro bare hooves clipping the stirrups, ~1.2 s loading step,
+     phone fps check, tail flick with 1 section on Giddy up!, rider tail in hard bends (check), and the polish items
+     (shoulder-blade groove, hair grain at the first section, waist lip, Fade + Dots style, rider all-fours pose).
 2. Multi-horse rewrite M0-M5 (plan approved, below). Code freeze on the forks during M1-M3.
 3. Continuous skin: DONE, merged into horse-main.html as Version 1.7.7 (2026-12-04, user: "that's all for the skin").
 4. Long horse rearing - "Giddy up!" in the app: DONE, merged into horse-main.html as Version 1.7.8 (2026-12-04).

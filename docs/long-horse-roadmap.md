@@ -384,13 +384,9 @@ Done so far (all inside `updateLong` / `recordHind`, blend `rw` = sstep(0, 0.12,
 - Sections behind: `bob` fades out, back-type legs go to a stored standing pose `LONG.standH` (recorded while he
   stands still and isn't rearing; `BRAIN.snapH` follows the crouch because he's still during the rear).
 - His own hindquarters at the end: rear pitch taken out of `_hq`, height `J_Y`, legs standing.
-Still open:
-- A V-shaped dip at the joint behind the first section (pitched 50 deg vs level). Options: share the bend over the
-  next one or two sections, lower the first section's back end less (pivot nearer its back), or let the continuous
-  skin (horse-skin.html) smooth it.
-- The tail flicks out sideways with 1 section (his hindquarters jump between poses at the start / end of the rear).
-- Merge with horse-skin.html, then check the look with One skin.
-- An automated test (rear peak screenshots with 0-3 sections, joint angles, hoof heights of the standing pairs).
+Still open (updated 2026-12-04; the V dip, the skin merge and the test are done - see the newer notes above):
+- The tail flicks out sideways with 1 section (his hindquarters jump between poses at the start / end of the rear) -
+  not checked by eye since the centaur rear; rear1.js's tail tip jump is ~4 cm / frame, like with no sections.
 
 ### Terrain, water and electricity (user, 2026-12-03)
 The horse train (long horse) reacts to the world along its whole length, not only at the head:
@@ -436,5 +432,6 @@ The horse train (long horse) reacts to the world along its whole length, not onl
 - Section legs slide (found 2026-12-03 while making 1.7.4): front-type section legs swing by fixed angles, not
   matched to ground speed, so their hooves slide mid-stride. User: wait for the multi-horse rewrite - the section
   legs get the same foot planting as his own legs there ("Long horse foot planting" in docs/horse-roadmap.md).
-- Sections added while he stands still bunch up at the end of the short saved path until he walks (found 2026-12-03,
-  not decided yet).
+- Sections added while he stands still bunch up at the end of the short saved path until he walks (found 2026-12-03).
+  User (2026-12-04): a bug, fix before the rewrite - extend the path straight back along his heading instead (see
+  docs/horse-roadmap.md, Current status).
