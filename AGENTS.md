@@ -10,7 +10,7 @@ Long horse details: [docs/long-horse-roadmap.md](docs/long-horse-roadmap.md). Ho
 | File | What it is | Who edits it |
 |---|---|---|
 | `horse-main.html` | **Main page.** Version number at the bottom (`<div id="ver">Version 1.x</div>`). Renamed from `horse-turns.html` on 2026-12-03 (every doc updated; `horse-turns.html` is now only a redirect here for old links, and the saved settings still use the `horseTurns` localStorage prefix so nobody's settings reset). | Only at merge time, when the user asks (or when the user asks for work straight on main). |
-| `rider.html` | Rider off/on fork (getting on/off, rider on foot). | The agent given the rider off/on role. |
+| `rider.html` | Rider off/on fork (getting on/off, rider on foot), label `1.7.9-Rider` (= `horse-main.html` 1.7.9; rider-1.3 was merged into main as 1.3, rebased 2026-12-04). | The agent given the rider off/on role. |
 | `long-horse-test.html` | Long horse fork, label `1.7.9-Long` (= `horse-main.html` 1.7.9, which has the skin and "Giddy up!"). | The agent given the long horse role (since 2026-12-03 evening: the skin / rearing agent). |
 | `horse-skin.html` | Continuous skin + camera close-up fork (long horse), label `1.7.9-Skin`. Merged into `horse-main.html` as 1.7.7 (2026-12-04); now the same as main (1.7.9). | The agent given the long horse continuous skin role. |
 | `horse-rearing-up.html` | Long horse rearing ("Giddy up!" in the app) fork, label `1.7.9-Rear`. Merged into `horse-main.html` as 1.7.8 (2026-12-04); now the same as main (1.7.9). | The agent working on long horse rearing (since 2026-12-03 evening: the skin agent). |
