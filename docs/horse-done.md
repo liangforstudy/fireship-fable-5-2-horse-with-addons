@@ -104,6 +104,30 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   follows as 1.7.6-Gait. springs.js: "default" case is now 3 / 3 (old 1 / 1 kept as "1x"); all passed (15 s):
   at 3 / 3 the tail swings ~3x further on a stop from a gallop and ~4x in turns, no blow-up, settles at rest.
 
+## Cornered by his own body, step 1b: the user's 200-section bugs (agent 1, long-horse-test.html 1.7.11-Long, 2026-12-05) - NOT merged yet
+
+Fork rebased onto main 1.7.11 first (three-way: base main 1.7.10, ours 1.7.10-Long, theirs main 1.7.11; only the
+version line clashed). Bugs the user found on the iPhone with 200 sections (2026-12-04 23:22), reproduced headless:
+- **Crawl at 2 km/h, Auto never fired:** the fence wanted 1.3 m each side; his strands were 2.2 m apart, so it held him
+  at its 0.6 m/s "heading into a wall" crawl forever, and the ladder only existed inside a 180 / Spook move. Fix: the
+  gap shrinks to fit (middle of the channel when both sides are closer than 1.3 m), so a channel that fits his body is
+  walked or galloped through at full speed.
+- **Gallop through a dead end:** the fence only saw the single nearest body point, which in a channel is always a side
+  strand. Fix: rays from his chest (two bodies wide) over every body sample within his stopping distance + head; his
+  speed is capped so he can always stop before his body straight ahead (braking curve of updateHorse), and blocked
+  ahead he turns to the nearest free direction (walking round it, never spinning on the spot).
+- **Stuck timer (start of the ladder):** held to a stop for 1.5 s while asked to move = cornered. Auto then clips
+  through (at least 2.5 s, then until his front is clear); Steer waits for the player. Untangle and the middle moves
+  will plug in here.
+- **90 + 90 = the old spin:** with body sections (Cornered not Clip) a 90 from a stand is now walked (he walks the
+  turn, then stops, like the cart), and turning waits until he's moving. The fence now also runs during 90 / 180
+  walking turns.
+Hot spots: main loop (`updateHorse`: fence on every turn, long-horse turn rate scaled by speed), `turnBy` (walked 90s).
+Tests: corner1.js 3 / 10 / 30 / 100 sections, now with 90x2, chan (gallop into a 2.2 m channel with a dead end) and
+chanwalk: all ok (280 s + 100 s rerun of the 100-section fixes). Gallop: stops 3.0 m (root) before the dead end, then
+Auto clips; old fence galloped through it. 90x2 Clip 0.03 m vs Auto 2.86 m. Ring now gets cornered at ~19 s (the
+player holds left into his own coil) and Auto clips (0.77-0.84 m before that). showhidden1.js on the fork: all passed (47 s).
+
 ## Cornered by his own body, step 1 (agent 1, long-horse-test.html 1.7.10-Long, 2026-12-04) - NOT merged yet
 
 Fork refreshed from main 1.7.10 first (it was 1.7.9 with no own changes). Plan: docs/coordination.md, "Cornered by his

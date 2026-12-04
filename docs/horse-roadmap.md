@@ -29,8 +29,9 @@ What's left, in order (summary; details further down):
    - Saddle sinking into the body + the anthro rider's bulb hooves clipping the stirrups: AFTER THE REWRITE (user,
      2026-12-04 17:03: "we will fix this after the rewrite"). Cause, before numbers (saddle1.js), the shared fix and
      the English / Western saddle types: docs/rider-saddle-types.md.
-   - [Step 1 DONE in long-horse-test.html 1.7.10-Long, not merged: steer away + fence + Clip toggle + Cornered picker
-     (Auto / Steer / Clip) - see docs/horse-done.md. Still open below: untangle, the middle moves, stop and wait.]
+   - [Step 1 + 1b DONE in long-horse-test.html 1.7.11-Long, not merged: steer away + fence (looks ahead, squeezes
+     through, stuck timer -> Auto clips) + walked 90s + Clip toggle + Cornered picker (Auto / Steer / Clip) - see
+     docs/horse-done.md. Still open below: untangle, the middle moves, stop and wait.]
    - Long horse only (user confirmed; the plain horse is fine): Spook and the 180 turn make him clip into himself, as
      if his own body weren't a hitbox. Likely cause: the sections follow the path, so turning on the spot folds the
      chain back through his body. Long horse role.

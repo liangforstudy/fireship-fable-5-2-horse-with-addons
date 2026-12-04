@@ -98,8 +98,9 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   stopped a few minutes after a session goes idle). Then record the baseline from the current main page (1.7.1).
 
 ## Long horse and grass
-- corner1.js  - long-horse-test.html, Cornered by his own body (1.7.10-Long): 180 / Spook / 180 from a walk / ring
-               (trot, left held 40 s) in Cornered = Clip and Auto, for each section count; smallest distance between two
+- corner1.js  - long-horse-test.html, Cornered by his own body (1.7.11-Long): 180 / Spook / 180 from a walk / ring
+               (trot, left held 40 s) / 90x2 (90, wait, 90) / chan + chanwalk (his body laid out as a 2.2 m channel with a
+               dead end, gallop / walk in; 30+ sections; measured until Auto first clips) in Cornered = Clip and Auto, for each section count; smallest distance between two
                parts of his body > 3 m apart along it (passes >= 0.75 m), side picked and why, heading error, gait
                after. Top views in /tmp/corner_*.png. Renders are stubbed while stepping, so it's quick: `node corner1.js
                [page] [counts] [moves]` (default 3,10,30; env PW, CHROME). ~30 s per count (100 sections ~90 s).
