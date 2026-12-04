@@ -2,8 +2,8 @@
 
 Working copy: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/long-horse-test.html
 (1.7.6-Long, 2026-12-03: = horse-main.html 1.7.6 + horse-rearing-up.html, i.e. the One skin and the centaur rear.)
-Shared plan and coordination rules: claude/horse-roadmap.md in the Mixmo project (this file holds the long horse
-details). Copy of claude/long-horse-roadmap.md.
+Shared plan: docs/horse-roadmap.md; coordination: docs/coordination.md and AGENTS.md (this file holds the long horse
+details). This repo copy is the only one (the Mixmo project copies were removed 2026-12-04).
 
 ## Words (user, 2026-12-03)
 - Segment: one leg pair with its slice of body (front segment F, back segment B).

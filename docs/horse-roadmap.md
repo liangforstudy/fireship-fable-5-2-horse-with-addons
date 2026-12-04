@@ -4,7 +4,7 @@ The main page was renamed from horse-turns.html to horse-main.html on 2026-12-03
 redirects to it). Older notes below were updated to the new name.
 
 The main roadmap for this repo (2026-12-03: the old ROADMAP.md at the repo root was folded in here and removed).
-Mirrors claude/horse-roadmap.md in the Mixmo project (the shared coordination plan). Long horse details:
+This repo copy is the only one (the Mixmo project copy was removed 2026-12-04). Long horse details:
 docs/long-horse-roadmap.md.
 
 Goal: make the realistic horse playable, then bring its model into Mixmo while keeping its realistic look.
@@ -187,7 +187,7 @@ Everything about the horse exists once for the whole page:
 ## v1.3 onwards: horseback polish (planned 2026-12-03, status updated 2026-12-03 09:30)
 Owner: horseback polish. Working file: long-horse-test.html (1.4-Long). P0 and P1 are in horse-main.html 1.4.
 Long horse details, words (segment / unit / coupling / belly / barrel / flank), separation and X-ray plans:
-claude/long-horse-roadmap.md.
+docs/long-horse-roadmap.md.
 
 Scope rule (user, 2026-12-03): "back polish" = the horse's back and body, including the long horse's back.
 Do NOT touch the saddle or anything on top of it for now (saddle, pad, flaps, girth, stirrups, reins, basket,
@@ -221,7 +221,7 @@ P0 and P1 are done - see horse-done.md.
 - Saddle/pad following the back wave, girth snug while breathing, rein slack, swinging empty stirrups, rider
   reactions to the wave. Not until the user lifts the hold.
 
-### New long horse items (see claude/long-horse-roadmap.md)
+### New long horse items (see docs/long-horse-roadmap.md)
 - BUILT in horse-skin.html (1.7.2-Skin), waiting for the texture fix and merge approval: continuous skin - rewrite the long horse body as one skin along the whole chain instead of overlapping
   pieces, to remove the seams seen close up. Long horse code only; no dependency on the rider or the multi-horse
   refactor; built one skin per horse so separation can cut it later. Before horse separation.

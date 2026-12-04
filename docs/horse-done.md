@@ -293,8 +293,7 @@ Shared hot spot: none, but tail0 is skinned with the hips - check the rider's ta
   add rider, get off, get back on, no errors.
 - Version 1.4 (2026-12-03): long horse and horseback polish merged into horse-main.html (P0 and P1 below). Checked
   headless: rider on a 3-segment Brain-gait long horse, gallop, get off and on - no errors; long5, wave1 and
-  flicker1 tests unchanged. Long horse words, details and tests: claude/long-horse-roadmap.md (also in the repo as
-  docs/long-horse-roadmap.md).
+  flicker1 tests unchanged. Long horse words, details and tests: docs/long-horse-roadmap.md.
 
 ## Version 1.5 - One "Show hidden buttons" system (user, 2026-12-03): DONE in horse-main.html 1.5
 Built straight on the main page (user asked). The forks (rider.html, long-horse-test.html, and any new ones) take
