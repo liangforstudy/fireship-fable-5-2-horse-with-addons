@@ -2,11 +2,20 @@
 //   available -> shown normally; unavailable -> hidden (Show hidden off) / greyed + unclickable (Show hidden on).
 // Also: "why" hints, keys follow their buttons, Show hidden starts off on every load, and a source check that
 // nothing hides or greys itself the old way. Needs live.html (see README). `node showhidden1.js`
+// Fast by default (2026-12-04): once the page has loaded, the 3D picture is not drawn (renderer.render is a no-op) -
+// the buttons don't need it, and software rendering made each frame ~1 s. The frame loop itself keeps running
+// (requestAnimationFrame is NOT stubbed), so builds through the loading toast (rider, cart, sections) still finish;
+// stopping the loop is what made other scripts hang. Env DRAW=1 draws as before. A watchdog stops the run with the
+// name of the stuck part if one part takes longer than STALL seconds (default 240).
 const PW = process.env.PW || '/tmp/node_modules/playwright-core';
 const { chromium } = require(PW);
 const fs = require('fs'), path = require('path');
 let fails = 0; const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) fails++; };
-const T0 = Date.now(), lap = (() => { let t = Date.now(); return n => { const d = Date.now() - t; t = Date.now(); console.log(`  [${n}: ${(d / 1000).toFixed(1)} s]`); }; })();
+const STALL = +(process.env.STALL || 240) * 1000; let dog = null, part = 'load';
+const arm = () => { clearTimeout(dog); dog = setTimeout(() => { console.log(`STUCK: the part after "${part}" took over ${STALL / 1000} s - stopping`); process.exit(2); }, STALL); };
+const T0 = Date.now(), lap = (() => { let t = Date.now(); arm(); return n => { const d = Date.now() - t; t = Date.now(); part = n; arm(); console.log(`  [${n}: ${(d / 1000).toFixed(1)} s]`); }; })();
+// no drawing (see the top); the loop and the loading toast keep running
+const noDraw = pg => process.env.DRAW === '1' ? null : pg.evaluate(() => { const R = horse.renderer; if (!R.__draw) { R.__draw = R.render.bind(R); R.render = () => {}; } });
 
 // source check: the old ways are gone
 const src = fs.readFileSync(path.join(__dirname, process.env.PAGE || '../../horse-main.html'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -20,6 +29,7 @@ check(!/rideOnly|off-now|'riding'/.test(src), 'source: old classes (rideOnly, of
   const p = await b.newPage({ viewport: { width: 1200, height: 800 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:8765/live.html'); await p.waitForFunction(() => window.horse, null, { timeout: 120000 }); await p.waitForTimeout(500);
   await p.evaluate(() => { try { localStorage.removeItem('horseTurns.showAll'); } catch (e) {} });
+  await noDraw(p);
   lap('load');
   const st = sel => p.evaluate(sel => { horse.refreshAvail(); const el = document.querySelector(sel), c = getComputedStyle(el);
     return { shown: c.display !== 'none', grey: +c.opacity < 0.5 && c.pointerEvents === 'none', na: el.classList.contains('na') }; }, sel);
@@ -121,7 +131,7 @@ check(!/rideOnly|off-now|'riding'/.test(src), 'source: old classes (rideOnly, of
     const t1 = await topOf('cartBtn'); check(Math.abs(t1 - t0) <= 1, `Show hidden off + hitch cart: Hitch stays put (${t0} -> ${t1})`);
     await p.click('#cartBtn'); await p.waitForTimeout(300); }
   lap('keep place');
-  await showAll(true); await p.reload(); await p.waitForFunction(() => window.horse, null, { timeout: 120000 });
+  await showAll(true); await p.reload(); await p.waitForFunction(() => window.horse, null, { timeout: 120000 }); await noDraw(p);
   check(await p.evaluate(() => !document.body.classList.contains('showAll') && !document.getElementById('showAll').classList.contains('on')), 'Show hidden buttons is off again after reload (not remembered)');
   lap('reload');
   check(errs.length === 0, 'no page errors ' + JSON.stringify(errs));

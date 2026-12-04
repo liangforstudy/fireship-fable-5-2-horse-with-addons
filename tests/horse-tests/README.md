@@ -67,7 +67,9 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   Brain / long horse odd-even and checks every tagged control and hint is shown, hidden (Show hidden off) or greyed and
   unclickable (Show hidden on); F / J / V / gait keys do nothing while their button is hidden; with Show hidden on
   the layout never moves (hitch cart); the pressed control stays put; the switch starts off after a reload; source check that no `.disabled =`, `style.display`, rideOnly / off-now are left.
-  Prints timings per part (~3 min headless). `node showhidden1.js`
+  Prints timings per part. `node showhidden1.js` ~55 s (2026-12-04: the 3D picture isn't drawn after load - the
+  frame loop keeps running, so toast builds finish; was ~5 min). Env DRAW=1 draws as before; STALL=<s> (default 240)
+  stops the run and names the stuck part if one part hangs. Env PAGE = page for the source check.
 
 ## Long horse walk <-> stand (1.7.1)
 - stopstart1.js - trot then stop then walk off with body sections; back-type section legs and his own hind legs must
