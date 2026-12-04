@@ -11,7 +11,7 @@ Roles are still given by the user. This page is the suggested split; an agent st
 |---|---|---|---|---|
 | 5 | Wind | `wind.html` (1.7.10-Wind = main) | Tail jitter during Giddy up!, with and without sections | DONE, merged as 1.7.10 (2026-12-04) |
 | 4 | Rider off/on | `rider.html` | Saddle sinks into the body (saddle anchor hot spot); anthro rider's bulb hooves clip the stirrups | rebased to 1.7.9-Rider (= main, nothing to merge); both bugs moved to after the rewrite (user, 2026-12-04 17:03) - docs/rider-saddle-types.md |
-| 3 | Horseback polish | `gait-fix.html` | Longer horse takes longer to stop (`BRAIN.D` / `LONG.n` in `brainUpdate`) - fix is distance based, see "Slow stop on a long horse" below; amber flash on 90 / 180 / Spook buttons while they run (drawer UI hot spot, CSS class) | Waiting |
+| 3 | Horseback polish (opencode may take this role) | `gait-fix.html` | Longer horse takes longer to stop (`BRAIN.D` / `LONG.n` in `brainUpdate`) - fix is distance based, see "Slow stop on a long horse" below; amber flash on 90 / 180 / Spook buttons while they run (drawer UI hot spot, CSS class) | Waiting |
 | 2 | Long horse - skin / camera | `horse-skin.html` (1.7.10-Skin) | Close-up Fade hides legs; faint leg edge at the gallop with 0.5 m gaps; ~1.2 s loading freeze (split the section sculpt into loading-toast steps) | All 3 fixed in the fork (2026-12-04), waiting for the user's look + merge approval (merge order: after 3) |
 | 1 | Long horse - path / clipping | `long-horse-test.html` | Spook / 180 self-clipping + the 200-section ring crossing itself (old behaviour as a toggle, fix on by default); sections bunching while he stands (extend the path straight back); NEW from agent 5: hindquarters drop 4.5 cm in 0.1 s at the start of Giddy up! with 1-3 sections (see horse-roadmap.md) | Waiting - biggest job |
 
@@ -22,6 +22,8 @@ Wind (5) first, since it starts first. Then 3 -> 2 -> 1 (4's saddle bugs wait fo
 of them: record the M0 golden baseline from the main page and fork `multi-horse.html`.
 
 ## Slow stop on a long horse (agent 3)
+
+Who: opencode is allowed to take the role of agent 3 (user, 2026-12-04 21:43).
 
 User's call (2026-12-04 19:19): the fix is **distance based, not time based**.
 
