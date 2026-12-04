@@ -34,6 +34,14 @@ What's left, in order (summary; details further down):
      chain back through his body. Long horse role.
      User (2026-12-04): keep the old behaviour as a toggle next to the fix - both live side by side, the fix on by
      default (follow the Show hidden rules if the toggle only applies to long horses).
+     When he's cornered by his own body (so the fix doesn't leave him stuck) - ideas (user + agent, 2026-12-04),
+     user to pick: (1) clip through - the old-mode toggle, the quick safety valve; (2) stoop (user) - the body in his
+     way crouches low, like the Giddy-up crouch, so his front can pass over, then stands back up; (3) stop (user) -
+     that stretch of body halts and waits like traffic while he crosses, then carries on; (4) jump it - he hops over
+     a low / crouched stretch (pairs with 2); (5) push aside - the blocking part slides sideways and eases back; (6)
+     back up / refuse - he stops, snorts, backs out a few steps like a horse at a fence; (7) steer away - he bends his
+     path round his own body (player steering is a wish); (8) untangle - truly stuck for ~2 s, the body backs along
+     its own path until there's room. Agent's suggestion: 1 as the safety valve, 2 or 3 as the default.
    - The longer the horse, the longer he takes to stop. Hint: the speed braking doesn't read LONG.n; the back pairs
      replay his recorded legs with a delay that grows with each pair (BRAIN.D in brainUpdate), so they keep stepping
      for that long after the front has stopped. User (2026-12-04): fix BEFORE the rewrite - otherwise the M0 golden
