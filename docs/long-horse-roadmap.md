@@ -283,6 +283,8 @@ Timing: both merges should land before the multi-horse rewrite starts M1 (code f
 Tests to run together: skin1, skinload1, long5, gaps1, gaitstop2, stopstart1, showhidden1, plus the new rearing test.
 
 ### Rearing (horse-rearing-up.html, 1.7.2-Rear, work in progress, 2026-12-03)
+- MERGED into horse-main.html as Version 1.7.8 (2026-12-04). Tests in docs/horse-roadmap.md (Current status).
+  Open: the bowl back (bendy spine, multi-horse rewrite); pale patch at a deep crouch by a front-type pair.
 See "Skin + rearing coordination" above before starting.
 - UPDATE (2026-12-03 evening): the rearing agent stopped; the user gave the rearing role to the skin agent too.
   - Skin merged in: horse-rearing-up.html = 1.7.2-Rear + all of 1.7.2-Skin (three-way, base main 1.7.2, ours =

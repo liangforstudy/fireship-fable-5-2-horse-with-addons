@@ -15,8 +15,8 @@ single HTML page running in a phone browser, so the code may take any shortcut t
 faked lighting, screen-space tricks, painted detail, procedural animation instead of motion capture, lower detail
 far away. What counts is how it looks and moves on screen, not how "properly" it is computed.
 
-Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html (Version 1.7.7 as of
-2026-12-04 07:20; what each version added is under Current status).
+Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html (Version 1.7.8 as of
+2026-12-04 08:20; what each version added is under Current status).
 
 ## Coordination rules: see [AGENTS.md](../AGENTS.md)
 How agents work (forks on main, no branches, merges, version numbers), ownership, hot spots, contracts, the one
@@ -37,14 +37,21 @@ What's left, in order (summary; details further down):
      for that long after the front has stopped.
 2. Multi-horse rewrite M0-M5 (plan approved, below). Code freeze on the forks during M1-M3.
 3. Continuous skin: DONE, merged into horse-main.html as Version 1.7.7 (2026-12-04, user: "that's all for the skin").
-4. Long horse rearing - "Giddy up!" in the app (horse-rearing-up.html 1.7.7-Rear, rebased onto 1.7.7; also in
-   long-horse-test.html 1.7.7-Long): centaur rear, the 3 nearest pairs crouch, sliders. Not merged yet (waits for the
-   user). The smooth "bowl" back needs a bendy spine: handed to the multi-horse rewrite (step after M3, below).
+4. Long horse rearing - "Giddy up!" in the app: DONE, merged into horse-main.html as Version 1.7.8 (2026-12-04).
+   The smooth "bowl" back needs a bendy spine: handed to the multi-horse rewrite (step after M3, below).
 5. After the rewrite: wind and rider carry on, horse separation, rider as a second animal, horse types T1+.
 6. Not started / on hold: horseback polish P2 (gait life) and P3 (dust, sounds, camera), P4 saddle (on hold),
    harness on the last front pair with the cart, bare anthro hooves clipping the stirrups, clumsy mounts / thrown
    off, Horse on its own (AI), pushmi-pullyu, multi-headed horse, merge into Mixmo.
 
+- Version 1.7.8 (pushed 2026-12-04): horse-rearing-up.html merged (user: 1.7.7 still reared a long horse the old way -
+  his end tipped up ~58 deg, the first pair lifted ~77 cm). Main unchanged since 1.7.7, so the merge is the rear fork
+  as it was. Brings "Giddy up!" (rearing renamed in the app), the centaur rear on a long horse (line stays level, his
+  end level), the 3 nearest pairs crouch 100 / 65 / 30 % with front-type pairs matched to hind ones, Giddy-up crouch
+  (9 deg) / Giddy-up spread (3) sliders. Tests on 1.7.8: rear1.js all passed 0-3 sections (6.4 min); skin1.js 0 holes
+  stand / walk / gallop / turn (8.1 min); showhidden1.js all passed (4.7 min); brainslip1.js PASS (31 s);
+  tailroot1.js all passed (11 s); slidestop1.js all ok (10 s); stopstart1.js 1 section: same as 1.7.6 (32 s).
+  Forks: horse-rearing-up.html 1.7.8-Rear and long-horse-test.html 1.7.8-Long (= main).
 - Version 1.7.7 (pushed 2026-12-04): horse-skin.html merged (three-way: base main 1.7.2, ours horse-skin.html
   1.7.2-Skin, theirs main 1.7.6; only the version line clashed). Brings: the long horse's continuous skin ("Body: One
   skin / Pieces", One skin default), Camera close-up (Fade default), X-ray for the skin, the coat look fixes (muscle
