@@ -644,6 +644,12 @@ Fun extras for v1.4 (in keeping with Bouncing / Rag doll):
 
 ### Driving and the cart
 - Cart and apple idle done by v1.2 (see Done). Later: getting off to feed him.
+- A second apple-cart design that allows galloping (user, 2026-12-04). Today, hitched, canter and gallop don't apply
+  (the "Hitched" hint). Agent's ideas for the user to pick from: a light racing-sulky / chariot style cart (big
+  light wheels, long springy shafts) with the apples held in a lidded or netted basket so they don't spill; at
+  speed the cart bounces and a few apples can still jump about (or fall out, as a joke option). A cart picker
+  (current cart / fast cart); Canter and Gallop come back only with the fast one (Show hidden rules). When: a new
+  feature, so after the rewrite (the cart then belongs to an animal, `A.cart`) unless the user says otherwise.
 
 ### Pushmi-pullyu
 - Needs the multi-horse rewrite (asked 2026-12-04): the back end becomes a second front (head, neck, front legs)
