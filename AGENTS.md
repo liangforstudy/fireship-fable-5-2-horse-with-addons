@@ -15,7 +15,7 @@ Long horse details: [docs/long-horse-roadmap.md](docs/long-horse-roadmap.md). Ho
 | `horse-skin.html` | Continuous skin + camera close-up fork (long horse), label `1.7.11-Skin` (= `horse-main.html` 1.7.11). Skin merged as 1.7.7, agent 2's Fade / leg edge / loading fixes as 1.7.11 (2026-12-04). | The agent given the long horse continuous skin role (agent 2). |
 | `horse-rearing-up.html` | Long horse rearing ("Giddy up!" in the app) fork, label `1.7.9-Rear`. Merged into `horse-main.html` as 1.7.8 (2026-12-04); now the same as main (1.7.9). | The agent working on long horse rearing (since 2026-12-03 evening: the skin agent). |
 | `wind.html` | Wind fork (hair springs, breeze, gusts, tail and mane hair), label `1.7.10-Wind` (= `horse-main.html` 1.7.10; Giddy-up tail jitter fix merged as 1.7.10, 2026-12-04). | The agent given the wind role. |
-| `gait-fix.html` | Gait fix fork (gallop -> trot legs, sliding stop from canter / gallop to Stand or Walk), label `1.7.6-Gait` (= `horse-main.html` 1.7.6; started from 1.7.3, gait fix merged as 1.7.5). Plan: Realistic horse project doc `claude/gallop-stop-and-trot-fix-plan.md`. | The agent given the horseback polish (gait fix) role. |
+| `gait-fix.html` | Gait fix fork (agent 3: gaits, stopping, amber pulse on the 90 / 180 / Spook buttons), label `1.7.11-Gait` (fresh copy of `horse-main.html` 1.7.11 on 2026-12-05; old gait work merged as 1.7.5). Not merged yet. | The agent given the horseback polish (gait fix) role. |
 | `horse-types.html` (to come) | Horse types / breeds fork. | The agent given the horse types role. |
 | `horse-turns.html` | Redirect only (old address of the main page). Don't put work in it. | Nobody. |
 | `index.html` | Landing page. | Small edits only, called out in the commit. |

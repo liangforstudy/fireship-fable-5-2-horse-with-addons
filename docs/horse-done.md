@@ -104,6 +104,16 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   follows as 1.7.6-Gait. springs.js: "default" case is now 3 / 3 (old 1 / 1 kept as "1x"); all passed (15 s):
   at 3 / 3 the tail swings ~3x further on a stop from a gallop and ~4x in turns, no blow-up, settles at rest.
 
+## Amber pulse on the 90 / 180 / Spook buttons (agent 3, gait-fix.html 1.7.11-Gait, 2026-12-05) - NOT merged yet
+
+- gait-fix.html is a fresh copy of main 1.7.11 (its old gait work was merged as 1.7.5), labelled 1.7.11-Gait.
+- While a 90, 180 or Spook turn runs, its button pulses amber: a quick ramp up (~0.15 s) then a slow fade (~0.95 s),
+  repeating until the turn is done or called off (press it again), then it's back to normal. It's a CSS animation
+  (`turnPulse`) on the `.busy` class that `turnUI()` already set, so no new hide / grey mechanism. The 180 at speed
+  pulses through the slow-down too; a Spook at speed is a 180 and lights the 180 button. With "Reduce motion" on
+  the phone it shows steady amber instead. Hot spot: drawer UI CSS.
+- Test: tests/horse-tests/pulse1.js (90 left / right, 180 standing and at a gallop, Spook, cancel) - all passed, 17 s.
+
 ## Squeeze speed + queued section presses (agent 1, long-horse-test.html 1.7.11-Long, 2026-12-05) - NOT merged yet
 
 - **Squeeze speed** (user, 2026-12-05): squeezing between two stretches of his own body, the narrower the gap the slower

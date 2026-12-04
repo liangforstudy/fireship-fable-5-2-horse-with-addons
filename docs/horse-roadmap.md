@@ -58,10 +58,8 @@ What's left, in order (summary; details further down):
      shorter than the horse, continue it straight back along his body's heading, so new sections line up in a row
      behind him; the real path takes over once he walks. Long horse role.
    - Camera close-up Fade hiding the legs: DONE, merged as Version 1.7.11 (agent 2) - see docs/horse-done.md.
-   - UI improvement (user, 2026-12-04; small, do it BEFORE the rewrite - next agent): while a 90 deg turn is in
-     progress, its button flashes AMBER (user, 2026-12-04) - a pulse that ramps up quickly, then fades out slowly, repeating until the turn
-     is done (then the button is back to normal). Same for the 180 and Spook buttons while theirs run (user
-     confirmed 2026-12-04). Drawer UI hot spot; keep it a CSS animation on a class, not a new hide / grey mechanism.
+   - Amber pulse on the 90 / 180 / Spook buttons: built in gait-fix.html 1.7.11-Gait (agent 3, 2026-12-05), not merged
+     yet - see docs/horse-done.md.
    - Open-items review (2026-12-04 09:08-09:35, long horse / skin agent + user):
      - BUGS (fix before the rewrite): the faint leg edge at the gallop with very short gaps (0.5 m sliders) and the ~1.2 s
        loading step: both DONE, merged as Version 1.7.11 (agent 2, 2026-12-04) - see
