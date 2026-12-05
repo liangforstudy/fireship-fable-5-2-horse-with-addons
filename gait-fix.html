@@ -3502,7 +3502,7 @@ const REAR_HOOF = { F: [0, 0, 0], B: [-0.70 + 0.775, 0.08 - 0.21, 0] };   // F: 
 // the air), the section is nudged up or down so that hoof meets the ground; the nudge is eased over ~0.06 s so it
 // never pops. Standing still the hooves are already down, so nothing moves. Not while rearing (rearBend does that).
 const _gv = new V3();
-let SOLE = null, GROUND_EASE = 0.04;   // s: quicker = hooves dip less as they land at the gallop, slower = less jolt in the body
+let SOLE = null, GROUND_EASE = 0.04, SEC_STEP = 0.015, SEC_STEP_MID = 0.05, LEG_SLIDE = 0.1;   // SEC_STEP(_MID): m a section's height offset may differ from its neighbour's at the ends (middle); LEG_SLIDE: most a leg root slides in its section. GROUND_EASE, s: quicker = hooves dip less as they land at the gallop, slower = less jolt in the body
    // a ring of points round the bottom of the hoof (rest shape), to find a hoof's lowest point cheaply
 function hoofLow(m) {
   if (!SOLE) { const pos = m.geometry.attributes.position, g = m.geometry; g.boundingBox || g.computeBoundingBox();
@@ -3594,7 +3594,8 @@ function updateLong(dt) {
     if (s0 < 0) _pa.addScaledVector(_pa.clone().sub(_pb).normalize(), -s0);
     const yaw = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
     const sm = s0 + (SEC_X1 - 0.34), wy = waveY(sm), slope = (waveY(sm + 0.3) - waveY(sm - 0.3)) / 0.6;
-    K.group.position.set(_pa.x - Math.cos(yaw) * SEC_X1, (state.act < 0.01 ? bob : dY(BRAIN.D[i + 1], S.type === 'F') * (1 - rw)) + wy, _pa.z + Math.sin(yaw) * SEC_X1);   // 1.7.11-Gait: his back's height when its legs' pose was recorded
+    K.yOff = state.act < 0.01 ? 0 : dY(BRAIN.D[i + 1], S.type === 'F') * (1 - rw) - bob;   // 1.7.11-Gait: his back's height when its legs' pose was recorded (vs now)
+    K.group.position.set(_pa.x - Math.cos(yaw) * SEC_X1, bob + K.yOff + wy, _pa.z + Math.sin(yaw) * SEC_X1);
     const tilt = -Math.atan(slope);                   // s runs backward: back end higher = front end down
     K.group.rotation.set(0, yaw, tilt);
     // the section turns about its own origin; shift it so its middle rides the wave height
@@ -3608,6 +3609,8 @@ function updateLong(dt) {
     if (SKIN.on && SKIN.built) setPieceLod(SKIN.pieces[i + 1], lod, LONG.farShadow || (lod === 0 && i < 4));
     const delay = BRAIN.D[i + 1], seq = BRAIN.seq[i + 1];
     if (S.type === 'B') {
+      if (!K.femRest) K.femRest = [K.bones[1].position.clone(), K.bones[5].position.clone()];
+      K.bones[1].position.copy(K.femRest[0]); K.bones[5].position.copy(K.femRest[1]);   // undo last frame's slide (below)
       replayHind(K, delay, seq);
       // rearing: they stand; the first few pairs bend to take his weight (rearBend)
       if (rw > 0) { for (let k = 0; k < 8; k++) K.bones[1 + k].quaternion.slerp(LONG.standH[k], rw); rearBend(K, 'B', i, rw); }
@@ -3620,6 +3623,28 @@ function updateLong(dt) {
     if (rw > 0) rearBend(K, 'F', i, rw);
     groundPair(K, 'F', rw, dt);
   }
+  // 1.7.12-Gait fix (user's shots, 50 sections at the gallop): each section's own height offset (as his body was + the
+  // stance grounding) differed from its neighbour's and from his own front body / hindquarters, so the skin showed a
+  // step at the joins. The offsets are eased along the line: each differs from the one before (his front body = 0)
+  // and the one after (his hindquarters) by at most SEC_STEP.
+  {
+    const n = LONG.n, o = LONG.sections.slice(0, n).map(S => { const K = S[S.type]; return K.yOff + (K.gy ?? 0); });
+    let eo = state.act < 0.01 ? 0 : J_Y + dY(BRAIN.D[n + 1], false) - _jw.y;
+    eo = clamp(eo, -(n + 1) * SEC_STEP, (n + 1) * SEC_STEP);
+    // the step allowed grows away from the two ends (SEC_STEP at a join, SEC_STEP_MID in the middle of the line)
+    const st = i => lerp(SEC_STEP, SEC_STEP_MID, sstep(0, 3, Math.min(i, n - i)));
+    const c = o.slice(); let prev = 0;
+    for (let i = 0; i < n; i++) prev = c[i] = clamp(c[i], prev - st(i), prev + st(i));
+    prev = eo; for (let i = n - 1; i >= 0; i--) prev = c[i] = clamp(c[i], prev - st(i + 1), prev + st(i + 1));
+    for (let i = 0; i < n; i++) { const S = LONG.sections[i], K = S[S.type];
+      // ...and what the body can't take moves into the legs: their shoulder blades / hips slide up or down in the
+      // section by the rest (at most LEG_SLIDE), so the hooves still meet the ground
+      const r = clamp(o[i] - c[i], -LEG_SLIDE, LEG_SLIDE);
+      K.group.position.y += -r;
+      for (const j of S.type === 'B' ? [1, 5] : [1, 7]) K.bones[j].position.y += r;
+    }
+    LONG.endOff = eo;
+  }
   brainOwnLegs();
   if (rw > 0) {   // rearing: his own hind legs, far behind, stand - and crouch under the load like every pair
     HIND_REC.forEach((nm, k) => B[nm].quaternion.slerp(LONG.standH[k], rw));
@@ -3629,7 +3654,7 @@ function updateLong(dt) {
   // his own hindquarters at the end: J sits on the path n sections back, facing along the path
   const sE = LONG.sAt[LONG.n] + brainSlack(LONG.n + 1); pathAt(sE, _pa); pathAt(sE + 0.4, _pb);
   const eyaw = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
-  LONG.end.x = _pa.x; LONG.end.z = _pa.z; LONG.end.yaw = eyaw; LONG.end.y = lerp(state.act < 0.01 ? _jw.y : J_Y + dY(BRAIN.D[LONG.n + 1], false), J_Y, rw);   // 1.7.11-Gait: same for his hindquarters
+  LONG.end.x = _pa.x; LONG.end.z = _pa.z; LONG.end.yaw = eyaw; LONG.end.y = lerp(_jw.y + LONG.endOff, J_Y, rw);   // 1.7.11-Gait: same for his hindquarters
   horse.getWorldQuaternion(_lrq); B.loin.getWorldQuaternion(_lq);
   _hq.copy(_lrq).invert().multiply(_lq);                       // loin's own tilt and bend relative to his body
   if (rw > 0) _hq.premultiply(_lrq.setFromAxisAngle(ZA, -(1 - REAR_WAIST) * rPitch * rw));   // ...but not the rear (nor the back's curve against it): his hindquarters at the end stay level

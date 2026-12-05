@@ -130,6 +130,23 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   passed (58 s; 1.7.11-Gait without grounding fails 11); stoplen1.js all passed (23 s); legedge1.js all passed (43 s);
   rear1.js 0-3 sections, One skin + Pieces all passed (6.3 min). Shots: project files agent3-front-legs/gallop-ground-stance.png.
 
+## Gallop join step fix (agent 3, gait-fix.html 1.7.12-Gait, 2026-12-05) - NOT merged yet
+
+- User's shots (50 sections, gallop, One skin): a step / notch in the skin where his front body meets the first
+  section, and further along the line. Caused by the front-leg + ground-the-stance work: each section got its own
+  height offset (his body height a little later + the stance nudge), up to 12-19 cm at the gallop, so neighbours and
+  his front body / hindquarters no longer lined up. Main doesn't have it.
+- Fix (updateLong, just before brainOwnLegs): the offsets are eased along the line from his front body (0) to his
+  hindquarters (LONG.endOff, also used for LONG.end.y). A neighbour may differ by SEC_STEP 1.5 cm at the two joins,
+  growing to SEC_STEP_MID 5 cm three sections in. What the body can't take moves into the legs: the shoulder blade /
+  hip bones slide in their section by the rest, at most LEG_SLIDE 10 cm, so the hooves still meet the ground.
+- Measured (10 sections, 60 fps, worst over 5 s): front join step walk 1.5 / trot 1.1 / canter 1.5 / gallop 1.8 cm
+  (was ~12 at the gallop); worst neighbour step 3.7 / 5.0 / 5.0 / 6.5 cm; leg root slide 1.4 / 3.4 / 7.0 / 10 cm.
+  Screenshots: front join matches main 1.7.12 frame for frame; mid-line legs stay attached.
+- Hot spots: none of the shared ones (updateLong section heights, section leg root bones).
+- Tests: frontleg1.js all passed (66 s), stoplen1.js all passed (35 s), legedge1.js all passed (54 s), rear1.js all
+  passed (6.1 min), joins1.js + gallop1.js shots ran clean (54 s / 30 s).
+
 ## Giddy up! pulse + rebase onto main 1.7.12 (agent 3, gait-fix.html 1.7.12-Gait, 2026-12-05) - NOT merged yet
 
 - Rebased three-way (base main 1.7.11, ours 1.7.11-Gait, theirs main 1.7.12): only the version line clashed; 1.7.12's
