@@ -55,8 +55,12 @@ What's left, in order (summary; details further down):
      docs/horse-done.md. Waiting for the user to confirm it's what they saw (couldn't reproduce a longer stop).
    - Front-type section leg pairs look lighter than his own front legs: fixed in gait-fix.html 1.7.11-Gait (agent 3,
      2026-12-05, user's pick: copy his real front legs), not merged yet - see docs/horse-done.md. The gallop float (front-type
-     pairs 3-4.5 cm high) is fixed too ("ground the stance", 1.7.12-Gait). Still open (not agent 3's change, found by
-     frontleg1.js): his OWN hind hoof digs ~11 cm into the ground for a moment at the gallop (also on main).
+     pairs 3-4.5 cm high) is fixed too ("ground the stance", 1.7.12-Gait).
+   - NON-PRIORITY BUGS (user, 2026-12-05): may be fixed after the multi-horse rewrite, or never. The M0 golden baseline
+     frames are allowed to record this behaviour (don't block the baseline on them).
+     - At the gallop, his OWN hind hoof sinks ~11 cm into the ground for a moment (on main too; found by frontleg1.js).
+     - At the gallop, a section's hoof can dip 2-4 cm into the ground for an instant as it lands (gait-fix.html
+       1.7.12-Gait "ground the stance", GROUND_EASE 0.04 s: quicker = less dip but a jolt in the body).
    - [DONE in long-horse-test.html 1.7.11-Long 2026-12-05, not merged: sections past the path end carry on straight back.]
      Long horse: sections added while he stands still bunch up at the end of the short saved path until he walks
      (user, 2026-12-04: a bug). Fix idea (user): extend behind instead of bunching up - when the saved path is
