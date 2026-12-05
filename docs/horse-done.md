@@ -112,6 +112,24 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   follows as 1.7.6-Gait. springs.js: "default" case is now 3 / 3 (old 1 / 1 kept as "1x"); all passed (15 s):
   at 3 / 3 the tail swings ~3x further on a stop from a gallop and ~4x in turns, no blow-up, settles at rest.
 
+## Ground the stance (agent 3, gait-fix.html 1.7.12-Gait, 2026-12-05) - NOT merged yet
+
+- Gallop float left over from the front-leg fix: front-type pairs landed 3-4.5 cm high, and (found with a new
+  every-vertex hoof check) their toes also dipped 5-9 cm into the ground, back-type up to 12 cm. User's pick:
+  "ground the stance".
+- groundPair (updateLong, after each section's legs are posed): while one of a pair's hooves is down (its lowest point,
+  from a ring of sole points, within ~3 cm of the ground, fading out by 12 cm where both are in the air), the section
+  is nudged up or down so that hoof meets the ground line (a standing hoof's lowest point). The nudge is eased
+  (GROUND_EASE 0.04 s) so it never pops; standing still nothing moves; faded out while rearing (rearBend does that).
+- Trade-off measured (10 sections, gallop): quicker ease = less dip but more jolt in the body. 0.04 s: hooves dip at most
+  2-4 cm for a moment as they land (was 5-12), the fetlock drops like his own (15.9-16.9 vs 16.0 cm), section vertical
+  speed max 2.2 m/s (1.53 before; instant 3.95 = jolty, 0.06 s = 2.05 but dips 3-5 cm).
+- Found, not changed: his own hind hoof digs ~11 cm into the ground at the gallop (also on main).
+- Hot spots: none of the shared ones (updateLong section heights only).
+- Tests: frontleg1.js tightened (fetlock vs his own, no floating, no digging past 5 cm, every vertex of the hoof) - all
+  passed (58 s; 1.7.11-Gait without grounding fails 11); stoplen1.js all passed (23 s); legedge1.js all passed (43 s);
+  rear1.js 0-3 sections, One skin + Pieces all passed (6.3 min). Shots: project files agent3-front-legs/gallop-ground-stance.png.
+
 ## Giddy up! pulse + rebase onto main 1.7.12 (agent 3, gait-fix.html 1.7.12-Gait, 2026-12-05) - NOT merged yet
 
 - Rebased three-way (base main 1.7.11, ours 1.7.11-Gait, theirs main 1.7.12): only the version line clashed; 1.7.12's

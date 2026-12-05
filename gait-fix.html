@@ -2706,12 +2706,13 @@ function makeKind(kind) {
     }
   }
   // 1.7.2-Skin: back-type legs get real hooves like his own (they ended in a bare pastern); pale on the white-sock side
+  const hooves = [];   // 1.7.12-Gait: kept for groundPair
   // 1.7.11-Gait: front-type legs get his real front hooves too, on their own hoof bone (as on him)
   if (kind === 'F') for (const [bi, hm] of [[6, hoofMeshes[1]], [12, hoofMeshes[0]]]) {
-    const h = new THREE.Mesh(hm.geometry, hm.material); h.castShadow = h.receiveShadow = true; bones[bi].add(h);
+    const h = new THREE.Mesh(hm.geometry, hm.material); h.castShadow = h.receiveShadow = true; bones[bi].add(h); hooves.push(h);
   }
   if (kind === 'B') for (const [x, bi, hm] of [['L', 4, hoofMeshes[3]], ['R', 8, hoofMeshes[2]]]) {
-    const h = new THREE.Mesh(hm.geometry, hm.material); h.castShadow = h.receiveShadow = true;
+    const h = new THREE.Mesh(hm.geometry, hm.material); h.castShadow = h.receiveShadow = true; hooves.push(h);
     h.position.set(REST['hhoof' + x][0] - REST['hpas' + x][0], REST['hhoof' + x][1] - REST['hpas' + x][1], REST['hhoof' + x][2] - REST['hpas' + x][2]);
     bones[bi].add(h);
   }
@@ -2720,7 +2721,7 @@ function makeKind(kind) {
   const skel = new THREE.Skeleton(bones);
   const meshes = LONG.lods[kind].map(L => { const m = new THREE.SkinnedMesh(L.geo, L.mat); m.bind(skel); m.boundingSphere = L.geo.boundingSphere.clone(); m.castShadow = true; m.receiveShadow = false; group.add(m); return m; });
   group.visible = false; scene.add(group);
-  return { group, bones, meshes, lod: -1, endF, endB };
+  return { group, bones, meshes, lod: -1, endF, endB, hooves };
 }
 function makeSection() {
   return { F: makeKind('F'), B: makeKind('B'), type: 'F', get group() { return this[this.type].group; },
@@ -3495,6 +3496,29 @@ const REAR_SINK = 0.52;   // m a hind-type pair sinks per rad of crouch (8 cm at
 const rearBendW = i => i >= REAR_SPREAD ? 0 : REAR_SPREAD === 1 ? 1 : 1 - 0.7 * i / (REAR_SPREAD - 1);   // i = pair behind him (0 = first section, LONG.n = his own hind pair)
 // hoof (sole) in the lowest leg bone's frame, so a bent pair can be lowered until its hooves are back on the ground
 const REAR_HOOF = { F: [0, 0, 0], B: [-0.70 + 0.775, 0.08 - 0.21, 0] };   // F: his hoof bone (1.7.11-Gait)
+// 1.7.12-Gait: ground the stance (user's pick). A section's replayed legs come from a moment ago while the section rides
+// his body now, so at the gallop a planted hoof could hang a few cm in the air (front-type pairs: 3-4.5 cm) or dig in.
+// While one of the pair's hooves is down (its lowest point within ~3 cm of the ground, fading out by 12 cm, where both are in
+// the air), the section is nudged up or down so that hoof meets the ground; the nudge is eased over ~0.06 s so it
+// never pops. Standing still the hooves are already down, so nothing moves. Not while rearing (rearBend does that).
+const _gv = new V3();
+let SOLE = null, GROUND_EASE = 0.04;   // s: quicker = hooves dip less as they land at the gallop, slower = less jolt in the body
+   // a ring of points round the bottom of the hoof (rest shape), to find a hoof's lowest point cheaply
+function hoofLow(m) {
+  if (!SOLE) { const pos = m.geometry.attributes.position, g = m.geometry; g.boundingBox || g.computeBoundingBox();
+    const y0 = g.boundingBox.min.y, low = []; for (let v = 0; v < pos.count; v++) if (pos.getY(v) < y0 + 0.012) low.push(new V3().fromBufferAttribute(pos, v));
+    low.sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x)); SOLE = low.filter((_, k) => k % Math.max(1, Math.floor(low.length / 16)) === 0); }
+  let y = 1e9; for (const p of SOLE) y = Math.min(y, _gv.copy(p).applyMatrix4(m.matrixWorld).y);
+  return y;
+}
+function groundPair(K, type, rw, dt) {
+  K.group.updateMatrixWorld(true);
+  if (LONG.hoofY0 === undefined) { hoofLow(hoofMeshes[1]); LONG.hoofY0 = REST.hoofL[1] + Math.min(...SOLE.map(p => p.y)); }   // a standing hoof's lowest point: the ground line
+  const y = Math.min(hoofLow(K.hooves[0]), hoofLow(K.hooves[1])) - horse.position.y;
+  const gap = y - LONG.hoofY0, want = -gap * (1 - sstep(0.03, 0.12, gap)) * (1 - rw);
+  K.gy = (K.gy ?? 0) + (want - (K.gy ?? 0)) * Math.min(1, dt / GROUND_EASE);
+  K.group.position.y += K.gy;
+}
 function rearBend(K, type, i, rw) {
   const w = rw * rearBendW(i);
   if (i === 0) LONG.rearDrop0 = 0;
@@ -3587,12 +3611,14 @@ function updateLong(dt) {
       replayHind(K, delay, seq);
       // rearing: they stand; the first few pairs bend to take his weight (rearBend)
       if (rw > 0) { for (let k = 0; k < 8; k++) K.bones[1 + k].quaternion.slerp(LONG.standH[k], rw); rearBend(K, 'B', i, rw); }
+      groundPair(K, 'B', rw, dt);
       continue;
     }
     // front-type legs (1.7.11-Gait): his own front legs replayed a little later, like the back-type pairs above
     replayHind(K, delay, seq, true);
     if (rw > 0) for (let k = 0; k < 12; k++) K.bones[1 + k].quaternion.slerp(LONG.squareH[FB + k], rw);
     if (rw > 0) rearBend(K, 'F', i, rw);
+    groundPair(K, 'F', rw, dt);
   }
   brainOwnLegs();
   if (rw > 0) {   // rearing: his own hind legs, far behind, stand - and crouch under the load like every pair
