@@ -114,6 +114,39 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   the phone it shows steady amber instead. Hot spot: drawer UI CSS.
 - Test: tests/horse-tests/pulse1.js (90 left / right, 180 standing and at a gallop, Spook, cancel) - all passed, 17 s.
 
+## Cornered by his own body: the rest of the ladder (agent 1, long-horse-test.html 1.7.11-Long, 2026-12-05) - NOT merged yet
+
+User (2026-12-05): "he will try to jump over it, or the body stoops down first instead of him trying to slow down
+first. And yes, do the rest as well."
+- **Across first.** When the fence finds his own body ahead and no way round it, Auto now goes across instead of
+  braking: stoop + jump (the stretch dips 0.35 m, he hops 0.55 m) for a stretch lying across his line, or push aside
+  for a gap too narrow to squeeze (< 1.7 m). Then untangle when he's truly stuck (1.5 s), then clip.
+- **Jump** (picker): the lift is written on the path where he takes off, so every leg pair behind hops at the same
+  spot, one after another (a ripple down his body). His front pitches about the cut point J, not his feet (root
+  offset / lift keep J on the line); the front legs fold (the wFK hack in solveAllLegs), each pair tucks over it.
+- **Stoop** (picker): the stretch across his line crouches (legs bend, hooves stay down, deepest on his line,
+  eased in over 0.6 s) and he steps over it with a small hop.
+- **Push aside** (picker): stretches running beside him within 0.95 m are shoved outward (eased in over 0.8 s) and
+  stay shoved until his tail has passed; he walks through.
+- **Back up / refuse** (picker): his bum reverses ~2.5 m along his own path, then he stands and waits for the player.
+- **Untangle** (picker, and Auto's rung after across): backs along his own path (up to 14 m) until a free way of 6 m
+  opens ahead, then walks out that way.
+- **Stop and wait** folded into Steer: Steer never goes across, so he brakes and waits for the player.
+- Forcing a move in the picker skips going round, so each one can be watched, also during a 180 / Spook (he turns
+  into his body and does that move; push follows the wall with the gap shoved wider).
+- **Path fix (also on main, merge needed):** the path point at the cut point slid along instead of being kept when
+  he moved under 2 cm a frame (1.2 m/s at 60 fps, a walk on a 120 Hz iPhone), so the path stopped growing and his
+  body cut a straight chord across turns. P[0] now stays once it's 5 cm past the point before it.
+- **Sections bunching while he stands** (user's fix idea): past the end of the saved path, sections carry on
+  straight back along its last stretch instead of piling up at the end.
+- Hot spots: main loop (updateHorse: speed target, backing up, root lift / pitch), solveAllLegs (front fold),
+  updateLong (path recording, section lift / stoop / tuck, hips), drawer UI (Cornered picker buttons + hint).
+- Tests: corner1.js 3 / 10 / 30 / 100 sections all ok (304 s; Auto stoop + jumps the ring and the channels); forced
+  jump / stoop / push / back / untangle on 180 + Spook at 30 all ok (44 s); queue1.js PASS (36 s); showhidden1.js
+  all passed (49 s). Screenshots: Realistic horse project files agent1-cornered/ladder-*.png.
+- Open (user, 2026-12-05, discussing): how the stoop and jump look at a trot / gallop (legs keep running + ramps that
+  stretch with speed, or slow to a walk first). Bar: believable in his world, never floaty or popping.
+
 ## Squeeze speed + queued section presses (agent 1, long-horse-test.html 1.7.11-Long, 2026-12-05) - NOT merged yet
 
 - **Squeeze speed** (user, 2026-12-05): squeezing between two stretches of his own body, the narrower the gap the slower

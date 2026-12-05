@@ -35,28 +35,31 @@ fs.writeFileSync('/tmp/t/corner.html', src);
         clear() {
           const P = L.path, end = L.sAt[L.n] + 1.0, pts = [];
           const c = Math.cos(st.yaw), s = Math.sin(st.yaw), ch = Math.cos(st.headF), sh = Math.sin(st.headF);
-          pts.push({ x: st.x + c * 0.45 + ch * 0.5, z: st.z - s * 0.45 - sh * 0.5, s: -1.3 }, { x: st.x + c * 0.05, z: st.z - s * 0.05, s: -0.4 });
+          const yF = C.liftF || 0, yC = C.liftC || 0;
+          pts.push({ x: st.x + c * 0.45 + ch * 0.5, z: st.z - s * 0.45 - sh * 0.5, s: -1.3, y: yC }, { x: st.x + c * 0.05, z: st.z - s * 0.05, s: -0.4, y: (C.liftJ || 0) + 0.3 * (yC - (C.liftJ || 0)) });
           let acc = 0, next = 0;
           for (let i = 1; i < P.length && next <= end; i++) { const dx = P[i][0] - P[i - 1][0], dz = P[i][1] - P[i - 1][1], d = Math.hypot(dx, dz); if (d < 1e-6) continue;
-            while (next <= acc + d && next <= end) { const u = (next - acc) / d; pts.push({ x: P[i - 1][0] + dx * u, z: P[i - 1][1] + dz * u, s: next }); next += 0.25; } acc += d; }
+            while (next <= acc + d && next <= end) { const u = (next - acc) / d, a = P[i - 1], b = P[i], y = q => (q[2] || 0) - (q.st ? q.st * Math.min(1, Math.max(0, (st.time - q.stT) / 0.6)) : 0);
+            let px = 0, pz = 0; for (const [q, w] of [[a, 1 - u], [b, u]]) if (q.pT !== undefined) { const r = Math.min(1, Math.max(0, (st.time - q.pT) / 0.8)); px += (q.px || 0) * r * w; pz += (q.pz || 0) * r * w; }
+            pts.push({ x: a[0] + dx * u + px, z: a[1] + dz * u + pz, s: next, y: y(a) * (1 - u) + y(b) * u }); next += 0.25; } acc += d; }
           let m = 1e9, at = null;
-          for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) { if (pts[j].s - pts[i].s <= 3) continue;
+          for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) { if (pts[j].s - pts[i].s <= 3 || Math.abs(pts[i].y - pts[j].y) >= 0.6) continue;   // one over the other (jump / stoop): clear
             const d = Math.hypot(pts[i].x - pts[j].x, pts[i].z - pts[j].z); if (d < m) { m = d; at = [pts[i].s, pts[j].s]; } }
           return { m, at };
         },
         start(mv, mode) {   // fresh straight horse at the origin facing +x, then the move
           document.querySelector(`[data-corner="${mode}"]`).click();
-          h.setGait(0); st.v = 0; st.x = st.z = 0; st.yaw = st.headF = 0; st.bend = 0; st.omegaF = 0; st.turnTo = null; st.turnResume = -1; st.spookT = -1; L.path.length = 0; C.clipT = 0; C.stuck = 0; st.steer = 0;
+          h.setGait(0); st.v = 0; st.x = st.z = 0; st.yaw = st.headF = 0; st.bend = 0; st.omegaF = 0; st.turnTo = null; st.turnResume = -1; st.spookT = -1; L.path.length = 0; C.clipT = 0; C.stuck = 0; st.steer = 0; C.X = C.R = C.aim = C.last = null; C.liftJ = C.liftC = C.liftF = C.pitchF = C.foldF = 0;
           T.F(120); if (mv === '180walk') { h.setGait(1, true); T.F(60 * 8); }
-          T.h0 = st.headF; T.gait0 = st.gait; T.worst = { m: 1e9 }; T.frames = 0; T.wf = 0;
+          T.h0 = st.headF; T.xlog = null; T.gait0 = st.gait; T.worst = { m: 1e9 }; T.frames = 0; T.wf = 0;
           T.ring = mv === 'ring' ? 60 * 40 : mv.startsWith('chan') ? 60 * 30 : 0;
           if (mv.startsWith('chan')) {   // his body laid out as a channel (strands 2.2 m apart) with a dead end ahead
             const Lb = L.sAt[L.n] + 1, Ls = Math.max(6, (Lb - 12) / 3), P = [];
             const seg = (x0, z0, x1, z1) => { const d = Math.hypot(x1 - x0, z1 - z0), k = Math.ceil(d / 0.05); for (let i = P.length ? 1 : 0; i <= k; i++) P.push([x0 + (x1 - x0) * i / k, z0 + (z1 - z0) * i / k]); };
             const arc = (cx, cz, r, a0, a1) => { const k = Math.ceil(Math.abs(a1 - a0) * r / 0.05); for (let i = 1; i <= k; i++) { const a = a0 + (a1 - a0) * i / k; P.push([cx + r * Math.cos(a), cz + r * Math.sin(a)]); } };
-            const W = mv === 'chanwide' ? 2.2 : 1.1; T.W = W;   // strands at -W and +W: a gap of 2W
+            const W = mv === 'chanwide' ? 2.2 : mv === 'channarrow' ? 0.78 : 1.1; T.W = W;   // strands at -W and +W: a gap of 2W
             seg(0, 0, -Ls * 0.6, 0); arc(-Ls * 0.6, -W / 2, W / 2, Math.PI / 2, 3 * Math.PI / 2); seg(-Ls * 0.6, -W, Ls, -W); arc(Ls, 0, W, -Math.PI / 2, Math.PI / 2); seg(Ls, W, -3 * Ls, W);
-            L.path.length = 0; P.forEach(q => L.path.push(q)); st.x = 0.35; st.z = 0.1; T.Ls = Ls; T.vmax = 0;
+            L.path.length = 0; P.forEach(q => L.path.push(q)); st.x = 0.35; st.z = mv === 'channarrow' ? 0 : 0.1; T.Ls = Ls; T.vmax = 0;
             h.setGait(mv === 'chanwalk' ? 1 : 4, true);
           }
           else if (mv === 'ring') { h.setGait(2, true); st.steer = 1; } else if (mv === 'spook') h.spook(); else if (mv === '90x2') { h.turnBy(1); T.second = true; } else h.turnBy(2);
@@ -71,6 +74,7 @@ fs.writeFileSync('/tmp/t/corner.html', src);
             T.F(1); T.frames++; if (C.clipT > 0 && T.stuckAt === null) T.stuckAt = { t: T.frames / 60, x: st.x, worst: T.worst.m, end: T.Ls + T.W };
             if (T.Ls && st.x > 2 && st.x < Math.max(4, T.Ls - 14)) T.vmax = Math.max(T.vmax, st.v);
             if (T.stuckAt) continue;   // the clip rung passes through on purpose, and the rest of his body follows it: stop measuring
+            if (C.X && !T.xlog) T.xlog = `planned ${C.X.kind} at ${(T.frames / 60).toFixed(1)} s T0 ${C.X.T0?.toFixed(1)} T1 ${C.X.T1?.toFixed(1)} a1 ${C.X.a1?.toFixed(2)} a2 ${C.X.a2?.toFixed(2)} v ${st.v.toFixed(1)}`;
             if (T.frames % 3 === 0) { const c = T.clear(); if (c.m < T.worst.m) { T.worst = c; T.wf = T.frames; } } }
           return true;
         },
@@ -86,20 +90,20 @@ fs.writeFileSync('/tmp/t/corner.html', src);
       };
     });
     const cv = () => p.evaluate(() => { const r = horse.renderer.domElement.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: Math.min(r.height, innerHeight) }; });
-    for (const mv of moves) for (const mode of ['clip', 'auto']) {
+    for (const mv of moves) for (const mode of (process.env.MODES || 'clip,auto').split(',')) {
       if (mv.startsWith('chan') && n < 30) continue;   // too short to lay out a channel
       const t0 = Date.now(), tag = `${n}_${mv}_${mode}`;
       await p.evaluate(([mv, mode]) => T.start(mv, mode), [mv, mode]);
       if (!(await p.evaluate(() => T.run(2.0)))) { await p.evaluate(() => T.view()); await p.screenshot({ path: `/tmp/corner_${tag}_mid.png`, clip: await cv() }); }
       const r = await p.evaluate(() => { T.run(0); if (!T.stuckAt) { T.F(90); const a = T.clear(); if (a.m < T.worst.m) T.worst = a; }
         const st = horse.state, err = Math.abs(Math.abs(st.headF - T.h0) - Math.PI), C = horse.CORNER;
-        return { vmax: T.vmax, stuckAt: T.stuckAt, H: T.H, last: C.last && C.last.end, secs: (T.frames / 60).toFixed(1), worst: T.worst.m.toFixed(2), at: T.worst.at, wf: T.wf, err: (err * 57.3).toFixed(1), gait: st.gait, gait0: T.gait0 }; });
+        return { xlog: T.xlog, move: C.last && C.last.move, vmax: T.vmax, stuckAt: T.stuckAt, H: T.H, last: C.last && C.last.end, secs: (T.frames / 60).toFixed(1), worst: T.worst.m.toFixed(2), at: T.worst.at, wf: T.wf, err: (err * 57.3).toFixed(1), gait: st.gait, gait0: T.gait0 }; });
       await p.evaluate(() => T.view()); await p.screenshot({ path: `/tmp/corner_${tag}_end.png`, clip: await cv() });
       const chan = mv.startsWith('chan');
-      const ok = mode === 'clip' || (+r.worst >= 0.75 && (mv === 'ring' || chan || (+r.err < 3 && r.gait === r.gait0)) && (!chan || !r.stuckAt || r.stuckAt.end - r.stuckAt.x > 1.5));
+      const ok = mode === 'clip' || (+r.worst >= 0.75 && (mv === 'ring' || chan || mode === 'back' || (+r.err < 3 && r.gait === r.gait0)) && (!chan || !r.stuckAt || r.stuckAt.end - r.stuckAt.x > 1.5));
       if (!ok) fails++;
       console.log(`n=${n} ${mv} ${mode}: ${ok ? 'ok ' : 'FAIL'} min clearance ${r.worst} m (s ${r.at ? r.at.join('/') : '-'} at ${(r.wf / 60).toFixed(1)} s), took ${r.secs} s, heading err ${r.err} deg, gait ${r.gait0}->${r.gait}` +
-        (chan && r.vmax ? `, fastest in the gap ${(r.vmax * 3.6).toFixed(0)} km/h` : '') + (r.stuckAt ? (chan ? `, stopped ${(r.stuckAt.end - r.stuckAt.x).toFixed(1)} m before the dead end,` : ', cornered,') + ` Auto clipped at ${r.stuckAt.t.toFixed(1)} s` : '') + (r.H ? `, side ${r.H.side > 0 ? 'left' : 'right'} (${r.H.why}), ended ${r.last}` : '') + `  [${((Date.now() - t0) / 1000).toFixed(0)} s]`);
+        (r.move ? `, move: ${r.move}` : '') + (process.env.XLOG && r.xlog ? ` [${r.xlog}]` : '') + (chan && r.vmax ? `, fastest in the gap ${(r.vmax * 3.6).toFixed(0)} km/h` : '') + (r.stuckAt ? (chan ? `, stopped ${(r.stuckAt.end - r.stuckAt.x).toFixed(1)} m before the dead end,` : ', cornered,') + ` Auto clipped at ${r.stuckAt.t.toFixed(1)} s` : '') + (r.H ? `, side ${r.H.side > 0 ? 'left' : 'right'} (${r.H.why}), ended ${r.last}` : '') + `  [${((Date.now() - t0) / 1000).toFixed(0)} s]`);
     }
     console.log(`  n=${n} page + build ${((Date.now() - t1) / 1000).toFixed(0)} s total`);
     await p.close();

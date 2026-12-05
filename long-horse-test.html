@@ -200,8 +200,8 @@
     <div class="row"><span>Legs</span><b id="longOrder">F B</b></div>
     <div class="row"><span>Odd count</span><button id="oddB" class="pill">F B B</button><button id="flankB" class="pill on" data-when="longHorse">Flank tuck</button></div>
     <p class="hint" data-when="longHorse">Flank tuck: in front of each pair of hind legs the belly line rises toward the leg, like a real horse's flank. Off: the rounder belly from before.</p>
-    <div class="row" data-when="longHorse"><span>Cornered</span><button class="pill on" data-corner="auto">Auto</button><button class="pill" data-corner="steer">Steer</button><button class="pill" data-corner="clip">Clip</button></div>
-    <p class="hint" data-when="longHorse">Cornered (debug): what he does when a 180 or a Spook would take him through his own body. Steer: he turns to the open side, walks beside his own body like a fence and peels away past his tail end. Clip: the old way, he spins on the spot and passes through himself. Auto: Steer, then Clip if he can't get round. More moves to come.</p>
+    <div class="row" data-when="longHorse"><span>Cornered</span><button class="pill on" data-corner="auto">Auto</button><button class="pill" data-corner="steer">Steer</button><button class="pill" data-corner="jump">Jump</button><button class="pill" data-corner="stoop">Stoop</button><button class="pill" data-corner="push">Push</button><button class="pill" data-corner="back">Back up</button><button class="pill" data-corner="untangle">Untangle</button><button class="pill" data-corner="clip">Clip</button></div>
+    <p class="hint" data-when="longHorse">Cornered (debug): what he does when a 180 or a Spook would take him through his own body. Steer: he turns to the open side, walks beside his own body like a fence and peels away past his tail end. Clip: the old way, he spins on the spot and passes through himself. Jump: he hops over his body. Stoop: the stretch in his way crouches and he steps over it. Push: a gap too narrow to squeeze through is shoved apart. Back up: he stops, backs a few steps along his own path and waits for you. Untangle: he backs along his own path until a way out opens, then walks out. Auto: goes round if he can, else stoop + jump (or push), else untangle, Clip last.</p>
     <div class="row" data-when="longHorse"><span>Body</span><button id="skinB" class="pill on">One skin</button><button id="reliefB" class="pill on" data-when="oneSkin">Relief</button></div>
     <p class="hint" data-when="longHorse">Body - One skin: one continuous skin from his shoulders to his hindquarters, no seams between sections. Pieces: the old overlapping section pieces (to compare). Relief (One skin only): a soft crease between neighbouring units and a faint rib hint behind each pair of front legs; off = the plain smooth skin.</p>
     <div class="slide"><label for="gFB">Belly (F to B)</label><input id="gFB" type="range" min="0.5" max="2.5" step="0.02" value="1.18"><output id="gFBV">1.18 m</output></div>
@@ -1372,7 +1372,7 @@ function poseTrunk() {
 }
 function solveAllLegs() {
   let oF = 0, oH = 0;
-  const a = state.act, gi = G.knee / 100, wFK = sstep(0.02, 0.3, state.rearR), bodyPitch = state.pitch + B.chest.rotation.z;
+  const a = state.act, gi = G.knee / 100, wFK = Math.max(sstep(0.02, 0.3, state.rearR), CORNER.foldF), bodyPitch = state.pitch + B.chest.rotation.z;
   for (const L of legs) {
     let psi, thPas, kappa = 0, swing = !L.stance;
     if (!swing) {
@@ -3228,14 +3228,27 @@ function applyLongMaterials() {
   for (const p of SKIN.pieces) p.meshes.forEach(m => m.material = sk);
 }
 // path of the cut point J: arc-length samples, newest first
+// 1.7.11-Long: each point can carry tags for the moves that go across his own body - [2] = lift (his body jumped
+// over here, m), .st / .stT = stoop (the stretch lying here crouches by st m, eased in from time stT), .px / .pz /
+// .pT = push aside (the stretch here is shoved sideways, eased in from pT). They live on the ground, so whichever part
+// of him passes that spot does the same, and they go when his tail end has passed. pathAt leaves them in PT.
+const PT = { l: 0, st: 0 };
+const ptStoop = q => q.st ? q.st * sstep(0, 0.6, state.time - q.stT) : 0;
 function pathAt(s, out) {
-  const P = LONG.path; let acc = 0;
+  const P = LONG.path; let acc = 0; PT.l = PT.st = 0;
   for (let i = 1; i < P.length; i++) {
-    const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
-    if (acc + d >= s) { const u = (s - acc) / (d || 1); return out.set(lerp(P[i - 1][0], P[i][0], u), 0, lerp(P[i - 1][1], P[i][1], u)); }
+    const a = P[i - 1], b = P[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (acc + d >= s) { const u = (s - acc) / (d || 1);
+      PT.l = lerp(a[2] || 0, b[2] || 0, u); PT.st = lerp(ptStoop(a), ptStoop(b), u);
+      let px = 0, pz = 0; if (a.pT !== undefined || b.pT !== undefined) { const t = q => q.pT === undefined ? 0 : sstep(0, 0.8, state.time - q.pT);
+        px = lerp((a.px || 0) * t(a), (b.px || 0) * t(b), u); pz = lerp((a.pz || 0) * t(a), (b.pz || 0) * t(b), u); }
+      return out.set(lerp(a[0], b[0], u) + px, 0, lerp(a[1], b[1], u) + pz); }
     acc += d;
   }
-  const L = P[P.length - 1]; return out.set(L[0], 0, L[1]);
+  // past the end of the saved path (sections added while he stands, or backing up): carry on straight back along its
+  // last stretch, so the sections line up behind him instead of bunching at the last point (user's fix idea, 2026-12-04)
+  const L = P[P.length - 1], M = P[Math.max(0, P.length - 10)], dx = L[0] - M[0], dz = L[1] - M[1], d = Math.hypot(dx, dz), e = s - acc;
+  return d > 1e-4 && e > 0 ? out.set(L[0] + dx / d * e, 0, L[1] + dz / d * e) : out.set(L[0], 0, L[1]);
 }
 // ───── 1.7.10-Long (agent 1): cornered by his own body ─────
 // On a long horse a 180 or a Spook used to spin his front on the spot, so the path folded back and he walked through
@@ -3256,6 +3269,8 @@ function selfGrid() {
     if (d < 1e-6) continue;
     while (next <= acc + d && next <= end) {
       const u = (next - acc) / d, p = { x: P[i - 1][0] + dx * u, z: P[i - 1][1] + dz * u, s: next, tx: dx / d, tz: dz / d, h: 0 };
+      if (P[i - 1].pT !== undefined || P[i].pT !== undefined) { const a = P[i - 1], b = P[i], t = q => q.pT === undefined ? 0 : sstep(0, 0.8, state.time - q.pT);
+        p.x += lerp((a.px || 0) * t(a), (b.px || 0) * t(b), u); p.z += lerp((a.pz || 0) * t(a), (b.pz || 0) * t(b), u); }   // pushed aside
       pts.push(p); const k = cellKey(Math.floor(p.x / CORNER.CELL), Math.floor(p.z / CORNER.CELL));
       let c = G.get(k); if (!c) G.set(k, c = []); c.push(p); next += st;
     }
@@ -3348,9 +3363,13 @@ function cornerFence(cmd, dt) {
       if (hit(_ch.x, _ch.z) || hit(state.x + c * 0.2, state.z - s * 0.2) || (P0 && hit(P0[0], P0[1]))) CORNER.clipT = 0.1; }
     return cmd;
   }
+  if (CORNER.R) { CORNER.stuck = 0; return 0; }   // backing up along his path (reverseStep)
   selfGrid(); chestAt(_ch);
+  if (CORNER.X) { const c = crossUpdate(dt); if (CORNER.X && CORNER.X.kind !== 'push') return c; }   // jumping / stooping across
+  if (CORNER.aim) { CORNER.aim.t -= dt; cmd = clamp(2 * wrapPi(CORNER.aim.th - state.headF), -0.7, 0.7); if (CORNER.aim.t <= 0) CORNER.aim = null; }   // walking out after untangling
   const h = state.headF, v = state.v, fx = Math.cos(h), fz = -Math.sin(h), lx = -Math.sin(h), lz = -Math.cos(h);
-  const need = stopDist(v) + v * 0.2 + FEN.HEAD + 0.3, R = Math.min(20, need + 3), pts = selfAround(_ch.x, _ch.z, R, _fp);
+  const need = Math.max(3.5, stopDist(v) + v * 0.2 + FEN.HEAD + 0.3), R = Math.min(20, need + 3), pts = selfAround(_ch.x, _ch.z, R, _fp);   // >= 3.5 m: room to take off
+  const forced = ['jump', 'stoop', 'push'].includes(CORNER.mode);
   if (!pts.length) { CORNER.stuck = Math.max(0, (CORNER.stuck || 0) - dt * 2); return cmd; }
   // 1. sides
   let dl = 1e9, dr = 1e9, pl = null, pr = null;
@@ -3366,21 +3385,32 @@ function cornerFence(cmd, dt) {
     if (ws * e > -0.04 && d > target - 0.2) continue;   // lined up (or heading away): leave him be
     if (ws > 0) capL = clamp(3 * e, -2, 2); else capR = clamp(3 * e, -2, 2);
   }
-  if (capL < capR) cmd = (capL + capR) / 2; else cmd = clamp(cmd, capR, capL);
+  if (CORNER.H && CORNER.H.phase === 'cross') { /* a forced move during a 180: he heads into his body on purpose */ }
+  else if (capL < capR) cmd = (capL + capR) / 2; else cmd = clamp(cmd, capR, capL);
   // 2. ahead
   const hi = h + clamp(cmd, -1.5, 1.5) * 0.35, fNow = rayFree(pts, _ch.x, _ch.z, h, R);
-  if (rayFree(pts, _ch.x, _ch.z, hi, R) < need) {
+  // a forced crossing move (debug picker) goes across as soon as his body is in front of him, without going round
+  if (forced && !CORNER.X && fNow < need && cornerRung(pts, false)) { CORNER.stuck = 0; return CORNER.X && CORNER.X.kind !== 'push' ? crossUpdate(0) ?? cmd : cmd; }
+  // back up / untangle forced from the picker: once he has braked for his body ahead (no need to bump into it first)
+  if (['back', 'untangle'].includes(CORNER.mode) && !CORNER.R && fNow < need && v < 0.5 && cornerRung(pts, true)) { CORNER.stuck = 0; return 0; }
+  const crossing = CORNER.H && CORNER.H.phase === 'cross';   // heading into his body on purpose: don't steer round it
+  if (!crossing && rayFree(pts, _ch.x, _ch.z, hi, R) < need) {
     const span = v < 1 ? 1.6 : 1.0; let best = null, bestF = -1, far = hi;
     for (let k = 1; k <= 8; k++) for (const sg of [1, -1]) { const th = hi + sg * k * span / 8, f = rayFree(pts, _ch.x, _ch.z, th, R);
       if (f >= need && best === null) best = th; if (f > bestF) { bestF = f; far = th; } }
+    // no way round: Auto goes across (stoop + jump, or push a too-narrow gap) instead of slowing down (user, 2026-12-05)
+    if (best === null && CORNER.mode === 'auto' && !CORNER.X && fNow < need && cornerRung(pts, false)) { CORNER.stuck = 0; return CORNER.X && CORNER.X.kind !== 'push' ? crossUpdate(0) ?? cmd : cmd; }
     const cap = Math.min(2, v / 0.6);   // walk round it, never spin on the spot (that swings his front into his own neck end)
     cmd = clamp(3 * wrapPi((best ?? far) - h), -cap, cap);
   }
   const vl = vForDist(fNow - FEN.HEAD - 0.3); if (vl < Math.max(v, 0.3) + 0.5) CORNER.fenceV = vl;
+  if (CORNER.X && CORNER.X.kind === 'push') CORNER.fenceV = Math.min(CORNER.fenceV ?? 99, GAITS[1].v);   // pushing through at a walk (still braking for anything ahead)
   // squeezing through a gap between two stretches of his body (user, 2026-12-05): the narrower it is, the slower he
   // goes - full speed at 2 x 1.3 m (centre to centre) or wider, down to a walk where it only just fits (1.7 m)
   if (pl && pr) { const w = dl + dr, vg = lerp(GAITS[1].v, 12, clamp((w - FEN.SQ0) / (FEN.SQ1 - FEN.SQ0), 0, 1) ** 2);
-    CORNER.gapW = w; if (vg < 11.5) CORNER.fenceV = Math.min(CORNER.fenceV ?? 99, vg); } else CORNER.gapW = null;
+    CORNER.gapW = w; if (vg < 11.5) CORNER.fenceV = Math.min(CORNER.fenceV ?? 99, vg);
+    if (w < FEN.SQ0 - 0.1 && !CORNER.X && (CORNER.mode === 'auto' || CORNER.mode === 'push')) planPush(pts);   // too narrow to squeeze: shove it apart
+  } else CORNER.gapW = null;
   if (CORNER.fenceV !== null && CORNER.fenceV < 1) { const c2 = Math.max(0.05, v / 0.9); cmd = clamp(cmd, -c2, c2); }   // braking for his body: no tight curl as he stops
   CORNER.free = fNow;
   // 3. stuck
@@ -3388,9 +3418,139 @@ function cornerFence(cmd, dt) {
   CORNER.stuck = blocked ? (CORNER.stuck || 0) + dt : Math.max(0, (CORNER.stuck || 0) - dt * 2);
   if (CORNER.stuck > FEN.STUCK) {
     CORNER.stuck = 0; CORNER.lastStuck = { t: state.time, x: state.x, z: state.z, mode: CORNER.mode };
-    if (CORNER.mode === 'auto') { CORNER.clipT = FEN.CLIP; CORNER.fenceV = null; }
+    if (!cornerRung(pts, true) && CORNER.mode === 'auto') { CORNER.clipT = FEN.CLIP; CORNER.fenceV = null; }   // next rung: untangle / back up; clip last
   }
   return cmd;
+}
+// ───── 1.7.11-Long: the rest of the ladder (user, 2026-12-05: across first - jump / stoop - instead of slowing down) ─────
+// When the fence finds his own body ahead and no way round it, a move takes over (CORNER.X across, CORNER.R back):
+//  - Jump: he hops over the stretch in front (lift along his line, front legs fold, each pair behind takes off as it
+//    reaches the spot - the lift is written on the path, so the whole body flows over it like the Brain ripple).
+//  - Stoop: the stretch lying across his line crouches (a dip in it, written on the path) so he steps over it.
+//    Auto does both at once: a medium stoop and a medium hop.
+//  - Push aside: a gap too narrow to squeeze through (< 1.7 m) is widened - both sides are shoved apart and stay
+//    shoved until his tail end has passed.
+//  - Back up / refuse: he backs ~2.5 m along his own path (his bum reverses along it) and waits for the player.
+//  - Untangle: he backs along his own path until a free way opens ahead (up to 14 m), then walks out that way.
+//  - Clip: last resort. Auto: go round (fence) -> across (stoop + jump, or push for a too-narrow gap) -> untangle ->
+//    clip. Forcing a move in the picker skips going round, so each one can be seen.
+const ACROSS = { auto: { H: 0.55, drop: 0.35 }, jump: { H: 0.9, drop: 0 }, stoop: { H: 0.32, drop: 0.6 } };
+const CROSS_LJ = 1.2, CROSS_PAD = 0.75, CROSS_MAXW = 4.5, BACKV = 0.7;   // take-off / landing ramp, plateau past each side of the stretch
+Object.assign(CORNER, { X: null, R: null, aim: null, offF: 0, liftJ: 0, liftC: 0, liftF: 0, pitchF: 0, foldF: 0 });
+// the hooves of a section pair rise by `want` m (legs bend; used to crouch with the hooves kept down, or to tuck)
+function bendPairBy(K, type, want) {
+  const hoofY = () => { K.group.updateMatrixWorld(true); let y = 1e9;
+    for (const j of type === 'B' ? [4, 8] : [3, 6]) y = Math.min(y, K.bones[j].localToWorld(_rearV.set(...REAR_HOOF[type])).y); return y; };
+  const js = type === 'B' ? [1, 2, 3, 5, 6, 7] : [1, 2, 3, 4, 5, 6], k = [1, -2, 1, 1, -2, 1];
+  const bend = b => { for (let n = 0; n < 6; n++) K.bones[js[n]].quaternion.premultiply(_rearQ.setFromAxisAngle(ZA, k[n] * b)); };
+  const y0 = hoofY();
+  if (type === 'B') { bend(Math.min(1.25, want / REAR_SINK)); return hoofY() - y0; }
+  const q0 = js.map(j => K.bones[j].quaternion.clone()); let lo = 0, hi = 1.3;
+  for (let it = 0; it < 9; it++) { const mid = (lo + hi) / 2; bend(mid); const d = hoofY() - y0; js.forEach((j, n) => K.bones[j].quaternion.copy(q0[n])); if (d < want) lo = mid; else hi = mid; }
+  bend((lo + hi) / 2); return hoofY() - y0;
+}
+function crossPose(K, type) {
+  if (K.stoop > 0.005) K.group.position.y -= bendPairBy(K, type, K.stoop);     // crouch, hooves stay down
+  else if (K.lift > 0.02) bendPairBy(K, type, 0.42 * sstep(0.02, 0.35, K.lift)); // over a jump: legs tuck up
+}
+// what lies across his line ahead: the first stretch (a1), how far it runs (a2, joining stretches < 2.2 m apart), if
+// there's room to land after it, and whether it runs along his line (a side wall, not a crossing)
+function strandsAhead(pts, h) {
+  const fx = Math.cos(h), fz = -Math.sin(h), A = [];
+  for (const p of pts) { const ax = p.x - _ch.x, az = p.z - _ch.z, al = ax * fx + az * fz; if (al < 0.1) continue;
+    if (Math.abs(ax * fz - az * fx) < FEN.C + 0.15) A.push([al, Math.abs(p.tx * fx + p.tz * fz)]); }
+  if (!A.length) return null;
+  A.sort((a, b) => a[0] - b[0]);
+  let a2 = A[0][0], k = 1, par = A[0][1], n = 1;
+  for (; k < A.length; k++) { if (A[k][0] - a2 > 2.2) break; a2 = A[k][0]; par += A[k][1]; n++; }
+  return { a1: A[0][0], a2, land: k >= A.length || A[k][0] - a2 > 2.6, para: par / n };
+}
+function planCross(kind, pts) {
+  const h = state.headF, S = strandsAhead(pts, h); if (!S) return false;
+  if (S.para > (CORNER.H ? 0.85 : 0.75) || S.a2 - S.a1 > CROSS_MAXW || !S.land) return false;   // in a 180 he can't square up first: go across at a slant
+  const cfg = ACROSS[kind] || ACROSS.auto, fx = Math.cos(h), fz = -Math.sin(h);
+  const X = { kind, h, fx, fz, ox: _ch.x, oz: _ch.z, T0: Math.max(0.05, S.a1 - CROSS_PAD - CROSS_LJ), T1: S.a2 + CROSS_PAD + CROSS_LJ, H: cfg.H, t: 0, a1: S.a1, a2: S.a2 };
+  X.R = Math.min(CROSS_LJ, (S.a1 - CROSS_PAD - X.T0) || CROSS_LJ);   // ramp up (shorter if he's already close)
+  // a longer, flatter jump at speed (he can't hop on the spot at a gallop)
+  if (cfg.drop > 0) {   // the stretch lying across his line crouches: a dip in it, deepest on his line
+    const P = LONG.path; let acc = 0;
+    for (let i = 1; i < P.length; i++) { acc += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (acc < 2) continue;
+      const ax = P[i][0] - X.ox, az = P[i][1] - X.oz, q = ax * fx + az * fz; if (q < X.T0 - 1 || q > X.T1 + 1) continue;
+      const lat = Math.abs(ax * fz - az * fx); if (lat > 2.6) continue;
+      const st = cfg.drop * (1 - sstep(0.8, 2.6, lat)); if (st > (P[i].st || 0)) { if (!P[i].st) P[i].stT = state.time; P[i].st = st; } }
+  }
+  CORNER.X = X; CORNER.last = { move: kind === 'auto' ? 'stoop + jump' : kind, t: state.time };
+  return true;
+}
+function planPush(pts) {   // a gap too narrow to squeeze through: shove both sides apart along the next few metres
+  const h = state.headF, fx = Math.cos(h), fz = -Math.sin(h), lx = -Math.sin(h), lz = -Math.cos(h), P = LONG.path, reach = 4 + state.v * 1.5;
+  let acc = 0, any = false;
+  for (let i = 1; i < P.length; i++) { acc += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (acc < 2.5) continue;
+    const ax = P[i][0] - _ch.x, az = P[i][1] - _ch.z, q = ax * fx + az * fz; if (q < -2 || q > reach + 2) continue;
+    const lat = ax * lx + az * lz, want = 0.95 - Math.abs(lat); if (want <= 0 || Math.abs(lat) > 1.6) continue;
+    { const j = Math.min(i + 1, P.length - 1), tx = P[j][0] - P[i - 1][0], tz = P[j][1] - P[i - 1][1]; if (Math.abs(tx * fx + tz * fz) < 0.7 * Math.hypot(tx, tz)) continue; }   // only stretches running beside him (a crossing can't be pushed out of his way)
+    const w = want * (1 - sstep(reach, reach + 2, q)) * (1 - sstep(-0.5, -2, q)), sg = lat >= 0 ? 1 : -1;
+    if (P[i].pT === undefined) P[i].pT = state.time;
+    if (w > Math.hypot(P[i].px || 0, P[i].pz || 0)) { P[i].px = lx * sg * w; P[i].pz = lz * sg * w; any = true; }
+  }
+  if (any) { CORNER.X = { kind: 'push', t: 0, dist: 0, len: reach }; CORNER.last = { move: 'push aside', t: state.time }; }
+  return any;
+}
+function startBack(kind) {   // back up (refuse) or untangle: his bum reverses along his own path
+  CORNER.R = { kind, left: kind === 'back' ? 2.5 : 14, went: 0, chk: 0, resume: Math.max(1, state.gait) };
+  CORNER.X = null; CORNER.last = { move: kind === 'back' ? 'back up' : 'untangle', t: state.time };
+  hoofSound(0.6);
+}
+// per frame while jumping / stooping / pushing: the turn command, and the lift of his front
+function crossUpdate(dt) {
+  const X = CORNER.X; X.t += dt;
+  if (X.kind === 'push') { X.dist += state.v * dt; if (X.dist > X.len || X.t > 15) CORNER.X = null; return null; }
+  const P0 = LONG.path[0], qc = (_ch.x - X.ox) * X.fx + (_ch.z - X.oz) * X.fz, qj = P0 ? (P0[0] - X.ox) * X.fx + (P0[1] - X.oz) * X.fz : qc - 1.3;
+  const lift = q => X.H * sstep(X.T0, X.T0 + Math.max(0.3, X.R), q) * (1 - sstep(X.T1 - CROSS_LJ, X.T1, q));   // up, level over the stretch, down
+  const lc = lift(qc), lj = lift(qj);
+  const pf = Math.atan2(lc - lj, Math.max(0.5, qc - qj)), cp = Math.cos(pf), sp = Math.sin(pf);
+  // his front tips up about his back (the cut point J), not about his feet: move his root so J stays on his line at
+  // the jump's height there (pitching about the ground swung J back ~0.6 m and folded the path)
+  CORNER.liftJ = lj; CORNER.liftC = lc; CORNER.pitchF = pf; CORNER.foldF = sstep(0.03, 0.25, lc);
+  CORNER.offF = J_CUT * (1 - cp) + J_Y * sp; CORNER.liftF = J_Y + lj - (J_CUT * sp + J_Y * cp);
+  CORNER.fenceV = null;
+  if (qj > X.T1 + 0.2 || X.t > 20) { CORNER.X = null; CORNER.offF = CORNER.liftJ = CORNER.liftC = CORNER.liftF = CORNER.pitchF = CORNER.foldF = 0; return null; }
+  return clamp(3 * wrapPi(X.h - state.headF), -1, 1);   // straight over
+}
+// backing up: called from updateHorse after his own move; J goes back along the path, the path in front of it is dropped
+function reverseStep(dt) {
+  const R = CORNER.R, P = LONG.path;
+  if (!LONG.n || P.length < 3 || state.rear >= 0) { CORNER.R = null; return; }
+  const u = Math.min(BACKV * sstep(0, 0.5, R.went + 0.05) * dt + 0.002, R.left); R.left -= u; R.went += u;
+  pathAt(u, _pa); let acc = 0, k = 1;
+  for (; k < P.length - 2; k++) { acc += Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]); if (acc >= u) break; }
+  P.splice(0, k); P.unshift([_pa.x, _pa.z, 0]);
+  pathAt(0.6, _pb); const yaw = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
+  state.yaw += wrapPi(yaw - state.yaw); state.headF = state.yaw; state.bend = 0; state.omegaF = 0; state.omega = 0;
+  state.x = _pa.x - Math.cos(yaw) * J_CUT; state.z = _pa.z + Math.sin(yaw) * J_CUT;
+  if (R.kind === 'untangle' && (R.chk += dt) > 0.25) {   // a free way out ahead yet?
+    R.chk = 0; selfGrid(); chestAt(_ch); const pts = selfAround(_ch.x, _ch.z, 7, _fp);
+    for (let j = 0; j <= 8; j++) for (const sg of [1, -1]) { const th = state.headF + sg * j * 0.2;
+      if (rayFree(pts, _ch.x, _ch.z, th, 7) >= 6) { CORNER.R = null; CORNER.aim = { th, t: 2.5 }; setGait(R.resume); return; } }
+  }
+  if (R.left <= 0) {
+    CORNER.R = null;
+    if (R.kind === 'back') { setGait(0); hoofSound(0.4); }   // refuse: stand and wait for the player
+    else if (CORNER.mode === 'auto') { CORNER.clipT = FEN.CLIP; setGait(R.resume); }   // nothing opened up: clip through
+    else setGait(0);
+  }
+}
+// the next rung when he's blocked ahead with no way round (from the fence)
+function cornerRung(pts, stopped) {
+  const m = CORNER.mode;
+  if (m === 'auto') {
+    if (!stopped) { const S = strandsAhead(pts, state.headF); if (S && S.para > 0.75) return planPush(pts); return planCross('auto', pts); }
+    startBack('untangle'); return true;
+  }
+  if (m === 'jump' || m === 'stoop') return planCross(m, pts);
+  if (m === 'push') return planPush(pts);
+  if ((m === 'back' || m === 'untangle') && stopped) { startBack(m); return true; }
+  return false;   // steer: stop and wait for the player
 }
 const cornerWanted = () => LONG.n > 0 && CORNER.mode !== 'clip' && !CART.on;
 function startCorner(spooked) {
@@ -3428,8 +3588,16 @@ function cornerUpdate(dt) {
   CORNER.dbg = W ? { x: W.p.x, z: W.p.z, s: W.p.s, d: W.d } : null;
   if (H.phase === 'turn') {
     H.v = H.spook ? 0.9 : 0.65;
-    if (W && W.d < CORNER.GAP + 0.6 && turned > 0.6) H.phase = 'follow';
+    if (W && W.d < CORNER.GAP + 0.6 && turned > 0.6) H.phase = ['jump', 'stoop', 'back', 'untangle'].includes(CORNER.mode) ? 'cross' : 'follow';   // push: follow the wall, the gap beside him gets shoved wider
     else { if (turned > Math.PI - 0.25) { endCorner('peel'); return null; } return H.side * rate; }
+  }
+  if (H.phase === 'cross') {   // a forced move from the picker: no wall-following - turn into his body and do that move
+    if (CORNER.X || CORNER.R) H.crossed = CORNER.last && CORNER.last.move; else if (H.crossed) { endCorner(H.crossed === 'back up' ? 'cancel' : 'peel'); return null; }
+    if (H.t > 25) { endCorner('stuck'); return null; }
+    H.v = CORNER.R ? 0 : Math.min(1.0, CORNER.fenceV ?? 1.0);
+    // head straight at his body (the nearest bit on the turn side), so the move goes across it
+    const aim = W ? Math.atan2(-(W.p.z - _ch.z), W.p.x - _ch.x) : state.headF + H.side;
+    return cornerFence(CORNER.X || CORNER.R ? 0 : clamp(3 * wrapPi(aim - state.headF), -rate * 0.6, rate * 0.6), dt);
   }
   // follow: line up with the wall (his body's direction toward the tail end) and hold the gap
   if (!W) { H.lost += dt; if (H.lost > 0.25 || turned > Math.PI - 0.3) { endCorner('peel'); return null; } return H.side * rate * 0.5; }
@@ -3664,15 +3832,18 @@ function updateLong(dt) {
   const P = LONG.path, c = Math.cos(state.yaw), s = Math.sin(state.yaw);
   if (!P.length) for (let i = 0; i < 400; i++) P.push([_jw.x - c * i * 0.05, _jw.z + s * i * 0.05]);   // start straight behind him
   // rearing: the path is held (the cut point swings back as he goes up and would fold the path back on itself)
-  if (state.rear >= 0) { /* path held */ }
-  else if (Math.hypot(_jw.x - P[0][0], _jw.z - P[0][1]) > 0.02) { P.unshift([_jw.x, _jw.z]); if (P.length > 6000) P.length = 6000; }
-  else P[0] = [_jw.x, _jw.z];
-  const need = LONG.sAt[LONG.n] + 2 * SEC_LEN + 2;   // trim far history
+  if (state.rear >= 0 || CORNER.R) { /* path held (backing up moves along it itself) */ }
+  // P[0] is always where the cut point is now; once it is 5 cm past the point before it, it stays and a new P[0] starts.
+  // (It used to compare with the last frame: under 2 cm a frame - 1.2 m/s at 60 fps, a walk at 120 Hz - P[0] only ever
+  // slid along and the path never grew, so through a turn his body cut a straight chord across it.)
+  else if (P.length < 2 || Math.hypot(_jw.x - P[1][0], _jw.z - P[1][1]) > 0.05) { P.unshift([_jw.x, _jw.z, CORNER.liftJ]); if (P.length > 6000) P.length = 6000; }
+  else { P[0][0] = _jw.x; P[0][1] = _jw.z; P[0][2] = CORNER.liftJ; }
+  const need = LONG.sAt[LONG.n] + 2 * SEC_LEN + 2 + 15;   // trim far history (+15 m so he can back up along it)
   { let acc = 0; for (let i = 1; i < P.length; i++) { acc += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (acc > need) { P.length = i + 1; break; } } }
   recordHind(); brainUpdate(dt);
   camera.getWorldPosition(_cp);
   const a = state.act, amp = 0.38 * a, knee = G.knee * D2R * 0.7 * a;
-  const bob = (_jw.y - J_Y) * (1 - rw);   // sections rise and fall with his back, so the joins stay lined up (not while rearing)
+  const bob = (_jw.y - J_Y - CORNER.liftJ) * (1 - rw);   // (minus his own jump: the line doesn't jump with him)   // sections rise and fall with his back, so the joins stay lined up (not while rearing)
   // gallop wave: a hump runs along the back from his croup toward his withers, once per stride (half size at the
   // canter). It is held at zero at both joins, so the front and his own hindquarters stay lined up.
   const wTarget = state.gait === 4 ? 1 : state.gait === 3 ? 0.5 : 0;
@@ -3684,12 +3855,13 @@ function updateLong(dt) {
   const waveY = s => { if (Ltot <= 0) return 0; const e = Math.sin(Math.PI * clamp(s / Ltot, 0, 1)); return LONG.wave * WAVE_A * e * Math.sin(TAU * (state.phase - delayAt(s))); };
   for (let i = 0; i < LONG.n; i++) {
     const S = LONG.sections[i], s0 = LONG.sAt[i] + brainSlack(i + 1) - SEC_OV, K = S[S.type];
-    pathAt(Math.max(s0, 0), _pa); pathAt(s0 + SEC_LEN, _pb);
+    pathAt(Math.max(s0, 0), _pa); const la = PT.l, sa = PT.st; pathAt(s0 + SEC_LEN, _pb);
+    K.lift = (la + PT.l) / 2; K.stoop = (sa + PT.st) / 2; const lSlope = (PT.l - la) / SEC_LEN;   // going across his body here
     if (s0 < 0) _pa.addScaledVector(_pa.clone().sub(_pb).normalize(), -s0);
     const yaw = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
     const sm = s0 + (SEC_X1 - 0.34), wy = waveY(sm), slope = (waveY(sm + 0.3) - waveY(sm - 0.3)) / 0.6;
-    K.group.position.set(_pa.x - Math.cos(yaw) * SEC_X1, bob + wy, _pa.z + Math.sin(yaw) * SEC_X1);
-    const tilt = -Math.atan(slope);                   // s runs backward: back end higher = front end down
+    K.group.position.set(_pa.x - Math.cos(yaw) * SEC_X1, bob + wy + K.lift, _pa.z + Math.sin(yaw) * SEC_X1);
+    const tilt = -Math.atan(slope + lSlope);          // s runs backward: back end higher = front end down
     K.group.rotation.set(0, yaw, tilt);
     // the section turns about its own origin; shift it so its middle rides the wave height
     { const c0 = Math.cos(tilt), s1 = Math.sin(tilt), mx = 0.34, my = 1.21;
@@ -3702,7 +3874,7 @@ function updateLong(dt) {
     if (SKIN.on && SKIN.built) setPieceLod(SKIN.pieces[i + 1], lod, LONG.farShadow || (lod === 0 && i < 4));
     const delay = BRAIN.D[i + 1], seq = BRAIN.seq[i + 1];
     if (S.type === 'B') {
-      replayHind(K, delay, seq);
+      replayHind(K, delay, seq); crossPose(K, 'B');
       // rearing: they stand; the first few pairs bend to take his weight (rearBend)
       if (rw > 0) { for (let k = 0; k < 8; k++) K.bones[1 + k].quaternion.slerp(LONG.standH[k], rw); rearBend(K, 'B', i, rw); }
       continue;
@@ -3715,6 +3887,7 @@ function updateLong(dt) {
       K.bones[2 + 3 * k].rotation.z = -knee * seq * 0.25 * swing;
       K.bones[3 + 3 * k].rotation.z = knee * seq * swing;
     }
+    crossPose(K, 'F');
     if (rw > 0) rearBend(K, 'F', i, rw);
   }
   brainOwnLegs();
@@ -3725,8 +3898,9 @@ function updateLong(dt) {
   }
   // his own hindquarters at the end: J sits on the path n sections back, facing along the path
   const sE = LONG.sAt[LONG.n] + brainSlack(LONG.n + 1); pathAt(sE, _pa); pathAt(sE + 0.4, _pb);
+  const eLift = PT.l, eStoop = PT.st;   // (at sE + 0.4: close enough for his hindquarters)
   const eyaw = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
-  LONG.end.x = _pa.x; LONG.end.z = _pa.z; LONG.end.yaw = eyaw; LONG.end.y = lerp(_jw.y, J_Y, rw);
+  LONG.end.x = _pa.x; LONG.end.z = _pa.z; LONG.end.yaw = eyaw; LONG.end.y = lerp(_jw.y - CORNER.liftJ, J_Y, rw) + eLift;
   horse.getWorldQuaternion(_lrq); B.loin.getWorldQuaternion(_lq);
   _hq.copy(_lrq).invert().multiply(_lq);                       // loin's own tilt and bend relative to his body
   if (rw > 0) _hq.premultiply(_lrq.setFromAxisAngle(ZA, -(1 - REAR_WAIST) * rPitch * rw));   // ...but not the rear (nor the back's curve against it): his hindquarters at the end stay level
@@ -3735,9 +3909,11 @@ function updateLong(dt) {
   B.loin.worldToLocal(_hp); B.hips.position.copy(_hp);
   B.hips.quaternion.copy(_lq.invert().multiply(_hq)); LONG.hipsMoved = true;
   {   // his own hind hooves: back on the ground (a crouch shortens the legs); standing height kept as the target
+    const ca = eStoop > 0.005 ? Math.min(1.2, eStoop / REAR_SINK) : eLift > 0.02 ? 0.9 * sstep(0.02, 0.4, eLift) : 0;   // stoop / tuck over a jump
+    if (ca > 0) for (const [nm, ang] of [['femL', ca], ['tibL', -2 * ca], ['hcanL', ca], ['femR', ca], ['tibR', -2 * ca], ['hcanR', ca]]) B[nm].quaternion.premultiply(_rearQ.setFromAxisAngle(ZA, ang));
     B.hips.updateWorldMatrix(true, true);
     const y = Math.min(B.hpasL.localToWorld(_rearV.set(...REAR_HOOF.B)).y, B.hpasR.localToWorld(_rearA.set(...REAR_HOOF.B)).y);
-    if (rw <= 0) LONG.hindY0 = y;
+    if (rw <= 0 && eStoop < 0.005) LONG.hindY0 = y;
     else if (LONG.hindY0 !== undefined) {
       B.hips.getWorldPosition(_rearV); _rearA.copy(_rearV); _rearA.y -= y - LONG.hindY0;
       B.loin.worldToLocal(_rearV); B.loin.worldToLocal(_rearA); B.hips.position.add(_rearA.sub(_rearV));
@@ -4023,7 +4199,7 @@ function updateHorse(dt) {
   state.time += dt;
   updateRear(dt);
   const cornerCmd = CORNER.H ? cornerUpdate(dt) : null;   // 1.7.10-Long: cornered by his own body (wall-following)
-  const target = (state.rear >= 0 || state.pendingRear) ? 0 : CORNER.H ? CORNER.H.v : Math.min(GAITS[state.gait].v, CORNER.fenceV ?? 99), v0 = state.v;
+  const target = (state.rear >= 0 || state.pendingRear) ? 0 : CORNER.R ? -BACKV : CORNER.H ? CORNER.H.v : Math.min(GAITS[state.gait].v, CORNER.fenceV ?? 99), v0 = state.v;
   const acc = (target > state.v ? 1.3 + state.v * 0.4 : 2.4 + state.v * 0.55) * (slowing() ? 2.3 : 1);
   state.v = state.v < target ? Math.min(target, state.v + acc * dt) : Math.max(target, state.v - acc * dt);
   state.accel = damp(state.accel, (state.v - v0) / dt, 6, dt);
@@ -4084,7 +4260,8 @@ function updateHorse(dt) {
   }
   if (state.turnWait === 'slow' && state.v < 0.3) state.turnWait = false;   // 180 at speed: stopped, now turn
   if (state.sliding !== null && state.v <= state.sliding + 0.05) state.sliding = null;   // sliding stop: reached Stand / Walk speed
-  horse.position.set(state.x, 0, state.z); horse.rotation.y = state.yaw;
+  if (CORNER.R) reverseStep(dt);   // 1.7.11-Long: backing up along his own path
+  horse.position.set(state.x + Math.cos(state.yaw) * CORNER.offF, CORNER.liftF, state.z - Math.sin(state.yaw) * CORNER.offF); horse.rotation.set(0, state.yaw, CORNER.pitchF);   // 1.7.11-Long: + his jump over his own body
   horse.updateMatrixWorld(true); _gqi.copy(horse.quaternion).invert();
   state.skid = damp(state.skid, slowing() && state.v > 0.4 ? 1 : 0, slowing() ? 9 : target > state.v + 0.5 ? 16 : 4, dt);   // slide called off by a faster gait: let go quickly so he can stride out
   state.spook = damp(state.spook, state.spookT >= 0 ? 1 : 0, state.spookT >= 0 ? 12 : 3, dt);

@@ -31,7 +31,8 @@ What's left, in order (summary; details further down):
      the English / Western saddle types: docs/rider-saddle-types.md.
    - [Step 1 + 1b DONE in long-horse-test.html 1.7.11-Long, not merged: steer away + fence (looks ahead, squeezes
      through, stuck timer -> Auto clips) + walked 90s + Clip toggle + Cornered picker (Auto / Steer / Clip) - see
-     docs/horse-done.md. Still open below: untangle, the middle moves, stop and wait.]
+     docs/horse-done.md. The rest of the ladder (jump, stoop, push aside, back up, untangle; stop and wait folded into
+     Steer) DONE 2026-12-05, same file. Still open: stoop / jump at trot and gallop (user discussing), final order.]
    - Long horse only (user confirmed; the plain horse is fine): Spook and the 180 turn make him clip into himself, as
      if his own body weren't a hitbox. Likely cause: the sections follow the path, so turning on the spot folds the
      chain back through his body. Long horse role.
@@ -53,7 +54,8 @@ What's left, in order (summary; details further down):
      replay his recorded legs with a delay that grows with each pair (BRAIN.D in brainUpdate), so they keep stepping
      for that long after the front has stopped. User (2026-12-04): fix BEFORE the rewrite - otherwise the M0 golden
      frames record the slow stop and lock the bug in.
-   - Long horse: sections added while he stands still bunch up at the end of the short saved path until he walks
+   - [DONE in long-horse-test.html 1.7.11-Long 2026-12-05, not merged: sections past the path end carry on straight back.]
+     Long horse: sections added while he stands still bunch up at the end of the short saved path until he walks
      (user, 2026-12-04: a bug). Fix idea (user): extend behind instead of bunching up - when the saved path is
      shorter than the horse, continue it straight back along his body's heading, so new sections line up in a row
      behind him; the real path takes over once he walks. Long horse role.
