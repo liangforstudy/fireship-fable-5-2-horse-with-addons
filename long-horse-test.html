@@ -31,7 +31,15 @@
   button.on { background: #fff; color: #14181c; }
   button:disabled { opacity: .35; cursor: default; background: rgba(255,255,255,.06); }
   button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  #turns button.busy { background: rgba(255,255,255,.32); }
+  /* 90 / 180 / Spook / Giddy up! running: amber pulse that ramps up quickly, then fades out slowly, until the turn is done
+     (1.7.11-Gait, user). Just the existing .busy class from turnUI(), not a hide / grey mechanism. */
+  #turns button.busy { background: rgba(255,255,255,.32); animation: turnPulse 1.1s infinite; }
+  @keyframes turnPulse {
+    0%   { background: rgba(255,255,255,.14); box-shadow: 0 0 0 0 rgba(255,170,40,0); animation-timing-function: cubic-bezier(.2,.7,.4,1); }
+    14%  { background: rgba(255,168,36,.95); box-shadow: 0 0 14px 2px rgba(255,170,40,.75); color: #1b1305; animation-timing-function: cubic-bezier(.45,0,.75,.6); }
+    100% { background: rgba(255,255,255,.14); box-shadow: 0 0 0 0 rgba(255,170,40,0); }
+  }
+  @media (prefers-reduced-motion: reduce) { #turns button.busy { animation: none; background: rgba(255,168,36,.85); color: #1b1305; } }
   /* ONE "Show hidden buttons" system (v1.5): a control that doesn't apply right now gets .na from refreshAvail()
      (rules in AVAIL, listed on the element as data-when / data-why). Hidden normally, greyed out with Show hidden
      buttons on. Nothing hides or greys itself any other way (no own class, no bare disabled, no style.display).
@@ -255,7 +263,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.7.12-Long</div>
+  <div id="ver">Version 1.8.0-Long</div>
 </div>
 
 <script type="module">
@@ -1355,6 +1363,7 @@ function poseTrunk() {
   for (const L of legs) { const b = bump(L.p, G.duty, G.W); if (L.front) bf += b; else bh += b; }
   const k = state.skid;
   const offF = a * (G.base + G.amp * bf) * (1 - k) - state.dropF + state.rearOff - 0.02 * k, offH = a * (G.base + G.amp * bh) * (1 - k) - state.dropH - 0.16 * k - 0.07 * state.spook;
+  state.offF = offF; state.offH = offH;   // 1.7.11-Gait: kept for the long horse's sections (recordHind)
   const r = state.rearR;
   const pitch = Math.asin(clamp((offF - offH) / 1.08, -0.4, 0.4)) + r * 50 * D2R - clamp(state.accel, -4, 4) * 0.006 * a;
   state.pitch = pitch;
@@ -1538,8 +1547,14 @@ function poseSecondary(dt) {
   CLUMP.wind.set(Wv.x || 0, 0, Wv.z || 0);   // air past him, for the per-strand motion in the shader
 }
 
+let rearBtn = null;
 function updateRear(dt) {
   if (state.pendingRear && state.idle && state.rear < 0) { state.pendingRear = false; state.rear = 0; whinny(); }
+  {   // 1.7.12-Gait: Giddy up! pulses amber like 90 / 180 / Spook (same .busy class) from the press - including the wait
+      // while he slows to a stand - until he's back on all fours (user, 2026-12-05)
+    const busy = state.pendingRear || state.rear >= 0; rearBtn ||= document.getElementById('rear');
+    if (rearBtn && rearBtn.classList.contains('busy') !== busy) rearBtn.classList.toggle('busy', busy);
+  }
   if (state.rear < 0) { state.rearR = 0; state.rearOff = 0; return; }
   const t = (state.rear += dt);
   const up = sstep(0.22, 0.95, t), down = sstep(1.55, 2.2, t);
@@ -2571,7 +2586,7 @@ function* longSteps() {
     // end is slightly smaller than the full barrel of the neighbour it overlaps and stays hidden inside it
     RC('body', [SEC_X0 + SEC_OV, 1.21, 0], [SEC_X1 - SEC_OV, 1.21, 0], 0.33, 0.33, { sz: 0.86, k: 0.06 }); tagLast('trunk');
     RC('body', [SEC_X0 + SEC_OV, SEC_TOP, 0], [SEC_X1 - SEC_OV, SEC_TOP, 0], 0.075, 0.075, { sz: 1.6, k: 0.08 }); tagLast('trunk');
-    if (front) for (const s of [1, -1]) { RC('body', [0.462, 0.13, s * 0.15], [0.5, 0.03, s * 0.15], 0.045, 0.058, { k: 0.01 }); tagLast('pas' + (s > 0 ? 'R' : 'L')); }
+    // (1.7.11-Gait: the stand-in hoof that used to be sculpted here is gone - front-type legs carry his real hooves)
     if (front) {   // shoulders showing on the back: a withers ridge and a shoulder blade each side that slides with its leg
       RC('body', [0.52, SEC_TOP + 0.03, 0], [0.24, SEC_TOP + 0.005, 0], 0.10, 0.06, { sz: 0.55, k: 0.09 }); tagLast('trunk');
       for (const s of [1, -1]) { EL('body', [0.48, 1.40, s * 0.165], [0.12, 0.17, 0.07], { rot: -28, k: 0.07 }); tagLast('scap' + (s > 0 ? 'R' : 'L')); }
@@ -2589,7 +2604,7 @@ function* longSteps() {
   const build = (kind, tuck, h) => {
     const m = sculpt(define(kind === 'F' ? pickF : pickB, kind === 'F', tuck), box, h), g = m.geometry, pos = g.attributes.position, n = pos.count, tag = m.userData.tag;
     const col = g.attributes.color.array, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), BI = { root: 0 };
-    if (kind === 'F') ['L', 'R'].forEach((x, k) => { BI['scap' + x] = BI['hum' + x] = 1 + 3 * k; BI['rad' + x] = 2 + 3 * k; BI['can' + x] = BI['pas' + x] = 3 + 3 * k; });
+    if (kind === 'F') ['L', 'R'].forEach((x, k) => FRONT_LEG.forEach((bn, i) => { BI[bn + x] = 1 + i + 6 * k; }));   // 1.7.11-Gait: his front-leg bones
     else ['L', 'R'].forEach((x, k) => { BI['fem' + x] = 1 + 4 * k; BI['tib' + x] = 2 + 4 * k; BI['hcan' + x] = 3 + 4 * k; BI['hpas' + x] = 4 + 4 * k; });
     for (let v = 0; v < n; v++) {
       const hind = kind === 'B' && tag[v] !== 'trunk';     // hind legs take the colours of where they came from
@@ -2598,7 +2613,7 @@ function* longSteps() {
       // the skin near each cut end also rides an end bone, which is pulled onto the neighbour each frame, so the
       // skin stretches across the joint instead of showing a seam when the sections tilt in the gallop wave
       if (tag[v] === 'trunk') {
-        const x = pos.getX(v), nb = kind === 'F' ? 7 : 9;
+        const x = pos.getX(v), nb = kind === 'F' ? 13 : 9;
         const wf = sstep(SEC_X1 - 0.30, SEC_X1 - 0.02, x), wb = sstep(SEC_X0 + 0.30, SEC_X0 + 0.02, x);
         if (wf > 0) { si[v * 4 + 1] = nb; sw[v * 4 + 1] = wf; sw[v * 4] = 1 - wf; }
         else if (wb > 0) { si[v * 4 + 1] = nb + 1; sw[v * 4 + 1] = wb; sw[v * 4] = 1 - wb; }
@@ -2676,10 +2691,13 @@ function makeKind(kind) {
   const root = new THREE.Bone(), bones = [root];
   for (const s of [-1, 1]) {
     const x = s > 0 ? 'R' : 'L';
-    if (kind === 'F') {
-      const up = new THREE.Bone(), mid = new THREE.Bone(), lo = new THREE.Bone();
-      up.position.set(0.50, 1.30, s * 0.17); mid.position.set(0.47 - 0.50, 0.92 - 1.30, 0); lo.position.set(0.455 - 0.47, 0.50 - 0.92, 0);
-      root.add(up); up.add(mid); mid.add(lo); bones.push(up, mid, lo);
+    if (kind === 'F') {   // 1.7.11-Gait: the same joints as his own front leg, shoulder blade to hoof (was a 3-bone sketch)
+      let parent = root, pp = null;
+      for (const b of FRONT_LEG) {
+        const r = REST[b + x], bone = new THREE.Bone();
+        if (pp) bone.position.set(r[0] - pp[0], r[1] - pp[1], r[2] - pp[2]); else bone.position.set(r[0], r[1], r[2]);
+        parent.add(bone); bones.push(bone); parent = bone; pp = r;
+      }
     } else {      // same joints as his own hind leg, moved forward by HIND_DX
       let parent = root, pp = null;
       for (const b of ['fem', 'tib', 'hcan', 'hpas']) {
@@ -2690,8 +2708,13 @@ function makeKind(kind) {
     }
   }
   // 1.7.2-Skin: back-type legs get real hooves like his own (they ended in a bare pastern); pale on the white-sock side
+  const hooves = [];   // 1.7.12-Gait: kept for groundPair
+  // 1.7.11-Gait: front-type legs get his real front hooves too, on their own hoof bone (as on him)
+  if (kind === 'F') for (const [bi, hm] of [[6, hoofMeshes[1]], [12, hoofMeshes[0]]]) {
+    const h = new THREE.Mesh(hm.geometry, hm.material); h.castShadow = h.receiveShadow = true; bones[bi].add(h); hooves.push(h);
+  }
   if (kind === 'B') for (const [x, bi, hm] of [['L', 4, hoofMeshes[3]], ['R', 8, hoofMeshes[2]]]) {
-    const h = new THREE.Mesh(hm.geometry, hm.material); h.castShadow = h.receiveShadow = true;
+    const h = new THREE.Mesh(hm.geometry, hm.material); h.castShadow = h.receiveShadow = true; hooves.push(h);
     h.position.set(REST['hhoof' + x][0] - REST['hpas' + x][0], REST['hhoof' + x][1] - REST['hpas' + x][1], REST['hhoof' + x][2] - REST['hpas' + x][2]);
     bones[bi].add(h);
   }
@@ -2700,7 +2723,7 @@ function makeKind(kind) {
   const skel = new THREE.Skeleton(bones);
   const meshes = LONG.lods[kind].map(L => { const m = new THREE.SkinnedMesh(L.geo, L.mat); m.bind(skel); m.boundingSphere = L.geo.boundingSphere.clone(); m.castShadow = true; m.receiveShadow = false; group.add(m); return m; });
   group.visible = false; scene.add(group);
-  return { group, bones, meshes, lod: -1, endF, endB };
+  return { group, bones, meshes, lod: -1, endF, endB, hooves };
 }
 function makeSection() {
   return { F: makeKind('F'), B: makeKind('B'), type: 'F', get group() { return this[this.type].group; },
@@ -2810,7 +2833,7 @@ function compactGeo(g, keepTri) {
 function buildSkinLegs(kind, def, box, tuck, which = [0, 1, 2]) {
   const all = capturePrims(def), trunk = all.filter(P => P.tag === 'trunk'), tf = (x, y, z) => fieldOf(trunk, x, y, z), af = (x, y, z) => fieldOf(all, x, y, z);
   const BI = { root: 0 };
-  if (kind === 'F') ['L', 'R'].forEach((x, k) => { BI['scap' + x] = BI['hum' + x] = 1 + 3 * k; BI['rad' + x] = 2 + 3 * k; BI['can' + x] = BI['pas' + x] = 3 + 3 * k; });
+  if (kind === 'F') ['L', 'R'].forEach((x, k) => FRONT_LEG.forEach((bn, i) => { BI[bn + x] = 1 + i + 6 * k; }));   // 1.7.11-Gait: his front-leg bones
   else ['L', 'R'].forEach((x, k) => { BI['fem' + x] = 1 + 4 * k; BI['tib' + x] = 2 + 4 * k; BI['hcan' + x] = 3 + 4 * k; BI['hpas' + x] = 4 + 4 * k; });
   let ext = [1e9, -1e9];
   const lods = [0.011, 0.019, 0.034].map((h, lod) => {
@@ -3492,8 +3515,8 @@ Object.assign(CORNER, { X: null, R: null, aim: null, offF: 0, liftJ: 0, liftJraw
 // the hooves of a section pair rise by `want` m (legs bend; used to crouch with the hooves kept down, or to tuck)
 function bendPairBy(K, type, want) {
   const hoofY = () => { K.group.updateMatrixWorld(true); let y = 1e9;
-    for (const j of type === 'B' ? [4, 8] : [3, 6]) y = Math.min(y, K.bones[j].localToWorld(_rearV.set(...REAR_HOOF[type])).y); return y; };
-  const js = type === 'B' ? [1, 2, 3, 5, 6, 7] : [1, 2, 3, 4, 5, 6], k = [1, -2, 1, 1, -2, 1];
+    for (const j of type === 'B' ? [4, 8] : [6, 12]) y = Math.min(y, K.bones[j].localToWorld(_rearV.set(...REAR_HOOF[type])).y); return y; };
+  const js = type === 'B' ? [1, 2, 3, 5, 6, 7] : [2, 3, 4, 8, 9, 10], k = [1, -2, 1, 1, -2, 1];   // (F: 1.7.13's 6-bone front legs, as rearBend)
   const bend = b => { for (let n = 0; n < 6; n++) K.bones[js[n]].quaternion.premultiply(_rearQ.setFromAxisAngle(ZA, k[n] * b)); };
   const y0 = hoofY();
   if (type === 'B') { bend(Math.min(1.25, want / REAR_SINK)); return hoofY() - y0; }
@@ -3673,34 +3696,59 @@ function cornerUpdate(dt) {
 }
 // his own hind legs, recorded over one stride (64 phase bins), so back-type pairs can replay them a little later
 const HIND_REC = ['femL', 'tibL', 'hcanL', 'hpasL', 'femR', 'tibR', 'hcanR', 'hpasR'], NBIN = 64;
+// 1.7.11-Gait: his front legs are recorded too (k = 8..19, shoulder blade to hoof), so front-type section pairs replay
+// his real front legs like back-type pairs replay his hind legs (user, 2026-12-05: they looked light - a sine pendulum
+// with no planted hoof). The shoulder blade is kept in his body's frame (it is set against the chest's tilt), with its
+// glide along the ribs (scapP, per side).
+const FRONT_LEG = ['scap', 'hum', 'rad', 'can', 'pas', 'hoof'], LEG_REC = [...HIND_REC, ...['L', 'R'].flatMap(x => FRONT_LEG.map(b => b + x))];
+const FB = HIND_REC.length, NREC = LEG_REC.length;
+const SCAP_LOC = ['L', 'R'].map(x => new V3(REST['scap' + x][0] - REST.chest[0], REST['scap' + x][1] - REST.chest[1], REST['scap' + x][2] - REST.chest[2]));
+const _qe = new THREE.Quaternion(), _qf = new THREE.Quaternion();
 function recordHind() {
-  if (!LONG.table) LONG.table = Array.from({ length: NBIN }, () => ({ t: -99, q: HIND_REC.map(() => new THREE.Quaternion()) }));
-  if (!LONG.live) { LONG.live = HIND_REC.map(() => new THREE.Quaternion()); LONG.prevQ = HIND_REC.map(() => new THREE.Quaternion()); }
+  if (!LONG.table) LONG.table = Array.from({ length: NBIN }, () => ({ t: -99, q: LEG_REC.map(() => new THREE.Quaternion()), p: [new V3(), new V3()], yf: 0, yh: 0 }));
+  if (!LONG.live) { LONG.live = LEG_REC.map(() => new THREE.Quaternion()); LONG.prevQ = LEG_REC.map(() => new THREE.Quaternion());
+    LONG.liveP = [new V3(), new V3()]; LONG.prevP = [new V3(), new V3()]; }
   // 1.7.2: bin i holds his pose at phase exactly i / NBIN. Every bin crossed since last frame gets the pose in between
   // last frame's and this frame's (at a canter / gallop 2-3 bins pass per frame; copying this frame's pose into all
   // of them made a staircase, and the replayed legs moved in uneven jerks). His live pose is kept for the replay.
-  HIND_REC.forEach((nm, k) => LONG.live[k].copy(B[nm].quaternion));
+  B.chest.updateWorldMatrix(true, false); horse.getWorldQuaternion(_qe).invert(); B.chest.getWorldQuaternion(_qf).premultiply(_qe);   // chest in his body's frame
+  LEG_REC.forEach((nm, k) => { LONG.live[k].copy(B[nm].quaternion); if (nm.startsWith('scap')) LONG.live[k].premultiply(_qf); });
+  ['L', 'R'].forEach((x, j) => LONG.liveP[j].copy(B['scap' + x].position).sub(SCAP_LOC[j]).applyQuaternion(_qf));
   // 1.7.2-Rear: his standing hind legs (not rearing), for the pairs that stay on the ground while he rears
   if (!LONG.standH) LONG.standH = HIND_REC.map((_, k) => LONG.live[k].clone());
   else if (state.act < 0.01 && state.rear < 0 && !state.pendingRear && state.rearR === 0) HIND_REC.forEach((_, k) => LONG.standH[k].copy(LONG.live[k]));
+  // 1.7.11-Gait slow stop: his squared-up standing legs (after he stops he shuffles his own legs square for 1-2 s;
+  // this keeps the pose he ends up in, once they've been still for 0.4 s), for the section pairs to settle into
+  if (!LONG.squareH) { LONG.squareH = LONG.live.map(q => q.clone()); LONG.squareP = LONG.liveP.map(v => v.clone()); LONG.stillT = 0; }
+  else if (state.act < 0.01 && state.rear < 0 && !state.pendingRear && state.rearR === 0 && LONG.prevQ) {
+    const mv = Math.max(...LONG.live.map((q, k) => q.angleTo(LONG.prevQ[k])));
+    const fdt = state.time - (LONG.lastT ?? state.time);
+    LONG.stillT = mv < 0.0015 ? LONG.stillT + fdt : 0;
+    if (LONG.stillT > 0.4) { const w = Math.min(1, fdt / 3);   // eased over ~3 s: an unseen drift, no pop or after-stop step
+      LONG.live.forEach((q, k) => LONG.squareH[k].slerp(q, w)); LONG.liveP.forEach((v, j) => LONG.squareP[j].lerp(v, w)); }
+  } else LONG.stillT = 0;
+  // ...and how far a section pair has settled toward it: follows his braking, but takes at least 0.3 s, so a gallop's
+  // last 0.1 s of braking doesn't snap the section legs square
+  { const want = 1 - sstep(0.03, 0.45, state.act), fdt = Math.max(0, state.time - (LONG.lastT ?? state.time));
+    LONG.settleS = want < (LONG.settleS ?? 0) ? want : Math.min(want, (LONG.settleS ?? 0) + fdt / 0.3); }
   const h = frac(state.phase) * NBIN, cur = Math.floor(h) % NBIN;
+  const put = (b, w) => { for (let k = 0; k < NREC; k++) b.q[k].copy(LONG.prevQ[k]).slerp(LONG.live[k], w);
+    for (let j = 0; j < 2; j++) b.p[j].copy(LONG.prevP[j]).lerp(LONG.liveP[j], w); b.yf = lerp(LONG.prevYF ?? 0, state.offF ?? 0, w); b.yh = lerp(LONG.prevYH ?? 0, state.offH ?? 0, w); b.t = state.time; };
   // 1.7.1 fix: standing still, every bin holds the standing pose, so setting off never replays an old stride
-  if (state.act < 0.01 || LONG.lastH == null) { for (const b of LONG.table) { HIND_REC.forEach((_, k) => b.q[k].copy(LONG.live[k])); b.t = state.time; } }
+  if (state.act < 0.01 || LONG.lastH == null) { for (const b of LONG.table) put(b, 1); }
   else {
     const span = (h - LONG.lastH + NBIN) % NBIN;                     // bins travelled since last frame
-    if (span >= NBIN / 2) { for (let s = 0; s <= Math.min(NBIN - 1, Math.floor(span)); s++) { const b = LONG.table[(cur - s + NBIN) % NBIN]; HIND_REC.forEach((_, k) => b.q[k].copy(LONG.live[k])); b.t = state.time; } }
-    else for (let x = Math.floor(LONG.lastH) + 1; x <= LONG.lastH + span + 1e-9; x++) {   // each bin boundary crossed
-      const b = LONG.table[x % NBIN], w = span > 0 ? clamp((x - LONG.lastH) / span, 0, 1) : 1;
-      HIND_REC.forEach((_, k) => b.q[k].copy(LONG.prevQ[k]).slerp(LONG.live[k], w)); b.t = state.time;
-    }
+    if (span >= NBIN / 2) { for (let s = 0; s <= Math.min(NBIN - 1, Math.floor(span)); s++) put(LONG.table[(cur - s + NBIN) % NBIN], 1); }
+    else for (let x = Math.floor(LONG.lastH) + 1; x <= LONG.lastH + span + 1e-9; x++)   // each bin boundary crossed
+      put(LONG.table[x % NBIN], span > 0 ? clamp((x - LONG.lastH) / span, 0, 1) : 1);
   }
-  LONG.lastH = h; LONG.lastBin = cur; HIND_REC.forEach((_, k) => LONG.prevQ[k].copy(LONG.live[k]));
+  LONG.lastH = h; LONG.lastBin = cur; LONG.live.forEach((q, k) => LONG.prevQ[k].copy(q)); LONG.liveP.forEach((v, j) => LONG.prevP[j].copy(v)); LONG.prevYF = state.offF ?? 0; LONG.prevYH = state.offH ?? 0;
   // how long one stride takes right now, so replay knows when a recorded pose is out of date
   const dp = frac(state.phase - (LONG.lastPh ?? state.phase) + 0.5) - 0.5, dt = state.time - (LONG.lastT ?? state.time);
   if (dt > 0) LONG.phRate = lerp(LONG.phRate ?? 0, Math.max(0, dp / dt), Math.min(1, dt * 4));
   LONG.lastPh = state.phase; LONG.lastT = state.time;
 }
-const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion();
+const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _qd = new THREE.Quaternion();
 /* ── brain gait (1.2.2): the start goes from his head down the body, pair by pair ──
    pair k: 0 = his own forelegs, 1..n = sections, n+1 = his own hind legs (at the back on a long horse).
    D[k]  = how far (in strides) pair k runs behind his forelegs. Old: 0.17 per section, his hind legs his own.
@@ -3753,7 +3801,7 @@ function brainOwnLegs() {
   if (n > 0 && LONG.table && BRAIN.D[n + 1] > 0.001) replayHind(null, BRAIN.D[n + 1], sH);
   else if (sH < 1) HIND_REC.forEach((nm, k) => B[nm].quaternion.slerp(BRAIN.snapH[k], 1 - sH));
 }
-function replayHind(S, delay, seq = 1) {
+function replayHind(S, delay, seq = 1, front = false) {   // front: a front-type section replays his front legs (1.7.11-Gait)
   // 1.7.2: never read past the recording head. Between the last recorded bin and his phase now, blend that bin into
   // his live pose; the bin after it still held the pose from one stride ago (from the old gait after a gait change:
   // 60-74 deg pops at canter / gallop -> trot -> walk).
@@ -3774,14 +3822,46 @@ function replayHind(S, delay, seq = 1) {
   const settle = 1 - sstep(0.03, 0.45, state.act);
   const old = b => Math.max(b.t < BRAIN.t0 ? 1 : 0, clamp((state.time - b.t - keep) / 0.5, 0, 1), settle);
   const wA = old(A), wC = C ? old(C) : 0;
-  for (let k = 0; k < 8; k++) {
+  const k0 = front ? FB : 0, k1 = front ? NREC : FB;
+  for (let k = k0; k < k1; k++) {
     const cur = LONG.live[k];                                               // his live pose this frame
     _qb.copy(A.q[k]); if (wA > 0) _qb.slerp(cur, wA);
-    _qc.copy(C ? C.q[k] : LONG.live[k]); if (wC > 0) _qc.slerp(cur, wC);
+    _qc.copy(C ? C.q[k] : cur); if (wC > 0) _qc.slerp(cur, wC);
     _qa.copy(_qb).slerp(_qc, u);
-    if (seq < 1) _qa.slerp(BRAIN.snapH[k], 1 - seq);                        // not its turn yet: still standing
-    (S ? S.bones[1 + k] : B[HIND_REC[k]]).quaternion.copy(_qa);              // S = null: his own hind legs
+    if (seq < 1) _qa.slerp(front ? LONG.squareH[k] : BRAIN.snapH[k], 1 - seq);   // not its turn yet: still standing
+    // 1.7.11-Gait slow stop (user: distance based): a section pair steps only while its part of the body moves. As
+    // the body brakes it eases into his squared-up standing pose (LONG.settleS, recordHind) instead of following his
+    // live legs, so it doesn't copy the 1-2 s square-up shuffle of his own legs after the body has stopped.
+    // His own hind legs (S = null) still square up, once.
+    if (S && LONG.settleS > 0) _qa.slerp(LONG.squareH[k], LONG.settleS);
+    (S ? S.bones[1 + k - k0] : B[HIND_REC[k]]).quaternion.copy(_qa);         // S = null: his own hind legs
   }
+  if (front) for (let j = 0; j < 2; j++) {   // shoulder blade glide, blended the same way
+    const cur = LONG.liveP[j], pb = _rpb.copy(A.p[j]).lerp(cur, wA), pc = _rpc.copy(C ? C.p[j] : cur).lerp(cur, wC);
+    pb.lerp(pc, u); if (seq < 1) pb.lerp(LONG.squareP[j], 1 - seq); if (LONG.settleS > 0) pb.lerp(LONG.squareP[j], LONG.settleS);
+    const r = REST['scap' + 'LR'[j]]; S.bones[1 + 6 * j].position.set(r[0], r[1], r[2]).add(pb);
+  }
+}
+const _rpb = new V3(), _rpc = new V3();
+// 1.7.11-Gait: how high his withers (front = true) or his croup stood above standing (poseTrunk's offF / offH) when a
+// pair `delay` strides behind recorded its pose - read from the same recording, blended the same way as replayHind. A
+// section rides this instead of his back's height now, so its replayed legs land on the ground: with his height now,
+// a pair replaying a stance from a moment ago was lifted while he was in the air at the gallop (front-type pairs
+// floated up to ~11 cm, back-type sank up to ~11 cm).
+// ...on top of how far his back's height (bob) sits from those two, smoothed over ~0.5 s (standing still the sum is
+// exactly bob, so nothing moves while he stands; the gallop's own lift on his spine isn't copied into every section)
+const dY = (delay, front) => replayY(delay, front) + (LONG.yBase ?? 0);
+function replayY(delay, front) {
+  const live = (front ? state.offF : state.offH) ?? 0, key = front ? 'yf' : 'yh'; if (!LONG.table) return live;
+  const h = LONG.lastH ?? frac(state.phase) * NBIN, lb = Math.floor(h), back = delay * NBIN;
+  const ahead = back <= h - lb, x = h - back, xf = Math.floor(x);
+  const i0 = ahead ? lb % NBIN : ((xf % NBIN) + NBIN) % NBIN, i1 = (i0 + 1) % NBIN;
+  const u = ahead ? (h - lb > 1e-6 ? (x - lb) / (h - lb) : 1) : x - xf;
+  const A = LONG.table[i0], C = ahead ? null : LONG.table[i1];
+  const keep = clamp(1.5 / Math.max(LONG.phRate ?? 0, 0.05), 1.2, 30), settle = 1 - sstep(0.03, 0.45, state.act);
+  const old = b => Math.max(b.t < BRAIN.t0 ? 1 : 0, clamp((state.time - b.t - keep) / 0.5, 0, 1), settle);
+  const yb = lerp(A[key], live, old(A)), yc = C ? lerp(C[key], live, old(C)) : live;
+  return lerp(yb, yc, u);
 }
 // Stretch the skin over each joint: both cut ends meet in the frame halfway between the two neighbours (at the
 // very front, the frame of his own body; at the very back, his moved hips), so neighbouring ends always coincide.
@@ -3843,17 +3923,40 @@ let REAR_WAIST = 0, REAR_REACH = 0, REAR_CROUCH = 9 * D2R, REAR_SPREAD = 3;
 const REAR_SINK = 0.52;   // m a hind-type pair sinks per rad of crouch (8 cm at 9 deg); front-type pairs are matched to it
 const rearBendW = i => i >= REAR_SPREAD ? 0 : REAR_SPREAD === 1 ? 1 : 1 - 0.7 * i / (REAR_SPREAD - 1);   // i = pair behind him (0 = first section, LONG.n = his own hind pair)
 // hoof (sole) in the lowest leg bone's frame, so a bent pair can be lowered until its hooves are back on the ground
-const REAR_HOOF = { F: [0.525 - 0.455, 0.08 - 0.50, 0], B: [-0.70 + 0.775, 0.08 - 0.21, 0] };
+const REAR_HOOF = { F: [0, 0, 0], B: [-0.70 + 0.775, 0.08 - 0.21, 0] };   // F: his hoof bone (1.7.11-Gait)
+// 1.7.12-Gait: ground the stance (user's pick). A section's replayed legs come from a moment ago while the section rides
+// his body now, so at the gallop a planted hoof could hang a few cm in the air (front-type pairs: 3-4.5 cm) or dig in.
+// While one of the pair's hooves is down (its lowest point within ~3 cm of the ground, fading out by 12 cm, where both are in
+// the air), the section is nudged up or down so that hoof meets the ground; the nudge is eased over ~0.06 s so it
+// never pops. Standing still the hooves are already down, so nothing moves. Not while rearing (rearBend does that).
+const _gv = new V3();
+let SOLE = null, GROUND_EASE = 0.04, SEC_STEP = 0.015, SEC_STEP_MID = 0.05, LEG_SLIDE = 0.1;   // SEC_STEP(_MID): m a section's height offset may differ from its neighbour's at the ends (middle); LEG_SLIDE: most a leg root slides in its section. GROUND_EASE, s: quicker = hooves dip less as they land at the gallop, slower = less jolt in the body
+   // a ring of points round the bottom of the hoof (rest shape), to find a hoof's lowest point cheaply
+function hoofLow(m) {
+  if (!SOLE) { const pos = m.geometry.attributes.position, g = m.geometry; g.boundingBox || g.computeBoundingBox();
+    const y0 = g.boundingBox.min.y, low = []; for (let v = 0; v < pos.count; v++) if (pos.getY(v) < y0 + 0.012) low.push(new V3().fromBufferAttribute(pos, v));
+    low.sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x)); SOLE = low.filter((_, k) => k % Math.max(1, Math.floor(low.length / 16)) === 0); }
+  let y = 1e9; for (const p of SOLE) y = Math.min(y, _gv.copy(p).applyMatrix4(m.matrixWorld).y);
+  return y;
+}
+function groundPair(K, type, rw, dt) {
+  K.group.updateMatrixWorld(true);
+  if (LONG.hoofY0 === undefined) { hoofLow(hoofMeshes[1]); LONG.hoofY0 = REST.hoofL[1] + Math.min(...SOLE.map(p => p.y)); }   // a standing hoof's lowest point: the ground line
+  const y = Math.min(hoofLow(K.hooves[0]), hoofLow(K.hooves[1])) - (horse.position.y - CORNER.liftF) - (K.lift || 0);   // (1.8.0: ground = his back where he's over his own body; not his front's climb)
+  const gap = y - LONG.hoofY0, want = -gap * (1 - sstep(0.03, 0.12, gap)) * (1 - rw);
+  K.gy = (K.gy ?? 0) + (want - (K.gy ?? 0)) * Math.min(1, dt / GROUND_EASE);
+  K.group.position.y += K.gy;
+}
 function rearBend(K, type, i, rw) {
   const w = rw * rearBendW(i);
   if (i === 0) LONG.rearDrop0 = 0;
   if (w <= 0) return;
   const hoofY = () => { K.group.updateMatrixWorld(true); let y = 1e9;
-    for (const j of type === 'B' ? [4, 8] : [3, 6]) y = Math.min(y, K.bones[j].localToWorld(_rearV.set(...REAR_HOOF[type])).y); return y; };
+    for (const j of type === 'B' ? [4, 8] : [6, 12]) y = Math.min(y, K.bones[j].localToWorld(_rearV.set(...REAR_HOOF[type])).y); return y; };
   const y0 = hoofY(), a = REAR_CROUCH * w;
   // a zig-zag bend (upper bone, middle bone back twice as far, lower bone), so each hoof stays under its pair;
   // hind legs fold the other way (stifle forward, hock back)
-  const js = type === 'B' ? [1, 2, 3, 5, 6, 7] : [1, 2, 3, 4, 5, 6], k = [1, -2, 1, 1, -2, 1];
+  const js = type === 'B' ? [1, 2, 3, 5, 6, 7] : [2, 3, 4, 8, 9, 10], k = [1, -2, 1, 1, -2, 1];   // F: humerus, forearm, cannon
   const bend = b => { for (let n = 0; n < 6; n++) K.bones[js[n]].quaternion.premultiply(_rearQ.setFromAxisAngle(ZA, k[n] * b)); };
   let drop;
   if (type === 'B') { bend(a); drop = hoofY() - y0; }
@@ -3905,7 +4008,9 @@ function updateLong(dt) {
   recordHind(); brainUpdate(dt);
   camera.getWorldPosition(_cp);
   const a = state.act, amp = 0.38 * a, knee = G.knee * D2R * 0.7 * a;
-  const bob = (_jw.y - J_Y - CORNER.liftJ) * (1 - rw);   // (minus his own jump: the line doesn't jump with him)   // sections rise and fall with his back, so the joins stay lined up (not while rearing)
+  const bob = (_jw.y - J_Y - CORNER.liftJ) * (1 - rw);   // sections rise and fall with his back, so the joins stay lined up (not while rearing; minus his own climb over his body: the line doesn't climb with him)
+  { const b0 = _jw.y - J_Y - CORNER.liftJ - lerp(state.offF ?? 0, state.offH ?? 0, 0.79);
+    LONG.yBase = state.act < 0.01 || LONG.yBase === undefined ? b0 : LONG.yBase + (b0 - LONG.yBase) * Math.min(1, dt / 0.5); }
   // gallop wave: a hump runs along the back from his croup toward his withers, once per stride (half size at the
   // canter). It is held at zero at both joins, so the front and his own hindquarters stay lined up.
   const wTarget = state.gait === 4 ? 1 : state.gait === 3 ? 0.5 : 0;
@@ -3922,7 +4027,8 @@ function updateLong(dt) {
     if (s0 < 0) _pa.addScaledVector(_pa.clone().sub(_pb).normalize(), -s0);
     const yaw = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
     const sm = s0 + (SEC_X1 - 0.34), wy = waveY(sm), slope = (waveY(sm + 0.3) - waveY(sm - 0.3)) / 0.6;
-    K.group.position.set(_pa.x - Math.cos(yaw) * SEC_X1, bob + wy + K.lift, _pa.z + Math.sin(yaw) * SEC_X1);
+    K.yOff = state.act < 0.01 ? 0 : dY(BRAIN.D[i + 1], S.type === 'F') * (1 - rw) - bob;   // 1.7.11-Gait: his back's height when its legs' pose was recorded (vs now)
+    K.group.position.set(_pa.x - Math.cos(yaw) * SEC_X1, bob + K.yOff + wy + K.lift, _pa.z + Math.sin(yaw) * SEC_X1);   // (+ K.lift: over his own body)
     const tilt = -Math.atan(slope + lSlope);          // s runs backward: back end higher = front end down
     K.group.rotation.set(0, yaw, tilt);
     // the section turns about its own origin; shift it so its middle rides the wave height
@@ -3936,21 +4042,41 @@ function updateLong(dt) {
     if (SKIN.on && SKIN.built) setPieceLod(SKIN.pieces[i + 1], lod, LONG.farShadow || (lod === 0 && i < 4));
     const delay = BRAIN.D[i + 1], seq = BRAIN.seq[i + 1];
     if (S.type === 'B') {
+      if (!K.femRest) K.femRest = [K.bones[1].position.clone(), K.bones[5].position.clone()];
+      K.bones[1].position.copy(K.femRest[0]); K.bones[5].position.copy(K.femRest[1]);   // undo last frame's slide (below)
       replayHind(K, delay, seq); crossPose(K, 'B');
       // rearing: they stand; the first few pairs bend to take his weight (rearBend)
       if (rw > 0) { for (let k = 0; k < 8; k++) K.bones[1 + k].quaternion.slerp(LONG.standH[k], rw); rearBend(K, 'B', i, rw); }
+      groundPair(K, 'B', rw, dt);
       continue;
     }
-    // front-type legs: a wave running down the body, timed to his gait
-    for (let k = 0; k < 2; k++) {
-      const p = frac(state.phase - LEG_OFF[k] - delay), sw = Math.sin(TAU * p);
-      const swing = p > G.duty ? Math.sin(Math.PI * (p - G.duty) / (1 - G.duty)) : 0;
-      K.bones[1 + 3 * k].rotation.z = amp * seq * sw;
-      K.bones[2 + 3 * k].rotation.z = -knee * seq * 0.25 * swing;
-      K.bones[3 + 3 * k].rotation.z = knee * seq * swing;
-    }
-    crossPose(K, 'F');
+    // front-type legs (1.7.11-Gait): his own front legs replayed a little later, like the back-type pairs above
+    replayHind(K, delay, seq, true); crossPose(K, 'F');
+    if (rw > 0) for (let k = 0; k < 12; k++) K.bones[1 + k].quaternion.slerp(LONG.squareH[FB + k], rw);
     if (rw > 0) rearBend(K, 'F', i, rw);
+    groundPair(K, 'F', rw, dt);
+  }
+  // 1.7.12-Gait fix (user's shots, 50 sections at the gallop): each section's own height offset (as his body was + the
+  // stance grounding) differed from its neighbour's and from his own front body / hindquarters, so the skin showed a
+  // step at the joins. The offsets are eased along the line: each differs from the one before (his front body = 0)
+  // and the one after (his hindquarters) by at most SEC_STEP.
+  {
+    const n = LONG.n, o = LONG.sections.slice(0, n).map(S => { const K = S[S.type]; return K.yOff + (K.gy ?? 0); });
+    let eo = state.act < 0.01 ? 0 : J_Y + dY(BRAIN.D[n + 1], false) - _jw.y;
+    eo = clamp(eo, -(n + 1) * SEC_STEP, (n + 1) * SEC_STEP);
+    // the step allowed grows away from the two ends (SEC_STEP at a join, SEC_STEP_MID in the middle of the line)
+    const st = i => lerp(SEC_STEP, SEC_STEP_MID, sstep(0, 3, Math.min(i, n - i)));
+    const c = o.slice(); let prev = 0;
+    for (let i = 0; i < n; i++) prev = c[i] = clamp(c[i], prev - st(i), prev + st(i));
+    prev = eo; for (let i = n - 1; i >= 0; i--) prev = c[i] = clamp(c[i], prev - st(i + 1), prev + st(i + 1));
+    for (let i = 0; i < n; i++) { const S = LONG.sections[i], K = S[S.type];
+      // ...and what the body can't take moves into the legs: their shoulder blades / hips slide up or down in the
+      // section by the rest (at most LEG_SLIDE), so the hooves still meet the ground
+      const r = clamp(o[i] - c[i], -LEG_SLIDE, LEG_SLIDE);
+      K.group.position.y += -r;
+      for (const j of S.type === 'B' ? [1, 5] : [1, 7]) K.bones[j].position.y += r;
+    }
+    LONG.endOff = eo;
   }
   brainOwnLegs();
   if (rw > 0) {   // rearing: his own hind legs, far behind, stand - and crouch under the load like every pair
@@ -3962,7 +4088,7 @@ function updateLong(dt) {
   const sE = LONG.sAt[LONG.n] + brainSlack(LONG.n + 1); pathAt(sE, _pa); pathAt(sE + 0.4, _pb);
   const eLift = restL(PT.l), eFold = restFold(PT.l), eStoop = PT.st;   // (at sE + 0.4: close enough for his hindquarters)
   const eyaw = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
-  LONG.end.x = _pa.x; LONG.end.z = _pa.z; LONG.end.yaw = eyaw; LONG.end.y = lerp(_jw.y - CORNER.liftJ, J_Y, rw) + eLift;
+  LONG.end.x = _pa.x; LONG.end.z = _pa.z; LONG.end.yaw = eyaw; LONG.end.y = lerp(_jw.y - CORNER.liftJ + LONG.endOff, J_Y, rw) + eLift;   // 1.7.11-Gait: same for his hindquarters (+ over his own body)
   horse.getWorldQuaternion(_lrq); B.loin.getWorldQuaternion(_lq);
   _hq.copy(_lrq).invert().multiply(_lq);                       // loin's own tilt and bend relative to his body
   if (rw > 0) _hq.premultiply(_lrq.setFromAxisAngle(ZA, -(1 - REAR_WAIST) * rPitch * rw));   // ...but not the rear (nor the back's curve against it): his hindquarters at the end stay level

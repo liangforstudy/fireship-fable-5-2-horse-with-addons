@@ -21,7 +21,9 @@ Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse
 This file is the PLAN only (what's next). Done work: [horse-done.md](horse-done.md). Who does what, merge order:
 [coordination.md](coordination.md). Agent rules: [AGENTS.md](../AGENTS.md).
 
-## Current status (2026-12-04)
+## Current status (2026-12-04, updated 2026-12-05)
+Main page: Version 1.8.0 (2026-12-05). The pre-rewrite merges are in (wind 1.7.10, skin / camera 1.7.11, gait fix
+1.7.13, long horse path / clipping 1.8.0); next is the M0 golden baseline from 1.8.0 (docs/coordination.md).
 What's left, in order (summary; details further down):
 0. Tail root fix: DONE, merged into horse-main.html as Version 1.7.3 (2026-12-03 19:00).
 1. Remaining bug fixes on the main page (next agent asks the user for its role and the bug list).
@@ -29,7 +31,7 @@ What's left, in order (summary; details further down):
    - Saddle sinking into the body + the anthro rider's bulb hooves clipping the stirrups: AFTER THE REWRITE (user,
      2026-12-04 17:03: "we will fix this after the rewrite"). Cause, before numbers (saddle1.js), the shared fix and
      the English / Western saddle types: docs/rider-saddle-types.md.
-   - [Step 1 + 1b DONE in long-horse-test.html 1.7.11-Long, not merged: steer away + fence (looks ahead, squeezes
+   - [MERGED as main 1.8.0 (2026-12-05). Step 1 + 1b DONE in long-horse-test.html 1.7.11-Long: steer away + fence (looks ahead, squeezes
      through, stuck timer -> Auto clips) + walked 90s + Clip toggle + Cornered picker (Auto / Steer / Clip) - see
      docs/horse-done.md. The rest of the ladder (jump, stoop, push aside, back up, untangle; stop and wait folded into
      Steer) DONE 2026-12-05, same file. Crossing at a walk DONE 2026-12-05. Floating / hitbox: DONE 2026-12-05 (walk on his back, rest on it when stopped). Still open: final order.]
@@ -60,7 +62,7 @@ What's left, in order (summary; details further down):
      - At the gallop, his OWN hind hoof sinks ~11 cm into the ground for a moment (on main too; found by frontleg1.js).
      - At the gallop, a section's hoof can dip 2-4 cm into the ground for an instant as it lands (1.7.13
        "ground the stance", GROUND_EASE 0.04 s: quicker = less dip but a jolt in the body).
-   - [DONE in long-horse-test.html 1.7.11-Long 2026-12-05, not merged: sections past the path end carry on straight back.]
+   - [DONE, merged as main 1.8.0 (2026-12-05): sections past the path end carry on straight back.]
      Long horse: sections added while he stands still bunch up at the end of the short saved path until he walks
      (user, 2026-12-04: a bug). Fix idea (user): extend behind instead of bunching up - when the saved path is
      shorter than the horse, continue it straight back along his body's heading, so new sections line up in a row

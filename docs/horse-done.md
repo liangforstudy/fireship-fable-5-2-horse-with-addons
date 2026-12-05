@@ -6,6 +6,22 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
 
 ## Main page versions (horse-main.html)
 
+- Version 1.8.0 (pushed 2026-12-05, user approved: "agent 1 can merge whatever he has done so far as main v1.8.0"):
+  long-horse-test.html merged (three-way: base main 1.7.12, ours long-horse-test.html 1.7.12-Long, theirs main 1.7.13).
+  Brings "Cornered by his own body": steer away on 180 / Spook (wall-following), the fence (looks ahead, squeezes
+  through gaps slower the narrower they are, stuck timer), walked 90s, queued + / - while sections load, the ladder
+  (Auto: go round -> across (walk on his back over a stretch lying across, or push aside a too-narrow gap) -> untangle
+  -> clip; picker: Auto / Steer / Jump / Stoop / Push / Back up / Untangle / Clip), crossing himself at a walk,
+  standing ◀ ▶ turns that ease in against a body and stop touching it, walking on his back / resting on it when
+  stopped, the path-growth fix (his body cut chords across turns at a slow walk) and sections lining up behind him
+  while he stands (details in the agent 1 entries below). 6 clashes, all in updateLong and the version: 1.7.13's
+  section height offsets (yOff, groundPair, join easing) now add his lift over his own body; groundPair measures from
+  his back where he's over his body and ignores his front's climb; crossPose's fold / crouch uses 1.7.13's 6-bone
+  front legs (as rearBend). Hot spots: main loop (updateHorse: speed target, turning, backing up, root lift / pitch;
+  updateLong: path recording, sections, hips), solveAllLegs (front fold), drawer UI (Cornered picker, Long horse
+  buttons' handler), version number. Tests on 1.8.0: corner1.js 3 / 10 / 30 / 100 all ok (278 s), standturn1 (21 s),
+  frontleg1 (2 s), stoplen1 (19 s), pulse1 (15 s), legedge1 (35 s), queue1 (34 s), rear1 (331 s), showhidden1 (40 s),
+  sel1 PASS desktop + phone (70 s) - all passed. Fork: long-horse-test.html 1.8.0-Long (= main).
 - Version 1.7.13 (pushed 2026-12-05, user approved): gait-fix.html merged (three-way: base main 1.7.12, ours gait-fix.html
   1.7.12-Gait, theirs main 1.7.12; main unchanged since base, no clashes). Brings: amber pulse on 90 / 180 / Spook /
   Giddy up!, the slow stop fix (section legs ease to a square stand as the body brakes), front-type sections with his
@@ -216,7 +232,7 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   the phone it shows steady amber instead. Hot spot: drawer UI CSS.
 - Test: tests/horse-tests/pulse1.js (90 left / right, 180 standing and at a gallop, Spook, cancel) - all passed, 17 s.
 
-## Over his own body: walk on his back, rest on it when stopped (agent 1, long-horse-test.html 1.7.12-Long, 2026-12-05) - NOT merged yet
+## Over his own body: walk on his back, rest on it when stopped (agent 1, long-horse-test.html 1.7.12-Long, 2026-12-05) - DONE, merged as Version 1.8.0
 
 User (2026-12-05, with a drawing): legs prefer not to touch his body. Walking or faster, the pairs going over step with
 straight legs and plant their hooves on top of his back (a bit of raised ground); standing still, what's over his
@@ -238,7 +254,7 @@ straight leg standing on his back while idle); if there are no legs there, the b
   ok (243 s); forced jump / stoop / push / back / untangle on 180, Spook, chan at 30 ok except chan untangle 0.74 m
   (known, pass mark 0.75); standturn1 all passed (21 s). Screenshots: agent1-cornered/over-*.png.
 
-## Standing ◀ ▶ turns ease in against a body (agent 1, long-horse-test.html 1.7.12-Long, 2026-12-05) - NOT merged yet
+## Standing ◀ ▶ turns ease in against a body (agent 1, long-horse-test.html 1.7.12-Long, 2026-12-05) - DONE, merged as Version 1.8.0
 
 - Rebased onto main 1.7.12 (text selection), label 1.7.12-Long.
 - Bug (user, 2026-12-05): holding ◀ ▶ while standing only stepped his hooves in place, the front never turned
@@ -256,7 +272,7 @@ straight leg standing on his back while idle); if there are no legs there, the b
   3 / 10 / 30 / 100 all ok (264 s); forced moves 180 / Spook / chan ok except the known chan untangle 0.70 m;
   queue1 PASS (32 s); showhidden1 all passed (42 s); sel1 PASS (73 s).
 
-## Crossing himself at a walk (agent 1, long-horse-test.html 1.7.11-Long, 2026-12-05) - NOT merged yet
+## Crossing himself at a walk (agent 1, long-horse-test.html 1.7.11-Long, 2026-12-05) - DONE, merged as Version 1.8.0
 
 - User (2026-12-05): "Maybe he slows down when crossing himself? (Unrealistic to gallop ... with sharp hooves over his
   body.)" (also the answer to the stoop / jump at speed question: slow to a walk, then cross). He brakes to a walk by
@@ -271,7 +287,7 @@ straight leg standing on his back while idle); if there are no legs there, the b
   0.79 before the path-growth fix), forced untangle in channarrow (1.56 m) walks into a gap too narrow (only Auto /
   Push handle that one). queue1 / showhidden1 not rerun (no UI change).
 
-## Cornered by his own body: the rest of the ladder (agent 1, long-horse-test.html 1.7.11-Long, 2026-12-05) - NOT merged yet
+## Cornered by his own body: the rest of the ladder (agent 1, long-horse-test.html 1.7.11-Long, 2026-12-05) - DONE, merged as Version 1.8.0
 
 User (2026-12-05): "he will try to jump over it, or the body stoops down first instead of him trying to slow down
 first. And yes, do the rest as well."
@@ -304,7 +320,7 @@ first. And yes, do the rest as well."
 - Stoop / jump at a trot / gallop: user chose slow to a walk first (see "Crossing himself at a walk" above). Bar:
   believable in his world, never floaty or popping.
 
-## Squeeze speed + queued section presses (agent 1, long-horse-test.html 1.7.11-Long, 2026-12-05) - NOT merged yet
+## Squeeze speed + queued section presses (agent 1, long-horse-test.html 1.7.11-Long, 2026-12-05) - DONE, merged as Version 1.8.0
 
 - **Squeeze speed** (user, 2026-12-05): squeezing between two stretches of his own body, the narrower the gap the slower
   he goes: full speed at 2.6 m (centre to centre) or wider, down to walk speed (1.5 m/s) where it only just fits (1.7 m),
@@ -317,7 +333,7 @@ first. And yes, do the rest as well."
   40 km/h); new queue1.js PASS (38 s; + then +10, +10, - during the build = 20; FAIL on the step 1b page: 1);
   showhidden1.js all passed (49 s).
 
-## Cornered by his own body, step 1b: the user's 200-section bugs (agent 1, long-horse-test.html 1.7.11-Long, 2026-12-05) - NOT merged yet
+## Cornered by his own body, step 1b: the user's 200-section bugs (agent 1, long-horse-test.html 1.7.11-Long, 2026-12-05) - DONE, merged as Version 1.8.0
 
 Fork rebased onto main 1.7.11 first (three-way: base main 1.7.10, ours 1.7.10-Long, theirs main 1.7.11; only the
 version line clashed). Bugs the user found on the iPhone with 200 sections (2026-12-04 23:22), reproduced headless:
@@ -341,7 +357,7 @@ chanwalk: all ok (280 s + 100 s rerun of the 100-section fixes). Gallop: stops 3
 Auto clips; old fence galloped through it. 90x2 Clip 0.03 m vs Auto 2.86 m. Ring now gets cornered at ~19 s (the
 player holds left into his own coil) and Auto clips (0.77-0.84 m before that). showhidden1.js on the fork: all passed (47 s).
 
-## Cornered by his own body, step 1 (agent 1, long-horse-test.html 1.7.10-Long, 2026-12-04) - NOT merged yet
+## Cornered by his own body, step 1 (agent 1, long-horse-test.html 1.7.10-Long, 2026-12-04) - DONE, merged as Version 1.8.0
 
 Fork refreshed from main 1.7.10 first (it was 1.7.9 with no own changes). Plan: docs/coordination.md, "Cornered by his
 own body". Hot spots touched: main loop (`updateHorse`: speed target + turn command), `turnBy` / `spook` /
