@@ -26,6 +26,8 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   sink, hoof slip, clean trot diagonals. `node trans1.js [page]` (default ../../gait-fix.html). ~11 s.
 - slidestop1.js - sliding stop: canter / gallop -> Stand or Walk skids (one scrape sound, no steps in the skid),
   no slide for trot -> Stand, one gait down or the rider's stop; cancel with a faster gait; 180 during the slide. ~11 s.
+- frontleg1.js - front-type section legs vs his own: hoof stays put while planted and lifts like his at the walk; every
+  pair lands within 2 cm of his own leg of its kind (5 cm at the gallop). `node frontleg1.js [page] [sections] [gaits]`. ~1 min.
 - stoplen1.js - long horse stop: body stop time the same for 0 / 3 / 10 / 30 sections, section legs still within 0.25 s
   of the body stopping, no snap while braking. `node stoplen1.js [page] [counts] [gaits]`. ~20 s.
 - pulse1.js - amber pulse on the 90 / 180 / Spook buttons while their turn runs, gone when done or cancelled. ~17 s.

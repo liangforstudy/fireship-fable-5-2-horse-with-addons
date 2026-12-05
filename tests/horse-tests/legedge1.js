@@ -37,7 +37,8 @@ const gaps = (process.argv[2] || '0.5,1.08').split(',').map(Number), T0 = Date.n
         for (let k = 1; k <= n; k++) {
           const Sx = L.sections[k - 1], K = Sx[Sx.type], m = K.meshes[0], g = m.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
           for (let v = 0; v < pos.count; v += 3) {
-            let wl = 0; for (let c = 0; c < 4; c++) { const i = si.getComponent(v, c), w = sw.getComponent(v, c); if (w > 0 && i >= 1 && i <= (K === Sx.F ? 6 : 8)) wl += w; }
+            // (1.7.11-Gait: front-type legs have 12 leg bones, his own front-leg chain)
+            let wl = 0; for (let c = 0; c < 4; c++) { const i = si.getComponent(v, c), w = sw.getComponent(v, c); if (w > 0 && i >= 1 && i <= (K === Sx.F ? (K.bones.length > 12 ? 12 : 6) : 8)) wl += w; }
             if (wl > 0.001) continue;    // only the edge that rides the trunk
             P.fromBufferAttribute(pos, v); const X = P.x + A[k].T;
             Q.copy(P); m.applyBoneTransform(v, Q); Q.applyMatrix4(m.matrixWorld);   // where the leg edge is drawn

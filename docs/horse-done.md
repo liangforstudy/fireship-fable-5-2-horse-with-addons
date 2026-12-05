@@ -104,6 +104,29 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   follows as 1.7.6-Gait. springs.js: "default" case is now 3 / 3 (old 1 / 1 kept as "1x"); all passed (15 s):
   at 3 / 3 the tail swings ~3x further on a stop from a gallop and ~4x in turns, no blow-up, settles at rest.
 
+## Front-type section legs copy his real front legs (agent 3, gait-fix.html 1.7.11-Gait, 2026-12-05) - NOT merged yet
+
+- Bug (user, iPhone shot, walk, 10 sections, One skin): the front-type pairs on the body sections looked lighter than
+  his own front legs. Cause: they were a 3-bone sketch swinging on a sine (updateLong "front-type legs"): no stance,
+  so the hoof slid along with the body (1.5-2 m/s while down at the walk; his own 0.07), no fetlock / pastern, no
+  shoulder blade, a sculpted stand-in hoof.
+- Fix (user's pick: copy his real legs): front-type sections get his own front-leg joints (shoulder blade, arm,
+  forearm, cannon, pastern, hoof - 6 bones a side, from REST) and his real hooves, and replay his recorded front legs
+  a little later (BRAIN.D), the same way back-type pairs replay his hind legs. recordHind now records 20 bones (8 hind
+  + 12 front, LEG_REC); the shoulder blade is kept in his body's frame with its glide (scapP). replayHind(S, delay,
+  seq, front) handles both, including the slow-stop settle. Skin weights (Pieces and One skin) map each leg tag to
+  its own bone; rearBend uses the arm / forearm / cannon and the hoof bone.
+- Gallop: a pair replaying a stance from a moment ago sat at his body's height NOW, so at the gallop front-type pairs
+  floated up to 11 cm and back-type sank up to 7-11 cm (back-type: old bug). Each section (and his hindquarters at the
+  end) now rides his withers / croup height (poseTrunk's offF / offH, recorded with the legs) from when its legs moved,
+  plus a smoothed offset to his back's height so nothing moves while he stands. Now: walk and trot land within 2 cm
+  of his own legs (trot exact), gallop back-type within ~1.5 cm, front-type 3-4.5 cm high (still open).
+- Hot spots: horse root / spine (poseTrunk only stores offF / offH in state, nothing else changed there). Not touched:
+  main loop, drawer UI, keydown, saddle anchor.
+- Tests: new frontleg1.js all passed (54 s; on main 1.7.11, 17 "lands like his own leg" checks fail); stoplen1.js all
+  passed (22 s); legedge1.js all passed (41 s; updated for the 12 leg bones); rear1.js 0-3 sections, One skin + Pieces all passed (6.4 min; his hind hooves back at 8.0 cm standing)
+  (rear1.js updated for the hoof bone). Shots: project files agent3-front-legs/ (walk and gallop before / after).
+
 ## Slow stop on a long horse (agent 3, gait-fix.html 1.7.11-Gait, 2026-12-05) - NOT merged yet
 
 - Repro first (stepped 60 fps, 0 / 3 / 10 / 30 sections, walk / trot / gallop): the body stops at the same moment for

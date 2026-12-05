@@ -52,10 +52,9 @@ What's left, in order (summary; details further down):
      their order. Ladder, debug picker and build order: docs/coordination.md.
    - Slow stop on a long horse: fix built in gait-fix.html 1.7.11-Gait (agent 3, 2026-12-05), not merged yet - see
      docs/horse-done.md. Waiting for the user to confirm it's what they saw (couldn't reproduce a longer stop).
-   - Front-type section leg pairs look lighter than his own front legs (user, 2026-12-05, walk, 10 sections, One skin):
-     they are a 3-joint sine pendulum (updateLong "front-type legs") - no planted hoof (slides 1.5-2 m/s while down at
-     the walk vs his own 0.07), no fetlock / pastern, no shoulder blade. Fix options with the user (agent 3): replay
-     his recorded front legs on a full front-leg rig, like the back pairs (recommended), or plant hooves on the sine.
+   - Front-type section leg pairs look lighter than his own front legs: fixed in gait-fix.html 1.7.11-Gait (agent 3,
+     2026-12-05, user's pick: copy his real front legs), not merged yet - see docs/horse-done.md. Still open: at the
+     gallop the front-type pairs land 3-4.5 cm high (was 11 cm).
    - [DONE in long-horse-test.html 1.7.11-Long 2026-12-05, not merged: sections past the path end carry on straight back.]
      Long horse: sections added while he stands still bunch up at the end of the short saved path until he walks
      (user, 2026-12-04: a bug). Fix idea (user): extend behind instead of bunching up - when the saved path is

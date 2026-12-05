@@ -50,8 +50,8 @@ const T0 = Date.now(), lap = t => ((Date.now() - t) / 1000).toFixed(1) + ' s';
       const hipPitch = n > 0 ? Math.asin(Math.max(-1, Math.min(1, fwd.y))) * 180 / Math.PI : null;
       const hoofY = name => h.B[name] ? h.B[name].getWorldPosition(wp).y : null;
       const hisHind = n > 0 ? Math.min(...['hhoofL', 'hhoofR', 'hpasL', 'hpasR'].map(hoofY).filter(v => v !== null)) : null;
-      // every section's lowest leg point (its last bones)
-      const pairLow = h.LONG.sections.map((S, i) => { const K = S[S.type], last = S.type === 'B' ? [4, 8] : [3, 6], o = S.type === 'B' ? [0.075, -0.13, 0] : [0.07, -0.42, 0]; return Math.min(...last.map(j => K.bones[j].localToWorld(wp.set(...o)).y)); });   // hoof soles
+      // every section's lowest leg point (its last bones; 1.7.11-Gait: front-type legs have his 6 front-leg bones, sole = hoof bone)
+      const pairLow = h.LONG.sections.map((S, i) => { const K = S[S.type], fNew = K.bones.length > 12, last = S.type === 'B' ? [4, 8] : fNew ? [6, 12] : [3, 6], o = S.type === 'B' ? [0.075, -0.13, 0] : fNew ? [0, 0, 0] : [0.07, -0.42, 0]; return Math.min(...last.map(j => K.bones[j].localToWorld(wp.set(...o)).y)); });   // hoof soles
       // topline: highest point of the long body above each spot along it, from rays straight down
       const meshes = []; h.scene.traverse(o => { if ((o.isSkinnedMesh || o.isMesh) && o.visible && o.material && o.material.vertexColors && o.geometry.attributes.position.count > 500) meshes.push(o); });
       const saved = meshes.map(m => m.boundingSphere); meshes.forEach(m => m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4));
