@@ -50,10 +50,12 @@ What's left, in order (summary; details further down):
      wait is built last. The other 5
      (stoop, stop and wait, jump it, push aside, back up / refuse) the user wants to SEE in action before picking
      their order. Ladder, debug picker and build order: docs/coordination.md.
-   - The longer the horse, the longer he takes to stop. Hint: the speed braking doesn't read LONG.n; the back pairs
-     replay his recorded legs with a delay that grows with each pair (BRAIN.D in brainUpdate), so they keep stepping
-     for that long after the front has stopped. User (2026-12-04): fix BEFORE the rewrite - otherwise the M0 golden
-     frames record the slow stop and lock the bug in.
+   - Slow stop on a long horse: fix built in gait-fix.html 1.7.11-Gait (agent 3, 2026-12-05), not merged yet - see
+     docs/horse-done.md. Waiting for the user to confirm it's what they saw (couldn't reproduce a longer stop).
+   - Front-type section leg pairs look lighter than his own front legs (user, 2026-12-05, walk, 10 sections, One skin):
+     they are a 3-joint sine pendulum (updateLong "front-type legs") - no planted hoof (slides 1.5-2 m/s while down at
+     the walk vs his own 0.07), no fetlock / pastern, no shoulder blade. Fix options with the user (agent 3): replay
+     his recorded front legs on a full front-leg rig, like the back pairs (recommended), or plant hooves on the sine.
    - [DONE in long-horse-test.html 1.7.11-Long 2026-12-05, not merged: sections past the path end carry on straight back.]
      Long horse: sections added while he stands still bunch up at the end of the short saved path until he walks
      (user, 2026-12-04: a bug). Fix idea (user): extend behind instead of bunching up - when the saved path is

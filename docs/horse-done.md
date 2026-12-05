@@ -104,6 +104,25 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   follows as 1.7.6-Gait. springs.js: "default" case is now 3 / 3 (old 1 / 1 kept as "1x"); all passed (15 s):
   at 3 / 3 the tail swings ~3x further on a stop from a gallop and ~4x in turns, no blow-up, settles at rest.
 
+## Slow stop on a long horse (agent 3, gait-fix.html 1.7.11-Gait, 2026-12-05) - NOT merged yet
+
+- Repro first (stepped 60 fps, 0 / 3 / 10 / 30 sections, walk / trot / gallop): the body stops at the same moment for
+  every count (0.53 / 1.03 / 0.98 s), so the stop itself doesn't get longer. What kept going: after the body stopped,
+  his own hind legs square up for 1-2 s and every back-type pair copied that shuffle (replayHind blended into his live
+  legs), so a long horse had many legs still stepping (to 2.8-3.0 s after the gallop).
+- Fix (user's call: distance based, a pair steps only while its part of the body moves): as the body brakes, each
+  section pair eases into his squared-up standing pose (`LONG.squareH`, kept in recordHind once his hind legs have
+  been still for 0.4 s, eased so it never pops) instead of his live legs. The ease follows his braking but takes at
+  least 0.3 s (`LONG.settleS`), so the last 0.1 s of a gallop stop doesn't snap them. His own hind legs still square
+  up once. Also fixed: a pair with no recorded bin ahead read his live pose directly. Hot spots: none of the shared
+  ones (recordHind / replayHind only; brainUpdate untouched).
+- Result: section legs are still within 0.25 s of the body stopping at every count (were 1.4-2 s after it).
+  gaitstop2.js 3 sections gallop, 2 s after the stop: back pairs 0.0 deg from standing (was 47.3).
+- Tests: new stoplen1.js all passed (20 s); stopstart1.js 3 sections (49 s, walk-off jump 24.8 deg = unchanged);
+  gaitstop2.js 3 sections canter + gallop (87 s, jumps unchanged); slidestop1.js all ok (15 s); trans1.js all ok (16 s).
+- Not changed: front-type section pairs (they already stop with the body, but straighten in mid-air; see the "lighter
+  F pairs" item in horse-roadmap.md).
+
 ## Amber pulse on the 90 / 180 / Spook buttons (agent 3, gait-fix.html 1.7.11-Gait, 2026-12-05) - NOT merged yet
 
 - gait-fix.html is a fresh copy of main 1.7.11 (its old gait work was merged as 1.7.5), labelled 1.7.11-Gait.

@@ -3255,6 +3255,19 @@ function recordHind() {
   // 1.7.2-Rear: his standing hind legs (not rearing), for the pairs that stay on the ground while he rears
   if (!LONG.standH) LONG.standH = HIND_REC.map((_, k) => LONG.live[k].clone());
   else if (state.act < 0.01 && state.rear < 0 && !state.pendingRear && state.rearR === 0) HIND_REC.forEach((_, k) => LONG.standH[k].copy(LONG.live[k]));
+  // 1.7.11-Gait slow stop: his squared-up standing hind legs (after he stops he shuffles his own hind legs square for
+  // 1-2 s; this keeps the pose he ends up in, once they've been still for 0.4 s), for the section pairs to settle into
+  if (!LONG.squareH) { LONG.squareH = HIND_REC.map((_, k) => LONG.live[k].clone()); LONG.stillT = 0; }
+  else if (state.act < 0.01 && state.rear < 0 && !state.pendingRear && state.rearR === 0 && LONG.prevQ) {
+    const mv = Math.max(...HIND_REC.map((_, k) => LONG.live[k].angleTo(LONG.prevQ[k])));
+    const fdt = state.time - (LONG.lastT ?? state.time);
+    LONG.stillT = mv < 0.0015 ? LONG.stillT + fdt : 0;
+    if (LONG.stillT > 0.4) HIND_REC.forEach((_, k) => LONG.squareH[k].slerp(LONG.live[k], Math.min(1, fdt / 3)));   // eased over ~3 s: an unseen drift, no pop or after-stop step
+  } else LONG.stillT = 0;
+  // ...and how far a section pair has settled toward it: follows his braking, but takes at least 0.3 s, so a gallop's
+  // last 0.1 s of braking doesn't snap the section legs square
+  { const want = 1 - sstep(0.03, 0.45, state.act), fdt = Math.max(0, state.time - (LONG.lastT ?? state.time));
+    LONG.settleS = want < (LONG.settleS ?? 0) ? want : Math.min(want, (LONG.settleS ?? 0) + fdt / 0.3); }
   const h = frac(state.phase) * NBIN, cur = Math.floor(h) % NBIN;
   // 1.7.1 fix: standing still, every bin holds the standing pose, so setting off never replays an old stride
   if (state.act < 0.01 || LONG.lastH == null) { for (const b of LONG.table) { HIND_REC.forEach((_, k) => b.q[k].copy(LONG.live[k])); b.t = state.time; } }
@@ -3272,7 +3285,7 @@ function recordHind() {
   if (dt > 0) LONG.phRate = lerp(LONG.phRate ?? 0, Math.max(0, dp / dt), Math.min(1, dt * 4));
   LONG.lastPh = state.phase; LONG.lastT = state.time;
 }
-const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion();
+const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _qd = new THREE.Quaternion();
 /* ── brain gait (1.2.2): the start goes from his head down the body, pair by pair ──
    pair k: 0 = his own forelegs, 1..n = sections, n+1 = his own hind legs (at the back on a long horse).
    D[k]  = how far (in strides) pair k runs behind his forelegs. Old: 0.17 per section, his hind legs his own.
@@ -3349,9 +3362,14 @@ function replayHind(S, delay, seq = 1) {
   for (let k = 0; k < 8; k++) {
     const cur = LONG.live[k];                                               // his live pose this frame
     _qb.copy(A.q[k]); if (wA > 0) _qb.slerp(cur, wA);
-    _qc.copy(C ? C.q[k] : LONG.live[k]); if (wC > 0) _qc.slerp(cur, wC);
+    _qc.copy(C ? C.q[k] : cur); if (wC > 0) _qc.slerp(cur, wC);
     _qa.copy(_qb).slerp(_qc, u);
     if (seq < 1) _qa.slerp(BRAIN.snapH[k], 1 - seq);                        // not its turn yet: still standing
+    // 1.7.11-Gait slow stop (user: distance based): a section pair steps only while its part of the body moves. As
+    // the body brakes it eases into his squared-up standing pose (LONG.settleS, recordHind) instead of following his
+    // live legs, so it doesn't copy the 1-2 s square-up shuffle of his own hind legs after the body has stopped.
+    // His own hind legs (S = null) still square up, once.
+    if (S && LONG.settleS > 0) _qa.slerp(LONG.squareH[k], LONG.settleS);
     (S ? S.bones[1 + k] : B[HIND_REC[k]]).quaternion.copy(_qa);              // S = null: his own hind legs
   }
 }
