@@ -43,13 +43,13 @@ fs.writeFileSync('/tmp/t/corner.html', src);
             let px = 0, pz = 0; for (const [q, w] of [[a, 1 - u], [b, u]]) if (q.pT !== undefined) { const r = Math.min(1, Math.max(0, (st.time - q.pT) / 0.8)); px += (q.px || 0) * r * w; pz += (q.pz || 0) * r * w; }
             pts.push({ x: a[0] + dx * u + px, z: a[1] + dz * u + pz, s: next, y: y(a) * (1 - u) + y(b) * u }); next += 0.25; } acc += d; }
           let m = 1e9, at = null;
-          for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) { if (pts[j].s - pts[i].s <= 3 || Math.abs(pts[i].y - pts[j].y) >= 0.6) continue;   // one over the other (jump / stoop): clear
-            const d = Math.hypot(pts[i].x - pts[j].x, pts[i].z - pts[j].z); if (d < m) { m = d; at = [pts[i].s, pts[j].s]; } }
+          for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) { if (pts[j].s - pts[i].s <= 3) continue;   // (distance in 3D: one over the other - stepping over / stooping - counts its height)
+            const d = Math.hypot(pts[i].x - pts[j].x, pts[i].z - pts[j].z, pts[i].y - pts[j].y); if (d < m) { m = d; at = [pts[i].s, pts[j].s]; } }
           return { m, at };
         },
         start(mv, mode) {   // fresh straight horse at the origin facing +x, then the move
           document.querySelector(`[data-corner="${mode}"]`).click();
-          h.setGait(0); st.v = 0; st.x = st.z = 0; st.yaw = st.headF = 0; st.bend = 0; st.omegaF = 0; st.turnTo = null; st.turnResume = -1; st.spookT = -1; L.path.length = 0; C.clipT = 0; C.stuck = 0; st.steer = 0; C.X = C.R = C.aim = C.last = null; C.liftJ = C.liftC = C.liftF = C.pitchF = C.foldF = 0;
+          h.setGait(0); st.v = 0; st.x = st.z = 0; st.yaw = st.headF = 0; st.bend = 0; st.omegaF = 0; st.turnTo = null; st.turnResume = -1; st.spookT = -1; L.path.length = 0; C.clipT = 0; C.stuck = 0; st.steer = 0; C.X = C.R = C.aim = C.last = null; C.liftJ = C.liftJraw = C.liftC = C.liftF = C.pitchF = C.foldF = C.restW = 0; C.hump = false;
           T.F(120); if (mv === '180walk') { h.setGait(1, true); T.F(60 * 8); }
           T.h0 = st.headF; T.xlog = null; T.vx = undefined; T.vh = 0; T.gait0 = st.gait; T.worst = { m: 1e9 }; T.frames = 0; T.wf = 0;
           T.ring = mv === 'ring' ? 60 * 40 : mv.startsWith('chan') ? 60 * 30 : 0;

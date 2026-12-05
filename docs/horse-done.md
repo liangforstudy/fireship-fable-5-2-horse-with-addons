@@ -209,6 +209,28 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   the phone it shows steady amber instead. Hot spot: drawer UI CSS.
 - Test: tests/horse-tests/pulse1.js (90 left / right, 180 standing and at a gallop, Spook, cancel) - all passed, 17 s.
 
+## Over his own body: walk on his back, rest on it when stopped (agent 1, long-horse-test.html 1.7.12-Long, 2026-12-05) - NOT merged yet
+
+User (2026-12-05, with a drawing): legs prefer not to touch his body. Walking or faster, the pairs going over step with
+straight legs and plant their hooves on top of his back (a bit of raised ground); standing still, what's over his
+body sinks till the belly rests on the stretch under it and the legs over it fold, lower legs along its top (never a
+straight leg standing on his back while idle); if there are no legs there, the belly sits on it.
+- The hump written on the path is now hoof height on his back (`HOOF_TOP` 1.40 m, minus the stretch's crouch, plus
+  its own lift on a second crossing), with 1.0 m step-up / step-down ramps starting 0.45 m before it. No more tucked
+  legs in the air: the sections (and his own front / hind legs) keep stepping, lifted.
+- Standing (`CORNER.restW`, eased over 0.7 s): every lift L becomes L - `BELLY` (0.85 m: belly on the stretch's top)
+  and the pairs that were on top fold (`restFold`: sections `K.fold`, his front via `foldF`, his hind legs). Walk on
+  and it all stands back up. Standing mid-crossing no longer times out.
+- Found and fixed on the way: planning a crossing looked only as far as the fence (6.5 m at a walk), so it didn't see
+  a stretch just past where he lands (100-section ring); it now looks 14 m. A push no longer skips the braking, a
+  push never shoves a stretch onto another one, Auto prefers going over a stretch lying across the way to pushing,
+  and backing up eases his heading round a kink in the path instead of snapping it.
+- Hot spots: main loop (updateLong path recording + sections + hips, crossUpdate front lift / fold), solveAllLegs
+  (front fold).
+- Tests: corner1.js now measures clearance in 3D (one body over the other counts its height); 3 / 10 / 30 / 100 all
+  ok (243 s); forced jump / stoop / push / back / untangle on 180, Spook, chan at 30 ok except chan untangle 0.74 m
+  (known, pass mark 0.75); standturn1 all passed (21 s). Screenshots: agent1-cornered/over-*.png.
+
 ## Standing ◀ ▶ turns ease in against a body (agent 1, long-horse-test.html 1.7.12-Long, 2026-12-05) - NOT merged yet
 
 - Rebased onto main 1.7.12 (text selection), label 1.7.12-Long.
