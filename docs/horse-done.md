@@ -6,6 +6,14 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
 
 ## Main page versions (horse-main.html)
 
+- Version 1.7.12 (pushed 2026-12-05, user approved): text can be selected again (user, iPhone: nothing could be
+  selected, not even the version number). The 1.7 iOS guard turned selection off for the whole page (CSS on html /
+  body / *, plus a selectstart listener that also threw on text-node targets). Now only the 3D view, the toast, the
+  splitter and the controls (buttons, labels, selects, sliders, checkboxes) block selection and the long-press
+  callout; hints, the version number and readouts select and copy normally. Double-tap guard unchanged. Hot spots:
+  drawer CSS (top of the style block) and the iOS guard block. Tests on 1.7.12: sel1.js PASS desktop + phone (86 s;
+  fails on 1.7.11 as expected); showhidden1.js all passed (46 s). drawer.js times out on a tap, the same on 1.7.11
+  (stale test). Forks pick it up on their next rebase (steps in coordination.md).
 - Version 1.7.10 (pushed 2026-12-04, user approved): wind.html merged (three-way: base main 1.7.9, ours wind.html
   1.7.9-Wind, theirs main 1.7.9; no clashes) - smooth tail during Giddy up! on a plain and a long horse (details:
   "Wind: tail jitter during Giddy up!" below). Tests on 1.7.10: tailjit1.js all passed (39 s); tailroot1.js all

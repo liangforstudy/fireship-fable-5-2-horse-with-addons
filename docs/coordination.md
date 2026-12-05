@@ -26,8 +26,8 @@ shader, buildLongShapes (now the longSteps generator) and legVariant.
 
 ## Text can't be selected anywhere (all pages, found 2026-12-05)
 
-User (iPhone): no text can be selected on any page, not even the version number. Not fixed in any page yet; the main
-page fix waits for the user's go-ahead (proposed as 1.7.12).
+User (iPhone): no text can be selected on any page, not even the version number. FIXED on main as 1.7.12
+(2026-12-05, user approved). Forks still have the bug until they rebase onto 1.7.12 (or copy the edits below).
 
 Cause - three layers, all from the 1.7 iOS guard, copied into every fork:
 1. CSS `html, body { user-select: none }` and `* { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }`.
@@ -47,7 +47,8 @@ let everything else select normally.
   and `preventDefault()` only when `noSel(e)`.
 - Hot spots: drawer CSS (top of the style block) and the iOS guard block. Nothing else changes; the double-tap guard stays.
 
-Forks: once main has it, pick it up when you rebase onto it (agents 1 and 3), or copy the same three edits into your
+Forks: pick it up when you rebase onto main 1.7.12 (agents 1 and 3; base 1.7.11, three-way - it only touches the
+style block top and the iOS guard block), or copy the same three edits into your
 own fork if the user wants it there sooner. Nobody else edits your fork for this.
 
 ## Slow stop on a long horse (agent 3)

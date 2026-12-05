@@ -15,8 +15,8 @@ single HTML page running in a phone browser, so the code may take any shortcut t
 faked lighting, screen-space tricks, painted detail, procedural animation instead of motion capture, lower detail
 far away. What counts is how it looks and moves on screen, not how "properly" it is computed.
 
-Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html (Version 1.7.11 as of
-2026-12-04). What each version added: [horse-done.md](horse-done.md).
+Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html (Version 1.7.12 as of
+2026-12-05). What each version added: [horse-done.md](horse-done.md).
 
 This file is the PLAN only (what's next). Done work: [horse-done.md](horse-done.md). Who does what, merge order:
 [coordination.md](coordination.md). Agent rules: [AGENTS.md](../AGENTS.md).
