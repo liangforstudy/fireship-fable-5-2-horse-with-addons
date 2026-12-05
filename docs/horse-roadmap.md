@@ -348,8 +348,9 @@ Gait transitions with in-between strides:
    through the units along the Brain timing. Or should every unit breathe on its own (stylized, more chaotic)?
 3. Recovery after a gallop: game-quick (~30-40 s, suggested) or closer to real (a few minutes)?
 4. Character sounds: snorts and blowing out while recovering, a snort after a Spook. Want them? How often?
-5. OK to build the standalone breath sound lab now (no horse, nothing frozen touched), and the rest after M3?
-6. Should "stylized what-if" push the breath bigger than real (visible heaving, louder blowing), or keep it subtle?
+5. ANSWERED (user, 2026-12-05): yes, as a Claude artifact ("Horse breath lab", sound only, built 2026-12-05; its
+   tuned settings become the page defaults). The rest after M3.
+6. ANSWERED (user, 2026-12-05): keep it subtle.
 
 References: locomotor-respiratory coupling in horses
 (https://madbarn.com/research/the-mechanical-coupling-of-lung-ventilation-to-locomotion-in-the-horse,
