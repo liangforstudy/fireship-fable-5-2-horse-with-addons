@@ -6,6 +6,13 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
 
 ## Main page versions (horse-main.html)
 
+- Version 1.7.13 (pushed 2026-12-05, user approved): gait-fix.html merged (three-way: base main 1.7.12, ours gait-fix.html
+  1.7.12-Gait, theirs main 1.7.12; main unchanged since base, no clashes). Brings: amber pulse on 90 / 180 / Spook /
+  Giddy up!, the slow stop fix (section legs ease to a square stand as the body brakes), front-type sections with his
+  real front legs, ground the stance, and the gallop join step fix (details in the agent 3 entries below). Hot spots:
+  drawer UI (CSS .busy pulse), updateLong, poseTrunk (stores offF / offH), version number. Tests on 1.7.13:
+  frontleg1.js (74 s), stoplen1.js (38 s), legedge1.js (56 s), pulse1.js (29 s), showhidden1.js (65 s), sel1.js PASS
+  desktop + phone (85 s), rear1.js (6.9 min) - all passed. Fork: gait-fix.html 1.7.13-Gait (= main).
 - Version 1.7.12 (pushed 2026-12-05, user approved): text can be selected again (user, iPhone: nothing could be
   selected, not even the version number). The 1.7 iOS guard turned selection off for the whole page (CSS on html /
   body / *, plus a selectstart listener that also threw on text-node targets). Now only the 3D view, the toast, the
@@ -112,7 +119,7 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   follows as 1.7.6-Gait. springs.js: "default" case is now 3 / 3 (old 1 / 1 kept as "1x"); all passed (15 s):
   at 3 / 3 the tail swings ~3x further on a stop from a gallop and ~4x in turns, no blow-up, settles at rest.
 
-## Ground the stance (agent 3, gait-fix.html 1.7.12-Gait, 2026-12-05) - NOT merged yet
+## Ground the stance (agent 3, gait-fix.html 1.7.12-Gait, 2026-12-05) - merged as 1.7.13
 
 - Gallop float left over from the front-leg fix: front-type pairs landed 3-4.5 cm high, and (found with a new
   every-vertex hoof check) their toes also dipped 5-9 cm into the ground, back-type up to 12 cm. User's pick:
@@ -130,7 +137,7 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   passed (58 s; 1.7.11-Gait without grounding fails 11); stoplen1.js all passed (23 s); legedge1.js all passed (43 s);
   rear1.js 0-3 sections, One skin + Pieces all passed (6.3 min). Shots: project files agent3-front-legs/gallop-ground-stance.png.
 
-## Gallop join step fix (agent 3, gait-fix.html 1.7.12-Gait, 2026-12-05) - NOT merged yet
+## Gallop join step fix (agent 3, gait-fix.html 1.7.12-Gait, 2026-12-05) - merged as 1.7.13
 
 - User's shots (50 sections, gallop, One skin): a step / notch in the skin where his front body meets the first
   section, and further along the line. Caused by the front-leg + ground-the-stance work: each section got its own
@@ -147,7 +154,7 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
 - Tests: frontleg1.js all passed (66 s), stoplen1.js all passed (35 s), legedge1.js all passed (54 s), rear1.js all
   passed (6.1 min), joins1.js + gallop1.js shots ran clean (54 s / 30 s).
 
-## Giddy up! pulse + rebase onto main 1.7.12 (agent 3, gait-fix.html 1.7.12-Gait, 2026-12-05) - NOT merged yet
+## Giddy up! pulse + rebase onto main 1.7.12 (agent 3, gait-fix.html 1.7.12-Gait, 2026-12-05) - merged as 1.7.13
 
 - Rebased three-way (base main 1.7.11, ours 1.7.11-Gait, theirs main 1.7.12): only the version line clashed; 1.7.12's
   text-selection fix came in cleanly. Label now 1.7.12-Gait (user).

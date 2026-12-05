@@ -50,24 +50,23 @@ What's left, in order (summary; details further down):
      wait is built last. The other 5
      (stoop, stop and wait, jump it, push aside, back up / refuse) the user wants to SEE in action before picking
      their order. Ladder, debug picker and build order: docs/coordination.md.
-   - Slow stop on a long horse: fix built in gait-fix.html 1.7.11-Gait (agent 3, 2026-12-05), not merged yet - see
-     docs/horse-done.md. Waiting for the user to confirm it's what they saw (couldn't reproduce a longer stop).
-   - Front-type section leg pairs look lighter than his own front legs: fixed in gait-fix.html 1.7.11-Gait (agent 3,
-     2026-12-05, user's pick: copy his real front legs), not merged yet - see docs/horse-done.md. The gallop float (front-type
+   - Slow stop on a long horse: section legs' after-stop shuffle fixed, merged as 1.7.13 - see docs/horse-done.md. Open: the user
+     may mean a longer stopping DISTANCE with more sections; not reproduced (same for 0-30 sections), waiting for a recording.
+   - Front-type section leg pairs look lighter than his own front legs: DONE, merged as 1.7.13 (agent 3,
+     2026-12-05, user's pick: copy his real front legs) - see docs/horse-done.md. The gallop float (front-type
      pairs 3-4.5 cm high) is fixed too ("ground the stance", 1.7.12-Gait).
    - NON-PRIORITY BUGS (user, 2026-12-05): may be fixed after the multi-horse rewrite, or never. The M0 golden baseline
      frames are allowed to record this behaviour (don't block the baseline on them).
      - At the gallop, his OWN hind hoof sinks ~11 cm into the ground for a moment (on main too; found by frontleg1.js).
-     - At the gallop, a section's hoof can dip 2-4 cm into the ground for an instant as it lands (gait-fix.html
-       1.7.12-Gait "ground the stance", GROUND_EASE 0.04 s: quicker = less dip but a jolt in the body).
+     - At the gallop, a section's hoof can dip 2-4 cm into the ground for an instant as it lands (1.7.13
+       "ground the stance", GROUND_EASE 0.04 s: quicker = less dip but a jolt in the body).
    - [DONE in long-horse-test.html 1.7.11-Long 2026-12-05, not merged: sections past the path end carry on straight back.]
      Long horse: sections added while he stands still bunch up at the end of the short saved path until he walks
      (user, 2026-12-04: a bug). Fix idea (user): extend behind instead of bunching up - when the saved path is
      shorter than the horse, continue it straight back along his body's heading, so new sections line up in a row
      behind him; the real path takes over once he walks. Long horse role.
    - Camera close-up Fade hiding the legs: DONE, merged as Version 1.7.11 (agent 2) - see docs/horse-done.md.
-   - Amber pulse on the 90 / 180 / Spook buttons: built in gait-fix.html 1.7.11-Gait (agent 3, 2026-12-05), not merged
-     yet - see docs/horse-done.md.
+   - Amber pulse on the 90 / 180 / Spook buttons: DONE, merged as 1.7.13 (agent 3) - see docs/horse-done.md.
    - Open-items review (2026-12-04 09:08-09:35, long horse / skin agent + user):
      - BUGS (fix before the rewrite): the faint leg edge at the gallop with very short gaps (0.5 m sliders) and the ~1.2 s
        loading step: both DONE, merged as Version 1.7.11 (agent 2, 2026-12-04) - see
