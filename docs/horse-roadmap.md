@@ -169,6 +169,13 @@ Everything about the horse exists once for the whole page:
   front of the first section. Also from the drawings: a round hip / thigh mass at the bottom of the bowl over each
   crouched pair, and a slight dip in the back between pairs. Details and what's built today (crouch of the 3 nearest
   pairs, Rear crouch / Rear spread sliders): docs/long-horse-roadmap.md, "Rearing". After M3 (sections on `A`).
+- Long horse whole-body solver (user, 2026-12-05: "good idea", the true fix for the gallop join steps): one solve
+  for the whole long body each frame instead of stiff sections with their own heights. Every hoof in stance stays
+  planted (with the foot planting above), each leg reaches it by IK, and ONE spine curve runs through all the shoulder
+  and hip heights; the skin follows that spine, not the section blocks. Replaces the 1.7.12-Gait patch (gait-fix.html,
+  updateLong: section height offsets eased along the line by SEC_STEP / SEC_STEP_MID, the rest slid into the leg
+  roots, up to LEG_SLIDE 10 cm at the gallop - see docs/horse-done.md "Gallop join step fix"). The golden frames
+  record the patch as the baseline. Goes with foot planting and the bendy spine, after M3 (sections on `A`).
 
 ### Working rules for the rewrite
 - Fork: multi-horse.html from the main page as it is after the bug fixes (1.7.2 today), label e.g. "1.7.2-MH".
