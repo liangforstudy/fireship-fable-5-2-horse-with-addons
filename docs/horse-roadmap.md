@@ -285,6 +285,8 @@ Synth design (all Web Audio, no files, reuses `noiseBuf`):
   under what the hooves already make. Volume and a "Breath sounds" switch: open question 1.
 
 Overlap with P3 sounds (hoof sounds per gait beat, dust, camera):
+- The full engine spec lives in one place: P3's "Sound engine (shared by P2 and P3)" below (agreed with the P3
+  planner, 2026-12-05). The summary here is kept short; if they differ, that subsection wins.
 - P2 should first turn today's loose sound functions into a small shared sound engine, so P3 builds on it instead
   of next to it: `SOUND.play(kind, { animal, part, time, vol })`, a few buses under `master` (hooves, body /
   breath, voice, world) so each can be mixed and muted, a cap on voices playing at once (P3 needs it for long horse
