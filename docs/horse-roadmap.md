@@ -94,7 +94,7 @@ What's left, in order (summary; details further down):
 4. Long horse rearing - "Giddy up!" in the app: DONE, merged into horse-main.html as Version 1.7.8 (2026-12-04).
    The smooth "bowl" back needs a bendy spine: handed to the multi-horse rewrite (step after M3, below).
 5. After the rewrite: wind and rider carry on (rider: saddle types + the two saddle bugs, docs/rider-saddle-types.md), horse separation, rider as a second animal, horse types T1+.
-6. Not started / on hold: horseback polish P2 (gait life; planned 2026-12-05, see "P2" below, lands after M3) and P3 (dust, sounds, camera), P4 saddle (on hold),
+6. Not started / on hold: horseback polish P2 (gait life; planned 2026-12-05, see "P2" below, lands after M3) and P3 (dust, sounds, camera; planned 2026-12-05, see "P3" below, lands after M3), P4 saddle (on hold),
    harness on the last front pair with the cart, clumsy mounts / thrown
    off, Horse on its own (AI), pushmi-pullyu, multi-headed horse, merge into Mixmo.
 
@@ -354,12 +354,128 @@ References: locomotor-respiratory coupling in horses
 https://madbarn.com/research/the-effects-of-locomotor-respiratory-coupling-on-the-pattern-of-breathing-in-horses),
 https://en.wikipedia.org/wiki/Respiratory_system_of_the_horse, https://thehorse.com/149688/understanding-your-horses-engine-during-exercise/.
 
-### P3 - Feedback and feel: NOT STARTED
-- Hoof dust and grass flicks at canter/gallop; hoof sounds matched to each gait's beat.
-- Camera: optional gentle follow of the wave at the gallop; slight shake on the skid.
-- Ears forward when galloping straight.
-- Changed: sounds and dust come from every leg pair of a long horse (Brain timing), with a cap on how many play at
-  once for the phone.
+### P3 - Feedback and feel (dust, sounds, camera): PLANNED 2026-12-05, not started, waiting for the user's answers
+Plan by the P3 planning agent (2026-12-05). Nothing is built yet. Design bar (user, 2026-12-05): stylized "what if"
+world, believable weight, never floaty or popping. The original list, kept: hoof dust and grass flicks at canter /
+gallop; hoof sounds on each gait's beat; camera gently follows the wave at the gallop and shakes a little on the
+skid; ears forward when galloping straight; on a long horse, sounds and dust come from every leg pair with its own
+Brain timing, capped for the phone.
+
+What I understood (please correct before anything is built):
+- P3 is "feel": the player should hear and see each hoof hit the ground with weight, and the camera should feel the
+  impacts a little, without turning the horse into a particle show or making anyone seasick.
+- It changes no gait, pose or timing. It only listens to what the legs already do (touchdown, lift-off, skid, rear
+  landing) and adds sound, particles and a small camera offset on top. The one exception is the ears.
+
+#### Where it lands: after the multi-horse rewrite (after the M3 merge)
+- The roadmap already lists P3 as "waits for the rewrite", and the forks are frozen during M1-M3.
+- Sounds and dust hang off footfalls. Today only his own 4 legs have real footfalls (`updateLegStates`, `L.sw >= 1`);
+  section pairs replay recorded legs and have none. After M3 the sections get real foot planting on `A.legs`, so
+  every pair gets a footfall for free. Building P3 before that means faking section footfalls once, then redoing them.
+- Dust and camera shake change the renders, so they must not run while the M0 golden baseline / golden-mh.js record
+  or compare frames (a `FX.golden` switch turns them off; sound doesn't affect renders).
+- Proposed: fork `feel.html` from main right after the M3 merge, label e.g. `1.8-Feel`, and rebase it after the M5
+  merge. Every new call takes the animal (`footfall(A, leg, ...)`), so M4's second horse and M5's scaled horses just
+  work (a 0.6x horse gets lighter, higher hooves and smaller puffs from `A.scale`).
+
+#### Sound engine (shared by P2 and P3) - one engine, not two
+The single spec for the engine; P2's "Overlap with P3 sounds" paragraph points here. There is already a synthesized
+Web Audio engine in horse-main.html (block "sound", ~line 3914): `actx`, `master` (gain 0.55), a 1 s white-noise
+buffer, `hoofSound(vol)`, `skidSound`, `whinny`, `crunch`, the cart rumble, the Sound pill, `initAudio()` on first
+tap. No sound files; keep it that way. Split (agreed with P2): P2 builds the engine first (its build step 1, after
+M3) and owns it, the buses, breath, snort and `A.effort`; P3 plugs hoof sounds, scuffs and gallop wind into it.
+Whichever is actually built first builds the engine. `hoofSound` stays as it is until P3.
+- Buses: `master` -> limiter (`DynamicsCompressor`, stops clipping when many hooves land together) -> speakers.
+  Under it four gains: `hooves` (footfalls, skid, scuffs), `body` (breath, snort), `voice` (whinny, chewing),
+  `world` (cart, gallop wind, later surfaces). The `body` bus ducks a little under loud hoof hits. One Volume
+  slider plus per-bus sliders in a drawer Sound section (greyed while Sound is off, via `AVAIL`).
+- `SOUND.play(kind, { animal, part, time, vol, len, prio })`: a one-shot voice scheduled at `time` (default
+  `actx.currentTime` + a few ms, minus `actx.outputLatency` where the browser gives it). The animation is the
+  clock: a footfall or a breath turn calls `play`; audio never drives motion. `animal` = `A`, `part` = which source
+  on it (`hoofFL`, `pair3.hoofR`, `nose` ...).
+- `SOUND.loop(kind, { animal })` only for truly continuous sounds (cart rumble, gallop wind): gain / filter set each
+  frame with `setTargetAtTime`, no clicks. Breath does not use loops (P2: scheduled one-shots).
+- Position: a cheap pan + distance gain from the camera per voice (StereoPanner + gain, not HRTF), so the far end of
+  a long horse is quieter and to the side.
+- Voice cap with priority: about 12 hoof voices and a few body / voice voices at once. Hooves outrank breath, so on a
+  phone breath drops first. Footfalls that land within ~20 ms of each other merge into one fuller hit (louder by
+  about the square root of the count, slightly lower pitch), then the quietest / farthest are dropped. Long horse
+  breath: one nose source by default (P2's suggestion; P2 asks the user).
+- Nodes are made per hit and disconnected when they end (as today); a counter makes leaks testable.
+
+#### Hoof sounds on the beat
+- Today: one generic thud on each of his own touchdowns, louder with speed. Already on the beat; sections are silent.
+- Each hit is layered: a low body thump (weight; bigger with the hoof's downward speed at touchdown and with gait),
+  a short turf thud (grass dampens the "clop" - a duller hit than on a road), and a light grass / grit tick. Small
+  random pitch and filter per hoof so no two hits sound the same; fronts slightly heavier than hinds; heavier and
+  more dragged when he's tired (reads P2's `A.effort`).
+- The rhythm then comes out by itself: walk 4 even soft beats; trot 2 beats (the diagonal pair lands together and
+  merges into one fuller hit); canter 3 beats and a silent moment; gallop 4 quick beats, heaviest, and a silence
+  in the suspension. A test checks those counts per stride.
+- Also: a short scuff when a hoof slides (squaring up after a stop, the skid), a heavier double hit on the rear
+  landing (exists), and quiet airflow at the gallop (world bus, off when standing).
+- Surface hook: hits read a `SURF` recipe (grass today), so a road or sand patch later is a new recipe, not new code.
+
+#### Dust and grass flicks
+- The ground is grass, so the main effect is turf: small dark clods and bits of grass kicked back as the hoof pushes
+  off at canter and gallop, plus a faint low dust haze that hangs a moment. The skid throws a spray of turf and a
+  bigger puff. Walk and trot: almost nothing (a rare blade at the trot).
+- Weight: clods fly on a real 9.8 m/s2 arc, bounce once and lie still a moment before fading; dust rises a little,
+  spreads, drifts with the breeze (`state.wind`) and settles. Nothing floats up and away.
+- Built from fixed pools, no allocation per frame: one InstancedMesh of clods (~256) and one instanced soft-quad
+  dust mesh (~128, faded where it meets the ground so no hard edges), lit to match the sun.
+- Long horse: every pair emits at its own lift-off, with a spawn budget per frame; far pairs make dust only, very far
+  or off-screen pairs make nothing. Auto quality gets a new first step: halve the particle budget before thinning
+  grass.
+- Drawer: an "Effects" section with a Dust toggle (and, if wanted, hoofprints - see questions).
+
+#### Camera
+- Today the camera (OrbitControls) follows `horse.position` on the ground, eased; it never bobs or shakes.
+- Shake ("trauma" model): an event adds trauma (skid ~0.5, rear landing ~0.4, gallop footfall ~0.03 if wanted);
+  the shake is trauma squared, made of a few smooth noise waves (not random jitter), a few cm and under 1 degree,
+  decaying in ~0.4 s. It is added after `controls.update()` and `camClose()` and taken off again before the next
+  update, so it never drifts the orbit or fights Keep out.
+- Gait follow (optional, off by default as the roadmap says): the camera target takes a small, low-passed share of
+  the withers' rise and fall at the canter / gallop (~25 %), so you feel the wave without the view bouncing. On a
+  long horse it follows his own front only.
+- A "Camera shake" toggle and a "Follow gait" toggle in the Camera section. The phone's Reduce Motion setting
+  (`prefers-reduced-motion`) starts both off.
+- Hot spots: main loop (camera block), drawer UI, keydown (if keys are added). Named in each commit.
+
+#### Ears forward when galloping straight
+- Today his ears pin back with speed (`sstep(4.5, 10, v)` in `poseSecondary`). Proposed: at a straight canter /
+  gallop (little turning or bend) they prick forward toward where he's going; they still go back when annoyed, on
+  the skid, Spook and sharp turns. The ears sit in the same block as P2's head nods, so whoever builds second
+  rebases onto the first.
+
+#### Build order (each step pushed live in feel.html so the user can try it)
+1. `footfall(A, leg, info)` event (the sound engine itself comes from P2's step 1; P3 builds it only if it goes first).
+2. New hoof sounds on his own legs, per gait. 3. Sections' footfalls + merge + cap. 4. Dust and flicks on his own
+legs. 5. Long horse budget + auto quality step. 6. Skid / rear-landing shake. 7. Follow gait. 8. Ears.
+
+#### Tests (new, in tests/horse-tests/)
+- snd1.js: counts footfall events and merged hits per stride for each gait (walk 4, trot 2, canter 3, gallop 4),
+  checks the voice cap with 200 sections and that live audio nodes go back to zero after he stops.
+- dust1.js: pools never overflow, every particle ends at or above the ground, no NaN, nothing left after ~3 s still.
+- cam1.js: shake decays to zero, the camera and orbit target end exactly where they would without shake, and
+  Keep out still holds during a skid.
+- golden-mh.js and showhidden1.js must still pass with FX off / the new toggles.
+
+#### Open questions for the user
+1. Timing: after the M3 merge (recommended, above), or would you like the sound engine layer and the skid shake
+   earlier, in a fork before the freeze?
+2. Owner: P2 and P3 are both "horseback polish". Same agent for both (simplest for the shared sound engine and the
+   ears / nods block), or two?
+3. Hoof sound style: realistic dull thuds on turf, or a crisper, more "game feel" clop that reads better on a
+   phone speaker?
+4. Ground: grass only (turf clods + light haze), or do you also want dusty dirt patches / a track where dust shows
+   more? Hoofprints in the grass that fade?
+5. Camera shake on by default (small), or off until you turn it on? Follow gait off by default?
+6. Ears: OK to replace "pin back at speed" with "forward when galloping straight"?
+7. iPhone silent switch: today Safari mutes the page when the phone is on silent. Keep that, or let it play anyway
+   (Safari's audio session "playback" setting)?
+8. Long horse: about 12 hooves audible at once, the nearest units only - enough, or should a 200-section stampede
+   sound bigger (a crowd-like rumble bed under the nearest hits)?
 
 ### P4 - Saddle and above: ON HOLD
 - Saddle/pad following the back wave, girth snug while breathing, rein slack, swinging empty stirrups, rider
