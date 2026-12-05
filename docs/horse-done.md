@@ -156,6 +156,21 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   the phone it shows steady amber instead. Hot spot: drawer UI CSS.
 - Test: tests/horse-tests/pulse1.js (90 left / right, 180 standing and at a gallop, Spook, cancel) - all passed, 17 s.
 
+## Crossing himself at a walk (agent 1, long-horse-test.html 1.7.11-Long, 2026-12-05) - NOT merged yet
+
+- User (2026-12-05): "Maybe he slows down when crossing himself? (Unrealistic to gallop ... with sharp hooves over his
+  body.)" (also the answer to the stoop / jump at speed question: slow to a walk, then cross). He brakes to a walk by
+  the time his front reaches the stretch, and walks until every pair has gone over / under it (any hop or stoop still
+  on the path within his length: `humpCheck`, `CORNER.hump` in the speed target). Then he picks his gait back up.
+- Crossing the same spot again (ring): a stretch still up on an earlier hop doesn't crouch (it sank onto the one under
+  it), and he hops over it that much higher (hop + its lift + the crouch it skipped).
+- Hot spots: main loop (updateHorse speed target).
+- Tests: corner1.js 3 / 10 / 30 / 100 all ok (316 s; now also checks the speed when his front is over his body and
+  the fastest while his body crosses: 5 km/h everywhere); forced jump / stoop / push / back on 180, Spook, chan at
+  30 ok. Known: forced untangle in chan = 0.71 m (his chest swings out while backing round the channel's U-bend; was
+  0.79 before the path-growth fix), forced untangle in channarrow (1.56 m) walks into a gap too narrow (only Auto /
+  Push handle that one). queue1 / showhidden1 not rerun (no UI change).
+
 ## Cornered by his own body: the rest of the ladder (agent 1, long-horse-test.html 1.7.11-Long, 2026-12-05) - NOT merged yet
 
 User (2026-12-05): "he will try to jump over it, or the body stoops down first instead of him trying to slow down
@@ -186,8 +201,8 @@ first. And yes, do the rest as well."
 - Tests: corner1.js 3 / 10 / 30 / 100 sections all ok (304 s; Auto stoop + jumps the ring and the channels); forced
   jump / stoop / push / back / untangle on 180 + Spook at 30 all ok (44 s); queue1.js PASS (36 s); showhidden1.js
   all passed (49 s). Screenshots: Realistic horse project files agent1-cornered/ladder-*.png.
-- Open (user, 2026-12-05, discussing): how the stoop and jump look at a trot / gallop (legs keep running + ramps that
-  stretch with speed, or slow to a walk first). Bar: believable in his world, never floaty or popping.
+- Stoop / jump at a trot / gallop: user chose slow to a walk first (see "Crossing himself at a walk" above). Bar:
+  believable in his world, never floaty or popping.
 
 ## Squeeze speed + queued section presses (agent 1, long-horse-test.html 1.7.11-Long, 2026-12-05) - NOT merged yet
 

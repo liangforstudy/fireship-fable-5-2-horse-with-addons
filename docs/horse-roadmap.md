@@ -32,7 +32,8 @@ What's left, in order (summary; details further down):
    - [Step 1 + 1b DONE in long-horse-test.html 1.7.11-Long, not merged: steer away + fence (looks ahead, squeezes
      through, stuck timer -> Auto clips) + walked 90s + Clip toggle + Cornered picker (Auto / Steer / Clip) - see
      docs/horse-done.md. The rest of the ladder (jump, stoop, push aside, back up, untangle; stop and wait folded into
-     Steer) DONE 2026-12-05, same file. Still open: stoop / jump at trot and gallop (user discussing), final order.]
+     Steer) DONE 2026-12-05, same file. Crossing at a walk DONE 2026-12-05. Still open: floating stretches when he stops mid-crossing + hitbox too wide
+     (user, 2026-12-05, discuss first), final order.]
    - Long horse only (user confirmed; the plain horse is fine): Spook and the 180 turn make him clip into himself, as
      if his own body weren't a hitbox. Likely cause: the sections follow the path, so turning on the spot folds the
      chain back through his body. Long horse role.
