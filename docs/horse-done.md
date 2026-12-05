@@ -112,6 +112,16 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   follows as 1.7.6-Gait. springs.js: "default" case is now 3 / 3 (old 1 / 1 kept as "1x"); all passed (15 s):
   at 3 / 3 the tail swings ~3x further on a stop from a gallop and ~4x in turns, no blow-up, settles at rest.
 
+## Giddy up! pulse + rebase onto main 1.7.12 (agent 3, gait-fix.html 1.7.12-Gait, 2026-12-05) - NOT merged yet
+
+- Rebased three-way (base main 1.7.11, ours 1.7.11-Gait, theirs main 1.7.12): only the version line clashed; 1.7.12's
+  text-selection fix came in cleanly. Label now 1.7.12-Gait (user).
+- Giddy up! pulses amber like the 90 / 180 / Spook buttons (user: consistency), from the press (including the wait while
+  he slows to a stand) until he's back on all fours. Same `.busy` class and `turnPulse` animation, set in updateRear.
+  Hot spots: drawer UI (CSS comment only), main loop untouched.
+- Tests: pulse1.js all passed (16 s; now also Giddy up! standing and from a trot, and checks Giddy up! doesn't pulse
+  during turns); sel1.js PASS desktop + phone (77 s); stoplen1.js all passed (22 s); frontleg1.js all passed.
+
 ## Front-type section legs copy his real front legs (agent 3, gait-fix.html 1.7.11-Gait, 2026-12-05) - NOT merged yet
 
 - Bug (user, iPhone shot, walk, 10 sections, One skin): the front-type pairs on the body sections looked lighter than

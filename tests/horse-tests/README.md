@@ -30,7 +30,8 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   pair lands within 2 cm of his own leg of its kind (5 cm at the gallop). `node frontleg1.js [page] [sections] [gaits]`. ~1 min.
 - stoplen1.js - long horse stop: body stop time the same for 0 / 3 / 10 / 30 sections, section legs still within 0.25 s
   of the body stopping, no snap while braking. `node stoplen1.js [page] [counts] [gaits]`. ~20 s.
-- pulse1.js - amber pulse on the 90 / 180 / Spook buttons while their turn runs, gone when done or cancelled. ~17 s.
+- pulse1.js - amber pulse on the 90 / 180 / Spook buttons while their turn runs, and on Giddy up! until he's back on all
+  fours; gone when done or cancelled. ~16 s.
 
 ## Rider (index.html; some need window.RU / window.RD exposed - see the sed lines inside the scripts)
 - legs.js    - knee bend renders: stand, trot down/up, gallop (jockey stirrups)
