@@ -192,6 +192,24 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   the phone it shows steady amber instead. Hot spot: drawer UI CSS.
 - Test: tests/horse-tests/pulse1.js (90 left / right, 180 standing and at a gallop, Spook, cancel) - all passed, 17 s.
 
+## Standing ◀ ▶ turns ease in against a body (agent 1, long-horse-test.html 1.7.12-Long, 2026-12-05) - NOT merged yet
+
+- Rebased onto main 1.7.12 (text selection), label 1.7.12-Long.
+- Bug (user, 2026-12-05): holding ◀ ▶ while standing only stepped his hooves in place, the front never turned
+  (regression vs main 1.7.12). Cause: the "walked 90s" speed scaling for 90 / 180 also scaled the standing steer to
+  zero. Fixed: only 90 / 180 walk their turns.
+- User's idea: turning on the spot toward a body, the closer the side of his head / chest gets, the slower he turns,
+  creeping until it rests against it skin to skin, never into or across it; turning away is full speed
+  (`standTouch`; chest / poll / muzzle vs body samples of 0.3 m radius; `BODIES` list so other animals can join).
+  The fence stays out of it while turning on the spot.
+- Walking on from resting against his body, he steps round to the free way and walks along beside it (the fence and
+  its braking clamp let him turn ~0.6 rad/s from a stand instead of none, which had left him stuck -> untangle).
+- Hot spots: main loop (updateHorse standing turn, omegaF run-on while easing in), version label.
+- Tests: new standturn1.js PASS (22 s: open ground turns 129 deg in 2 s; both ways into the channel stop at -0.01 /
+  +0.01 m surface gap and rest there; away 48 deg/s; walking on goes along, 7.3 m, no move across); corner1.js
+  3 / 10 / 30 / 100 all ok (264 s); forced moves 180 / Spook / chan ok except the known chan untangle 0.70 m;
+  queue1 PASS (32 s); showhidden1 all passed (42 s); sel1 PASS (73 s).
+
 ## Crossing himself at a walk (agent 1, long-horse-test.html 1.7.11-Long, 2026-12-05) - NOT merged yet
 
 - User (2026-12-05): "Maybe he slows down when crossing himself? (Unrealistic to gallop ... with sharp hooves over his

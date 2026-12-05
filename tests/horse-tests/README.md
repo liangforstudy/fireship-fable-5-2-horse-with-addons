@@ -110,6 +110,8 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
                dead end, gallop / walk in; chanwide = 4.4 m; 30+ sections; measured until Auto first clips; prints the
                top speed in the gap; env MODES = picker moves to run, e.g. jump,stoop,push,back,untangle; XLOG=1 prints
                the planned move)
+- standturn1.js - long-horse-test.html: ◀ ▶ held while standing turns him on the spot, eases in against his body and
+               rests touching it (never into it), walking on goes along it. ~25 s.
 - queue1.js   - live.html from long-horse-test.html: + / +10 / - pressed during the first section build queue up
                (+ then +10, +10, - = 20 sections). ~40 s. in Cornered = Clip and Auto, for each section count; smallest distance between two
                parts of his body > 3 m apart along it (passes >= 0.75 m), side picked and why, heading error, gait

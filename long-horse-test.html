@@ -9,10 +9,15 @@
   :root { color-scheme: dark; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #b7c9d9;
     font: 13px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff;
-    -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; }
-  /* iOS guard (1.7): no double-tap zoom and no text magnifier / callout over the UI. Pinch zoom on the view still
-     works (the canvas has touch-action: none and handles it itself); explicit touch-action rules below win over *. */
-  * { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    -webkit-font-smoothing: antialiased; }
+  /* iOS guard (1.7): no double-tap zoom anywhere. Pinch zoom on the view still works (the canvas has touch-action: none
+     and handles it itself); explicit touch-action rules below win over *.
+     Text selection (1.7.12): the game view and the controls never select or show the long-press callout (so steering,
+     dragging and fast taps can't start a selection); everything else (hints, version number, readouts) can be
+     selected and copied as normal. Keep NOSEL in the script in step with this rule. */
+  * { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #view, #toast, #split, button, label, select, input[type=range], input[type=checkbox], input[type=radio] {
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
   .glass { background: rgba(18, 22, 26, .46); backdrop-filter: blur(14px) saturate(140%);
@@ -250,7 +255,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.7.11-Long</div>
+  <div id="ver">Version 1.7.12-Long</div>
 </div>
 
 <script type="module">
@@ -321,7 +326,7 @@ function refreshAvailNow() {
 const canUse = el => { if (typeof el === 'string') el = document.getElementById(el); refreshAvail(); return !!el && !el.classList.contains('na'); };
 // iOS guard (1.7): older iOS can still zoom on a quick double tap over text / empty panel space, and a long press
 // brings up the magnifier. Second tap within 300 ms on anything that isn't a control: cancel it (controls keep
-// fast repeated taps, e.g. +10 +10). Long-press menus are blocked outside text fields.
+// fast repeated taps, e.g. +10 +10). Long-press menus are blocked over the view and the controls only.
 {
   const CTRL = 'button, input, select, textarea, a, label, canvas, #split, #joy, [role="separator"]';
   let lastEnd = 0;
@@ -330,8 +335,11 @@ const canUse = el => { if (typeof el === 'string') el = document.getElementById(
     if (quick && e.touches.length === 0 && e.changedTouches.length === 1 && !e.target.closest(CTRL)) e.preventDefault();
   }, { passive: false });
   document.addEventListener('dblclick', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); }, { passive: false });
-  document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
-  document.addEventListener('selectstart', e => { if (!e.target.closest('input, textarea, [contenteditable]')) e.preventDefault(); });
+  // no long-press menu or selection over the game view and the controls; text elsewhere selects and copies normally
+  const NOSEL = '#view, #toast, #split, button, label, select, input[type=range], input[type=checkbox], input[type=radio]';
+  const noSel = e => { const el = e.target.nodeType === 1 ? e.target : e.target.parentElement; return !!(el && el.closest(NOSEL)); };
+  document.addEventListener('contextmenu', e => { if (noSel(e)) e.preventDefault(); });
+  document.addEventListener('selectstart', e => { if (noSel(e)) e.preventDefault(); });
 }
 // tail clumps: n spring chains of 3 nodes (1/3, 2/3, tip); offsets in the horse's frame, read by the hair shader
 const CLUMP = { n: 20, off: Array.from({ length: 60 }, () => new V3()), vel: Array.from({ length: 60 }, () => new V3()), wind: new V3(), k: [], g: [], dir: [], gp: [] };
@@ -3346,6 +3354,31 @@ function selfAround(x, z, R, out) {
     for (const p of c) if (p.s > 1.5 && Math.hypot(p.x - x, p.z - z) < R) out.push(p); }
   return out;
 }
+// Turning on the spot toward a body (user, 2026-12-05): the closer the side of his head / chest gets to it, the slower
+// he turns, creeping until it touches skin to skin - never into or across it. Turning away: full speed. BODIES = what he
+// can touch: his own body now; other animals add a function here later (push {x, z, r} near x, z within R).
+const BODY_R = 0.3, _sp = [], _stP = new V3();
+const BODIES = [(x, z, R, out) => { for (const p of selfAround(x, z, R, _fp)) out.push({ x: p.x, z: p.z, r: BODY_R }); }];
+function standTouch(cmd) {
+  if (Math.abs(cmd) < 1e-4) return 1;
+  selfGrid(); chestAt(_ch);
+  // where his front ends up once his body has caught up with it (yaw -> headF swings the chest on a little further)
+  const ch = Math.cos(state.headF), sh = Math.sin(state.headF), cx = state.x + ch * (WX + 0.5), cz = state.z - sh * (WX + 0.5), ox = cx - _ch.x, oz = cz - _ch.z;
+  const F = [[cx, cz, 0.27]];   // chest, head (poll), muzzle: [x, z, radius]
+  B.head.getWorldPosition(_stP); F.push([_stP.x + ox, _stP.z + oz, 0.12]); F.push([_stP.x + ox + ch * 0.45, _stP.z + oz - sh * 0.45, 0.09]);   // (muzzle ~0.45 m on)
+  const px = state.x, pz = state.z, d = Math.sign(cmd) * 0.04, c = Math.cos(d), sn = Math.sin(d);
+  let k = 1, gmin = 9;
+  for (const [x, z, r] of F) {
+    _sp.length = 0; for (const fn of BODIES) fn(x, z, 2.5, _sp);
+    // the same point turned a little further (about his root, +y = counter-clockwise from above)
+    const ax = x - px, az = z - pz, x1 = px + ax * c + az * sn, z1 = pz - ax * sn + az * c;
+    for (const b of _sp) { const g0 = Math.hypot(b.x - x, b.z - z) - r - b.r, g1 = Math.hypot(b.x - x1, b.z - z1) - r - b.r; gmin = Math.min(gmin, g0);
+      if (g1 >= g0) continue;   // turning away from this bit
+      k = Math.min(k, g0 <= 0.03 ? 0 : Math.max(0.05, sstep(0.03, 0.7, g0))); }   // slower the closer, creeping the last bit (stops at skin contact)
+  }
+  CORNER.touch = { k, gap: gmin };   // (tests)
+  return k;
+}
 function rayFree(pts, cx, cz, th, maxD) {   // how far he can go along heading th before his body (width C) meets one
   const dx = Math.cos(th), dz = -Math.sin(th), C = FEN.C; let f = maxD;
   for (const p of pts) { const ax = p.x - cx, az = p.z - cz, al = ax * dx + az * dz; if (al <= 0 || al - C > f) continue;
@@ -3374,6 +3407,7 @@ function cornerFence(cmd, dt) {
     return cmd;
   }
   if (CORNER.R) { CORNER.stuck = 0; return 0; }   // backing up along his path (reverseStep)
+  if (state.steerSpot) { CORNER.stuck = 0; return cmd; }   // turning on the spot with ◀ ▶: standTouch eases him in against a body (no fence)
   selfGrid(); chestAt(_ch);
   if (CORNER.X) { const c = crossUpdate(dt); if (CORNER.X && CORNER.X.kind !== 'push') return c; }   // jumping / stooping across
   if (CORNER.aim) { CORNER.aim.t -= dt; cmd = clamp(2 * wrapPi(CORNER.aim.th - state.headF), -0.7, 0.7); if (CORNER.aim.t <= 0) CORNER.aim = null; }   // walking out after untangling
@@ -3410,7 +3444,7 @@ function cornerFence(cmd, dt) {
       if (f >= need && best === null) best = th; if (f > bestF) { bestF = f; far = th; } }
     // no way round: Auto goes across (stoop + jump, or push a too-narrow gap) instead of slowing down (user, 2026-12-05)
     if (best === null && CORNER.mode === 'auto' && !CORNER.X && fNow < need && cornerRung(pts, false)) { CORNER.stuck = 0; return CORNER.X && CORNER.X.kind !== 'push' ? crossUpdate(0) ?? cmd : cmd; }
-    const cap = Math.min(2, v / 0.6);   // walk round it, never spin on the spot (that swings his front into his own neck end)
+    const cap = Math.min(2, Math.max(v / 0.6, v < 0.4 ? 0.6 : 0));   // (from a stand, e.g. resting against his body: step round to the free way, slowly)   // walk round it, never spin on the spot (that swings his front into his own neck end)
     cmd = clamp(3 * wrapPi((best ?? far) - h), -cap, cap);
   }
   const vl = vForDist(fNow - FEN.HEAD - 0.3); if (vl < Math.max(v, 0.3) + 0.5) CORNER.fenceV = vl;
@@ -3421,7 +3455,7 @@ function cornerFence(cmd, dt) {
     CORNER.gapW = w; if (vg < 11.5) CORNER.fenceV = Math.min(CORNER.fenceV ?? 99, vg);
     if (w < FEN.SQ0 - 0.1 && !CORNER.X && (CORNER.mode === 'auto' || CORNER.mode === 'push')) planPush(pts);   // too narrow to squeeze: shove it apart
   } else CORNER.gapW = null;
-  if (CORNER.fenceV !== null && CORNER.fenceV < 1) { const c2 = Math.max(0.05, v / 0.9); cmd = clamp(cmd, -c2, c2); }   // braking for his body: no tight curl as he stops
+  if (CORNER.fenceV !== null && CORNER.fenceV < 1) { const c2 = Math.max(0.05, v / 0.9, v < 0.4 ? 0.6 : 0); cmd = clamp(cmd, -c2, c2); }   // braking for his body: no tight curl as he stops
   CORNER.free = fNow;
   // 3. stuck
   const blocked = wants && CORNER.fenceV !== null && CORNER.fenceV < 0.3 && v < 0.4;
@@ -4230,7 +4264,8 @@ function updateHorse(dt) {
     const rate = state.spookT >= 0 ? (state.ridden ? 2.4 : 3.1) : (state.ridden ? 0.8 : 1) * lerp(1.15, 1.25 * (1 - 0.45 * sstep(4, 11, state.v)), mv);
     cmd = Math.sign(err) * rate * clamp(Math.abs(err) / (state.spookT >= 0 ? 0.35 : 0.5), 0.15, 1);
     if (Math.abs(err) < 0.004) { state.headF = state.turnTo; cmd = 0; state.omegaF = 0; state.turnWait = 'settle'; }
-    if (cornerWanted() && state.spookT < 0) cmd *= sstep(0.1, 0.9, state.v);   // 1.7.11-Long: a long horse walks his turns, he doesn't spin on the spot first
+    if (cornerWanted() && state.spookT < 0 && !state.steerSpot) cmd *= sstep(0.1, 0.9, state.v);   // 1.7.11-Long: a long horse walks his 90s / 180s, he doesn't spin on the spot first (held ◀ ▶ while standing still turns him on the spot)
+    if (state.steerSpot && LONG.n && CORNER.mode !== 'clip') cmd *= standTouch(cmd);   // 1.7.12-Long: ...but eases in against a body and stops touching it
   }
   if (cornerCmd !== null && CORNER.H) cmd = cornerCmd;
   else cmd = cornerFence(cmd, dt);   // also during 90 / 180 walking turns
@@ -4239,6 +4274,7 @@ function updateHorse(dt) {
     const cap = Math.max(0, state.v) / CART_R; cmd = clamp(cmd, -cap, cap);
   }
   state.omegaF = damp(state.omegaF, cmd, state.spookT >= 0 ? 9 : 3.5, dt);
+  if (state.steerSpot && CORNER.touch && CORNER.touch.k < 1) state.omegaF = Math.sign(state.omegaF) === Math.sign(cmd) ? Math.min(Math.abs(state.omegaF), Math.abs(cmd)) * Math.sign(cmd) : state.omegaF;   // 1.7.12-Long: easing in against a body: no run-on
   const y0 = state.yaw, b0 = state.bend;
   let yawRate;
   if (!state.bendOn) {                                       // fallback: rigid body, front and body turn together
