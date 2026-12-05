@@ -161,3 +161,8 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
 - brainslip1.js - how far each leg pair's hoof slides along the ground before that pair starts stepping (it waits in
   its standing pose). Expect <= ~0.25 m per pair (1.7.3: up to 3.5 m, 12 sections at the walk).
   `node brainslip1.js 12 0 1` (sections, first step 0 front / 1 behind, gait 1-4). ~25 s per case.
+
+## Text selection
+- sel1.js - UI text (version number, hints) selects (Selection API + mouse drag on desktop); the game view, buttons and
+  sliders don't, and `selectstart` isn't cancelled on UI text; no page errors. Desktop + phone viewport.
+  `node sel1.js [url]` (default http://localhost:8765/live.html). ~75 s (most of it page load).

@@ -24,6 +24,32 @@ of them: record the M0 golden baseline from the main page and fork `multi-horse.
 main 1.7.11 (base 1.7.10, three-way) before your own merge - 1.7.11 touches updateLong (skinNeighbours), the coat
 shader, buildLongShapes (now the longSteps generator) and legVariant.
 
+## Text can't be selected anywhere (all pages, found 2026-12-05)
+
+User (iPhone): no text can be selected on any page, not even the version number. Not fixed in any page yet; the main
+page fix waits for the user's go-ahead (proposed as 1.7.12).
+
+Cause - three layers, all from the 1.7 iOS guard, copied into every fork:
+1. CSS `html, body { user-select: none }` and `* { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }`.
+2. Script: `document.addEventListener('selectstart', ...)` cancels every selection outside text fields, and the
+   `contextmenu` listener blocks the long-press menu outside text fields.
+3. That `selectstart` listener also throws (`e.target.closest is not a function`) whenever the target is a text node.
+
+Fix (tested with `tests/horse-tests/sel1.js`): keep "no selection, no callout" only on the game view and the controls,
+let everything else select normally.
+- Drop `user-select: none` from `html, body`, and drop `-webkit-touch-callout` / `user-select` from the `*` rule
+  (keep `touch-action: manipulation` and the tap highlight there).
+- Add: `#view, #toast, #split, button, label, select, input[type=range], input[type=checkbox], input[type=radio]
+  { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }`
+- In the iOS guard block replace the `contextmenu` / `selectstart` listeners with:
+  `const NOSEL = '<same selector>';`
+  `const noSel = e => { const el = e.target.nodeType === 1 ? e.target : e.target.parentElement; return !!(el && el.closest(NOSEL)); };`
+  and `preventDefault()` only when `noSel(e)`.
+- Hot spots: drawer CSS (top of the style block) and the iOS guard block. Nothing else changes; the double-tap guard stays.
+
+Forks: once main has it, pick it up when you rebase onto it (agents 1 and 3), or copy the same three edits into your
+own fork if the user wants it there sooner. Nobody else edits your fork for this.
+
 ## Slow stop on a long horse (agent 3)
 
 Who: opencode is allowed to take the role of agent 3 (user, 2026-12-04 21:43).
