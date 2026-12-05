@@ -339,14 +339,15 @@ Gait transitions with in-between strides:
 - Fork: `gait-life.html` from main after M3, label e.g. `<version>-Life`, horseback polish role.
 
 #### Build order (after M3 unless the user says otherwise)
-1. Shared sound engine (buses, `SOUND.play`, voice cap, duck), today's sounds moved onto it, sounding the same.
-2. Breath clock + effort + body side (flank, nostrils) with no sound; test: rate and depth after a gallop, recovery
+SOUND SKIPPED FOR NOW (user, 2026-12-06): no sound engine, breath synth or snorts in P2 for now. The breath clock is
+still built so a sound can hook onto it later; the shared engine spec stays under P3 for when sound comes back.
+Breath lab artifact kept for later. Open questions 1 and 4 (sound only) are parked.
+1. Breath clock + effort + body side (flank, nostrils), silent; test: rate and depth after a gallop, recovery
    time, 1:1 lock at canter / gallop, no phase jumps (breath1.js).
-3. Breath synth + blowing at the gallop + snort, scheduled from the clock; test checks a sound is scheduled within
-   one frame of every breath turn (Web Audio works headless, it just isn't heard).
-4. Nods, hip roll, trot hip drop from the legs; long horse per unit.
-5. Sweat sheen from effort.
-6. Transitions with in-between strides (after agent 3's merge, with Brain's ease-in).
+2. Nods, hip roll, trot hip drop from the legs; long horse per unit.
+3. Sweat sheen from effort.
+4. (parked) Shared sound engine + breath synth, blowing, snort.
+5. Transitions with in-between strides (after agent 3's merge, with Brain's ease-in).
 
 #### Open questions for the user
 1. Breath sounds: always on with Sound, or their own switch / volume slider? (Suggest: on with Sound, plus a
