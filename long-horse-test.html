@@ -215,6 +215,11 @@
     <p class="hint" data-when="longHorse">Flank tuck: in front of each pair of hind legs the belly line rises toward the leg, like a real horse's flank. Off: the rounder belly from before.</p>
     <div class="row" data-when="longHorse"><span>Cornered</span><button class="pill on" data-corner="auto">Auto</button><button class="pill" data-corner="steer">Steer</button><button class="pill" data-corner="jump">Jump</button><button class="pill" data-corner="stoop">Stoop</button><button class="pill" data-corner="push">Push</button><button class="pill" data-corner="back">Back up</button><button class="pill" data-corner="untangle">Untangle</button><button class="pill" data-corner="clip">Clip</button></div>
     <p class="hint" data-when="longHorse">Cornered (debug): what he does when a 180 or a Spook would take him through his own body. Steer: he turns to the open side, walks beside his own body like a fence and peels away past his tail end. Clip: the old way, he spins on the spot and passes through himself. Jump: he hops over his body. Stoop: the stretch in his way crouches and he steps over it. Push: a gap too narrow to squeeze through is shoved apart. Back up: he stops, backs a few steps along his own path and waits for you. Untangle: he backs along his own path until a way out opens, then walks out. Auto: goes round if he can, else stoop + jump (or push), else untangle, Clip last.</p>
+    <div class="row" data-when="longHorse sceneLen"><span>Test scene</span><button id="scGallop">Gallop at himself</button><button id="scStuck">Stuck between halves</button></div>
+    <div class="row" data-when="longHorse sceneLen"><span>Stop</span><button class="pill on" data-scstop="none">Don't</button><button class="pill" data-scstop="near">Just before</button><button class="pill" data-scstop="over">Legs over</button><button class="pill" data-scstop="past">Legs past</button></div>
+    <div class="row" data-when="longHorse sceneLen"><span>Gap</span><button class="pill on" data-scgap="tight">Tight</button><button class="pill" data-scgap="narrow">Narrow</button><button class="pill" data-scgap="wide">Wide</button></div>
+    <p class="hint" data-when="longHorse">Test scene (debug): lays his own body out round him, from where he stands, to try each Cornered option. Gallop at himself: a stretch of his body lies across his way 8-25 m ahead and he sets off at a full gallop toward it. Stop: when Stand gets pressed for you - Don't, Just before (his chest 3 m from his body), Legs over (a front hoof over his body), Legs past (both front hooves landed beyond it). Stuck between halves: he stands between two parallel stretches of himself with a dead end ahead; then press 180, Spook, Walk or a gait. Gap: Tight (about 1 m between his bodies), Narrow (1.6 m), Wide (3.8 m).</p>
+    <p class="hint" data-when="longHorse" data-why="sceneLen">Test scenes need about 40 m of body: add sections (roughly 40 or more).</p>
     <div class="row" data-when="longHorse"><span>Body</span><button id="skinB" class="pill on">One skin</button><button id="reliefB" class="pill on" data-when="oneSkin">Relief</button></div>
     <p class="hint" data-when="longHorse">Body - One skin: one continuous skin from his shoulders to his hindquarters, no seams between sections. Pieces: the old overlapping section pieces (to compare). Relief (One skin only): a soft crease between neighbouring units and a faint rib hint behind each pair of front legs; off = the plain smooth skin.</p>
     <div class="slide"><label for="gFB">Belly (F to B)</label><input id="gFB" type="range" min="0.5" max="2.5" step="0.02" value="1.18"><output id="gFBV">1.18 m</output></div>
@@ -300,6 +305,7 @@ const AVAIL = {
   springs: () => HAIR.on,                                              // Hair sliders
   brain: () => BRAIN.on,                                               // First step
   longHorse: () => LONG.n > 0,                                        // Flank tuck, Body (need body sections)
+  sceneLen: () => LONG.n > 0 && LONG.sAt[LONG.n] + 1 >= SCENE_MIN,      // Test scenes (a long enough body)
   oneSkin: () => LONG.n > 0 && SKIN.on,                                // Relief (One skin only)
   camFade: () => CAMF.mode === 'fade' || CAMF.mode === 'both',         // fade options
   oddFF: () => LONG.n % 2 === 1 && LONG.odd === 'FFB',                 // F to F gap
@@ -3459,7 +3465,8 @@ function cornerFence(cmd, dt) {
   // a forced crossing move (debug picker) goes across as soon as his body is in front of him, without going round
   if (forced && !CORNER.X && fNow < need && cornerRung(pts, false)) { CORNER.stuck = 0; if (CORNER.X && CORNER.X.kind !== 'push') return crossUpdate(0) ?? cmd; }   // (push: still brakes / steers below)
   // back up / untangle forced from the picker: once he has braked for his body ahead (no need to bump into it first)
-  if (['back', 'untangle'].includes(CORNER.mode) && !CORNER.R && fNow < need && v < 0.5 && cornerRung(pts, true)) { CORNER.stuck = 0; return 0; }
+  // (not once you've picked Stand: then he just stops at his body - test scene bug, 2026-12-05: he backed off and walked on)
+  if (['back', 'untangle'].includes(CORNER.mode) && !CORNER.R && (state.gait > 0 || state.turnTo !== null) && fNow < need && v < 0.5 && cornerRung(pts, true)) { CORNER.stuck = 0; return 0; }
   const crossing = CORNER.H && CORNER.H.phase === 'cross';   // heading into his body on purpose: don't steer round it
   if (!crossing && rayFree(pts, _ch.x, _ch.z, hi, R) < need) {
     const span = v < 1 ? 1.6 : 1.0; let best = null, bestF = -1, far = hi;
@@ -3637,6 +3644,61 @@ function cornerRung(pts, stopped) {
   return false;   // steer: stop and wait for the player
 }
 const cornerWanted = () => LONG.n > 0 && CORNER.mode !== 'clip' && !CART.on;
+// ---- 1.8.0-Long test scenes (user, 2026-12-05): lay his own body out round him in a set shape, from where he stands,
+// to compare the Cornered options and find bugs. Gallop at himself: a stretch of his body lies across his way ~10-30 m
+// ahead and he starts at a full gallop toward it (Stop: press Stand just before it, with his front legs over it, or with
+// them past it). Stuck between halves: he stands in a channel between two parallel stretches of himself, a dead end
+// ahead (Gap: how far apart they are). Nothing is saved; play on from there with any button.
+const SCENE = { stop: 'none', gap: 'tight', kind: null, D: 0, ox: 0, oz: 0, c: 1, s: 0, fired: true };
+const SCENE_W = { tight: 0.78, narrow: 1.1, wide: 2.2 };   // the two stretches' centre lines at -W and +W
+const SCENE_MIN = 40;   // m of body the scenes need
+const sceneLocal = (x, z) => (x - SCENE.ox) * SCENE.c - (z - SCENE.oz) * SCENE.s;   // metres along the scene's forward line
+function sceneStart(kind) {
+  if (!LONG.n || CART.on || state.rear >= 0 || state.pendingRear) return;
+  const Lb = LONG.sAt[LONG.n] + 1, L = [];   // local coords: +x = his heading now, his front (path head) at (hx, 0)
+  const seg = (x0, z0, x1, z1) => { const d = Math.hypot(x1 - x0, z1 - z0), k = Math.max(1, Math.ceil(d / 0.05)); for (let i = L.length ? 1 : 0; i <= k; i++) L.push([x0 + (x1 - x0) * i / k, z0 + (z1 - z0) * i / k]); };
+  const arc = (cx, cz, r, a0, a1) => { const k = Math.ceil(Math.abs(a1 - a0) * r / 0.05); for (let i = 1; i <= k; i++) { const a = a0 + (a1 - a0) * i / k; L.push([cx + r * Math.cos(a), cz + r * Math.sin(a)]); } };
+  let hx = 0;
+  if (kind === 'gallop') {   // back 2 m, U-turn (R 2.5) to run beside himself, then a quarter turn into a stretch straight across his way at x = D
+    const R = 2.5, D = clamp((Lb - 23) / 2, 8, 25);   // (his body follows him: by the time he gets there that stretch is 2 D + ~16 m back along him, keep ~6 m of it beyond)
+    seg(0, 0, -2, 0); arc(-2, -R, R, Math.PI / 2, 1.5 * Math.PI); seg(-2, -2 * R, D - 1.5, -2 * R); arc(D - 1.5, -2 * R + 1.5, 1.5, -Math.PI / 2, 0); seg(D, -2 * R + 1.5, D, Lb);
+    SCENE.D = D;
+  } else {                   // corner1.js's channel, him already well inside it, standing
+    const W = SCENE_W[SCENE.gap], Ls = clamp((Lb - 8) / 4.8, 6, 25); hx = Ls - 2.5;   // (dead end ~3.2 Ls back along him, the far stretch runs on past his tail end)
+    seg(hx, 0, -Ls * 0.6, 0); arc(-Ls * 0.6, -W / 2, W / 2, Math.PI / 2, 1.5 * Math.PI); seg(-Ls * 0.6, -W, Ls, -W); arc(Ls, 0, W, -Math.PI / 2, Math.PI / 2); seg(Ls, W, -3 * Ls, W);
+    SCENE.D = Ls + W;   // the dead end
+  }
+  const c = Math.cos(state.yaw), s = Math.sin(state.yaw), jx = state.x - 0.35 * c, jz = state.z + 0.35 * s;
+  Object.assign(SCENE, { kind, c, s, ox: jx - hx * c, oz: jz + hx * s, fired: kind !== 'gallop' || SCENE.stop === 'none', wasOver: false });
+  LONG.path.length = 0;
+  for (const [x, z] of L) LONG.path.push([SCENE.ox + x * c + z * s, SCENE.oz - x * s + z * c]);
+  // fresh start: straight, no turn, no cornered plan, no lifts (as corner1.js's reset)
+  state.headF = state.yaw; state.bend = 0; state.omegaF = 0; state.turnTo = null; state.turnWait = false; state.turnResume = -1; state.spookT = -1; state.steer = 0; state.sliding = null;
+  CORNER.H = CORNER.X = CORNER.R = CORNER.aim = CORNER.last = null; CORNER.clipT = 0; CORNER.stuck = 0; CORNER.fenceV = null; CORNER.hump = false;
+  CORNER.liftJ = CORNER.liftJraw = CORNER.liftC = CORNER.liftF = CORNER.pitchF = CORNER.foldF = CORNER.restW = 0;
+  if (kind === 'gallop') { setGait(4); state.v = GAITS[4].v; } else { setGait(0); state.v = 0; }
+  sceneSay(kind === 'gallop' ? `Galloping at his body ${SCENE.D.toFixed(0)} m ahead` + (SCENE.stop === 'none' ? '' : ', Stop: ' + { near: 'just before it', over: 'legs over it', past: 'legs past it' }[SCENE.stop]) : 'Stuck between two halves of himself');
+}
+let sceneSayT = 0;
+function sceneSay(t) { toast.show(t, 1); clearTimeout(sceneSayT); sceneSayT = setTimeout(() => toast.hide(), 2200); }
+const _scH = new V3();
+function sceneTick() {   // Gallop at himself: press Stand at the picked moment, once
+  if (SCENE.fired || SCENE.kind !== 'gallop') return;
+  const ahead = sceneLocal(state.x, state.z);
+  if (ahead > SCENE.D + 15) { SCENE.fired = true; return; }   // (well past and it never fired: give up)
+  let hit = false;
+  if (SCENE.stop === 'near') hit = ahead > SCENE.D - 3 && Math.abs((state.x - SCENE.ox) * SCENE.s + (state.z - SCENE.oz) * SCENE.c) < 6;   // his chest 3 m from that stretch (unless he went round)
+  else {   // his front hooves against his real body (wherever he meets it): over = a front hoof above it, past = both landed clear beyond it after that
+    selfGrid();
+    const keep = p => p.s > 3.5, over = [];
+    for (const b of [B.hoofL, B.hoofR]) { b.getWorldPosition(_scH); over.push(!!selfNear(_scH.x, _scH.z, BODY_R + 0.1, keep)); }
+    if (over[0] || over[1]) SCENE.wasOver = true;
+    hit = SCENE.stop === 'over' ? SCENE.wasOver : SCENE.wasOver && !over[0] && !over[1];
+  }
+  if (!hit) return;
+  SCENE.fired = true; setGait(0, true);
+  sceneSay(`Stop pressed at ${(state.v * 3.6).toFixed(0)} km/h (${{ near: 'just before his body', over: 'front legs over his body', past: 'front legs past his body' }[SCENE.stop]})`);
+}
 function startCorner(spooked) {
   const pick = pickSide(), h0 = state.headF;
   CORNER.H = { side: pick.side, why: pick.why, spook: spooked, phase: state.v > 1.8 ? 'slow' : 'turn', h0, target: Math.round(h0 / Q) * Q + pick.side * 2 * Q,
@@ -4385,6 +4447,7 @@ function updateHorse(dt) {
   tailSample();    // 1.7.9-Wind: where his hips (the tail head) really ended up last frame, before they go back under him
   restoreHips();   // long horse: his hindquarters go back under him while the legs are solved
   state.time += dt;
+  sceneTick();     // 1.8.0-Long test scene: Stop at the picked moment
   updateRear(dt);
   const cornerCmd = CORNER.H ? cornerUpdate(dt) : null;   // 1.7.10-Long: cornered by his own body (wall-following)
   const target = (state.rear >= 0 || state.pendingRear) ? 0 : CORNER.R ? -BACKV : CORNER.H ? CORNER.H.v : Math.min(GAITS[state.gait].v, CORNER.fenceV ?? 99, CORNER.hump ? GAITS[1].v : 99), v0 = state.v;   // hump: walk while his body crosses itself
@@ -4533,6 +4596,7 @@ function whinny() {
 const gaitButtons = [...document.querySelectorAll('[data-g]')].sort((a, b) => a.dataset.g - b.dataset.g);
 function setGait(i, user, noSlide) {
   if (user && i <= 0 && state.turnTo !== null && CART.on) { state.turnResume = -1; cancelTurn(); }   // Stand always stops a cart turn
+  if (user && i <= 0 && CORNER.R) CORNER.R = null;   // 1.8.0-Long: Stand calls off backing up / untangling (it walked on after you'd stopped him)
   // 1.7.3-Gait sliding stop: Stand or Walk picked at a canter / gallop -> the 180's skid (not in the shafts, not
   // rearing, not the rider's "Stopping to get off" = noSlide). Picking a faster gait during the slide calls it off.
   if (user && i <= 1 && !noSlide && state.v > 5 && !CART.on && state.rear < 0 && !state.pendingRear && state.turnWait !== 'slow')
@@ -4633,6 +4697,10 @@ for (const [id, key] of [['gFB', 'gapFB'], ['gBF', 'gapBF'], ['gFF', 'gapFF'], [
   lb.addEventListener('click', () => { BRAIN.lead = 1 - BRAIN.lead; sync(); });
   sync();
 }
+// 1.8.0-Long test scenes
+document.getElementById('scGallop').addEventListener('click', () => sceneStart('gallop'));
+document.getElementById('scStuck').addEventListener('click', () => sceneStart('stuck'));
+for (const [attr, key] of [['scstop', 'stop'], ['scgap', 'gap']]) document.querySelectorAll(`[data-${attr}]`).forEach(b => b.addEventListener('click', () => { SCENE[key] = b.dataset[attr]; document.querySelectorAll(`[data-${attr}]`).forEach(x => x.classList.toggle('on', x === b)); }));
 document.querySelectorAll('[data-corner]').forEach(b => b.addEventListener('click', () => { CORNER.mode = b.dataset.corner; document.querySelectorAll('[data-corner]').forEach(x => x.classList.toggle('on', x === b)); }));   // 1.7.10-Long
 document.getElementById('flankB').addEventListener('click', e => { LONG.flank = !LONG.flank; e.currentTarget.classList.toggle('on', LONG.flank); layoutLong(); });
 // 1.7-Skin: Body - One skin / Pieces
@@ -4896,7 +4964,7 @@ setTimeout(() => {
     horse.updateMatrixWorld(true);
     for (const L of legs) { homeWorld(L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${bodyMesh.geometry.attributes.position.count} vertices, ${bodyMesh.geometry.index.count / 3} triangles, ${boneList.length} bones`);
-    window.horse = { CORNER, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
+    window.horse = { CORNER, SCENE, sceneStart, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
     window.THREE_ = THREE;   // for the headless tests
     availReady = true; refreshAvail();
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));

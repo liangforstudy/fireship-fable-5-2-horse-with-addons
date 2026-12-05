@@ -115,6 +115,12 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
                dead end, gallop / walk in; chanwide = 4.4 m; 30+ sections; measured until Auto first clips; prints the
                top speed in the gap; env MODES = picker moves to run, e.g. jump,stoop,push,back,untangle; XLOG=1 prints
                the planned move)
+- scene1.js   - long-horse-test.html: the drawer's Test scene buttons for every Cornered option (60 fps, seeded):
+               gallop-<none|near|over|past> = Gallop at himself with that Stop; stuck-<tight|narrow|wide>-<180|spook|walk>
+               = Stuck between halves then that move. Prints closest clearance (3D, < 0.75 m = clipping), what he did,
+               when Stop fired and how fast, top speed over his body, how he ended. `node scene1.js "" 60` ~200 s;
+               args: [page] [counts] [scenes] [modes]; AT=1 prints when / where the closest moment was; SHOTS=1 saves
+               top views. Known FAILs (2026-12-05): every stuck-tight / stuck-narrow 180 and Spook (he turns into his body).
 - standturn1.js - long-horse-test.html: ◀ ▶ held while standing turns him on the spot, eases in against his body and
                rests touching it (never into it), walking on goes along it. ~25 s.
 - queue1.js   - live.html from long-horse-test.html: + / +10 / - pressed during the first section build queue up

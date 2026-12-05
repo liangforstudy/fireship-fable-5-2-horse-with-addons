@@ -245,6 +245,23 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   the phone it shows steady amber instead. Hot spot: drawer UI CSS.
 - Test: tests/horse-tests/pulse1.js (90 left / right, 180 standing and at a gallop, Spook, cancel) - all passed, 17 s.
 
+## Test scenes: gallop at himself, stuck between halves (agent 1, long-horse-test.html 1.8.0-Long, 2026-12-05) - in the fork, not merged
+- User's ask: 2 in-game tests to pick the best ladder option and find bugs. Long horse drawer (Show hidden rule
+  `sceneLen`: about 40 m of body, 40+ sections): Test scene: Gallop at himself / Stuck between halves; Stop: Don't / Just
+  before (chest 3 m from it) / Legs over (a front hoof over his real body) / Legs past (both front hooves clear beyond
+  it after that); Gap: Tight (~1 m between his bodies) / Narrow (1.6 m) / Wide (3.8 m). Laid out from where he stands,
+  in his heading: gallop = a stretch of his body across his way (8-25 m ahead, sized so it's still there when he
+  arrives), he starts at full gallop; stuck = corner1's channel with him standing well inside it, dead end ahead.
+- Bug fixed: Back up / Untangle started backing (then walked on) after you'd pressed Stand at his body; now they only
+  start while he still wants to go, and Stand calls off a back-up in progress.
+- Found, not fixed: a 180 or Spook in a Tight or Narrow channel goes through his body in every option (he starts the
+  turn before any rung; closest 0.0-0.3 m). Steer / Back / Untangle / Push at a gallop go off along his body instead of
+  over it (so Stop never fires). After crossing at a walk he stays at a walk until his whole body has crossed (with
+  200 sections that's minutes) - question for the user.
+- Tests: new scene1.js at 60 sections: all gallop and walk-on scenes ok, 22 FAILs = the 180 / Spook in a channel bug
+  (199 s); 40 and 200 sections spot checks ok (91 s); showhidden1 PASS (40 s). Hot spots: main loop (updateHorse
+  calls sceneTick), drawer UI (Test scene rows), setGait (Stand clears CORNER.R).
+
 ## Over his own body: walk on his back, rest on it when stopped (agent 1, long-horse-test.html 1.7.12-Long, 2026-12-05) - DONE, merged as Version 1.8.0
 
 User (2026-12-05, with a drawing): legs prefer not to touch his body. Walking or faster, the pairs going over step with
