@@ -22,7 +22,7 @@ This file is the PLAN only (what's next). Done work: [horse-done.md](horse-done.
 [coordination.md](coordination.md). Agent rules: [AGENTS.md](../AGENTS.md).
 
 ## Current status (2026-12-04, updated 2026-12-05)
-Main page: Version 1.8.0 (2026-12-05). The pre-rewrite merges are in (wind 1.7.10, skin / camera 1.7.11, gait fix
+Main page: Version 1.8.1 (2026-12-06: basket within the rider's reach, Give apple amber pulse; on top of 1.8.0). The pre-rewrite merges are in (wind 1.7.10, skin / camera 1.7.11, gait fix
 1.7.13, long horse path / clipping 1.8.0); next is the M0 golden baseline from 1.8.0 (docs/coordination.md).
 What's left, in order (summary; details further down):
 0. Tail root fix: DONE, merged into horse-main.html as Version 1.7.3 (2026-12-03 19:00).

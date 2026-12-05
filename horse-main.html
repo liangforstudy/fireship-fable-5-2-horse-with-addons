@@ -33,13 +33,13 @@
   button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   /* 90 / 180 / Spook / Giddy up! running: amber pulse that ramps up quickly, then fades out slowly, until the turn is done
      (1.7.11-Gait, user). Just the existing .busy class from turnUI(), not a hide / grey mechanism. */
-  #turns button.busy { background: rgba(255,255,255,.32); animation: turnPulse 1.1s infinite; }
+  #turns button.busy, #feedBtn.busy { background: rgba(255,255,255,.32); animation: turnPulse 1.1s infinite; }   /* 1.8.1: Give apple too */
   @keyframes turnPulse {
     0%   { background: rgba(255,255,255,.14); box-shadow: 0 0 0 0 rgba(255,170,40,0); animation-timing-function: cubic-bezier(.2,.7,.4,1); }
     14%  { background: rgba(255,168,36,.95); box-shadow: 0 0 14px 2px rgba(255,170,40,.75); color: #1b1305; animation-timing-function: cubic-bezier(.45,0,.75,.6); }
     100% { background: rgba(255,255,255,.14); box-shadow: 0 0 0 0 rgba(255,170,40,0); }
   }
-  @media (prefers-reduced-motion: reduce) { #turns button.busy { animation: none; background: rgba(255,168,36,.85); color: #1b1305; } }
+  @media (prefers-reduced-motion: reduce) { #turns button.busy, #feedBtn.busy { animation: none; background: rgba(255,168,36,.85); color: #1b1305; } }
   /* ONE "Show hidden buttons" system (v1.5): a control that doesn't apply right now gets .na from refreshAvail()
      (rules in AVAIL, listed on the element as data-when / data-why). Hidden normally, greyed out with Show hidden
      buttons on. Nothing hides or greys itself any other way (no own class, no bare disabled, no style.display).
@@ -199,7 +199,7 @@
     <p class="hint" data-when="rider">Get off / on: he gets off on the horse's left side (the horse stops first if moving). On foot, walk him back to the ring by the left shoulder and press Get on. Anthro walks on two legs, Horse-like on all fours. Jump off: vaults off at speed and lands running. Steer: who the joystick / WASD moves while he's off (Shift = run).</p>
     <p class="hint">Add rider: saddles up and adds a rider, or takes him off.</p>
     <p class="hint" id="feedWhy" data-when="rider" data-why="apples">Give apple: no apples in reach. Turn the basket on or hitch the cart.</p>
-    <p class="hint" data-when="rider">Clothes on / off. Trot: how he rides the trot. Anthro: his body, anthro or shaped like his horse. Basket: apples behind the saddle (off: he reaches to the cart). Give apple: feed the horse now (he also does it by himself when standing).</p>
+    <p class="hint" data-when="rider">Clothes on / off. Trot: how he rides the trot. Anthro: his body, anthro or shaped like his horse. Basket: apples behind the saddle (off: he reaches to the cart). Give apple: feed the horse now, or as soon as he stands still (the button glows amber until he has eaten it; press again while it waits to cancel). He also does it by himself when standing.</p>
   </section>
   <section>
     <h2>Cart</h2>
@@ -263,7 +263,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.8.0</div>
+  <div id="ver">Version 1.8.1</div>
 </div>
 
 <script type="module">
@@ -1572,8 +1572,8 @@ function updateRear(dt) {
 /* apple feeding idle: he takes an apple from the basket (or reaches all the way to the cart), holds it out,
    the horse turns his head round, takes it with a crunch and chews. The apple appears in his hand where the
    basket walls (or the heap) hide it, so the basket and the cart never run out. */
-const FEED = { t: -1, next: 6, far: false, grabbed: false, eaten: false, apple: null, mouth: null, hand: new V3() };
-const BASKET = { g: null, RX: 0.13, RZ: 0.15, H: 0.13 };
+const FEED = { t: -1, next: 6, want: false, far: false, grabbed: false, eaten: false, apple: null, mouth: null, hand: new V3() };
+const BASKET = { g: null, RX: 0.13, RZ: 0.15, H: 0.13, X: -0.39, Y: 0.125 };   // X, Y: where it sits (horse space; Y above the back)
 const _fT = new V3(), _fH = new V3(), _fS = new V3(), _fM = new V3();
 function buildBasket() {
   const { RX, RZ, H } = BASKET, parts = [], cA = new THREE.Color(0xc39558), cB = new THREE.Color(0xae7f45), cS = new THREE.Color(0x94673a);
@@ -1588,8 +1588,11 @@ function buildBasket() {
   { const pts = []; for (let i = 0; i < 64; i++) pts.push(ell(i / 64 * TAU, H + 0.008));                // rim
     parts.push({ g: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 64, 0.011, 6, true), c: cS }); }
   parts.push({ g: new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2).scale(RX, 1, RZ).translate(0, 0.004, 0), c: cB });   // base
-  const pitch = Math.atan2((topY(-0.31) - topY(-0.59)), 0.28), cx = -0.45, cy = topY(cx) + 0.125;
-  const holder = new THREE.Group(); holder.position.set(cx - REST.hips[0], cy - REST.hips[1], -REST.hips[2]); holder.rotation.z = pitch;
+  // 1.8.1: right behind the cantle, on the loin (it used to sit on the hips, which a long horse carries to the
+  // far end of the line, out of the rider's reach). The loin stays with his front half however long he is, and the
+  // body is only opened up behind it at J_CUT, so the basket stays in reach on the long horse and while he grows.
+  const cx = BASKET.X, pitch = Math.atan2(topY(cx + 0.14) - topY(cx - 0.14), 0.28), cy = topY(cx) + BASKET.Y;
+  const holder = new THREE.Group(); holder.position.set(cx - REST.loin[0], cy - REST.loin[1], -REST.loin[2]); holder.rotation.z = pitch;
   const m = new THREE.Mesh(mergeParts(parts), makeWoodMaterial()); m.castShadow = m.receiveShadow = true; holder.add(m);
   // two leather thongs tie it to the cantle
   const lm = new THREE.MeshStandardMaterial({ color: C_LEATHER, roughness: 0.6 });
@@ -1603,7 +1606,7 @@ function buildBasket() {
     apples.setColorAt(i, c.set([0xb3201a, 0xc8361f, 0x8e1414, 0xd0802a][i % 4])); });
   apples.castShadow = true; apples.computeBoundingSphere(); holder.add(apples);
   BASKET.g = holder; BASKET.inside = new THREE.Object3D(); BASKET.inside.position.set(0.0, H * 0.35, 0.05); holder.add(BASKET.inside);
-  holder.visible = false; B.hips.add(holder);
+  holder.visible = false; B.loin.add(holder);
   // the apple in his hand, and the spot at the horse's lips where it goes
   FEED.apple = new THREE.Mesh(ag, new THREE.MeshStandardMaterial({ color: 0xb3201a, roughness: 0.38 })); FEED.apple.castShadow = true; FEED.apple.visible = false;
   FEED.mouth = new THREE.Object3D(); const mp = HP(0.66, 0.085); FEED.mouth.position.set(mp[0] - REST.head[0], mp[1] - REST.head[1], 0); B.head.add(FEED.mouth);
@@ -1652,10 +1655,17 @@ function crunch(v = 1, wet = 0) {
   src.connect(lp).connect(g).connect(master); src.start(t0, Math.random() * 0.5, 0.15);
 }
 const NOFEED = { w: 0, tgt: null, twist: 0, lean: 0, roll: 0, look: 0 }, FD = { ...NOFEED };
-let feedCan = null;
+let feedCan = null, feedBtn = null;
 function updateFeed(dt) {
   const F = FEED, can = basketOn || cartReachable();
   if (feedCan !== can) { feedCan = can; refreshAvail(); }
+  {   // 1.8.1: Give apple pulses amber like 90 / 180 / Spook / Giddy up! (same .busy class) from the press - including
+      // the wait until he stands still - until the apple is eaten and his arm is back (user, 2026-12-06; was a toast)
+    if (F.want && (!state.ridden || !can)) F.want = false;     // rider off, or no apples left in reach: the wait is off
+    if (F.want && F.t < 0 && startFeed()) F.want = false;
+    const busy = F.want || F.t >= 0; feedBtn ||= document.getElementById('feedBtn');
+    if (feedBtn && feedBtn.classList.contains('busy') !== busy) feedBtn.classList.toggle('busy', busy);
+  }
   // idle: every so often, when he's standing still with a rider, it's apple time
   const calm = state.ridden && state.idle && state.v < 0.05 && state.turnTo === null && state.rear < 0 && (basketOn || cartReachable());
   if (F.t < 0) { F.next = calm ? F.next - dt : Math.max(F.next, 4); if (F.next <= 0) { if (!startFeed()) F.next = 4; } }
@@ -4710,8 +4720,9 @@ function toggleCart() { cartWant = !cartWant; cartBtn.textContent = cartWant ? '
 cartBtn.addEventListener('click', () => { initAudio(); toggleCart(); });
 const basketBtn = document.getElementById('basketBtn');
 basketBtn.addEventListener('click', () => { basketOn = !basketOn; basketBtn.classList.toggle('on', basketOn); });
-document.getElementById('feedBtn').addEventListener('click', () => { initAudio();
-  if (!startFeed()) toast.show(!basketOn && !cartReachable() ? 'No apples in reach: turn the basket on or hitch the cart' : 'Stand still first', null), setTimeout(() => toast.hide(), 1800); });
+document.getElementById('feedBtn').addEventListener('click', () => { initAudio();   // 1.8.1: no toast - the button pulses amber (updateFeed)
+  if (FEED.want) FEED.want = false;                       // pressed again while waiting: never mind
+  else if (FEED.t < 0 && !startFeed()) FEED.want = true; });   // moving: he feeds as soon as he stands still
 const tackBtn = document.getElementById('tack');
 const clothesBtn = document.getElementById('clothes');
 clothesBtn.addEventListener('click', () => { clothesOn = !clothesOn; clothesBtn.classList.toggle('on', clothesOn); showRider(clothesOn ? 'Dressing rider…' : 'Undressing rider…'); });

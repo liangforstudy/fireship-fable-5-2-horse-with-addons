@@ -6,6 +6,19 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
 
 ## Main page versions (horse-main.html)
 
+- Version 1.8.1 (pushed 2026-12-06, user asked for it straight on main as 1.8.1, no fork):
+  - Basket within the rider's reach: it sat on the hips bone, which the long horse carries to the far end of the line,
+    so with sections the basket rode at his tail (up to 33 m from the rider at 30 sections). Now it sits on the loin,
+    right behind the cantle (horse x -0.39, BASKET.X / BASKET.Y), which stays with his front half however long he is
+    and while sections are being added. Plain horse: about the same spot as before (8 cm further forward).
+  - Give apple pulses amber like 90 / 180 / Spook / Giddy up! (same .busy class + turnPulse) instead of the old
+    "Stand still first" toast: from the press, through the wait while he's moving (he feeds as soon as he stands still;
+    press again while it waits to cancel), until the apple is eaten. His own idle feeding pulses it too (user).
+  - Hot spots: drawer CSS (.busy selector), the Give apple click handler, updateFeed, buildBasket (basket now on
+    B.loin), version number. Rider hint text updated.
+  - Tests: new basket1.js (0 / 1 / 3 / 10 / 30 sections, stand / walk / gallop / 180, growing 0 -> 22 while walking,
+    apple from the basket at 30 sections) all ok, 119 s (main 1.8.0 fails it: 33.6 m at 30 sections); new
+    feedpulse1.js all passed, 32 s; pulse1.js all passed, 19 s; showhidden1.js all passed, 51 s.
 - Version 1.8.0 (pushed 2026-12-05, user approved: "agent 1 can merge whatever he has done so far as main v1.8.0"):
   long-horse-test.html merged (three-way: base main 1.7.12, ours long-horse-test.html 1.7.12-Long, theirs main 1.7.13).
   Brings "Cornered by his own body": steer away on 180 / Spook (wall-following), the fence (looks ahead, squeezes

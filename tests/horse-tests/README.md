@@ -35,6 +35,11 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   fours; gone when done or cancelled. ~16 s.
 
 ## Rider (index.html; some need window.RU / window.RD exposed - see the sed lines inside the scripts)
+- basket1.js - apple basket stays in the rider's reach (1.8.1): seat -> basket distance for 0 / 1 / 3 / 10 / 30 sections
+  (stand, walk, gallop, 180), while growing with + / +10, and an apple from the basket at 30 sections; side views in
+  /tmp/basket-<page>-n<N>.png. `node basket1.js [page]` (env PW, CHROME, REACH). ~2 min.
+- feedpulse1.js - Give apple amber pulse (1.8.1): press standing, press while walking (waits), press again (cancels),
+  his own idle feeding. Self-contained copy like pulse1.js. `node feedpulse1.js [page]`. ~35 s.
 - legs.js    - knee bend renders: stand, trot down/up, gallop (jockey stirrups)
 - tail.js    - rider tail stays attached at the trot and gallop
 - post2.js   - rising trot: rises per stride (expects 2 in 2 strides) + side filmstrip
