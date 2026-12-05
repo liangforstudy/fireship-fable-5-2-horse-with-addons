@@ -94,7 +94,7 @@ What's left, in order (summary; details further down):
 4. Long horse rearing - "Giddy up!" in the app: DONE, merged into horse-main.html as Version 1.7.8 (2026-12-04).
    The smooth "bowl" back needs a bendy spine: handed to the multi-horse rewrite (step after M3, below).
 5. After the rewrite: wind and rider carry on (rider: saddle types + the two saddle bugs, docs/rider-saddle-types.md), horse separation, rider as a second animal, horse types T1+.
-6. Not started / on hold: horseback polish P2 (gait life) and P3 (dust, sounds, camera), P4 saddle (on hold),
+6. Not started / on hold: horseback polish P2 (gait life; planned 2026-12-05, see "P2" below, lands after M3) and P3 (dust, sounds, camera), P4 saddle (on hold),
    harness on the last front pair with the cart, clumsy mounts / thrown
    off, Horse on its own (AI), pushmi-pullyu, multi-headed horse, merge into Mixmo.
 
@@ -212,14 +212,147 @@ one fixed ripple.
 
 P0 and P1 are done - see horse-done.md.
 
-### P2 - More life in the gaits: NEXT
-- Walk: four-beat head nod, slight hip roll. Trot: each hip drops a little on its stance side.
-- Breathing: ribcage swells, deeper after galloping; nostrils flare.
-- Sweat sheen after a long gallop, fading at rest.
-- Gait transitions with a couple of in-between strides instead of a straight blend.
-- Changed: on a long horse these run per unit with Brain timing (each unit's ribcage breathes and its hips roll with
-  its own legs). In-between strides overlap with Brain's ease-in per pair - build them together.
-- DONE: the belly bulge in front of his own hind legs can be a real flank tuck (Flank tuck toggle, Version 1.6).
+### P2 - More life in the gaits: PLANNED (plan 2026-12-05, not started, waiting for the user's answers)
+Scope (unchanged): walk four-beat head nod and hip roll, trot hip drop on the stance side, breathing (ribcage swell,
+deeper after galloping, nostril flare), sweat sheen after a long gallop, gait transitions with a couple of in-between
+strides. On a long horse these follow each unit's Brain timing. New (user, 2026-12-05): breathing paired with a
+synthesized sound engine built into the page.
+
+#### What's there today (horse-main.html 1.7.12)
+- Breathing: one line in `poseSecondary`, `B.ribs.scale` on a sine of `state.time` whose rate and depth follow
+  `state.wind` (speed, damped over ~0.3 s). So he breathes faster the moment he speeds up and calms down the moment he
+  stops, with no memory of effort, no link to the stride, no nostrils, no sound.
+- Nod: `poseSecondary`, a pure sine of `state.phase` (2 per stride under 2.6 m/s, 1 per stride above), plus the gallop
+  neck pump (`WAVE.chest`). Not tied to which hoof is actually down, so it drifts during transitions.
+- Transitions: 1.7.3-Gait made the legs re-time at touchdown (each leg keeps its own offset), so nothing sticks or
+  sinks, but the body itself just blends speed; there's no strike-off or change-over stride you can see.
+- Sound: a small Web Audio engine already exists (`initAudio`, `master`, a shared 1 s noise buffer, `hoofSound`,
+  `skidSound`, `whinny`, `crunch`, the cart rumble), all synthesized, no asset files, behind the Sound button. It
+  starts on the first tap (iOS rule). Every sound is fire-and-forget straight into `master`.
+
+#### Can breathing come from a synthesized audio engine? Yes, but the clock must live in the animation
+Recommendation: build the breath sound as a synth in the existing engine, but don't let the audio drive the body.
+One breath clock in the simulation drives both the body and the sound; the sound listens to it.
+Why not audio-driven:
+- The audio clock (`actx.currentTime`) only exists after the first tap, stops when Sound is off or the tab is in the
+  background, and doesn't exist in the headless tests. If it drove the ribs, he'd stop breathing with the sound off.
+- The M0 golden baseline and every Playwright test step frames at a fixed dt. A sim clock is deterministic; an
+  audio clock isn't.
+- At the canter and gallop a real horse breathes exactly once per stride (locomotor-respiratory coupling: the gut
+  swings like a piston against the diaphragm, so he breathes out as the leading foreleg lands and in during the
+  flight). The stride clock is `state.phase`, which lives in the sim, so the breath has to be locked to it there.
+- Multi-horse: each animal gets its own breath clock (`A.breath`); the sound engine stays one shared thing.
+
+How they stay in sync:
+- `BREATH` (later `A.breath`): `phase` 0..1 (0 = start of breathing in, ~0.45 = start of breathing out), `rate`,
+  `depth`, `effort`, `coupled` 0..1.
+- Free-running (stand, walk, trot): rate and depth come from `effort`. Rest ~12 breaths a minute, deep and slow;
+  just after a hard gallop ~70 a minute, big flank heaves, nostrils wide.
+- Coupled (canter, gallop): the breath phase is pulled onto the stride (`coupled` eases 0 -> 1 over ~2 strides when
+  he canters, back over ~2 breaths when he slows). The pull is a soft phase correction on the rate, never a jump,
+  so nothing pops.
+- Sound: when the breath clock crosses the start of an in-breath or an out-breath, the engine schedules that sound
+  at `actx.currentTime + a few ms`, length = the clock's predicted time to the next turn, loudness = depth. The body
+  and the sound read the same phase, so they can't drift apart; at worst the sound is one audio buffer late
+  (~10-40 ms on an iPhone, under what the eye notices). `actx.outputLatency` can pull it earlier if needed.
+
+Effort (what makes breathing "deeper after galloping"):
+- `effort` 0..1 rises with work (speed, accelerating, rearing, the skid, pulling the cart, a rider) and falls slowly
+  at rest. Recovery is game-time, not real: real horses take several minutes; suggested ~30-40 s from a long
+  gallop to calm, so you see it happen (open question 3).
+- The same `effort` feeds: breath rate / depth / loudness, nostril flare, a slightly lower head and wider stance
+  standing after work, the occasional "blowing out" snort as he recovers, and later the sweat sheen (coat shader
+  uniform, builds after ~20 s of hard work, fades over a minute or two; darker coat where the tack and neck rub).
+
+Body side of a breath (weight, not float):
+- Today the whole ribcage bone scales. Real breathing shows mostly at the flank and the belly behind the ribs, with
+  only a small rise of the barrel. Plan: a small flank / belly bulge (ribs bone scale plus a little `loin` bone
+  move), nostril flare (nostril shape already tagged `nostril` in the coat painter: scale a small head-local bump),
+  and at high effort a short head bob on the out-breath when standing. The sound and the flank move together; the
+  out-breath is the quick, heavy half.
+- Coupled breathing at the gallop doesn't need extra motion: the gallop wave and neck pump already do it; the
+  breath just rides on them, with the nostrils opening each stride.
+
+Synth design (all Web Audio, no files, reuses `noiseBuf`):
+- Horses breathe only through the nose, so a breath is airflow noise through two filters (a nasal band ~400-900 Hz
+  and a soft high band for the rush), with a gentle in-breath and a louder, lower out-breath. Depth sets loudness
+  and brightness; effort adds a rough edge.
+- High blowing (canter / gallop, out-breath only): the false nostril flutters, so the out-breath gets a fast
+  amplitude wobble (~40-60 Hz) - the classic gallop "brrr-huh" on every stride.
+- Snort / blow out (standing, recovering, after a Spook): one sharp out-breath with a strong flutter. The whinny
+  stays as it is.
+- Cost: a breath is ~5 audio nodes for under a second; even at the gallop (~2.3 breaths a second) that's well
+  under what the hooves already make. Volume and a "Breath sounds" switch: open question 1.
+
+Overlap with P3 sounds (hoof sounds per gait beat, dust, camera):
+- P2 should first turn today's loose sound functions into a small shared sound engine, so P3 builds on it instead
+  of next to it: `SOUND.play(kind, { animal, part, time, vol })`, a few buses under `master` (hooves, body /
+  breath, voice, world) so each can be mixed and muted, a cap on voices playing at once (P3 needs it for long horse
+  hooves: "a cap on how many play at once for the phone"), and a quiet duck of the breath bus under loud hoof hits.
+- Split: P2 owns the engine, buses, breath, snort and the effort value. P3 owns hoof sounds per gait beat (they can
+  read `effort` to sound heavier when he's tired), dust and the camera. The current `hoofSound` stays as it is
+  until P3.
+
+Head nods, hip roll and hip drop (driven by the legs, not by a sine):
+- Walk: the head nods twice per stride, dropping as each foreleg takes weight. Drive it from the two front legs'
+  real stance (`L.stance`, `L.u`) instead of `state.phase`, so it stays right through transitions, stops and
+  turns. Hips roll a little toward the hind leg in stance (pelvis z on `B.hips`).
+- Trot: the head stays almost still (a sound horse's head barely nods at the trot; a clear nod reads as lame), so
+  the trot nod goes down to a small, even one per diagonal. Each hip drops a little on its stance side.
+- Canter: one big nod per stride, head and neck rising as the leading foreleg lands, lowering at the hind push.
+- Gallop: keep the neck pump; add the breath on top.
+- Long horse: each unit's hip roll and drop follow its own Brain-timed legs (the pairs already know when they're
+  down); nods stay on his own head and neck.
+
+Gait transitions with in-between strides:
+- Upward: walk -> trot a couple of quicker, shorter steps, then the diagonal; trot -> canter a strike-off (weight
+  back, forehand lifts, outside hind starts, head up); canter -> gallop the stride just lengthens.
+- Downward: gallop -> canter a slower, rounder stride; canter -> trot one broken stride (head down, a jolt through
+  the back); trot -> walk one short shuffle.
+- How: a transition controller that waits for the right footfall before switching, then plays 1-2 strides of
+  in-between keys (`KEYS` style) and hands over. Speed still blends; only the leg pattern and body / head events
+  are timed.
+- This is the gait engine itself, which agent 3 owns and is changing now (gait-fix.html), and it overlaps Brain's
+  ease-in per pair (agents 1 and 3). So transitions come last in P2, after agent 3's work is merged, built with the
+  Brain ease-in (roadmap rule). Tests: trans1.js must stay green; a new trans2.js checks the strike-off waits for
+  the right hoof and that nothing sinks or slides.
+
+#### Where P2 lands relative to the multi-horse rewrite
+- Not before M0: anything added now would go into the golden baseline and then be renamed by hand in M1, and the
+  merge queue (gait-fix -> long horse path) is already full.
+- Build after M3 is merged, on the per-animal shape: `A.breath`, `A.effort`, nods and hip roll in the per-animal
+  pose functions. It's the first natural user of "sound engine shared, not per animal", and it gets M5 scale for
+  free (a smaller animal breathes faster and higher).
+- One part can go now without touching anything frozen: a small standalone sound lab page (`breath-lab.html`, no
+  horse, just the synth with sliders: effort, gait, rate, flutter, volume, a play button), so the user can tune
+  how the breath, blowing and snort sound by ear on the iPhone while the rewrite runs. When P2 starts, the tuned
+  synth code is pasted into the fork. Only with the user's OK (open question 5).
+- Fork: `gait-life.html` from main after M3, label e.g. `<version>-Life`, horseback polish role.
+
+#### Build order (after M3 unless the user says otherwise)
+1. Shared sound engine (buses, `SOUND.play`, voice cap, duck), today's sounds moved onto it, sounding the same.
+2. Breath clock + effort + body side (flank, nostrils) with no sound; test: rate and depth after a gallop, recovery
+   time, 1:1 lock at canter / gallop, no phase jumps (breath1.js).
+3. Breath synth + blowing at the gallop + snort, scheduled from the clock; test checks a sound is scheduled within
+   one frame of every breath turn (Web Audio works headless, it just isn't heard).
+4. Nods, hip roll, trot hip drop from the legs; long horse per unit.
+5. Sweat sheen from effort.
+6. Transitions with in-between strides (after agent 3's merge, with Brain's ease-in).
+
+#### Open questions for the user
+1. Breath sounds: always on with Sound, or their own switch / volume slider? (Suggest: on with Sound, plus a
+   "Breath" volume slider in the Sound section.)
+2. Long horse: he has one nose, so suggest one breath sound from the head, with the flank swell rippling back
+   through the units along the Brain timing. Or should every unit breathe on its own (stylized, more chaotic)?
+3. Recovery after a gallop: game-quick (~30-40 s, suggested) or closer to real (a few minutes)?
+4. Character sounds: snorts and blowing out while recovering, a snort after a Spook. Want them? How often?
+5. OK to build the standalone breath sound lab now (no horse, nothing frozen touched), and the rest after M3?
+6. Should "stylized what-if" push the breath bigger than real (visible heaving, louder blowing), or keep it subtle?
+
+References: locomotor-respiratory coupling in horses
+(https://madbarn.com/research/the-mechanical-coupling-of-lung-ventilation-to-locomotion-in-the-horse,
+https://madbarn.com/research/the-effects-of-locomotor-respiratory-coupling-on-the-pattern-of-breathing-in-horses),
+https://en.wikipedia.org/wiki/Respiratory_system_of_the_horse, https://thehorse.com/149688/understanding-your-horses-engine-during-exercise/.
 
 ### P3 - Feedback and feel: NOT STARTED
 - Hoof dust and grass flicks at canter/gallop; hoof sounds matched to each gait's beat.
