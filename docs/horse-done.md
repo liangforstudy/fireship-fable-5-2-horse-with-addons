@@ -6,6 +6,22 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
 
 ## Main page versions (horse-main.html)
 
+- Version 1.8.3 (pushed 2026-12-06, user asked for it on main after 1.8.2):
+  - Apple handover picker (rider section, "Handover"; user: "Both, with buttons so that I can choose"). The bug: his hand
+    went straight for the horse's mouth while the head was still coming round, so the arm stretched to 1.74x its length
+    (still 1.43x with the head fully round); there since the feature, not from 1.8.1. Meet halfway (default): the hand
+    only goes 0.9 of the arm's reach toward the mouth and the horse's neck and head bend to it (feedHeadIK: CCD over
+    head / neck3 / neck2 / neck1, per-bone limits, blended in and out) - no stretch. Wait, then reach: the hand holds the
+    apple by his thigh until the head is round, the head comes half the way, then he reaches (max stretch 1.24x; the
+    timeline after the reach is 0.8 s later). Old: as before. The long reach to the cart keeps its stretch in every mode.
+  - Giddy up! with the cart hitched when he has 6+ legs (1+ body sections): the cart is behind his sections, so his
+    front can rear (user). New AVAIL rule `rear` (`!CART.on || LONG.n > 0`) on the Giddy up! button; rearUp() checks it,
+    so Space and tapping the horse follow it too. Plain horse in the shafts: hidden as before (it already did nothing).
+  - Hot spots: drawer markup (Handover row + hint, data-when="rear" on Giddy up!), AVAIL, rearUp, updateFeed, updateTack
+    (feedHeadIK after the horse's pose: head / neck bones), version number.
+  - Tests: new handover1.js all passed (55 s: Old 1.74x, Meet 1.00x, Wait 1.24x; lips within 1.6 / 3.3 / 2.8 cm of the
+    apple at the bite; shafts hide Giddy up!; 6 legs + cart rears, cart moves at most 0.4 cm a frame); pulse1.js (21 s),
+    feedpulse1.js (34 s), showhidden1.js (54 s) all passed.
 - Version 1.8.1 (pushed 2026-12-06, user asked for it straight on main as 1.8.1, no fork):
   - Basket within the rider's reach: it sat on the hips bone, which the long horse carries to the far end of the line,
     so with sections the basket rode at his tail (up to 33 m from the rider at 30 sections). Now it sits on the loin,

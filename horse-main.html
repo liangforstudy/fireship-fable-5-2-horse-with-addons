@@ -152,7 +152,7 @@
       <button id="tR">90&deg; &#8631;</button>
       <button id="tU">&#10226; 180&deg;</button>
       <button id="tK">Spook</button>
-      <button id="rear">Giddy up!</button>
+      <button id="rear" data-when="rear">Giddy up!</button>
     </div>
     <p class="hint">◀ ▶ steer while held. 90° / 180° turn. Spook: spin round on the haunches. Giddy up!: he rears up on his hind legs (or tap the horse).</p>
   </section>
@@ -196,6 +196,8 @@
       <button id="jumpBtn" class="pill" data-when="seated">Jump off (J)</button>
       <button id="ctrlBtn" class="pill" data-when="riderOff">Steer: Horse (V)</button>
     </div>
+    <div class="row" data-when="rider"><span>Handover</span><button class="pill on" data-hand="meet">Meet halfway</button><button class="pill" data-hand="wait">Wait, then reach</button><button class="pill" data-hand="old">Old</button></div>
+    <p class="hint" data-when="rider">Handover: how the apple gets from his hand to the horse's mouth. Meet halfway: his arm only reaches as far as it can and the horse brings his head round to the hand. Wait, then reach: he holds the apple by his thigh until the head is round, the head comes part of the way, then he reaches. Old: his hand goes straight for the mouth (the arm stretches). The long reach to the cart still stretches.</p>
     <p class="hint" data-when="rider">Get off / on: he gets off on the horse's left side (the horse stops first if moving). On foot, walk him back to the ring by the left shoulder and press Get on. Anthro walks on two legs, Horse-like on all fours. Jump off: vaults off at speed and lands running. Steer: who the joystick / WASD moves while he's off (Shift = run).</p>
     <p class="hint">Add rider: saddles up and adds a rider, or takes him off.</p>
     <p class="hint" id="feedWhy" data-when="rider" data-why="apples">Give apple: no apples in reach. Turn the basket on or hitch the cart.</p>
@@ -263,7 +265,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.8.2</div>
+  <div id="ver">Version 1.8.3</div>
 </div>
 
 <script type="module">
@@ -297,6 +299,7 @@ const AVAIL = {
   onfoot: () => riderAdded && RF.mode === 'foot' && RF.ctrl === 'rider', // on-screen joystick + Get on
   apples: () => basketOn || cartReachable(),                           // Give apple
   fastGaits: () => !CART.on,                                           // Canter / Gallop (not in the shafts)
+  rear: () => !CART.on || LONG.n > 0,                                  // Giddy up! (1.8.3: 6+ legs = the cart is hitched behind his sections, his front is free)
   springs: () => HAIR.on,                                              // Hair sliders
   brain: () => BRAIN.on,                                               // First step
   longHorse: () => LONG.n > 0,                                        // Flank tuck, Body (need body sections)
@@ -1623,7 +1626,7 @@ function updateRear(dt) {
 /* apple feeding idle: he takes an apple from the basket (or reaches all the way to the cart), holds it out,
    the horse turns his head round, takes it with a crunch and chews. The apple appears in his hand where the
    basket walls (or the heap) hide it, so the basket and the cart never run out. */
-const FEED = { t: -1, next: 6, want: false, far: false, grabbed: false, eaten: false, apple: null, mouth: null, hand: new V3() };
+const FEED = { t: -1, next: 6, want: false, mode: 'meet', far: false, grabbed: false, eaten: false, apple: null, mouth: null, hand: new V3() };
 const BASKET = { g: null, RX: 0.13, RZ: 0.15, H: 0.13, X: -0.39, Y: 0.125 };   // X, Y: where it sits (horse space; Y above the back)
 const _fT = new V3(), _fH = new V3(), _fS = new V3(), _fM = new V3();
 function buildBasket() {
@@ -1705,7 +1708,25 @@ function crunch(v = 1, wet = 0) {
   const g = actx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35 * v, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.07 + 0.05 * wet);
   src.connect(lp).connect(g).connect(master); src.start(t0, Math.random() * 0.5, 0.15);
 }
-const NOFEED = { w: 0, tgt: null, twist: 0, lean: 0, roll: 0, look: 0 }, FD = { ...NOFEED };
+// 1.8.3: the horse's neck and head bend so his lips come to the meeting point (CCD over head, neck3, neck2, neck1, a
+// little per bone), blended in by fd.meetW. Runs after his own pose each frame, so nothing builds up.
+const _ikP = new V3(), _ikM = new V3(), _ikT = new V3(), _ikA = new V3(), _ikB = new V3(), _ikQ = new THREE.Quaternion(), _ikPq = new THREE.Quaternion();
+function feedHeadIK(fd) {
+  if (!fd || !(fd.meetW > 0.001) || !FEED.mouth) return;
+  const chain = [B.head, B.neck3, B.neck2, B.neck1], lim = [0.5, 0.35, 0.35, 0.3];
+  B.neck1.updateMatrixWorld(true); FEED.mouth.getWorldPosition(_ikM);
+  _ikT.copy(_ikM).lerp(fd.meet, fd.meetW);
+  for (let it = 0; it < 3; it++) chain.forEach((bone, i) => {
+    bone.getWorldPosition(_ikP); FEED.mouth.getWorldPosition(_ikM);
+    _ikA.subVectors(_ikM, _ikP); _ikB.subVectors(_ikT, _ikP); if (_ikA.lengthSq() < 1e-6 || _ikB.lengthSq() < 1e-6) return;
+    _ikQ.setFromUnitVectors(_ikA.normalize(), _ikB.normalize());
+    const ang = 2 * Math.acos(clamp(_ikQ.w, -1, 1)), max = lim[i] / 3; if (ang > max) _ikQ.slerp(_ikPq.identity(), 1 - max / ang).normalize();
+    bone.parent.getWorldQuaternion(_ikPq);                                 // world rotation -> the bone's local frame
+    bone.quaternion.premultiply(_ikQ.premultiply(_ikPq.clone().invert()).multiply(_ikPq));
+    bone.updateMatrixWorld(true);
+  });
+}
+const NOFEED = { w: 0, tgt: null, twist: 0, lean: 0, roll: 0, look: 0, meetW: 0 }, FD = { ...NOFEED, meet: new V3() };
 let feedCan = null, feedBtn = null;
 function updateFeed(dt) {
   const F = FEED, can = basketOn || cartReachable();
@@ -1721,21 +1742,36 @@ function updateFeed(dt) {
   const calm = state.ridden && state.idle && state.v < 0.05 && state.turnTo === null && state.rear < 0 && (basketOn || cartReachable());
   if (F.t < 0) { F.next = calm ? F.next - dt : Math.max(F.next, 4); if (F.next <= 0) { if (!startFeed()) F.next = 4; } }
   if (F.t < 0) { state.feedF = damp(state.feedF || 0, 0, 3, dt); state.chew = 0; return NOFEED; }
-  F.t += dt; const t = F.t, o = F.far ? 0.7 : 0;                   // the long reach to the cart takes a bit longer
+  F.t += dt; const t = F.t, o0 = F.far ? 0.7 : 0;                  // the long reach to the cart takes a bit longer
+  const wait = F.mode === 'wait' && !F.far, o = o0 + (wait ? 0.8 : 0);   // 1.8.3 Wait, then reach: everything from the reach to the mouth on is later
   if ((state.v > 0.3 || state.rear >= 0 || state.turnTo !== null) && t < 2.6 + o) { F.t = 2.6 + o; F.eaten = true; F.apple.visible = false; }   // moved off: he gives up
-  const reach = sstep(0, 0.8 + o, F.t), bring = sstep(1.05 + o, 2.1 + o, F.t), back = sstep(2.6 + o, 3.5 + o, F.t);
-  if (F.t > 0.85 + o && !F.grabbed) { F.grabbed = true; F.apple.visible = true; }          // hand is down inside: an apple appears in it
+  const reach = sstep(0, 0.8 + o0, F.t), bring = sstep(1.05 + o, 2.1 + o, F.t), back = sstep(2.6 + o, 3.5 + o, F.t);
+  const hold = wait ? sstep(1.0 + o0, 1.75 + o0, F.t) : 0;          // ...meanwhile the hand comes up out of the basket and waits by his thigh
+  if (F.t > 0.85 + o0 && !F.grabbed) { F.grabbed = true; F.apple.visible = true; }          // hand is down inside: an apple appears in it
   if (F.t > 2.45 + o && !F.eaten) { F.eaten = true; F.apple.visible = false; crunch(0.7, 0.1); setTimeout(() => crunch(0.5, 0.15), 110); F.chewT = F.t + 0.38; F.chewN = 0; }
   if (F.eaten && F.chewT && F.t >= F.chewT && F.t < 4.3 + o) {             // chewing: one crunch per jaw cycle, softer and wetter each time
     crunch(Math.max(0.16, 0.42 - 0.05 * F.chewN), Math.min(1, 0.2 + 0.15 * F.chewN)); F.chewN++; F.chewT += TAU / 15; }
   feedSource(_fS); F.mouth.getWorldPosition(_fM);
+  // 1.8.3 handover (user picks, rider section): Meet halfway = the hand only goes as far as the arm reaches, toward the
+  // mouth, and the horse's head comes the rest of the way (feedHeadIK); Wait = the hand waits by his thigh until the head
+  // is round, the head comes half the way, then the hand reaches (stretching what's left); Old = straight to the mouth.
+  FD.meetW = 0;
+  if (!F.far && F.mode !== 'old' && riderArms && riderUp) {
+    const S = riderArms.sides[0]; riderUp.localToWorld(_fT.copy(S.sh));             // shoulder (last frame)
+    const R = (S.a + S.b) * 0.9 * riderUp.getWorldScale(_fH).x, dm = _fM.distanceTo(_fT);
+    FD.meet.copy(_fM); if (dm > R) FD.meet.sub(_fT).multiplyScalar(R / dm).add(_fT);   // the meeting point: within his reach, on the way to the mouth
+    FD.meetW = (F.mode === 'wait' ? 0.5 : 1) * bring * (1 - sstep(2.5 + o, 3.3 + o, F.t));
+    if (F.mode === 'meet') _fM.copy(FD.meet);
+    else _fM.lerp(FD.meet, 0.5);                                                      // wait: the head comes half the way, the hand the rest
+    if (wait) { riderUp.localToWorld(_fH.set(S.sh.x + 0.12, S.sh.y - 0.3, S.sh.z + 0.12 * Math.sign(S.s || 1))); _fS.lerp(_fH, hold); }
+  }
   FD.tgt = _fS.lerp(_fM, bring); FD.w = reach * (1 - back);
   FD.twist = (F.far ? -0.85 : -0.6) * reach * (1 - bring) - 0.12 * bring * (1 - back);
   FD.lean = (F.far ? 0.32 : 0.14) * reach * (1 - bring);
   FD.roll = (F.far ? 0.2 : 0.1) * reach * (1 - bring) + 0.16 * bring * (1 - back);
   FD.look = -0.3 * bring * (1 - back);
   // the horse turns his head round to take it, chews, then turns back
-  state.feedF = sstep(1.05 + o, 2.2 + o, F.t) * (1 - sstep(3.7 + o, 4.9 + o, F.t));
+  state.feedF = sstep(1.05 + o0, 2.2 + o0, F.t) * (1 - sstep(3.7 + o, 4.9 + o, F.t));   // (Wait: the head still comes round early)
   state.chew = F.t > 2.45 + o && F.t < 4.4 + o ? 1 : 0;
   if (F.t > 5.1 + o) endFeed();
   return FD;
@@ -2162,7 +2198,7 @@ function updateTack(dt = 1 / 60) {
   if (!tack || !tack.visible) { if (FEED.t >= 0) endFeed(); state.feedF = damp(state.feedF || 0, 0, 3, dt); return; }
   if (RF.mode === 'seated' && RF.pendingOff && riderUp) { if (!state.ridden) RF.pendingOff = false; else if (state.v < 0.15) { RF.pendingOff = false; rfStartDismount(); } }
   if (RF.mode !== 'seated' && riderUp) { state.feedF = damp(state.feedF || 0, 0, 3, dt); rfUpdate(dt); rtUpdate(dt, RF.mode === 'mount' || RF.mode === 'dismount' ? RF.t > 0.85 : false, RF.mode === 'jump' ? Math.hypot(RF.vel.x, RF.vel.z) : RF.v); return; }
-  const fd = updateFeed(dt);
+  const fd = updateFeed(dt); feedHeadIK(fd);
   // keep the upper body roughly upright (counter the horse's pitch), lean into turns and back in a skid, post at the trot
   // rising trot: ONE rise per stride, timed to the diagonal with the outside foreleg swinging forward.
   // The horse's push lifts him: hips go forward and up in an arc, hover briefly, then a soft sit.
@@ -4778,6 +4814,7 @@ basketBtn.addEventListener('click', () => { basketOn = !basketOn; basketBtn.clas
 document.getElementById('feedBtn').addEventListener('click', () => { initAudio();   // 1.8.1: no toast - the button pulses amber (updateFeed)
   if (FEED.want) FEED.want = false;                       // pressed again while waiting: never mind
   else if (FEED.t < 0 && !startFeed()) FEED.want = true; });   // moving: he feeds as soon as he stands still
+document.querySelectorAll('[data-hand]').forEach(b => b.addEventListener('click', () => { FEED.mode = b.dataset.hand; document.querySelectorAll('[data-hand]').forEach(x => x.classList.toggle('on', x === b)); }));   // 1.8.3: apple handover
 const tackBtn = document.getElementById('tack');
 const clothesBtn = document.getElementById('clothes');
 clothesBtn.addEventListener('click', () => { clothesOn = !clothesOn; clothesBtn.classList.toggle('on', clothesOn); showRider(clothesOn ? 'Dressing rider…' : 'Undressing rider…'); });
@@ -4801,7 +4838,7 @@ document.getElementById('mountF').addEventListener('click', () => { rfToggle(); 
 })();
 bendBtn.addEventListener('click', () => { state.bendOn = !state.bendOn; bendBtn.classList.toggle('on', state.bendOn); });
 function rearUp() {
-  if (state.rear >= 0 || state.pendingRear || CART.on) return;   // no rearing in the shafts
+  if (state.rear >= 0 || state.pendingRear || !AVAIL.rear()) return;   // no rearing in the shafts (1.8.3: unless the cart is behind his body sections)
   if (state.gait !== 0) { const g = state.gait; setGait(0); state.resume = g; }
   state.pendingRear = true;
 }
