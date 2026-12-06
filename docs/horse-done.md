@@ -1091,3 +1091,26 @@ Still open (updated 2026-12-04; the V dip, the skin merge and the test are done 
 - The tail flicks out sideways with 1 section (his hindquarters jump between poses at the start / end of the rear) -
   not checked by eye since the centaur rear; rear1.js's tail tip jump is ~4 cm / frame, like with no sections.
 
+## Skin / camera: close-up ghost strands (agent 2, horse-skin.html 1.8.1-Skin, 2026-12-06) - fixed on the fork, not merged
+
+User (iPhone, keep out + fade, 10 sections, camera just above his croup): dithered strands through his body, "they are
+part of his body". Cause: fading his hindquarters opens a view into the long body's tube, which is open at both ends
+(his front body and his hindquarters cover them normally); its far wall, the section legs' tops tucked into it and
+the shoulder / thigh rims showed through as rings and strands. Fork refreshed from main 1.8.0, then 1.8.1 (three-way).
+Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material), `camClose` (calls the new
+`fadeCuts`, runs from the main loop), section build (`meshField`, `buildHorse`, `sculpt`, `clipBody`, `buildPiece`,
+`legVariant`, `setBodyVariant` carry a new `aCore` attribute). Main loop, drawer, keys, root / spine, saddle: not touched.
+- Each vertex gets the deepest point of its part inside the shape (`aCore`, by climbing the field's slope inward in
+  `meshField`); the fade measures the camera's distance to the surface against that core, so a part fades as a whole
+  instead of in slices. Ears: distance only.
+- The tube (w = 3) fades a whole ring at a time (by the camera's distance to its centre line); section legs blend
+  into that near the trunk (`legVariant`: w = 3 - how far above the trunk).
+- `fadeCuts`: the tube's two open ends as discs (16-angle outline, 95 % of the skin) riding his loin and hips; any of
+  the tube or what's tucked into it seen through a disc is dropped (the legs below stay).
+- Build cost: one skin + horse build ~7 % longer (core search); skinload1 first section 20.1 s vs main 19.4 s (headless).
+- Before / after: /mnt/project-files/agent2-fade/before-after-croup.jpg. Views away from the cut ends match main
+  (fade0 views B, D, E: 0 differing pixels; A / C only a slightly different dither on his own body).
+- Tests: new closefade1.js (discs set + they drop 1.2 % of the croup view) 33 s, legedge1 35 s, skinload1 36 s,
+  showhidden1 (PAGE=horse-skin.html) 42 s, basket1 97 s, feedpulse1 23 s: all passed.
+- Not fixed: camera over his withers looking back - the first sections' shoulder / hip rims show as arcs through his
+  faded front body (same on main).

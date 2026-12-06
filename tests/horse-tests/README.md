@@ -69,6 +69,9 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   requestAnimationFrame first), so its shots show no rider.
 
 ## Skin / camera (index.html from horse-skin.html)
+- closefade1.js - close-up ghost strands (1.8.1-Skin): 10 sections, keep out + fade, camera behind his croup;
+  checks the tube's open-end discs are set and that dropping what's seen through them changes the view (> 0.5 %).
+  Pictures /tmp/closefade.png and /tmp/closefade_old.png (without). `node closefade1.js [page, default index]` ~33 s.
 - legedge1.js - leg edge at the gallop (1.7.10-Skin): 5 sections, every gap at 0.5 / 1.08 m, gallops at 60 fps and
   measures how far the legs' trunk-riding edge sits from where the one skin's frames carry the same point (passes
   < 1 mm; main 1.7.10: 170 / 37 mm). Close-up to /tmp/legedge_<gap>.png. `node legedge1.js [gaps]` (env SIDE=-1 =

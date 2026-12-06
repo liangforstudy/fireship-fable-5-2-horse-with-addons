@@ -68,6 +68,10 @@ What's left, in order (summary; details further down):
      shorter than the horse, continue it straight back along his body's heading, so new sections line up in a row
      behind him; the real path takes over once he walks. Long horse role.
    - Camera close-up Fade hiding the legs: DONE, merged as Version 1.7.11 (agent 2) - see docs/horse-done.md.
+   - Close-up ghost strands with keep out + fade (user's iPhone shot 2026-12-06, camera over his croup): fixed in
+     horse-skin.html 1.8.1-Skin, not merged yet (agent 2) - see docs/horse-done.md. Still open: camera over his withers
+     looking back along a long body shows the first sections' shoulder / hip rims as arcs through his faded front body
+     (same on main; cause not found yet).
    - Amber pulse on the 90 / 180 / Spook buttons: DONE, merged as 1.7.13 (agent 3) - see docs/horse-done.md.
    - Open-items review (2026-12-04 09:08-09:35, long horse / skin agent + user):
      - BUGS (fix before the rewrite): the faint leg edge at the gallop with very short gaps (0.5 m sliders) and the ~1.2 s
