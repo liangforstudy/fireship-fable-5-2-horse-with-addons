@@ -1091,7 +1091,7 @@ Still open (updated 2026-12-04; the V dip, the skin merge and the test are done 
 - The tail flicks out sideways with 1 section (his hindquarters jump between poses at the start / end of the rear) -
   not checked by eye since the centaur rear; rear1.js's tail tip jump is ~4 cm / frame, like with no sections.
 
-## Skin / camera: close-up ghost strands (agent 2, horse-skin.html 1.8.1-Skin, 2026-12-06) - fixed on the fork, not merged
+## Skin / camera: close-up ghost strands (agent 2, horse-skin.html 1.8.1-Skin, 2026-12-06) - DONE, merged as Version 1.8.2
 
 User (iPhone, keep out + fade, 10 sections, camera just above his croup): dithered strands through his body, "they are
 part of his body". Cause: fading his hindquarters opens a view into the long body's tube, which is open at both ends
@@ -1114,3 +1114,6 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   showhidden1 (PAGE=horse-skin.html) 42 s, basket1 97 s, feedpulse1 23 s: all passed.
 - Not fixed: camera over his withers looking back - the first sections' shoulder / hip rims show as arcs through his
   faded front body (same on main).
+- Merged into horse-main.html as Version 1.8.2 (2026-12-06, user approved). Three-way: base main 1.8.1, ours the fork,
+  theirs main 1.8.1 (unchanged since the fork's refresh), so the result is the fork with the label changed;
+  horse-skin.html = 1.8.2-Skin (= main). On 1.8.2: closefade1 41 s, showhidden1 49 s, legedge1 42 s - all passed.
