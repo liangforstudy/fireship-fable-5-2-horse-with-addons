@@ -22,7 +22,7 @@ This file is the PLAN only (what's next). Done work: [horse-done.md](horse-done.
 [coordination.md](coordination.md). Agent rules: [AGENTS.md](../AGENTS.md).
 
 ## Current status (2026-12-04, updated 2026-12-05)
-Main page: Version 1.8.3 (2026-12-06: apple handover picker, Giddy up! with the cart behind 6+ legs; on top of 1.8.2). The pre-rewrite merges are in (wind 1.7.10, skin / camera 1.7.11, gait fix
+Main page: Version 1.8.4 (2026-12-06: long horse Test scenes, Cross toggle, elbow cap, wider hump; on top of 1.8.3 apple handover picker / Giddy up! with the cart behind 6+ legs). The pre-rewrite merges are in (wind 1.7.10, skin / camera 1.7.11, gait fix
 1.7.13, long horse path / clipping 1.8.0); next is the M0 golden baseline from 1.8.0 (docs/coordination.md).
 What's left, in order (summary; details further down):
 0. Tail root fix: DONE, merged into horse-main.html as Version 1.7.3 (2026-12-03 19:00).
@@ -34,7 +34,7 @@ What's left, in order (summary; details further down):
    - [MERGED as main 1.8.0 (2026-12-05). Step 1 + 1b DONE in long-horse-test.html 1.7.11-Long: steer away + fence (looks ahead, squeezes
      through, stuck timer -> Auto clips) + walked 90s + Clip toggle + Cornered picker (Auto / Steer / Clip) - see
      docs/horse-done.md. The rest of the ladder (jump, stoop, push aside, back up, untangle; stop and wait folded into
-     Steer) DONE 2026-12-05, same file. Crossing at a walk DONE 2026-12-05. Floating / hitbox: DONE 2026-12-05 (walk on his back, rest on it when stopped). Still open: final order.]
+     Steer) DONE 2026-12-05, same file. Crossing at a walk DONE 2026-12-05. Floating / hitbox: DONE 2026-12-05 (walk on his back, rest on it when stopped). Test scenes, Cross toggle, elbow cap, wider hump MERGED as 1.8.4 (2026-12-06). Still open: final order; the rest goes to the rewrite (Multi-horse rewrite, Steps: Long horse leftovers).]
    - Long horse only (user confirmed; the plain horse is fine): Spook and the 180 turn make him clip into himself, as
      if his own body weren't a hitbox. Likely cause: the sections follow the path, so turning on the spot folds the
      chain back through his body. Long horse role.
@@ -174,10 +174,14 @@ Everything about the horse exists once for the whole page:
   front of the first section. Also from the drawings: a round hip / thigh mass at the bottom of the bowl over each
   crouched pair, and a slight dip in the back between pairs. Details and what's built today (crouch of the 3 nearest
   pairs, Rear crouch / Rear spread sliders): docs/long-horse-roadmap.md, "Rearing". After M3 (sections on `A`).
-- Long horse standing turns + 180 / Spook (user, 2026-12-06): the 180 and Spook from a stand will be rebuilt on the
-  ◀ ▶ standing-turn system (ease in against a body, stop touching; front turns at most ELBOW from his body behind).
-  The whole-body solver should spread a standing turn over the first sections instead of the 30 deg elbow cap
-  (1.8.0-Long), and give real clearance where he crosses himself (now: wider hump, CROSS_PAD / CROSS_LJ).
+- Long horse leftovers for the rewrite (user, 2026-12-06; partial fixes are in main 1.8.4):
+  - Standing ◀ ▶ turns (squeeze): spread the bend over the sections behind his front (the whole-body solver), instead
+    of the 30 deg elbow cap (ELBOW) that stops the join squeezing into itself.
+  - Crossing himself (stoop + jump clip): full skin clearance where his body goes over his own body (now: a wider,
+    gentler hump, CROSS_PAD 0.8 / CROSS_LJ 1.4; his legs still reach down to his back on purpose).
+  - 180 / Spook from a stand: rebuilt on the ◀ ▶ standing-turn (arrow key) system: ease in against a body, stop
+    touching. Until then a 180 / Spook in a tight channel between two stretches of himself goes through his body in
+    every option.
 - Long horse whole-body solver (user, 2026-12-05: "good idea", the true fix for the gallop join steps): one solve
   for the whole long body each frame instead of stiff sections with their own heights. Every hoof in stance stays
   planted (with the foot planting above), each leg reaches it by IK, and ONE spine curve runs through all the shoulder
