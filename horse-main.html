@@ -196,8 +196,8 @@
       <button id="jumpBtn" class="pill" data-when="seated">Jump off (J)</button>
       <button id="ctrlBtn" class="pill" data-when="riderOff">Steer: Horse (V)</button>
     </div>
-    <div class="row" data-when="rider"><span>Handover</span><button class="pill on" data-hand="meet">Meet halfway</button><button class="pill" data-hand="wait">Wait, then reach</button><button class="pill" data-hand="old">Old</button></div>
-    <p class="hint" data-when="rider">Handover: how the apple gets from his hand to the horse's mouth. Meet halfway: his arm only reaches as far as it can and the horse brings his head round to the hand. Wait, then reach: he holds the apple by his thigh until the head is round, the head comes part of the way, then he reaches. Old: his hand goes straight for the mouth (the arm stretches). The long reach to the cart still stretches.</p>
+    <div class="row" data-when="rider basket"><span>Handover</span><button class="pill on" data-hand="meet">Meet halfway</button><button class="pill" data-hand="wait">Wait, then reach</button><button class="pill" data-hand="old">Old</button></div>
+    <p class="hint" data-when="rider basket">Handover: how the apple gets from his hand to the horse's mouth. Meet halfway: his arm only reaches as far as it can and the horse brings his head round to the hand. Wait, then reach: he holds the apple by his thigh until the head is round, the head comes part of the way, then he reaches. Old: his hand goes straight for the mouth (the arm stretches). The long reach to the cart still stretches.</p>
     <p class="hint" data-when="rider">Get off / on: he gets off on the horse's left side (the horse stops first if moving). On foot, walk him back to the ring by the left shoulder and press Get on. Anthro walks on two legs, Horse-like on all fours. Jump off: vaults off at speed and lands running. Steer: who the joystick / WASD moves while he's off (Shift = run).</p>
     <p class="hint">Add rider: saddles up and adds a rider, or takes him off.</p>
     <p class="hint" id="feedWhy" data-when="rider" data-why="apples">Give apple: no apples in reach. Turn the basket on or hitch the cart.</p>
@@ -271,7 +271,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.8.5</div>
+  <div id="ver">Version 1.8.6</div>
 </div>
 
 <script type="module">
@@ -304,6 +304,7 @@ const AVAIL = {
   riderOff: () => riderAdded && RF.mode !== 'seated',                  // Steer: Horse / Rider
   onfoot: () => riderAdded && RF.mode === 'foot' && RF.ctrl === 'rider', // on-screen joystick + Get on
   apples: () => basketOn || cartReachable(),                           // Give apple
+  basket: () => basketOn,                                              // Handover (1.8.6, user: hidden with Basket off)
   fastGaits: () => !CART.on,                                           // Canter / Gallop (not in the shafts)
   rear: () => !CART.on || LONG.n > 0,                                  // Giddy up! (1.8.3: 6+ legs = the cart is hitched behind his sections, his front is free)
   springs: () => HAIR.on,                                              // Hair sliders
@@ -4916,7 +4917,7 @@ const cartBtn = document.getElementById('cartBtn');
 function toggleCart() { cartWant = !cartWant; cartBtn.textContent = cartWant ? 'Unhitch cart' : '+ Hitch cart'; cartBtn.classList.toggle('on', cartWant); setCart(); }
 cartBtn.addEventListener('click', () => { initAudio(); toggleCart(); });
 const basketBtn = document.getElementById('basketBtn');
-basketBtn.addEventListener('click', () => { basketOn = !basketOn; basketBtn.classList.toggle('on', basketOn); });
+basketBtn.addEventListener('click', () => { basketOn = !basketOn; basketBtn.classList.toggle('on', basketOn); refreshAvail(); });
 document.getElementById('feedBtn').addEventListener('click', () => { initAudio();   // 1.8.1: no toast - the button pulses amber (updateFeed)
   if (FEED.want) FEED.want = false;                       // pressed again while waiting: never mind
   else if (FEED.t < 0 && !startFeed()) FEED.want = true; });   // moving: he feeds as soon as he stands still

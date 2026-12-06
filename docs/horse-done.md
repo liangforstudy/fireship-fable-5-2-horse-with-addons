@@ -6,6 +6,8 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
 
 ## Main page versions (horse-main.html)
 
+- Version 1.8.6 (pushed 2026-12-06, user asked on main): Handover row + its hint hidden while Basket is off (new AVAIL
+  rule `basket`, through the Show hidden buttons system; greyed with Show hidden buttons on).
 - Version 1.8.5 (pushed 2026-12-06, user asked for it straight on main): the amber pulse on 90 / 180 / Spook / Giddy up! /
   Give apple now fades back to normal (0.7 s ease-out from wherever the pulse was) when it stops, instead of snapping off.
   One helper setBusy() replaces the three .busy toggles (turnUI, updateRear, feed). Tests: pulse1, feedpulse1 passed.
