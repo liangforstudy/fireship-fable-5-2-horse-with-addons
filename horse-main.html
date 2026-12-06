@@ -271,7 +271,7 @@
     <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
     <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
   </section>
-  <div id="ver">Version 1.8.4</div>
+  <div id="ver">Version 1.8.5</div>
 </div>
 
 <script type="module">
@@ -1613,7 +1613,7 @@ function updateRear(dt) {
   {   // 1.7.12-Gait: Giddy up! pulses amber like 90 / 180 / Spook (same .busy class) from the press - including the wait
       // while he slows to a stand - until he's back on all fours (user, 2026-12-05)
     const busy = state.pendingRear || state.rear >= 0; rearBtn ||= document.getElementById('rear');
-    if (rearBtn && rearBtn.classList.contains('busy') !== busy) rearBtn.classList.toggle('busy', busy);
+    if (rearBtn) setBusy(rearBtn, busy);
   }
   if (state.rear < 0) { state.rearR = 0; state.rearOff = 0; return; }
   const t = (state.rear += dt);
@@ -1742,7 +1742,7 @@ function updateFeed(dt) {
     if (F.want && (!state.ridden || !can)) F.want = false;     // rider off, or no apples left in reach: the wait is off
     if (F.want && F.t < 0 && startFeed()) F.want = false;
     const busy = F.want || F.t >= 0; feedBtn ||= document.getElementById('feedBtn');
-    if (feedBtn && feedBtn.classList.contains('busy') !== busy) feedBtn.classList.toggle('busy', busy);
+    if (feedBtn) setBusy(feedBtn, busy);
   }
   // idle: every so often, when he's standing still with a rider, it's apple time
   const calm = state.ridden && state.idle && state.v < 0.05 && state.turnTo === null && state.rear < 0 && (basketOn || cartReachable());
@@ -4753,7 +4753,19 @@ function turnBy(dir) {          // 1 = left 90, -1 = right 90, 2 = turn around
   turnUI(dir);
 }
 function turnUI(dir) { if (dir !== undefined) state.turnDir = dir;
-  for (const [d, id] of Object.entries(turnBtns)) document.getElementById(id).classList.toggle('busy', (state.turnTo !== null || !!CORNER.H) && state.turnDir === +d); }
+  for (const [d, id] of Object.entries(turnBtns)) setBusy(document.getElementById(id), (state.turnTo !== null || !!CORNER.H) && state.turnDir === +d); }
+// Version 1.8.5: when the amber pulse stops, fade from wherever the pulse was back to normal instead of snapping off
+// (user, 2026-12-06). Grab the live colours while .busy is still on, drop the class, then animate to the resting look.
+function setBusy(el, on) {
+  if (!el || el.classList.contains('busy') === on) return;
+  if (on) { el.getAnimations?.().forEach(a => a.id === 'busyFade' && a.cancel()); el.classList.add('busy'); return; }
+  const cs = getComputedStyle(el), from = { background: cs.backgroundColor, boxShadow: cs.boxShadow, color: cs.color };
+  el.classList.remove('busy');
+  if (!el.animate) return;   // reduced motion too: a calm fade, no pulsing
+  const to = getComputedStyle(el), end = { background: to.backgroundColor, boxShadow: to.boxShadow === 'none' ? '0 0 0 0 rgba(255,170,40,0)' : to.boxShadow, color: to.color };
+  if (from.boxShadow === 'none') from.boxShadow = '0 0 0 0 rgba(255,170,40,0)';
+  el.animate([from, end], { duration: 700, easing: 'cubic-bezier(.2,.7,.4,1)', id: 'busyFade' });
+}
 function spook() {             // startle: whip round 180 on the haunches, then trot off if he was standing
   if (state.rear >= 0 || state.pendingRear || state.spookT >= 0 || (CORNER.H && CORNER.H.spook)) return;
   if (cornerWanted()) { if (CORNER.H) endCorner('cancel'); startCorner(true); return; }   // 1.7.10-Long

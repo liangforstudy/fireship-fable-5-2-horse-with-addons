@@ -6,6 +6,9 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
 
 ## Main page versions (horse-main.html)
 
+- Version 1.8.5 (pushed 2026-12-06, user asked for it straight on main): the amber pulse on 90 / 180 / Spook / Giddy up! /
+  Give apple now fades back to normal (0.7 s ease-out from wherever the pulse was) when it stops, instead of snapping off.
+  One helper setBusy() replaces the three .busy toggles (turnUI, updateRear, feed). Tests: pulse1, feedpulse1 passed.
 - Version 1.8.4 (pushed 2026-12-06, user approved: "merge agent 1 work over main"): long-horse-test.html merged (three-way:
   base main 1.8.0, ours long-horse-test.html 1.8.0-Long, theirs main 1.8.3; only the version label clashed). Brings:
   in-game Test scenes (Gallop at himself + Stop picker, Stuck between halves + Gap picker; they grow his body to the
