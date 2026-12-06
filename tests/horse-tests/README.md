@@ -124,6 +124,7 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
                when Stop fired and how fast, top speed over his body, how he ended. `node scene1.js "" 60` ~200 s;
                args: [page] [counts] [scenes] [modes]; AT=1 prints when / where the closest moment was; SHOTS=1 saves
                top views. Known FAILs (2026-12-05): every stuck-tight / stuck-narrow 180 and Spook (he turns into his body).
+               Moves also lr / rl (hold ◀ ▶ alternately, 5 s each). FAST=1: Cross = Keep going.
 - standturn1.js - long-horse-test.html: ◀ ▶ held while standing turns him on the spot, eases in against his body and
                rests touching it (never into it), walking on goes along it. ~25 s.
 - queue1.js   - live.html from long-horse-test.html: + / +10 / - pressed during the first section build queue up

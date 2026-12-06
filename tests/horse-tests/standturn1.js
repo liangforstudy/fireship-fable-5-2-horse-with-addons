@@ -44,8 +44,8 @@ fs.writeFileSync('/tmp/t/standturn.html', src);
       out[sg > 0 ? 'left' : 'right'] = { late, turned, gmin, t20: t1, back, log };
     }
     return out; });
-  let ok = Math.abs(r.open) > 30; console.log(`${ok ? 'PASS' : 'FAIL'} open ground: held 2 s, turned ${r.open.toFixed(0)} deg (want > 30)`);
-  for (const k of ['left', 'right']) { const q = r[k], o = q.gmin >= -0.02 && q.gmin < 0.1 && q.late < 1 && q.back > 15; ok = ok && o;
+  let ok = Math.abs(r.open) > 20 && Math.abs(r.open) < 33; console.log(`${ok ? 'PASS' : 'FAIL'} open ground: held 2 s, turned ${r.open.toFixed(0)} deg (want 20 .. 33: stops at the 30 deg elbow with his body behind)`);
+  for (const k of ['left', 'right']) { const q = r[k], o = q.gmin >= -0.02 && (q.gmin < 0.1 || Math.abs(q.turned) < 33) && q.late < 1 && q.back > 15;   // touching it, or stopped by the 30 deg elbow first ok = ok && o;
     console.log(`${o ? 'PASS' : 'FAIL'} channel, held ${k} 8 s: turned ${q.turned.toFixed(0)} deg (last 3 s: ${q.late.toFixed(1)}, want < 1: resting against it), closest ${q.gmin.toFixed(2)} m (want -0.02 .. 0.1: touching, not into it), then away 1 s: ${q.back.toFixed(0)} deg (want > 15)\n   ${q.log.join(' | ')}`); }
   { const w = r.walk, o = !w.across && w.moved > 4 && w.gw > 0.5; ok = ok && o;
     console.log(`${o ? 'PASS' : 'FAIL'} walk on from resting against it (6 s): moved ${w.moved.toFixed(1)} m (want > 4), went across: ${w.across} (want false) [${w.what}], chest closest to his body ${w.gw.toFixed(2)} m centre to centre (want > 0.5)`); }

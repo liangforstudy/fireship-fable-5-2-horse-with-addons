@@ -26,6 +26,7 @@ fs.writeFileSync('/tmp/t/scene.html', src);
     await p.goto('http://localhost:8765/scene.html'); await p.waitForFunction(() => window.horse && window.__frame, null, { timeout: 180000 });
     await p.evaluate(n => horse.setLongCount(n), n);
     await p.waitForFunction(n => horse.LONG.n === n && !document.querySelector('#toast.show'), n, { timeout: 300000 });
+    await p.evaluate(f => { window.__fast = f; }, !!process.env.FAST);
     await p.evaluate(() => {
       window.__manual = true; window.__dt = 1 / 60; const h = horse, st = h.state, L = h.LONG, C = h.CORNER, R = h.renderer;
       const draw = R.render.bind(R); R.render = () => {}; window.__draw = draw;
@@ -46,15 +47,18 @@ fs.writeFileSync('/tmp/t/scene.html', src);
           return m;
         },
         run(scene, mode) {
+          T.lr = 0;
           document.querySelector(`[data-corner="${mode}"]`).click();
+          if (C.slow === !!window.__fast) document.getElementById('crossB').click();   // FAST=1: Cross = Keep going
           st.x = st.z = 0; st.yaw = st.headF = 0; st.v = 0; h.setGait(0); T.F(30);
           const [kind, a1, a2] = scene.split('-');
           if (kind === 'gallop') { document.querySelector(`[data-scstop="${a1}"]`).click(); document.getElementById('scGallop').click(); }
-          else { document.querySelector(`[data-scgap="${a1}"]`).click(); document.getElementById('scStuck').click(); T.F(60); if (a2 === '180') h.turnBy(2); else if (a2 === 'spook') h.spook(); else h.setGait(1, true); }
+          else { document.querySelector(`[data-scgap="${a1}"]`).click(); document.getElementById('scStuck').click(); T.F(60); if (a2 === '180') h.turnBy(2); else if (a2 === 'spook') h.spook(); else if (a2 === 'lr' || a2 === 'rl') T.lr = a2 === 'lr' ? 1 : -1; else h.setGait(1, true); }
           const S = h.SCENE, loc = (x, z) => (x - S.ox) * S.c - (z - S.oz) * S.s;
           const r = { worst: 1e9, kinds: new Set(), clipAt: null, stopAt: null, vOver: 0, maxLift: 0, nan: false };
           let f = 0, quiet = 0;
           for (; f < 60 * 40; f++) {
+            if (T.lr) { const ph = Math.floor(f / 300); st.steer = ph > 3 ? 0 : (ph % 2 ? -T.lr : T.lr); if (ph > 3) T.lr = 0; }   // lr: hold ◀ 5 s, ▶ 5 s, ◀ 5 s, ▶ 5 s
             const fired0 = S.fired; T.F(1);
             if (!fired0 && S.fired && st.gait === 0) r.stopAt = { t: f / 60, v: st.v, x: loc(st.x, st.z) - S.D };
             if (C.X) r.kinds.add(C.X.kind); if (C.R) r.kinds.add('back/untangle'); if (C.H) r.kinds.add('steer');

@@ -174,6 +174,10 @@ Everything about the horse exists once for the whole page:
   front of the first section. Also from the drawings: a round hip / thigh mass at the bottom of the bowl over each
   crouched pair, and a slight dip in the back between pairs. Details and what's built today (crouch of the 3 nearest
   pairs, Rear crouch / Rear spread sliders): docs/long-horse-roadmap.md, "Rearing". After M3 (sections on `A`).
+- Long horse standing turns + 180 / Spook (user, 2026-12-06): the 180 and Spook from a stand will be rebuilt on the
+  ◀ ▶ standing-turn system (ease in against a body, stop touching; front turns at most ELBOW from his body behind).
+  The whole-body solver should spread a standing turn over the first sections instead of the 30 deg elbow cap
+  (1.8.0-Long), and give real clearance where he crosses himself (now: wider hump, CROSS_PAD / CROSS_LJ).
 - Long horse whole-body solver (user, 2026-12-05: "good idea", the true fix for the gallop join steps): one solve
   for the whole long body each frame instead of stiff sections with their own heights. Every hoof in stance stays
   planted (with the foot planting above), each leg reaches it by IK, and ONE spine curve runs through all the shoulder

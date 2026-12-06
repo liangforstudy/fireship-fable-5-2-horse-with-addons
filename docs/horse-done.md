@@ -245,6 +245,27 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   the phone it shows steady amber instead. Hot spot: drawer UI CSS.
 - Test: tests/horse-tests/pulse1.js (90 left / right, 180 standing and at a gallop, Spook, cancel) - all passed, 17 s.
 
+## Test session follow-ups: elbow cap, scenes from 0 sections, Cross toggle, wider hump (agent 1, long-horse-test.html 1.8.0-Long, 2026-12-06) - in the fork, not merged
+- User's bug: ◀ to touch his body, then ▶, turned his front unit as a rigid stick on the body behind (up to 130 deg),
+  so the join folded into a sharp elbow that squeezed into itself. Partial fix until the whole-body solver: standElbow
+  stops a standing ◀ ▶ turn 30 deg (ELBOW) from the line of his body 0.5-2.5 m behind, easing in over the last 15 deg,
+  every Cornered option. Straightening up is always free.
+- User's bug: Test scenes were hidden at 0 sections. Now always shown; pressing one adds sections first (sceneGo:
+  Gallop at himself 55 m, Stuck between halves 40 m). Gallop layout keeps ~18 m of the crossed stretch beyond him
+  (was ~6 m: his rump ended up being what he crossed).
+- User's ask: Cross toggle (Long horse drawer): Slow down (walk over himself, as before) / Keep going (crosses at the
+  speed he's at; CORNER.slow gates the walk caps in crossUpdate and the hump speed target).
+- User's crossing clip (stoop + jump at a walk, the two bodies meeting at the crossing): reproduced from the side.
+  Partial fix: the hump over the crossed stretch is wider and gentler (CROSS_PAD 0.45 -> 0.8 m flat past each side,
+  CROSS_LJ 1.0 -> 1.4 m ramps), closest gap between the bodies 1.0-1.2 m -> 1.3-1.4 m. Legs still reach down to his
+  back on top (by design); skin-on-skin contact needs the whole-body solver.
+- User: 180 / Spook from a stand will be rebuilt on the ◀ ▶ standing-turn system (in the rewrite), so the
+  channel 180 / Spook clip is left for that.
+- Tests: standturn1 PASS (27 s, open-ground turn now stops at the 30 deg elbow), scene1 at 60: gallop / walk-on scenes
+  all ok (142 s) + FAST=1 (Keep going) ok (30 s), corner1 10 / 30 all ok (103 s), showhidden1 PASS (49 s), scenes from
+  0 sections grew to 53 / 39 sections and started (50 s). Hot spots: main loop (updateHorse: speed target, standing
+  turn), drawer UI (Cross toggle, Test scene rows), crossUpdate.
+
 ## Test scenes: gallop at himself, stuck between halves (agent 1, long-horse-test.html 1.8.0-Long, 2026-12-05) - in the fork, not merged
 - User's ask: 2 in-game tests to pick the best ladder option and find bugs. Long horse drawer (Show hidden rule
   `sceneLen`: about 40 m of body, 40+ sections): Test scene: Gallop at himself / Stuck between halves; Stop: Don't / Just
