@@ -115,7 +115,8 @@
   .slide { grid-template-columns: 1fr auto auto !important; gap: 0 8px !important; margin-top: 12px !important; }
   .slide label { grid-column: 1; grid-row: 1; font-size: 13px; opacity: .9; }
   .slide output { grid-column: 2; grid-row: 1; font-size: 13px; }
-  .slide .rs { grid-column: 3; grid-row: 1; padding: 0; min-height: 26px; min-width: 32px; border-radius: 999px; font-size: 14px; opacity: .3; }
+  button.small { min-height: 22px; min-width: 22px; height: 22px; padding: 0 6px; font-size: 13px; line-height: 1; }   /* small helper buttons: 22 px (user, 2026-12-07; AGENTS.md 6) */
+  .slide .rs { grid-column: 3; grid-row: 1; border-radius: 999px; opacity: .3; }
   .slide input { grid-column: 1 / -1; grid-row: 2; margin: 2px 0 0; }
   .slide.changed .rs { opacity: 1; background: rgba(255,255,255,.14); }
   /* iPhone haptic trick (from Mixmo): an invisible native switch over each button; the finger taps it and iOS ticks */
@@ -5227,7 +5228,7 @@ function camInfo() {
 document.querySelectorAll('#panel .slide').forEach(row => {
   const inp = row.querySelector('input[type=range]'); if (!inp) return;
   const def = inp.defaultValue, rs = document.createElement('button');
-  rs.type = 'button'; rs.className = 'rs'; rs.textContent = '↺'; rs.setAttribute('aria-label', 'Reset to default'); rs.title = 'Reset to default (' + def + ')';
+  rs.type = 'button'; rs.className = 'rs small'; rs.textContent = '↺'; rs.setAttribute('aria-label', 'Reset to default'); rs.title = 'Reset to default (' + def + ')';
   row.appendChild(rs);
   const mark = () => row.classList.toggle('changed', Math.abs(parseFloat(inp.value) - parseFloat(def)) > 1e-9);
   inp.addEventListener('input', mark); inp.addEventListener('change', mark);

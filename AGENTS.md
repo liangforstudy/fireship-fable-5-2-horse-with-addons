@@ -81,6 +81,8 @@ Test: `tests/horse-tests/showhidden1.js`.
 - One self-contained HTML file. three.js from the jsDelivr ESM CDN (not bundled). If it can't load (offline), show
   an in-page message instead of crashing.
 - Runs on a phone browser (iPhone). Follow Apple's Human Interface Guidelines: touch targets at least 44 px.
+  Exception (user, 2026-12-07): small helper buttons that sit beside a control, like a slider's ↺ reset, may be
+  22 px (class `small`). Only for small buttons like that - main controls stay at 44 px.
 - Text inputs: `font-size: 16px` (stops the iOS zoom on focus).
 - No `alert` / `confirm` / `prompt` - use in-page messages or confirmations.
 - A stray extra touch must not steal a two-finger drag/pinch already in progress.
