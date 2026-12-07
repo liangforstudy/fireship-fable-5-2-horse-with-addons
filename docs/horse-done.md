@@ -182,7 +182,7 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   end of the line while LONG.n > 0. Rider merged as 1.3 (30347c7).
 
 
-## Crossing test + replay recorder (agent 6, crossing-test.html 1.8.7-Crossing, 2026-12-07) - NOT merged
+## Crossing test + replay recorder (agent 6, crossing-test.html 1.8.7.1-Crossing, 2026-12-07) - NOT merged
 Built with the user in one chat (2026-12-06 / 07) as an artifact, then added as a fork on main 1.8.7.
 - Walk over himself (Dev → Test scenes, next to main's two scenes; Repeat + Across rows show while it runs): grows him to
   60 sections (a longer body stays), lays his body so a stretch lies across his way 6 m ahead, he settles 0.8 s then

@@ -79,13 +79,13 @@
   #benchHud { position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); bottom: 66px; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; pointer-events: none; padding: 5px 10px;
     border-radius: 9px; font-size: 12px; background: rgba(20,24,30,.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
     white-space: nowrap; font-variant-numeric: tabular-nums; display: none; }
-  #bScrub { flex: 1 1 auto; min-width: 40px; height: 44px; margin: 0 4px; }
-  #bTime { flex: none; min-width: 58px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  #bFrame { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+  #bScrub { flex: 1 0 100%; min-width: 0; height: 44px; margin: 0; }   /* own full-width row under the buttons */
+  #bTime { flex: none; margin-left: auto; min-width: 58px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #bFrame { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
   #bFrame button { flex: none; min-width: 44px; height: 44px; padding: 0 8px; font-size: 15px; letter-spacing: -1px; }
   #bFrame #bViewV { min-width: 56px; font-weight: 600; letter-spacing: 0; font-size: 14px; }
-  #bScrub { flex: 1 1 auto; min-width: 40px; height: 44px; margin: 0 4px; }
-  #bTime { flex: none; min-width: 52px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #bScrub { flex: 1 0 100%; min-width: 0; height: 44px; margin: 0; }   /* own full-width row under the buttons */
+  #bTime { flex: none; margin-left: auto; min-width: 52px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   #benchHud { bottom: 92px; }
   @media (min-width: 761px) { #benchHud { bottom: 156px; } }
   #ver { padding: 10px 14px 4px; font-size: 11px; opacity: .45; font-variant-numeric: tabular-nums; }
@@ -274,7 +274,7 @@
     <div id="devBody">
     <div class="devSub">
     <h3>Replay</h3>
-    <div id="bFrame"><button id="bViewV" data-when="testCam" title="Switch view (numpad 1 = side, 3 = low, 0 = free)">Side</button><button id="bPrevV" aria-label="Previous frame" title="Previous frame (, or left arrow while paused)">&#10073;&#9664;</button><button id="bPlayV" aria-label="Pause">&#10074;&#10074;</button><button id="bNextV" aria-label="Next frame" title="Next frame (. or right arrow while paused)">&#9654;&#10073;</button><input id="bScrub" type="range" min="0" max="0" step="1" value="0" aria-label="Recorded frames"><span id="bTime">live</span></div>
+    <div id="bFrame"><button id="bViewV" data-when="testCam" title="Switch view (numpad 1 = side, 3 = low, 0 = free)">Side</button><button id="bPrevV" aria-label="Previous frame" title="Previous frame (, or left arrow while paused)">&#10073;&#9664;</button><button id="bPlayV" aria-label="Pause">&#10074;&#10074;</button><button id="bNextV" aria-label="Next frame" title="Next frame (. or right arrow while paused)">&#9654;&#10073;</button><span id="bTime">live</span><input id="bScrub" type="range" min="0" max="0" step="1" value="0" aria-label="Recorded frames"></div>
     <div class="row"><span>Speed</span><button class="pill" data-bs="0.25">¼×</button><button class="pill" data-bs="0.5">½×</button><button class="pill on" data-bs="1">1×</button></div>
     <div class="slide"><label for="bRec">Record</label><input id="bRec" type="range" min="0" max="60" step="1" value="10"><output id="bRecV">10 s</output></div>
     <p class="hint">Replay works in any scene and in normal play. ❙◀ / ▶❙: previous / next frame (also the , and . keys, or ← → while paused); ▶ / ❚❚: play or pause; the bar goes back through the recording. The first button (while Walk over himself runs) switches the test camera. Speed: slow motion. On past frames the game camera stays locked on him (no lag), so he holds still in the picture as you scrub. Record keeps the last seconds of what really happened while his legs are moving (standing still isn't kept, the bar shows "still"; that time is cut out of the replay), 30 frames a second of watching (every frame when you step), 0 = off, up to 60 s; the size is an estimate once full (a phone tab gets well under the phone's memory, keep it to about 150–250 MB). Play from a past frame runs the recording forward and he carries on live from the newest one. Sounds (hooves, skids, whinny) are recorded with their frames and heard again going forward. Nothing is made up: past frames are only replayed, he can't carry on from an earlier one. Views and X-ray work on a past frame; Body and Detail by distance show from the next live frame. A rebuilt body starts a new recording.</p>
@@ -367,7 +367,7 @@
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.7-Crossing (crossing test + replay recorder, on main 1.8.7)</div>
+  <div id="ver">Version 1.8.7.1-Crossing (crossing test + replay recorder, on main 1.8.7)</div>
 </div>
 
 <script type="module">
