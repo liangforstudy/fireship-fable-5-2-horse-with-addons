@@ -40,6 +40,8 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   live exactly; replay plays every recorded hoof sound once; camera keeps its offset on past frames; Walk over himself
   grows him to 60 sections and he goes across; main's Test scene buttons stop it; no haptic switches in Dev (iPhone UA).
   `node crossing1.js [page]`. ~40 s.
+- crossdown1.js - Walk over himself: the stretch that went over stays up while his body is under it, then comes all the
+  way down, smoothly. `node crossdown1.js [page] [sections]` (SHOT=1: pictures in /tmp). ~45 s.
 
 ## Rider (index.html; some need window.RU / window.RD exposed - see the sed lines inside the scripts)
 - basket1.js - apple basket stays in the rider's reach (1.8.1): seat -> basket distance for 0 / 1 / 3 / 10 / 30 sections

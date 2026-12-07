@@ -182,7 +182,7 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   end of the line while LONG.n > 0. Rider merged as 1.3 (30347c7).
 
 
-## Crossing test + replay recorder (agent 6, crossing-test.html 1.8.7.1-Crossing, 2026-12-07) - NOT merged
+## Crossing test + replay recorder (agent 6, crossing-test.html 1.8.7.2-Crossing, 2026-12-07) - NOT merged
 Built with the user in one chat (2026-12-06 / 07) as an artifact, then added as a fork on main 1.8.7.
 - Walk over himself (Dev → Test scenes, next to main's two scenes; Repeat + Across rows show while it runs): grows him to
   60 sections (a longer body stays), lays his body so a stretch lies across his way 6 m ahead, he settles 0.8 s then
@@ -208,6 +208,10 @@ Built with the user in one chat (2026-12-06 / 07) as an artifact, then added as 
   scrub jitter). Hoof, skid and whinny sounds are kept with their frames and played again going forward one frame at a
   time. Keys: , . (and ← → while paused).
 - No haptic tick on any button in the Dev drawer (user); elsewhere as main.
+- 1.8.7.2 (user): a stretch that went over his body comes down (1.2 s) once nothing of him is left under it, instead of
+  the rest of him climbing over nothing (the lift stayed written on the path until his tail passed it). Path points of
+  one crossing share a `hop` (hopUpdate / hopK / ptLift); back up if his body comes back under it; the walk limit ends
+  too. Walk over himself runs 4 m longer to show it. Test: crossdown1.js. Not tested: backing up, crossing one spot twice.
 - Tests: crossing1.js (new, 37 s, all passed), showhidden1.js on crossing-test.html (50 s, all passed), drawer.js (2 min 25 s, no errors).
 
 ## Version 1.7.6 (user, 2026-12-03 19:45): tail Stiffness and Push default to 3.00 (were 1.00)

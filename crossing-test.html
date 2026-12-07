@@ -367,7 +367,7 @@
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.7.1-Crossing (crossing test + replay recorder, on main 1.8.7)</div>
+  <div id="ver">Version 1.8.7.2-Crossing (crossing test + replay recorder, on main 1.8.7)</div>
 </div>
 
 <script type="module">
@@ -3541,12 +3541,33 @@ function applyLongMaterials() {
 // of him passes that spot does the same, and they go when his tail end has passed. pathAt leaves them in PT.
 const PT = { l: 0, st: 0 };
 const ptStoop = q => q.st ? q.st * sstep(0, 0.6, state.time - q.stT) : 0;
+// Crossing fork (user, 2026-12-07): a stretch that went over his body comes down once nothing of him is left under it.
+// Each crossing is a "hop" shared by the path points it lifted (.hop): w = 1 up .. 0 down, eased over HOP_DOWN s. It goes
+// back up if his body comes back under it (backing up, sections added). A hop over another hop (a ring crossing the same
+// spot again: under = that hop, up = its height) comes down by that much when the lower one does.
+const HOP_DOWN = 1.2;
+const hopK = h => { if (!h) return 1; const e = sstep(0, 1, h.w); return h.under ? e * (HOOF_TOP + h.up * hopK(h.under)) / (HOOF_TOP + h.up) : e; };
+const ptLift = q => q[2] ? q[2] * hopK(q.hop) : 0;   // how high the ground tag holds him now
+function hopUpdate(dt) {
+  const P = LONG.path, hops = new Map(); let acc = 0;   // hop -> how far back along him its oldest point is
+  if (CORNER.X && CORNER.X.hop) hops.set(CORNER.X.hop, 0);
+  for (let i = 0; i < P.length; i++) { if (i) acc += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (P[i].hop) hops.set(P[i].hop, acc); }
+  if (!hops.size) return;
+  selfGrid();
+  for (const [h, s0] of hops) {
+    let held = false;   // any of his body further back than the hop (so: the stretch underneath) still on his line?
+    for (const p of CORNER.pts) { if (p.s < s0 + 2.5) continue;
+      const ax = p.x - h.ox, az = p.z - h.oz, q = ax * h.fx + az * h.fz;
+      if (q > h.a1 - 0.4 && q < h.a2 + 0.4 && Math.abs(ax * h.fz - az * h.fx) < 1.0) { held = true; break; } }
+    h.w = clamp(h.w + (held ? dt : -dt) / HOP_DOWN, 0, 1);
+  }
+}
 function pathAt(s, out) {
   const P = LONG.path; let acc = 0; PT.l = PT.st = 0;
   for (let i = 1; i < P.length; i++) {
     const a = P[i - 1], b = P[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (acc + d >= s) { const u = (s - acc) / (d || 1);
-      PT.l = lerp(a[2] || 0, b[2] || 0, u); PT.st = lerp(ptStoop(a), ptStoop(b), u);
+      PT.l = lerp(ptLift(a), ptLift(b), u); PT.st = lerp(ptStoop(a), ptStoop(b), u);
       let px = 0, pz = 0; if (a.pT !== undefined || b.pT !== undefined) { const t = q => q.pT === undefined ? 0 : sstep(0, 0.8, state.time - q.pT);
         px = lerp((a.px || 0) * t(a), (b.px || 0) * t(b), u); pz = lerp((a.pz || 0) * t(a), (b.pz || 0) * t(b), u); }
       return out.set(lerp(a[0], b[0], u) + px, 0, lerp(a[1], b[1], u) + pz); }
@@ -3706,7 +3727,7 @@ function humpCheck(dt) {
   if ((CORNER.humpT = (CORNER.humpT || 0) - dt) > 0) return; CORNER.humpT = 0.2;
   const P = LONG.path, end = LONG.n ? LONG.sAt[LONG.n] + 1 : 0; let acc = 0, on = !!(CORNER.X && CORNER.X.kind !== 'push');
   for (let i = 1; i < P.length && !on; i++) { acc += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (acc > end) break;
-    if ((P[i][2] || 0) > 0.03 || (P[i].st || 0) > 0.03) on = true; }
+    if (ptLift(P[i]) > 0.03 || (P[i].st || 0) > 0.03) on = true; }
   CORNER.hump = on;
 }
 function cornerFence(cmd, dt) {
@@ -3845,14 +3866,15 @@ function planCross(kind, pts) {
   // a longer, flatter jump at speed (he can't hop on the spot at a gallop)
   { // the stretch lying across his line crouches (a dip in it, deepest on his line); if that stretch is itself still up on
     // an earlier hop (crossing the same spot again, e.g. a ring), he hops that much higher
-    const P = LONG.path, end = LONG.sAt[LONG.n] + 1; let acc = 0, up = 0;
+    const P = LONG.path, end = LONG.sAt[LONG.n] + 1; let acc = 0, up = 0, under = null;
     for (let i = 1; i < P.length && acc < end; i++) { acc += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (acc < 2) continue;
       const ax = P[i][0] - X.ox, az = P[i][1] - X.oz, q = ax * fx + az * fz; if (q < X.T0 - 1 || q > X.T1 + 1) continue;
       const lat = Math.abs(ax * fz - az * fx); if (lat > 2.6) continue;
-      if (lat < 1.2 && q > S.a1 - 0.6 && q < S.a2 + 0.6) up = Math.max(up, P[i][2] || 0);
-      if ((P[i][2] || 0) > 0.05) continue;   // a stretch up on an earlier hop doesn't crouch: it would sink onto the one under it
+      if (lat < 1.2 && q > S.a1 - 0.6 && q < S.a2 + 0.6) { const l = ptLift(P[i]); if (l > up) { up = P[i][2]; under = P[i].hop || null; } }
+      if (ptLift(P[i]) > 0.05) continue;   // a stretch up on an earlier hop doesn't crouch: it would sink onto the one under it
       const st = cfg.drop * (1 - sstep(0.8, 2.6, lat)); if (st > (P[i].st || 0)) { if (!P[i].st) P[i].stT = state.time; P[i].st = st; } }
     X.H = up > 0.05 ? HOOF_TOP + up : HOOF_TOP - cfg.drop;   // hooves on top of that stretch (crouched, or up on an earlier crossing)
+    X.hop = { w: 1, ox: X.ox, oz: X.oz, fx, fz, a1: S.a1, a2: S.a2, under: up > 0.05 ? under : null, up };   // comes down when nothing is left under it (hopUpdate)
   }
   CORNER.X = X; CORNER.last = { move: kind === 'auto' ? 'stoop + jump' : kind, t: state.time };
   return true;
@@ -3884,11 +3906,11 @@ function crossUpdate(dt) {
   if (X.kind === 'push') { X.dist += state.v * dt; if (X.dist > X.len || X.t > 15) CORNER.X = null; return null; }
   const P0 = LONG.path[0], qc = (_ch.x - X.ox) * X.fx + (_ch.z - X.oz) * X.fz, qj = P0 ? (P0[0] - X.ox) * X.fx + (P0[1] - X.oz) * X.fz : qc - 1.3;
   const lift = q => X.H * sstep(X.T0, X.T0 + Math.max(0.3, X.R), q) * (1 - sstep(X.T1 - CROSS_LJ, X.T1, q));   // up, level over the stretch, down
-  const lc0 = lift(qc), lj0 = lift(qj), lc = restL(lc0), lj = restL(lj0);   // (raw = walking over; rest = sunk onto his body)
+  const hk = hopK(X.hop), ljP = lift(qj), lc0 = lift(qc) * hk, lj0 = ljP * hk, lc = restL(lc0), lj = restL(lj0);   // (raw = walking over; rest = sunk onto his body)
   const pf = Math.atan2(lc - lj, Math.max(0.5, qc - qj)), cp = Math.cos(pf), sp = Math.sin(pf);
   // his front tips up about his back (the cut point J), not about his feet: move his root so J stays on his line at
   // the jump's height there (pitching about the ground swung J back ~0.6 m and folded the path)
-  CORNER.liftJraw = lj0; CORNER.liftJ = lj; CORNER.liftC = lc; CORNER.pitchF = pf; CORNER.foldF = restFold(lc0);
+  CORNER.liftJraw = ljP; CORNER.liftJ = lj; CORNER.liftC = lc; CORNER.pitchF = pf; CORNER.foldF = restFold(lc0);
   CORNER.offF = J_CUT * (1 - cp) + J_Y * sp; CORNER.liftF = J_Y + lj - (J_CUT * sp + J_Y * cp);
   if (CORNER.slow) CORNER.fenceV = Math.max(GAITS[1].v, vForDist(Math.max(0, X.a1 - qc - 0.3)));   // down to a walk by the time his front is over it (Cross: Slow down)
   if (qj > X.T1 + 0.2 || X.t > 20) { CORNER.X = null; CORNER.offF = CORNER.liftJ = CORNER.liftJraw = CORNER.liftC = CORNER.liftF = CORNER.pitchF = CORNER.foldF = 0; return null; }
@@ -4351,6 +4373,8 @@ function updateLong(dt) {
   // slid along and the path never grew, so through a turn his body cut a straight chord across it.)
   else if (P.length < 2 || Math.hypot(_jw.x - P[1][0], _jw.z - P[1][1]) > 0.05) { P.unshift([_jw.x, _jw.z, CORNER.liftJraw]); if (P.length > 6000) P.length = 6000; }
   else { P[0][0] = _jw.x; P[0][1] = _jw.z; P[0][2] = CORNER.liftJraw; }
+  if (CORNER.liftJraw > 0 && CORNER.X && CORNER.X.hop && state.rear < 0 && !CORNER.R) P[0].hop = CORNER.X.hop;   // (Crossing: which hop lifted this point)
+  hopUpdate(dt);
   const need = LONG.sAt[LONG.n] + 2 * SEC_LEN + 2 + 15;   // trim far history (+15 m so he can back up along it)
   { let acc = 0; for (let i = 1; i < P.length; i++) { acc += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (acc > need) { P.length = i + 1; break; } } }
   recordHind(); brainUpdate(dt);
@@ -5292,7 +5316,7 @@ function recCapture(dt) {
   let f = REC.spare.pop();
   if (!f || f.v.length !== N) f = null;
   f = recFill(f, L, uu, false);
-  const left = Math.max(0, BENCH.Lb - BENCH.sC + 2 - BENCH.walk);
+  const left = Math.max(0, BENCH.Lb - BENCH.sC + 6 - BENCH.walk);
   f.dt = dt; f.meta = { frame: BENCH.frame, v: state.v, move: CORNER.last ? CORNER.last.move : BENCH.phase === 'settle' ? 'settling' : 'walking up', left, done: BENCH.phase === 'done' };
   f.snd = sndPend.splice(0);   // sounds since the last kept frame
   REC.frames.push(f);
@@ -5424,7 +5448,7 @@ function benchTick(dt) {
     selfGrid(); chestAt(_ch); const a = BENCH.D - benchLocal(_ch.x, _ch.z);
     if (a < 4.6 && a > 1.4 && planCross('auto')) BENCH.crossed = true;
   }
-  if (BENCH.walk > BENCH.Lb - BENCH.sC + 2 || BENCH.t > 150) {   // his tail has gone through the crossing
+  if (BENCH.walk > BENCH.Lb - BENCH.sC + 6 || BENCH.t > 150) {   // his tail has gone through the crossing and the stretch over it has come down
     if (BENCH.repeat) benchStart(); else BENCH.phase = 'done';
   }
 }
@@ -5433,7 +5457,7 @@ let hudTxt = '';
 function benchHud() {
   let t = '';
   if (BENCH.on && BENCH.phase !== 'off') {
-    const m = REC.pos >= 0 ? REC.frames[REC.pos].meta : { frame: BENCH.frame, v: state.v, move: CORNER.last ? CORNER.last.move : BENCH.phase === 'settle' ? 'settling' : 'walking up', left: Math.max(0, BENCH.Lb - BENCH.sC + 2 - BENCH.walk), done: BENCH.phase === 'done' };
+    const m = REC.pos >= 0 ? REC.frames[REC.pos].meta : { frame: BENCH.frame, v: state.v, move: CORNER.last ? CORNER.last.move : BENCH.phase === 'settle' ? 'settling' : 'walking up', left: Math.max(0, BENCH.Lb - BENCH.sC + 6 - BENCH.walk), done: BENCH.phase === 'done' };
     t = (REC.pos >= 0 ? 'replay · ' : '') + `${m.move} · ${(m.v * 3.6).toFixed(1)} km/h · ${BENCH.paused ? 'paused' : BENCH.speed + '×'}` +
       (m.done ? ' · done (Restart)' : ` · ${m.left.toFixed(0)} m to go`) + ` · frame ${m.frame}`;
   }
