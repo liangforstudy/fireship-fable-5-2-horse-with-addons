@@ -188,3 +188,6 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
 - sel1.js - UI text (version number, hints) selects (Selection API + mouse drag on desktop); the game view, buttons and
   sliders don't, and `selectstart` isn't cancelled on UI text; no page errors. Desktop + phone viewport.
   `node sel1.js [url]` (default http://localhost:8765/live.html). ~75 s (most of it page load).
+
+## UI (live.html)
+- ui1.js - 1.8.7 UI redesign: drawer and Dev order, Dev starts closed, Info overlay + camera info, floating ◀ ▶ steer, slider ↺ reset, iPhone haptic switches, and the amber pulse on a pressed Test scene / + / Add rider / Hitch cart while its build runs.

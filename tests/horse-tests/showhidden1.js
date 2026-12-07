@@ -30,6 +30,9 @@ check(!/rideOnly|off-now|'riding'/.test(src), 'source: old classes (rideOnly, of
   await p.goto('http://localhost:8765/live.html'); await p.waitForFunction(() => window.horse, null, { timeout: 120000 }); await p.waitForTimeout(500);
   await p.evaluate(() => { try { localStorage.removeItem('horseTurns.showAll'); } catch (e) {} });
   await noDraw(p);
+  // 1.8.7: most switches live in the Dev section, which starts closed on every load; open it so they can be seen
+  check(await p.evaluate(() => !document.getElementById('dev').classList.contains('open')), 'Dev starts closed');
+  await p.click('#devBtn'); check(await p.evaluate(() => getComputedStyle(document.getElementById('showAll')).display !== 'none'), 'Dev opens');
   lap('load');
   const st = sel => p.evaluate(sel => { horse.refreshAvail(); const el = document.querySelector(sel), c = getComputedStyle(el);
     return { shown: c.display !== 'none', grey: +c.opacity < 0.5 && c.pointerEvents === 'none', na: el.classList.contains('na') }; }, sel);

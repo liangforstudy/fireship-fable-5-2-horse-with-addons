@@ -33,13 +33,13 @@
   button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   /* 90 / 180 / Spook / Giddy up! running: amber pulse that ramps up quickly, then fades out slowly, until the turn is done
      (1.7.11-Gait, user). Just the existing .busy class from turnUI(), not a hide / grey mechanism. */
-  #turns button.busy, #feedBtn.busy { background: rgba(255,255,255,.32); animation: turnPulse 1.1s infinite; }   /* 1.8.1: Give apple too */
+  #turns button.busy, #feedBtn.busy, #panel button.busy { background: rgba(255,255,255,.32); animation: turnPulse 1.1s infinite; }   /* 1.8.1: Give apple too */
   @keyframes turnPulse {
     0%   { background: rgba(255,255,255,.14); box-shadow: 0 0 0 0 rgba(255,170,40,0); animation-timing-function: cubic-bezier(.2,.7,.4,1); }
     14%  { background: rgba(255,168,36,.95); box-shadow: 0 0 14px 2px rgba(255,170,40,.75); color: #1b1305; animation-timing-function: cubic-bezier(.45,0,.75,.6); }
     100% { background: rgba(255,255,255,.14); box-shadow: 0 0 0 0 rgba(255,170,40,0); }
   }
-  @media (prefers-reduced-motion: reduce) { #turns button.busy, #feedBtn.busy { animation: none; background: rgba(255,168,36,.85); color: #1b1305; } }
+  @media (prefers-reduced-motion: reduce) { #turns button.busy, #feedBtn.busy, #panel button.busy { animation: none; background: rgba(255,168,36,.85); color: #1b1305; } }
   /* ONE "Show hidden buttons" system (v1.5): a control that doesn't apply right now gets .na from refreshAvail()
      (rules in AVAIL, listed on the element as data-when / data-why). Hidden normally, greyed out with Show hidden
      buttons on. Nothing hides or greys itself any other way (no own class, no bare disabled, no style.display).
@@ -2240,15 +2240,15 @@ function buildTack() {
     ln.frustumCulled = false; scene.add(ln); reins.push(ln);
   }
 }
-let tackBuilding = null;
+let tackBuilding = null, tackLoading = false;
 async function setTack(on) {
   riderAdded = on; refreshAvail();
   if (!tack) {
     if (!on) return;
     if (!tackBuilding) tackBuilding = (async () => {
-      toast.show('Adding rider…', 0.02); await nextFrame();
+      tackLoading = true; toast.show('Adding rider…', 0.02); await nextFrame();
       buildTack(); tack.visible = false; for (const l of reins) l.visible = false; for (const m of bitMk) m.visible = false;
-      await compileQuiet([tack, BASKET.g]);
+      await compileQuiet([tack, BASKET.g]); tackLoading = false;
     })();
     await tackBuilding;
   }
@@ -4887,7 +4887,11 @@ for (const [id, key] of [['gFB', 'gapFB'], ['gBF', 'gapBF'], ['gFF', 'gapFF'], [
   sync();
 }
 // 1.8.0-Long test scenes
+let sceneWait = null;   // 1.8.7: the scene button pulses amber while his body grows for it
 async function sceneGo(kind) {   // grow his body to the scene's length first (user, 2026-12-06: the scenes were hidden at 0 sections)
+  if (sceneWait) return; sceneWait = kind; try { await sceneGo2(kind); } finally { sceneWait = null; }
+}
+async function sceneGo2(kind) {
   const len = () => LONG.n ? LONG.sAt[LONG.n] + 1 : 0;
   for (let tries = 0; len() < SCENE_MIN[kind] && LONG.n < 200 && tries < 8; tries++) {
     if (longBusy) return;   // (already growing: press again when it's done)
@@ -5258,6 +5262,26 @@ document.querySelectorAll('#panel .slide').forEach(row => {
       const f = document.activeElement; try { lb.click(); } catch (_) {} try { f?.focus?.({ preventScroll: true }); } catch (_) {} }, true);
   }
 }
+
+// 1.8.7 (user, 2026-12-07): buttons that start a build pulse amber like 90 / 180 / Spook / Giddy up! / Give apple until it's
+// done - Test scenes while his body grows, + / - body sections, Add rider, Clothes / Anthro (new rider body), Hitch cart,
+// X-ray (skeleton). The pressed button pulses while its build runs, then fades out (setBusy).
+{ const anyRider = () => Object.keys(riderBuilding).length > 0;
+  const WAIT = { scGallop: () => sceneWait === 'gallop', scStuck: () => sceneWait === 'stuck',
+    lm10: () => longBusy, lm1: () => longBusy, lp1: () => longBusy, lp10: () => longBusy,
+    tack: () => tackLoading || anyRider(), clothes: anyRider, bodyType: anyRider,
+    cartBtn: () => !!cartBuilding && !CART.built, wire: () => xrayBusy };
+  const waiting = new Map();   // button id -> time pressed (a build must start within 0.5 s, else nothing to wait for)
+  for (const id of Object.keys(WAIT)) document.getElementById(id)?.addEventListener('click', () => {   // (after the button's own handler)
+    if (WAIT[id]()) { setBusy(document.getElementById(id), true); waiting.set(id, -1); } else waiting.set(id, performance.now()); });
+  const tick = () => { const now = performance.now();
+    for (const [id, t0] of waiting) { const on = WAIT[id](), b = document.getElementById(id);
+      if (on) { setBusy(b, true); waiting.set(id, -1); }
+      else if (t0 < 0 || now - t0 > 500) { setBusy(b, false); waiting.delete(id); } }
+    // a scene can also be running from a key or a second press: follow its own flag
+    for (const id of ['scGallop', 'scStuck']) if (WAIT[id]() && !waiting.has(id)) waiting.set(id, -1);
+    requestAnimationFrame(tick); };
+  requestAnimationFrame(tick); }
 </script>
 </body>
 </html>

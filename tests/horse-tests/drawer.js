@@ -9,7 +9,7 @@ const st=()=>p.evaluate(()=>{const v=document.getElementById('view').getBounding
 console.log('phone start',JSON.stringify(await st()));
 await p.screenshot({path:'/tmp/d-phone.png'});
 await p.tap('#split');await p.waitForTimeout(700);console.log('after tap strip',JSON.stringify(await st()));
-await p.tap('[data-g="2"]');await p.waitForTimeout(700);console.log('after tap panel',JSON.stringify(await st()),'trot on:',await p.evaluate(()=>document.querySelector('[data-g="2"]').classList.contains('on')));
+await p.tap('#faster');await p.waitForTimeout(150);await p.tap('#faster');await p.waitForTimeout(700);console.log('after tap panel',JSON.stringify(await st()),'trot on:',await p.evaluate(()=>document.querySelector('[data-g="2"]').classList.contains('on')));
 await p.tap('#tack');await p.waitForTimeout(3000);await p.screenshot({path:'/tmp/d-phone2.png'});
 console.log('phone errors',errs);
 // desktop
