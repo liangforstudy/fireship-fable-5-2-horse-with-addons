@@ -182,6 +182,34 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   end of the line while LONG.n > 0. Rider merged as 1.3 (30347c7).
 
 
+## Crossing test + replay recorder (agent 6, crossing-test.html 1.8.7-Crossing, 2026-12-07) - NOT merged
+Built with the user in one chat (2026-12-06 / 07) as an artifact, then added as a fork on main 1.8.7.
+- Walk over himself (Dev → Test scenes, next to main's two scenes; Repeat + Across rows show while it runs): grows him to
+  60 sections (a longer body stays), lays his body so a stretch lies across his way 6 m ahead, he settles 0.8 s then
+  walks over it. The whole body streams over the crossing (top) and under it (bottom) until his tail has passed; Repeat
+  lays it out again. Across: Stoop + jump (forces planCross('auto') ~4.5 m out, Auto might go round) / Jump / Stoop / Auto.
+  Main's own Test scene buttons stop it and hand the camera back to Free. Nothing starts on load (user).
+- Test camera (Dev → Camera, only while it runs): Side (from the side of the horse going over) and Low (low beside the
+  stretch underneath), fixed on the crossing point, drag = swing round it (left / right fixed the right way round), up /
+  down = height, pinch / scroll = closer; each view keeps its angle until Reset views. Switching snaps there in 0.26 s
+  like Blender's numpad (orbit blended the short way between test views, pose blended to / from Free); the view button
+  on the player or numpad 1 / 3 / 0 (not 1-5, those are the gaits). Grass, ground, shadows and section LOD centre on the
+  crossing while a test view shows. Info's camera text / Copy describe the test camera. Split screen (both views) is kept
+  in the code, not offered, for a picture-in-picture view later (user).
+- Replay recorder (Dev → Replay, first subsection, above Test scenes; works in any scene and normal play): player row
+  (view button, ❙◀ / ▶ ❚❚ / ▶❙, scrub bar, live / still / -0.42 s), Record slider 0 (off) - 60 s with an MB estimate
+  (~21 B per object per frame; 60 sections ≈ 98 MB for 60 s), Speed ¼× ½× 1×. Keeps 30 frames a second of watching
+  (every stepped frame), only while a hoof has moved > 1 mm since the last kept frame (standing still is cut out).
+  A kept frame = every scene object's position, 16-bit rotation, visibility (+ scale / hand-set matrices where used) and
+  the moving shader values (hair time / wind / gust / strands / clumps, grass sway). Past frames are only put back,
+  never simulated; the live frame is kept at full precision when you leave it, so coming back is exact. Play from a past
+  frame runs the recording forward and then he carries on live. On past frames the game camera stays locked on him (no
+  lag; the lagged follow looked worse, user) and the skin's cut discs are worked out from the shown frame (both were the
+  scrub jitter). Hoof, skid and whinny sounds are kept with their frames and played again going forward one frame at a
+  time. Keys: , . (and ← → while paused).
+- No haptic tick on any button in the Dev drawer (user); elsewhere as main.
+- Tests: crossing1.js (new, 37 s, all passed), showhidden1.js on crossing-test.html (50 s, all passed), drawer.js (2 min 25 s, no errors).
+
 ## Version 1.7.6 (user, 2026-12-03 19:45): tail Stiffness and Push default to 3.00 (were 1.00)
 - Hair panel sliders and HAIR.k / HAIR.g start at 3 / 3 (not saved, so every load starts there). gait-fix.html
   follows as 1.7.6-Gait. springs.js: "default" case is now 3 / 3 (old 1 / 1 kept as "1x"); all passed (15 s):

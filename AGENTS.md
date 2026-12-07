@@ -16,6 +16,7 @@ Long horse details: [docs/long-horse-roadmap.md](docs/long-horse-roadmap.md). Ho
 | `horse-rearing-up.html` | Long horse rearing ("Giddy up!" in the app) fork, label `1.7.9-Rear`. Merged into `horse-main.html` as 1.7.8 (2026-12-04); now the same as main (1.7.9). | The agent working on long horse rearing (since 2026-12-03 evening: the skin agent). |
 | `wind.html` | Wind fork (hair springs, breeze, gusts, tail and mane hair), label `1.7.10-Wind` (= `horse-main.html` 1.7.10; Giddy-up tail jitter fix merged as 1.7.10, 2026-12-04). | The agent given the wind role. |
 | `gait-fix.html` | Gait fix fork (agent 3: gaits, stopping, amber pulse on the 90 / 180 / Spook / Giddy up! buttons, front-type section legs), label `1.7.13-Gait` (= `horse-main.html` 1.7.13; merged 2026-12-05; old gait work merged as 1.7.5). | The agent given the horseback polish (gait fix) role. |
+| `crossing-test.html` | Crossing fork (agent 6): Walk over himself test scene (Dev → Test scenes), its Side / Low test camera with a Blender-style snap (Dev → Camera, numpad 1 / 3 / 0), and the replay recorder (Dev → Replay: step back / forward, scrub, slow motion, up to 60 s at 30 fps, only while a leg moves, sounds replayed), label `1.8.7-Crossing` (= `horse-main.html` 1.8.7; started 2026-12-07). | The agent given the Crossing role. |
 | `horse-types.html` (to come) | Horse types / breeds fork. | The agent given the horse types role. |
 | `horse-turns.html` | Redirect only (old address of the main page). Don't put work in it. | Nobody. |
 | `index.html` | Landing page. | Small edits only, called out in the commit. |
@@ -45,6 +46,7 @@ Roles that exist so far (for reference once you've been given one):
 - **Long horse:** body sections, leg pattern, joins, LOD.
 - **Horseback polish:** spine wave, gait life (breathing, nods, transitions, dust, sounds).
 - **Rider off/on:** rider build, rider controls, mount/dismount, rider-on-foot gait.
+- **Crossing:** the Walk over himself test scene, its test camera, and the replay recorder (step back / scrub / replay).
 
 Anything outside your role = a small change only, called out in the commit message.
 

@@ -34,6 +34,13 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
 - pulse1.js - amber pulse on the 90 / 180 / Spook buttons while their turn runs, and on Giddy up! until he's back on all
   fours; gone when done or cancelled. ~16 s.
 
+## Crossing (self-contained copy like pulse1.js; /tmp/t server on :8765, rendering stubbed)
+- crossing1.js - crossing-test.html 1.8.7-Crossing: nothing starts on load, keys 1-5 still gaits; recorder keeps nothing
+  standing, ~30 frames a second walking with their hoof sounds; step back / forward gives the same frames and returns to
+  live exactly; replay plays every recorded hoof sound once; camera keeps its offset on past frames; Walk over himself
+  grows him to 60 sections and he goes across; main's Test scene buttons stop it; no haptic switches in Dev (iPhone UA).
+  `node crossing1.js [page]`. ~40 s.
+
 ## Rider (index.html; some need window.RU / window.RD exposed - see the sed lines inside the scripts)
 - basket1.js - apple basket stays in the rider's reach (1.8.1): seat -> basket distance for 0 / 1 / 3 / 10 / 30 sections
   (stand, walk, gallop, 180), while growing with + / +10, and an apple from the basket at 30 sections; side views in
