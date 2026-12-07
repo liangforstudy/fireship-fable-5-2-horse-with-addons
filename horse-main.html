@@ -88,6 +88,34 @@
   #perfTxt { font-variant-numeric: tabular-nums; opacity: .9; margin-bottom: 6px; }
   #info p { margin: 0; opacity: .75; }
   #info .keys { margin-top: 8px; opacity: .9; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
+  /* 1.8.7 UI redesign (user, 2026-12-07): Dev section, Info overlay, floating steer, slider reset, iPhone haptics */
+  #dev { padding: 0; }
+  .devToggle { display: flex; width: 100%; justify-content: space-between; align-items: center; background: transparent; border-radius: 0;
+    padding: 12px 14px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+  .devToggle span { opacity: .6; }
+  .devToggle i { font-style: normal; transition: transform .2s; opacity: .6; }
+  #dev.open .devToggle i { transform: rotate(90deg); }
+  #devBody { display: none; }              /* a disclosure (open / closed), not the Show hidden buttons availability system */
+  #dev.open #devBody { display: block; }
+  .devSub { padding: 8px 14px 12px; border-top: 1px solid #222631; }
+  #panel h3 { margin: 0 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .45; font-weight: 700; }
+  .camTxt { margin: 8px 0 0; font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; opacity: .85; }
+  #infoBtn { position: absolute; top: 56px; right: 12px; width: 44px; height: 44px; padding: 0; border-radius: 50%; z-index: 4; font-weight: 700; }
+  #infoBtn.on { background: #fff; color: #14181c; }
+  #infoPanel { position: absolute; top: 108px; right: 12px; z-index: 4; padding: 8px 10px; border-radius: 12px; max-width: calc(100% - 24px); display: none; }
+  #infoPanel.open { display: block; }
+  #infoPanel .camTxt { margin: 4px 0 6px; }
+  #infoFps { font-variant-numeric: tabular-nums; font-size: 12px; }
+  .steerF { position: absolute; bottom: 16px; width: 64px; height: 64px; padding: 0; border-radius: 50%; z-index: 3; font-size: 22px;
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #steerL { left: 16px; } #steerR { right: 16px; }
+  @media (min-width: 761px) { .steerF { bottom: 80px; } }
+  .slide { grid-template-columns: 92px 1fr 40px 36px !important; }
+  .slide .rs { padding: 0; min-height: 30px; min-width: 32px; border-radius: 999px; font-size: 15px; opacity: .3; }
+  .slide.changed .rs { opacity: 1; background: rgba(255,255,255,.14); }
+  /* iPhone haptic trick (from Mixmo): an invisible native switch over each button; the finger taps it and iOS ticks */
+  .hapOv { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; z-index: 2; cursor: inherit; }
+  .hapNo > .hapOv, button.on.choice > .hapOv, .slide:not(.changed) .rs > .hapOv { pointer-events: none; }
   @media (max-width: 760px) {
     #bar { left: 12px; top: 12px; bottom: auto; transform: none; flex-wrap: nowrap; align-items: center; max-width: none; }
     #bar .gArrow { display: block; }
@@ -131,6 +159,10 @@
   <div id="speed" class="glass">0 km/h</div>
   <div id="joy" data-when="onfoot" class="glass"><div id="joyK"></div></div>
   <button id="mountF" class="glass" data-when="onfoot">Get on</button>
+  <button id="steerL" class="glass steerF" data-when="steerFloat" aria-label="Steer left (hold)">◀</button>
+  <button id="steerR" class="glass steerF" data-when="steerFloat" aria-label="Steer right (hold)">▶</button>
+  <button id="infoBtn" class="glass" aria-label="Info: fps and camera">i</button>
+  <div id="infoPanel" class="glass"><div id="infoFps">-- fps</div><pre id="infoCam" class="camTxt"></pre><button id="infoCopy" class="pill">Copy camera info</button></div>
   <div id="bar" class="glass">
     <button id="slower" class="gArrow" aria-label="Slower">◀</button>
     <button data-g="0" class="on">Stand</button>
@@ -144,7 +176,7 @@
 <div id="split" role="separator" aria-label="Drag to resize the viewer"></div>
 <div id="panel">
   <section>
-    <h2>Move</h2>
+    <h2>Controls</h2>
     <div id="turns" class="row">
       <button id="left">◀</button>
       <button id="right">▶</button>
@@ -159,27 +191,10 @@
   <section>
     <h2>Horse</h2>
     <div class="row">
-      <button id="pivot" class="pill">Back pivots</button>
-      <button id="bendBtn" class="pill on">Bend</button>
       <button id="wire" class="pill">X-ray</button>
       <button id="sound" class="pill on">Sound</button>
     </div>
-    <div class="row"><span>Gait</span><button id="waveB" class="pill on">Body wave</button><button id="gaitMode" class="pill on">Brain</button><button id="leadB" class="pill" data-when="brain">First step: front legs</button></div>
-    <p class="hint">Body wave: at the canter and gallop his back rolls like a wave (croup up first, then the withers), the neck pumps against it and he floats a little when all four hooves are off the ground. Gait - Old: the leg pairs of a long horse step in a fixed ripple. Brain: his brain is in his head; when he sets off, one pair steps first (front legs, or the pair behind them) and every pair starts after the pair in front of it and keeps time with it, each front-and-back unit moving like its own horse.</p>
-    <p class="hint">Back pivots: standing turns pivot on the back legs (off: front legs step first). Bend: the spine bends into turns (off: rigid body). X-ray: shows the skeleton.</p>
-  </section>
-  <section>
-    <h2>Hair</h2>
-    <div class="row"><button id="tailSpr" class="pill on">Tail springs</button></div>
-    <p class="hint">The tail lags, bounces and flings out in turns. Off: the old fixed motion, and the sliders do nothing.</p>
-    <div class="slide tailOpt" data-when="springs"><label for="tkS">Stiffness</label><input id="tkS" type="range" min="0.2" max="3" step="0.05" value="3"><output id="tkV">3.00</output></div>
-    <div class="slide tailOpt" data-when="springs"><label for="tgS">Push</label><input id="tgS" type="range" min="0" max="3" step="0.05" value="3"><output id="tgV">3.00</output></div>
-    <p class="hint tailOpt" data-when="springs">Stiffness (TK): how hard the tail is pulled back to its pose. Push (TG): how far braking, turns, bounce and breeze move it; 0 = none.</p>
-    <div class="slide tailOpt" data-when="springs"><label for="stS">Strands</label><input id="stS" type="range" min="0" max="2" step="0.05" value="1"><output id="stV">1.00</output></div>
-    <p class="hint tailOpt" data-when="springs">Strands: how much single hairs lift and flick on their own in the wind (mane and tail); 0 = they move only with their lock.</p>
-    <div class="slide"><label for="brS">Breeze</label><input id="brS" type="range" min="0" max="3" step="0.05" value="1"><output id="brV">1.00</output></div>
-    <div class="slide"><label for="guS">Gusts</label><input id="guS" type="range" min="0" max="2" step="0.05" value="1"><output id="guV">1.00</output></div>
-    <p class="hint">Breeze: strength of the wind (1 = about 1.2 m/s). Gusts: how much it comes and goes, rolling through the locks.</p>
+    <p class="hint">X-ray: shows the skeleton.</p>
   </section>
   <section>
     <h2>Rider</h2>
@@ -188,7 +203,6 @@
       <button id="clothes" class="pill on" data-when="rider">Clothes</button>
       <button id="trotBtn" class="pill" data-when="rider">Rising trot</button>
       <button id="bodyType" class="pill" data-when="rider">Anthro</button>
-      <button id="basketBtn" class="pill" data-when="rider">Basket</button>
       <button id="feedBtn" class="pill" data-when="rider apples">Give apple</button>
     </div>
     <div class="row">
@@ -204,7 +218,11 @@
     <p class="hint" data-when="rider">Clothes on / off. Trot: how he rides the trot. Anthro: his body, anthro or shaped like his horse. Basket: apples behind the saddle (off: he reaches to the cart). Give apple: feed the horse now, or as soon as he stands still (the button glows amber until he has eaten it; press again while it waits to cancel). He also does it by himself when standing.</p>
   </section>
   <section>
-    <h2>Cart</h2>
+    <h2>Accessories</h2>
+    <div class="row">
+      <button id="basketBtn" class="pill" data-when="rider">Basket</button>
+    </div>
+    <p class="hint" data-when="rider">Basket: apples behind the saddle (off: he reaches to the cart).</p>
     <div class="row"><button id="cartBtn" class="pill">+ Hitch cart</button></div>
     <p class="hint">Hitch a two-wheel cart full of apples, or unhitch and park it.</p>
     <p class="hint" id="cartWhy" data-why="fastGaits">Hitched: canter and gallop don't apply, carts go at walk and trot.</p>
@@ -213,16 +231,30 @@
     <h2>Long horse</h2>
     <div class="row"><span>Body sections</span><button id="lm10">−10</button><button id="lm1">−</button><b id="longN">0</b><button id="lp1">+</button><button id="lp10">+10</button></div>
     <div class="row"><span>Legs</span><b id="longOrder">F B</b></div>
-    <div class="row"><span>Odd count</span><button id="oddB" class="pill">F B B</button><button id="flankB" class="pill on" data-when="longHorse">Flank tuck</button></div>
-    <p class="hint" data-when="longHorse">Flank tuck: in front of each pair of hind legs the belly line rises toward the leg, like a real horse's flank. Off: the rounder belly from before.</p>
-    <div class="row" data-when="longHorse"><span>Cornered</span><button class="pill on" data-corner="auto">Auto</button><button class="pill" data-corner="steer">Steer</button><button class="pill" data-corner="jump">Jump</button><button class="pill" data-corner="stoop">Stoop</button><button class="pill" data-corner="push">Push</button><button class="pill" data-corner="back">Back up</button><button class="pill" data-corner="untangle">Untangle</button><button class="pill" data-corner="clip">Clip</button></div>
-    <p class="hint" data-when="longHorse">Cornered (debug): what he does when a 180 or a Spook would take him through his own body. Steer: he turns to the open side, walks beside his own body like a fence and peels away past his tail end. Clip: the old way, he spins on the spot and passes through himself. Jump: he hops over his body. Stoop: the stretch in his way crouches and he steps over it. Push: a gap too narrow to squeeze through is shoved apart. Back up: he stops, backs a few steps along his own path and waits for you. Untangle: he backs along his own path until a way out opens, then walks out. Auto: goes round if he can, else stoop + jump (or push), else untangle, Clip last.</p>
-    <div class="row" data-when="longHorse"><span>Cross</span><button id="crossB" class="pill on">Slow down</button></div>
-    <p class="hint" data-when="longHorse">Cross: at a trot, canter or gallop, crossing over his own body. Slow down: he drops to a walk before his front goes over and walks until all of him is across. Keep going: he goes over at the speed he's at.</p>
+  </section>
+  <section id="perf">
+    <h2>Info</h2>
+    <div id="perfTxt">-- fps</div>
+    <div class="row"><button id="autoQ" class="pill on">Auto quality</button></div>
+    <p class="hint">Auto quality: when fps drops, thins the grass, then lowers the resolution, then turns off far shadows; and back up when fps recovers.</p>
+    <pre id="camTxt" class="camTxt">camera</pre>
+    <div class="row"><button id="camCopy" class="pill">Copy camera info</button></div>
+    <p class="hint">Camera: where it is, the point it looks at, how far away and from which angle (azimuth / elevation in degrees, world axes). Copy it to paste into a chat.</p>
+  </section>
+  <section id="dev">
+    <button id="devBtn" class="devToggle" aria-expanded="false"><span>Dev</span><i>▸</i></button>
+    <div id="devBody">
+    <div class="devSub">
+    <h3>Test scenes</h3>
     <div class="row"><span>Test scene</span><button id="scGallop">Gallop at himself</button><button id="scStuck">Stuck between halves</button></div>
     <div class="row"><span>Stop</span><button class="pill on" data-scstop="none">Don't</button><button class="pill" data-scstop="near">Just before</button><button class="pill" data-scstop="over">Legs over</button><button class="pill" data-scstop="past">Legs past</button></div>
     <div class="row"><span>Gap</span><button class="pill on" data-scgap="tight">Tight</button><button class="pill" data-scgap="narrow">Narrow</button><button class="pill" data-scgap="wide">Wide</button></div>
     <p class="hint">Test scene (debug): lays his own body out round him, from where he stands, to try each Cornered option. If his body is too short it adds sections first (Gallop at himself: about 55 m, Stuck between halves: about 40 m). Gallop at himself: a stretch of his body lies across his way 10-25 m ahead and he sets off at a full gallop toward it. Stop: when Stand gets pressed for you - Don't, Just before (his chest 3 m from his body), Legs over (a front hoof over his body), Legs past (both front hooves landed beyond it). Stuck between halves: he stands between two parallel stretches of himself with a dead end ahead; then press 180, Spook, Walk or a gait. Gap: Tight (about 1 m between his bodies), Narrow (1.6 m), Wide (3.8 m).</p>
+    </div>
+    <div class="devSub">
+    <h3>Long horse</h3>
+    <div class="row"><span>Odd count</span><button id="oddB" class="pill">F B B</button><button id="flankB" class="pill on" data-when="longHorse">Flank tuck</button></div>
+    <p class="hint" data-when="longHorse">Flank tuck: in front of each pair of hind legs the belly line rises toward the leg, like a real horse's flank. Off: the rounder belly from before.</p>
     <div class="row" data-when="longHorse"><span>Body</span><button id="skinB" class="pill on">One skin</button><button id="reliefB" class="pill on" data-when="oneSkin">Relief</button></div>
     <p class="hint" data-when="longHorse">Body - One skin: one continuous skin from his shoulders to his hindquarters, no seams between sections. Pieces: the old overlapping section pieces (to compare). Relief (One skin only): a soft crease between neighbouring units and a faint rib hint behind each pair of front legs; off = the plain smooth skin.</p>
     <div class="slide"><label for="gFB">Belly (F to B)</label><input id="gFB" type="range" min="0.5" max="2.5" step="0.02" value="1.18"><output id="gFBV">1.18 m</output></div>
@@ -234,21 +266,49 @@
     <div class="slide" data-when="longHorse"><label for="rCr">Giddy-up crouch</label><input id="rCr" type="range" min="0" max="0.8" step="0.01" value="0.157"><output id="rCrV">9°</output></div>
     <div class="slide" data-when="longHorse"><label for="rSp">Giddy-up spread</label><input id="rSp" type="range" min="1" max="6" step="1" value="3"><output id="rSpV">3 pairs</output></div>
     <p class="hint" data-when="longHorse">Giddy up! with body sections: his front tips up from the front of the line and the pairs nearest him crouch under the load. Giddy-up crouch: how far the nearest pair bends (front legs bend further, so every pair sinks the same). Giddy-up spread: how many pairs bend, each a little less going back (3 = 100 / 65 / 30 %), none after that.</p>
+    <div class="row" data-when="longHorse"><span>Cornered</span><button class="pill on" data-corner="auto">Auto</button><button class="pill" data-corner="steer">Steer</button><button class="pill" data-corner="jump">Jump</button><button class="pill" data-corner="stoop">Stoop</button><button class="pill" data-corner="push">Push</button><button class="pill" data-corner="back">Back up</button><button class="pill" data-corner="untangle">Untangle</button><button class="pill" data-corner="clip">Clip</button></div>
+    <p class="hint" data-when="longHorse">Cornered (debug): what he does when a 180 or a Spook would take him through his own body. Steer: he turns to the open side, walks beside his own body like a fence and peels away past his tail end. Clip: the old way, he spins on the spot and passes through himself. Jump: he hops over his body. Stoop: the stretch in his way crouches and he steps over it. Push: a gap too narrow to squeeze through is shoved apart. Back up: he stops, backs a few steps along his own path and waits for you. Untangle: he backs along his own path until a way out opens, then walks out. Auto: goes round if he can, else stoop + jump (or push), else untangle, Clip last.</p>
+    <div class="row" data-when="longHorse"><span>Cross</span><button id="crossB" class="pill on">Slow down</button></div>
+    <p class="hint" data-when="longHorse">Cross: at a trot, canter or gallop, crossing over his own body. Slow down: he drops to a walk before his front goes over and walks until all of him is across. Keep going: he goes over at the speed he's at.</p>
     <div class="row"><button id="lodB" class="pill on">Detail by distance</button><button id="shB" class="pill on">Far shadows</button></div>
-  </section>
-  <section>
-    <h2>Camera</h2>
+    </div>
+    <div class="devSub">
+    <h3>Horse extras</h3>
+    <div class="row">
+      <button id="pivot" class="pill">Back pivots</button>
+      <button id="bendBtn" class="pill on">Bend</button>
+    </div>
+    <div class="row"><span>Gait</span><button id="waveB" class="pill on">Body wave</button><button id="gaitMode" class="pill on">Brain</button><button id="leadB" class="pill" data-when="brain">First step: front legs</button></div>
+    <p class="hint">Body wave: at the canter and gallop his back rolls like a wave (croup up first, then the withers), the neck pumps against it and he floats a little when all four hooves are off the ground. Gait - Old: the leg pairs of a long horse step in a fixed ripple. Brain: his brain is in his head; when he sets off, one pair steps first (front legs, or the pair behind them) and every pair starts after the pair in front of it and keeps time with it, each front-and-back unit moving like its own horse.</p>
+    <p class="hint">Back pivots: standing turns pivot on the back legs (off: front legs step first). Bend: the spine bends into turns (off: rigid body).</p>
+    </div>
+    <div class="devSub">
+    <h3>Camera</h3>
     <div class="row"><span>Close-up</span><button id="camM_off" class="pill">Off</button><button id="camM_fade" class="pill">Fade</button><button id="camM_keep" class="pill">Keep out</button><button id="camM_both" class="pill on">Keep out + fade</button></div>
     <div class="row" data-when="camFade"><span>Fade style</span><button id="camS_0" class="pill">Dots</button><button id="camS_1" class="pill on">See-through</button><button id="camS_2" class="pill">Cut-away</button></div>
     <div class="slide" data-when="camFade"><label for="camNear">Fade starts at</label><input id="camNear" type="range" min="0.3" max="3" step="0.05" value="1.0"><output id="camNearV">1.00 m</output></div>
     <div class="row" data-when="camFade"><button id="camBetween" class="pill">Fade what's in the way</button></div>
     <p class="hint">Close-up - Off: the camera can go right up to and into the body. Fade: body parts the camera is inside or too close to dissolve (and, with "Fade what's in the way", parts between the camera and what it follows), so you can see what's underneath. Keep out: the camera is pushed back out of the body. Keep out + fade: both.</p>
-  </section>
-  <section id="perf">
-    <h2>Performance</h2>
-    <div id="perfTxt">-- fps</div>
-    <div class="row"><button id="autoQ" class="pill on">Auto quality</button></div>
-    <p class="hint">Auto quality: when fps drops, thins the grass, then lowers the resolution, then turns off far shadows; and back up when fps recovers.</p>
+    </div>
+    <div class="devSub">
+    <h3>Hair</h3>
+    <div class="row"><button id="tailSpr" class="pill on">Tail springs</button></div>
+    <p class="hint">The tail lags, bounces and flings out in turns. Off: the old fixed motion, and the sliders do nothing.</p>
+    <div class="slide tailOpt" data-when="springs"><label for="tkS">Stiffness</label><input id="tkS" type="range" min="0.2" max="3" step="0.05" value="3"><output id="tkV">3.00</output></div>
+    <div class="slide tailOpt" data-when="springs"><label for="tgS">Push</label><input id="tgS" type="range" min="0" max="3" step="0.05" value="3"><output id="tgV">3.00</output></div>
+    <p class="hint tailOpt" data-when="springs">Stiffness (TK): how hard the tail is pulled back to its pose. Push (TG): how far braking, turns, bounce and breeze move it; 0 = none.</p>
+    <div class="slide tailOpt" data-when="springs"><label for="stS">Strands</label><input id="stS" type="range" min="0" max="2" step="0.05" value="1"><output id="stV">1.00</output></div>
+    <p class="hint tailOpt" data-when="springs">Strands: how much single hairs lift and flick on their own in the wind (mane and tail); 0 = they move only with their lock.</p>
+    <div class="slide"><label for="brS">Breeze</label><input id="brS" type="range" min="0" max="3" step="0.05" value="1"><output id="brV">1.00</output></div>
+    <div class="slide"><label for="guS">Gusts</label><input id="guS" type="range" min="0" max="2" step="0.05" value="1"><output id="guV">1.00</output></div>
+    <p class="hint">Breeze: strength of the wind (1 = about 1.2 m/s). Gusts: how much it comes and goes, rolling through the locks.</p>
+    </div>
+    <div class="devSub">
+    <h3>Show hidden buttons</h3>
+    <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
+    <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
+    </div>
+    </div>
   </section>
   <section id="info">
     <h2>About</h2>
@@ -267,11 +327,7 @@
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <section>
-    <div class="row"><button id="showAll" class="pill">Show hidden buttons</button></div>
-    <p class="hint">Shows controls that don't apply right now (like the rider's), greyed out. Every control and hint follows this one switch; their keys do nothing while they're hidden.</p>
-  </section>
-  <div id="ver">Version 1.8.6</div>
+  <div id="ver">Version 1.8.7</div>
 </div>
 
 <script type="module">
@@ -303,6 +359,7 @@ const AVAIL = {
   seated: () => riderAdded && RF.mode === 'seated' && state.ridden,    // Jump off
   riderOff: () => riderAdded && RF.mode !== 'seated',                  // Steer: Horse / Rider
   onfoot: () => riderAdded && RF.mode === 'foot' && RF.ctrl === 'rider', // on-screen joystick + Get on
+  steerFloat: () => !(riderAdded && RF.mode === 'foot' && RF.ctrl === 'rider'),   // floating ◀ ▶ (1.8.7): not while the joystick drives the rider
   apples: () => basketOn || cartReachable(),                           // Give apple
   basket: () => basketOn,                                              // Handover (1.8.6, user: hidden with Basket off)
   fastGaits: () => !CART.on,                                           // Canter / Gallop (not in the shafts)
@@ -4558,6 +4615,7 @@ function updatePerf(dt) {
   if (PERF.auto) autoQuality(fps);
   if (!PERF.shown) return;
   const r = renderer.info.render;
+  document.getElementById('infoFps').textContent = `${fps.toFixed(0)} fps · res ×${renderer.getPixelRatio().toFixed(2)}`;   // 1.8.7 Info overlay
   document.getElementById('perfTxt').textContent = `${fps.toFixed(0)} fps · ${(r.triangles / 1000).toFixed(0)}k tris · ${r.calls} draws · res ×${renderer.getPixelRatio().toFixed(2)} · grass ${Math.round(grassQ.target * 100)}% (${(grassDrawn / 1000).toFixed(0)}k blades)`;
 }
 
@@ -4956,7 +5014,7 @@ document.getElementById('rear').addEventListener('click', () => { initAudio(); r
 const hold = (id, dir) => { const el = document.getElementById(id);
   el.addEventListener('pointerdown', e => { initAudio(); cancelTurn(); state.steer = dir; el.setPointerCapture(e.pointerId); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, () => { if (state.steer === dir) state.steer = 0; }); };
-hold('left', 1); hold('right', -1);
+hold('left', 1); hold('right', -1); hold('steerL', 1); hold('steerR', -1);   // 1.8.7: floating ◀ ▶ on the viewer too
 const wireBtn = document.getElementById('wire'), soundBtn = document.getElementById('sound');
 let xray = false, boneLines = null;
 let xrayMat = null, xrayBusy = false;
@@ -5136,6 +5194,70 @@ setTimeout(() => {
     document.getElementById('loaderSub').textContent = 'Something broke: ' + err.message;
   }
 }, 60);
+
+// ─────────── 1.8.7 UI redesign (user, 2026-12-07) ───────────
+// Dev section: a disclosure, starts closed on every load (not remembered).
+{ const dev = document.getElementById('dev'), btn = document.getElementById('devBtn');
+  btn.addEventListener('click', () => { const open = !dev.classList.contains('open'); dev.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); }); }
+// Camera info (Info section + floating Info panel) so Claude can read the camera instead of eyeballing a screenshot.
+function camInfo() {
+  const p = camera.position, t = controls.target, f = n => n.toFixed(2);
+  const az = THREE.MathUtils.radToDeg(controls.getAzimuthalAngle()), el = 90 - THREE.MathUtils.radToDeg(controls.getPolarAngle());
+  return `camera  ${f(p.x)}, ${f(p.y)}, ${f(p.z)}\nlooks at ${f(t.x)}, ${f(t.y)}, ${f(t.z)}\ndistance ${f(p.distanceTo(t))} m\nazimuth ${az.toFixed(1)}°  elevation ${el.toFixed(1)}°\nfov ${camera.fov.toFixed(0)}°`;
+}
+{ const infoBtn = document.getElementById('infoBtn'), infoPanel = document.getElementById('infoPanel');
+  const camTxt = document.getElementById('camTxt'), infoCam = document.getElementById('infoCam');
+  infoBtn.addEventListener('click', () => { const open = !infoPanel.classList.contains('open'); infoPanel.classList.toggle('open', open); infoBtn.classList.toggle('on', open); });
+  setInterval(() => { const t = camInfo(); if (camTxt.textContent !== t) camTxt.textContent = t; if (infoPanel.classList.contains('open') && infoCam.textContent !== t) infoCam.textContent = t; }, 250);
+  const copy = btn => btn.addEventListener('click', async () => { const t = camInfo(), was = btn.textContent;
+    try { await navigator.clipboard.writeText(t); btn.firstChild.textContent = 'Copied'; } catch (e) { btn.firstChild.textContent = 'Copy failed'; }
+    setTimeout(() => { btn.firstChild.textContent = 'Copy camera info'; }, 1200); });
+  copy(document.getElementById('camCopy')); copy(document.getElementById('infoCopy')); }
+// Per-slider reset (like Mixmo): a ↺ on each slider, faded at its default, lit once changed. Resets by firing the
+// slider's own input / change events, so every slider's handler does the rest.
+document.querySelectorAll('#panel .slide').forEach(row => {
+  const inp = row.querySelector('input[type=range]'); if (!inp) return;
+  const def = inp.defaultValue, rs = document.createElement('button');
+  rs.type = 'button'; rs.className = 'rs'; rs.textContent = '↺'; rs.setAttribute('aria-label', 'Reset to default'); rs.title = 'Reset to default (' + def + ')';
+  row.appendChild(rs);
+  const mark = () => row.classList.toggle('changed', Math.abs(parseFloat(inp.value) - parseFloat(def)) > 1e-9);
+  inp.addEventListener('input', mark); inp.addEventListener('change', mark);
+  rs.addEventListener('click', () => { if (!row.classList.contains('changed')) return; inp.value = def;
+    inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); mark(); });
+  mark();
+});
+// iPhone / iPad haptic tick on button taps (the Mixmo trick). No Android vibrate (user: Android doesn't get it).
+// iOS 26.5+: only a finger on a native switch ticks, so every button carries an invisible switch laid over it; the tap
+// bubbles on to the button as usual. Older iOS: clicking a switch's label from code ticks - kept as the backup.
+// No tick when the tap does nothing: an unavailable control, a reset already at default, a choice already picked.
+{ const HAP_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // choice pills: one of a group is on, pressing it again does nothing
+  const isChoice = b => b.matches('[data-hand],[data-corner],[data-scstop],[data-scgap],[data-g],[id^="camM_"],[id^="camS_"]');
+  document.querySelectorAll('button').forEach(b => { if (isChoice(b)) b.classList.add('choice'); });
+  const tapDoesNothing = b => b.disabled || b.classList.contains('na') || b.getAttribute('aria-disabled') === 'true' ||
+    (b.classList.contains('rs') && !b.closest('.slide.changed')) || (b.classList.contains('choice') && b.classList.contains('on'));
+  if (HAP_IOS) {
+    const lb = document.createElement('label'), sw = document.createElement('input');
+    sw.type = 'checkbox'; sw.setAttribute('switch', ''); sw.id = 'hapSw'; sw.tabIndex = -1; sw.setAttribute('aria-hidden', 'true');
+    lb.htmlFor = 'hapSw'; lb.style.cssText = sw.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+    document.body.append(sw, lb);
+    const hapAdd = b => { if (b.querySelector(':scope > .hapOv')) return;
+      const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.className = 'hapOv'; i.tabIndex = -1; i.setAttribute('aria-hidden', 'true');
+      const cs = getComputedStyle(b); if (cs.position === 'static') b.style.position = 'relative';
+      i.style.clipPath = 'inset(0 round ' + (cs.borderRadius || '0') + ')'; b.appendChild(i); };
+    document.querySelectorAll('button').forEach(hapAdd);
+    // buttons whose text gets replaced lose their switch: put one back
+    new MutationObserver(ms => { for (const m of ms) { const b = m.target.closest ? m.target.closest('button') : m.target.parentElement?.closest('button'); if (b) hapAdd(b);
+      for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.tagName === 'BUTTON') hapAdd(n); else n.querySelectorAll?.('button').forEach(hapAdd); } } })
+      .observe(document.body, { childList: true, subtree: true });
+    // a tap that would do nothing passes through the switch (no tick)
+    const sync = () => document.querySelectorAll('button').forEach(b => b.classList.toggle('hapNo', tapDoesNothing(b)));
+    sync(); setInterval(sync, 300); document.addEventListener('click', () => setTimeout(sync, 0), true);
+    document.addEventListener('click', e => { if (!e.isTrusted || !e.target.closest) return; const btn = e.target.closest('button'); if (!btn || tapDoesNothing(btn)) return;
+      if (e.target.classList?.contains('hapOv')) { try { btn.focus({ preventScroll: true }); } catch (_) {} return; }   // the switch ticked by itself
+      const f = document.activeElement; try { lb.click(); } catch (_) {} try { f?.focus?.({ preventScroll: true }); } catch (_) {} }, true);
+  }
+}
 </script>
 </body>
 </html>

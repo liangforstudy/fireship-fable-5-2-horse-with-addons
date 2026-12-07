@@ -6,6 +6,12 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
 
 ## Main page versions (horse-main.html)
 
+- Version 1.8.7 (pushed 2026-12-07, user-approved draft, on main): UI redesign. Drawer: Controls (was Move), Horse (X-ray,
+  Sound), Rider, Accessories (Basket, Cart), Long horse (Body sections, Legs), Info (fps, Auto quality, camera info +
+  Copy), Dev (collapsed, starts closed every load: Test scenes, Long horse extras, Horse extras, Camera, Hair, Show
+  hidden buttons), About above the version. Viewer: Info button + panel (fps, camera info, Copy), floating ◀ ▶ steer
+  (hold; hidden while the joystick drives the rider, rule steerFloat). Per-slider ↺ reset (like Mixmo). iPhone / iPad
+  haptic tick on buttons (Mixmo switch trick, no Android vibrate; no tick when a tap does nothing).
 - Version 1.8.6 (pushed 2026-12-06, user asked on main): Handover row + its hint hidden while Basket is off (new AVAIL
   rule `basket`, through the Show hidden buttons system; greyed with Show hidden buttons on).
 - Version 1.8.5 (pushed 2026-12-06, user asked for it straight on main): the amber pulse on 90 / 180 / Spook / Giddy up! /
