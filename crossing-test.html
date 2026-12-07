@@ -368,7 +368,7 @@
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.7.4-Crossing (crossing test + replay recorder, on main 1.8.7)</div>
+  <div id="ver">Version 1.8.7.5-Crossing (crossing test + replay recorder, on main 1.8.7)</div>
 </div>
 
 <script type="module">
@@ -3543,10 +3543,10 @@ function applyLongMaterials() {
 const PT = { l: 0, st: 0 };
 const ptStoop = q => q.st ? q.st * sstep(0, 0.6, state.time - q.stT) : 0;
 // Crossing fork (user, 2026-12-07): a stretch that went over his body comes down once nothing of him is left under it.
-// Each crossing is a "hop" shared by the path points it lifted (.hop): w = 1 up .. 0 down, eased over HOP_DOWN s. It goes
+// Each crossing is a "hop" shared by the path points it lifted (.hop): w = 1 up .. 0 down, eased over HOP_DOWN s (back up: HOP_UP). It goes
 // back up if his body comes back under it (backing up, sections added). A hop over another hop (a ring crossing the same
 // spot again: under = that hop, up = its height) comes down by that much when the lower one does.
-const HOP_DOWN = 1.2;
+const HOP_DOWN = 0.29, HOP_UP = 1.2, HOP_RUMP = 0.83, HOP_W = 0.45;   // 1.8.7.5 (user: frame 990 to 1000): starts as his rump (last HOP_RUMP m) reaches the line, down 0.29 s later
 const hopK = h => { if (!h) return 1; const e = sstep(0, 1, h.w); return h.under ? e * (HOOF_TOP + h.up * hopK(h.under)) / (HOOF_TOP + h.up) : e; };
 const ptLift = q => q[2] ? q[2] * hopK(q.hop) : 0;   // how high the ground tag holds him now
 function hopUpdate(dt) {
@@ -3555,12 +3555,13 @@ function hopUpdate(dt) {
   for (let i = 0; i < P.length; i++) { if (i) acc += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (P[i].hop) hops.set(P[i].hop, acc); }
   if (!hops.size) return;
   selfGrid();
+  const sEnd = CORNER.end - HOP_RUMP, pe = pathAt(sEnd, new V3()), last = { x: pe.x, z: pe.z, s: sEnd };   // (the exact end: samples are 0.25 m apart)
   for (const [h, s0] of hops) {
     let held = false;   // any of his body further back than the hop (so: the stretch underneath) still on his line?
-    for (const p of CORNER.pts) { if (p.s < s0 + 2.5) continue;
+    for (const p of [...CORNER.pts, last]) { if (p.s < s0 + 2.5 || p.s > sEnd) continue;
       const ax = p.x - h.ox, az = p.z - h.oz, q = ax * h.fx + az * h.fz;
-      if (q > h.a1 - 0.4 && q < h.a2 + 0.4 && Math.abs(ax * h.fz - az * h.fx) < 1.0) { held = true; break; } }
-    h.w = clamp(h.w + (held ? dt : -dt) / HOP_DOWN, 0, 1);
+      if (q > h.a1 - 0.4 && q < h.a2 + 0.4 && Math.abs(ax * h.fz - az * h.fx) < HOP_W) { held = true; break; } }
+    h.w = clamp(h.w + (held ? dt / HOP_UP : -dt / HOP_DOWN), 0, 1);
   }
 }
 function pathAt(s, out) {

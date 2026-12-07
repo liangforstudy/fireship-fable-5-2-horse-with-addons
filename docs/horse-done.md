@@ -182,7 +182,7 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   end of the line while LONG.n > 0. Rider merged as 1.3 (30347c7).
 
 
-## Crossing test + replay recorder (agent 6, crossing-test.html 1.8.7.4-Crossing, 2026-12-07) - NOT merged
+## Crossing test + replay recorder (agent 6, crossing-test.html 1.8.7.5-Crossing, 2026-12-07) - NOT merged
 Built with the user in one chat (2026-12-06 / 07) as an artifact, then added as a fork on main 1.8.7.
 - Walk over himself (Dev → Test scenes, next to main's two scenes; Repeat + Across rows show while it runs): grows him to
   60 sections (a longer body stays), lays his body so a stretch lies across his way 6 m ahead, he settles 0.8 s then
@@ -215,6 +215,8 @@ Built with the user in one chat (2026-12-06 / 07) as an artifact, then added as 
 - 1.8.7.3 (user): the phone divider's top edge stays at the bottom of the viewer; touching the handle grows it downward
   only (was: both ways, into the viewer). Dragging no longer jumps the divider to the finger. Test: divider1.js.
 - 1.8.7.4 (user): the version also shows at the top of Info, copied from `#ver` (edit only that line).
+- 1.8.7.5 (user, frames 990 - 1000 of Walk over himself): he starts coming down as his rump reaches the line and is down
+  0.29 s later (was: 1.2 s, starting 1.5 m later).
 - Tests: crossing1.js (new, 37 s, all passed), showhidden1.js on crossing-test.html (50 s, all passed), drawer.js (2 min 25 s, no errors).
 
 ## Version 1.7.6 (user, 2026-12-03 19:45): tail Stiffness and Push default to 3.00 (were 1.00)

@@ -29,9 +29,9 @@ fs.writeFileSync((process.env.SERVE_DIR || '/tmp/t') + '/' + out, src);
   for (let i = iUp; i < rows.length; i++) if (rows[i].w < 1) { i1 = i; break; }
   for (let i = Math.max(1, i1); i < Math.min(rows.length, last + 5); i++) rows[i].ys.forEach((y, j) => jump = Math.max(jump, Math.abs(y - rows[i - 1].ys[j])));
   check(iUp >= 0, `he goes over (lift ${Math.max(...rows.map(r => r.top)).toFixed(2)} m)`);
-  check(i1 > 0 && rows[i1].left < 0.3, `stays up while his body is under it (starts down with his rump ${i1 > 0 ? (-rows[i1].left).toFixed(2) : '?'} m past the crossing)`);
-  check(last < rows.length - 1 && rows[last].left > -5, `then comes all the way down (${((last - i1) / 60).toFixed(2)} s; lift at the end ${rows[rows.length - 1].top.toFixed(2)} m)`);
-  check(jump < 0.06, `smoothly: at most ${(jump * 100).toFixed(1)} cm a frame`);
+  check(i1 > 0 && rows[i1].left > 0.4 && rows[i1].left < 0.7, `stays up while his body is under it (starts down at ${i1 > 0 ? (rows[i1].left + 6).toFixed(2) : '?'} m to go, user's frame 990: 6.5)`);
+  check(last < rows.length - 1 && last - i1 < 22, `then comes all the way down (${((last - i1) / 60).toFixed(2)} s; lift at the end ${rows[rows.length - 1].top.toFixed(2)} m)`);
+  check(jump < 0.13, `smoothly: at most ${(jump * 100).toFixed(1)} cm a frame`);
   check(!rows[rows.length - 1].hump, 'no longer held to a walk');
   console.log(((Date.now() - t0) / 1000).toFixed(0) + 's ' + (fail ? fail + ' FAILED' : 'all passed')); await b.close(); process.exit(fail ? 1 : 0);
 })();
