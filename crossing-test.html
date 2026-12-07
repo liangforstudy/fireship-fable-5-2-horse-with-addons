@@ -103,6 +103,7 @@
   #panel .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
   #panel h2 + .row { margin-top: 0; }
   #panel b { min-width: 28px; text-align: center; }
+  #infoVer { opacity: .9; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
   #perfTxt { font-variant-numeric: tabular-nums; opacity: .9; margin-bottom: 6px; }
   #info p { margin: 0; opacity: .75; }
   #info .keys { margin-top: 8px; opacity: .9; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
@@ -261,6 +262,7 @@
   </section>
   <section id="perf">
     <h2>Info</h2>
+    <div id="infoVer"></div><!-- filled from #ver at the bottom: change the version there only -->
     <div id="perfTxt">-- fps</div>
     <div class="row"><button id="autoQ" class="pill on">Auto quality</button></div>
     <p class="hint">Auto quality: when fps drops, thins the grass, then lowers the resolution, then turns off far shadows; and back up when fps recovers.</p>
@@ -366,7 +368,7 @@
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.7.3-Crossing (crossing test + replay recorder, on main 1.8.7)</div>
+  <div id="ver">Version 1.8.7.4-Crossing (crossing test + replay recorder, on main 1.8.7)</div>
 </div>
 
 <script type="module">
@@ -5645,6 +5647,7 @@ fov ${c.fov.toFixed(0)}°`;
   const az = THREE.MathUtils.radToDeg(controls.getAzimuthalAngle()), el = 90 - THREE.MathUtils.radToDeg(controls.getPolarAngle());
   return `camera  ${f(p.x)}, ${f(p.y)}, ${f(p.z)}\nlooks at ${f(t.x)}, ${f(t.y)}, ${f(t.z)}\ndistance ${f(p.distanceTo(t))} m\nazimuth ${az.toFixed(1)}°  elevation ${el.toFixed(1)}°\nfov ${camera.fov.toFixed(0)}°`;
 }
+document.getElementById('infoVer').textContent = document.getElementById('ver').textContent;   // one version line (#ver), shown in both places
 { const infoBtn = document.getElementById('infoBtn'), infoPanel = document.getElementById('infoPanel');
   const camTxt = document.getElementById('camTxt'), infoCam = document.getElementById('infoCam');
   infoBtn.addEventListener('click', () => { const open = !infoPanel.classList.contains('open'); infoPanel.classList.toggle('open', open); infoBtn.classList.toggle('on', open); });
