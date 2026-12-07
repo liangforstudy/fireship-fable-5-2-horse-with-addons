@@ -1,0 +1,21 @@
+// Crossing fork 1.8.7.3: the phone divider stays below the viewer. node divider1.js [page] (env as crossing1.js)
+const { chromium } = require(process.env.PW || '/tmp/node_modules/playwright-core'); const fs = require('fs');
+const file = process.argv[2] || __dirname + '/../../crossing-test.html';
+fs.writeFileSync((process.env.SERVE_DIR || '/tmp/t') + '/divider1.html', fs.readFileSync(file, 'utf8').replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.170\.0\//g, '/node_modules/three/').replace('  requestAnimationFrame(frame);\n}', '  if (!window.__manual) requestAnimationFrame(frame);\n}'));
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  let fail = 0; const check = (ok, m) => { console.log((ok ? 'ok   ' : 'FAIL ') + m); if (!ok) fail++; };
+  const p = await b.newPage({ viewport: { width: 390, height: 800 } }); p.on('pageerror', e => { console.log('ERR', e.message); fail++; });
+  await p.goto('http://localhost:8765/divider1.html'); await p.waitForFunction(() => window.horse && horse.BENCH && document.querySelector('#loader.done'), null, { timeout: 180000 });
+  await p.evaluate(() => { window.__manual = true; horse.renderer.render = () => {}; }); await p.waitForTimeout(1500);
+  const m = () => p.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(); return { v: r('view').bottom, t: r('split').top, h: r('split').height, p: r('panel').top }; });
+  const snug = x => Math.abs(x.v - x.t) < 1 && Math.abs(x.t + x.h - x.p) < 2.5;   // (its 2 px of borders overlap the drawer)
+  const trace = () => p.evaluate(async () => { const o = [], t0 = performance.now(); while (performance.now() - t0 < 900) { o.push(document.getElementById('view').getBoundingClientRect().bottom); await new Promise(r => setTimeout(r, 16)); } return Math.max(...o) - Math.min(...o); });
+  const a = await m(); check(a.h < 15 && snug(a), `thin: ${JSON.stringify(a)}`);
+  await p.mouse.move(195, a.t + 6); await p.mouse.down(); const d1 = await trace(), g = await m();
+  check(g.h > 43 && snug(g) && Math.abs(g.t - a.t) < 1 && d1 < 1, `touched: grows downward only (viewer edge moved ${d1.toFixed(1)} px, height ${g.h})`);
+  await p.mouse.move(195, a.t + 66, { steps: 5 }); const e = await m(); check(Math.abs(e.t - a.t - 60) < 1.5 && snug(e), `drag 60 px: moved ${(e.t - a.t).toFixed(1)} px`);
+  await p.mouse.up(); await p.mouse.click(380, e.p + 60); const d2 = await trace(), z = await m();
+  check(z.h < 15 && snug(z) && Math.abs(z.t - e.t) < 1 && d2 < 1, `let go: shrinks upward to the viewer (edge moved ${d2.toFixed(1)} px)`);
+  console.log(fail ? fail + ' FAILED' : 'all passed'); await b.close(); process.exit(fail ? 1 : 0);
+})();

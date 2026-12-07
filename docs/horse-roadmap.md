@@ -25,7 +25,7 @@ This file is the PLAN only (what's next). Done work: [horse-done.md](horse-done.
 Main page: Version 1.8.4 (2026-12-06: long horse Test scenes, Cross toggle, elbow cap, wider hump; on top of 1.8.3 apple handover picker / Giddy up! with the cart behind 6+ legs). The pre-rewrite merges are in (wind 1.7.10, skin / camera 1.7.11, gait fix
 1.7.13, long horse path / clipping 1.8.0); next is the M0 golden baseline from 1.8.0 (docs/coordination.md).
 What's left, in order (summary; details further down):
-Crossing fork (agent 6, crossing-test.html 1.8.7.2-Crossing, 2026-12-07; done parts in docs/horse-done.md). Still open:
+Crossing fork (agent 6, crossing-test.html 1.8.7.3-Crossing, 2026-12-07; done parts in docs/horse-done.md). Still open:
 merge the replay recorder into main when the user approves; a picture-in-picture second test view (reuses the kept
 split-screen code); the errors it was made to show (animation and skin where his body crosses itself) go to the long
 horse roles.

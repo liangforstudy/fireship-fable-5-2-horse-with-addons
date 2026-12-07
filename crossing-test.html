@@ -150,9 +150,8 @@
       border-top: 1px solid #2a2e3a; border-bottom: 1px solid #2a2e3a; }
     #split::before { width: 36px; height: 4px; margin: -2px 0 0 -18px; }
     #split, #view, #panel { transition: top .25s cubic-bezier(.32,.72,0,1), height .25s cubic-bezier(.32,.72,0,1); }
-    html.mini #split { top: calc(var(--sp, 46dvh) + 16px); height: 12px; }
-    html.mini #view { height: calc(var(--sp, 46dvh) + 16px); }
-    html.mini #panel { top: calc(var(--sp, 46dvh) + 28px); }
+    html.mini #split { height: 12px; }   /* its top edge stays at the bottom of the viewer: it grows / shrinks downward only (user) */
+    html.mini #panel { top: calc(var(--sp, 46dvh) + 12px); }
     html.mini #split, html.mini #view, html.mini #panel { transition-duration: .42s; transition-timing-function: cubic-bezier(.1,.9,.2,1); }
     html.mini #split::before { height: 3px; margin-top: -1.5px; width: 28px; margin-left: -14px; }
     html.mini #split::after { content: ''; position: absolute; left: 0; right: 0; top: -16px; bottom: -16px; }
@@ -367,7 +366,7 @@
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.7.2-Crossing (crossing test + replay recorder, on main 1.8.7)</div>
+  <div id="ver">Version 1.8.7.3-Crossing (crossing test + replay recorder, on main 1.8.7)</div>
 </div>
 
 <script type="module">
@@ -5086,7 +5085,7 @@ document.getElementById('autoQ').addEventListener('click', e => { PERF.auto = !P
 (function () {
   const sp = document.getElementById('split'), root = document.documentElement, PREFIX = 'horseTurns';
   const mobile = () => matchMedia('(max-width: 760px)').matches, key = () => PREFIX + (mobile() ? '.splitPct' : '.splitPctW');
-  let drag = false, pct = null;
+  let drag = false, pct = null, off = 0;   // off: where on the divider it was grabbed (so it doesn't jump to the finger)
   function setPct(p) {
     if (mobile()) { root.style.setProperty('--sp', p + 'dvh'); root.style.removeProperty('--pw'); }
     else { root.style.setProperty('--pw', Math.max(280, innerWidth * (1 - p / 100) - 10) + 'px'); root.style.removeProperty('--sp'); }
@@ -5104,9 +5103,9 @@ document.getElementById('autoQ').addEventListener('click', e => { PERF.auto = !P
   const setMini = on => { if (root.classList.contains('mini') === on) return; root.classList.toggle('mini', on); follow(); };
   if (mobile()) root.classList.add('mini');
   document.addEventListener('pointerdown', e => { if (mobile() && !sp.contains(e.target)) setMini(true); }, true);
-  sp.addEventListener('pointerdown', e => { setMini(false); drag = true; sp.classList.add('dragging'); sp.setPointerCapture(e.pointerId); e.preventDefault(); });
+  sp.addEventListener('pointerdown', e => { const r = sp.getBoundingClientRect(); off = mobile() ? e.clientY - r.top : e.clientX - r.left; setMini(false); drag = true; sp.classList.add('dragging'); sp.setPointerCapture(e.pointerId); e.preventDefault(); });
   sp.addEventListener('pointermove', e => { if (!drag) return; root.classList.add('splitDrag');
-    pct = Math.max(15, Math.min(85, mobile() ? e.clientY / innerHeight * 100 : e.clientX / innerWidth * 100)); setPct(pct); kick(); });
+    pct = Math.max(15, Math.min(85, mobile() ? (e.clientY - off) / innerHeight * 100 : (e.clientX - off) / innerWidth * 100)); setPct(pct); kick(); });
   const end = () => { if (!drag) return; drag = false; sp.classList.remove('dragging'); root.classList.remove('splitDrag'); try { localStorage.setItem(key(), pct); } catch (e) {} };
   sp.addEventListener('pointerup', end); sp.addEventListener('pointercancel', end);
 })();
