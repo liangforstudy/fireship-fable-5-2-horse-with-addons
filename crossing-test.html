@@ -46,6 +46,7 @@
      With Show hidden buttons on, nothing appears or disappears: controls and hints only switch between normal and
      grey, so the layout never moves (1.7, user: easier to debug). */
   .na { opacity: .35 !important; pointer-events: none !important; cursor: default; }
+  .greyed > * { opacity: .35; pointer-events: none; }   /* data-grey: opted out of hiding */
   body:not(.showAll) .na { display: none !important; }
   .hint { margin: 6px 0 0; font-size: 11px; line-height: 1.35; opacity: .55; }
   .slide { display: grid; grid-template-columns: 92px 1fr 40px; gap: 8px; align-items: center; margin-top: 6px; }
@@ -238,8 +239,6 @@
       <button id="jumpBtn" class="pill" data-when="seated">Jump off (J)</button>
       <button id="ctrlBtn" class="pill" data-when="riderOff">Steer: Horse (V)</button>
     </div>
-    <div class="row" data-when="rider basket"><span>Handover</span><button class="pill on" data-hand="meet">Meet halfway</button><button class="pill" data-hand="wait">Wait, then reach</button><button class="pill" data-hand="old">Old</button></div>
-    <p class="hint" data-when="rider basket">Handover: how the apple gets from his hand to the horse's mouth. Meet halfway: his arm only reaches as far as it can and the horse brings his head round to the hand. Wait, then reach: he holds the apple by his thigh until the head is round, the head comes part of the way, then he reaches. Old: his hand goes straight for the mouth (the arm stretches). The long reach to the cart still stretches.</p>
     <p class="hint" data-when="rider">Get off / on: he gets off on the horse's left side (the horse stops first if moving). On foot, walk him back to the ring by the left shoulder and press Get on. Anthro walks on two legs, Horse-like on all fours. Jump off: vaults off at speed and lands running. Steer: who the joystick / WASD moves while he's off (Shift = run).</p>
     <p class="hint">Add rider: saddles up and adds a rider, or takes him off.</p>
     <p class="hint" id="feedWhy" data-when="rider" data-why="apples">Give apple: no apples in reach. Turn the basket on or hitch the cart.</p>
@@ -319,6 +318,11 @@
     <p class="hint" data-when="longHorse">Cross: at a trot, canter or gallop, crossing over his own body. Slow down: he drops to a walk before his front goes over and walks until all of him is across. Keep going: he goes over at the speed he's at.</p>
     <div class="row"><button id="lodB" class="pill on">Detail by distance</button><button id="shB" class="pill on">Far shadows</button></div>
     </div>
+    <div class="devSub" id="handoverSub" data-grey="rider basket"><!-- opted out of Show hidden buttons (user): always shown, only greyed -->
+    <h3>Apple handover</h3>
+    <div class="row"><span>Handover</span><button class="pill on" data-hand="meet">Meet halfway</button><button class="pill" data-hand="wait">Wait, then reach</button><button class="pill" data-hand="old">Old</button></div>
+    <p class="hint">Handover: how the apple gets from his hand to the horse's mouth. Meet halfway: his arm only reaches as far as it can and the horse brings his head round to the hand. Wait, then reach: he holds the apple by his thigh until the head is round, the head comes part of the way, then he reaches. Old: his hand goes straight for the mouth (the arm stretches). The long reach to the cart still stretches. Greyed out while the basket is hidden (turn Basket on in the Rider section).</p>
+    </div>
     <div class="devSub">
     <h3>Horse extras</h3>
     <div class="row">
@@ -368,7 +372,7 @@
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.7.5-Crossing (crossing test + replay recorder, on main 1.8.7)</div>
+  <div id="ver">Version 1.8.7.6-Crossing (crossing test + replay recorder, on main 1.8.7)</div>
 </div>
 
 <script type="module">
@@ -391,6 +395,8 @@ const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
      data-when="rule rule"  available only while ALL rules are true (else .na: hidden, greyed with Show hidden buttons)
      data-why="rule"        a hint explaining why something is unavailable: applies (normal) while the rule is FALSE,
                             .na while it is true (nothing to explain). Can be combined with data-when.
+     data-grey="rule rule"  opted out of hiding (user, 2026-12-07; only where the user asks: Dev > Apple handover): always
+                            shown, greyed and unclickable unless ALL rules are true, whatever Show hidden buttons is.
    Add a rule to AVAIL, tag the element, and call refreshAvail() after the state changes (it also runs a few times a
    second and after every click / key, so a forgotten call only delays it). Never hide or grey a control any other way.
    Keys follow their buttons: check canUse(button) before acting. */
@@ -402,7 +408,7 @@ const AVAIL = {
   onfoot: () => riderAdded && RF.mode === 'foot' && RF.ctrl === 'rider', // on-screen joystick + Get on
   steerFloat: () => !(riderAdded && RF.mode === 'foot' && RF.ctrl === 'rider'),   // floating ◀ ▶ (1.8.7): not while the joystick drives the rider
   apples: () => basketOn || cartReachable(),                           // Give apple
-  basket: () => basketOn,                                              // Handover (1.8.6, user: hidden with Basket off)
+  basket: () => basketOn,                                              // Apple handover (Dev): greyed with Basket off
   testCam: () => BENCH.on && (BENCH.phase !== 'off' || BENCH.view !== 'free'),   // Crossing: the player's view button
   crossScene: () => BENCH.on && BENCH.phase !== 'off',                    // Crossing: Walk over himself running
   fastGaits: () => !CART.on,                                           // Canter / Gallop (not in the shafts)
@@ -427,13 +433,14 @@ function keepPlace(el, change) {
 }
 function refreshAvail() {
   if (!availReady) return;
-  availEls ||= [...document.querySelectorAll('[data-when],[data-why]')];
+  availEls ||= [...document.querySelectorAll('[data-when],[data-why],[data-grey]')];
   const anchor = performance.now() - PRESS.t < 2000 ? PRESS.el : null;   // only right after a press
   keepPlace(anchor, () => refreshAvailNow());
 }
 function refreshAvailNow() {
   let changed = false;
   for (const el of availEls) {
+    if (el.dataset.grey) { const g = !el.dataset.grey.split(/\s+/).every(ruleOk); if (el.classList.contains('greyed') !== g) { el.classList.toggle('greyed', g); el.inert = g; el.setAttribute('aria-disabled', g); } continue; }
     const when = el.dataset.when ? el.dataset.when.split(/\s+/).every(ruleOk) : true;
     const why = el.dataset.why ? !ruleOk(el.dataset.why) : true;      // a why-hint applies while its rule is false
     const na = !(when && why);
@@ -1928,7 +1935,7 @@ function updateFeed(dt) {
   if (F.eaten && F.chewT && F.t >= F.chewT && F.t < 4.3 + o) {             // chewing: one crunch per jaw cycle, softer and wetter each time
     crunch(Math.max(0.16, 0.42 - 0.05 * F.chewN), Math.min(1, 0.2 + 0.15 * F.chewN)); F.chewN++; F.chewT += TAU / 15; }
   feedSource(_fS); F.mouth.getWorldPosition(_fM);
-  // 1.8.3 handover (user picks, rider section): Meet halfway = the hand only goes as far as the arm reaches, toward the
+  // 1.8.3 handover (user picks, Dev > Apple handover): Meet halfway = the hand only goes as far as the arm reaches, toward the
   // mouth, and the horse's head comes the rest of the way (feedHeadIK); Wait = the hand waits by his thigh until the head
   // is round, the head comes half the way, then the hand reaches (stretching what's left); Old = straight to the mouth.
   FD.meetW = 0;

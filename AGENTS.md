@@ -16,7 +16,7 @@ Long horse details: [docs/long-horse-roadmap.md](docs/long-horse-roadmap.md). Ho
 | `horse-rearing-up.html` | Long horse rearing ("Giddy up!" in the app) fork, label `1.7.9-Rear`. Merged into `horse-main.html` as 1.7.8 (2026-12-04); now the same as main (1.7.9). | The agent working on long horse rearing (since 2026-12-03 evening: the skin agent). |
 | `wind.html` | Wind fork (hair springs, breeze, gusts, tail and mane hair), label `1.7.10-Wind` (= `horse-main.html` 1.7.10; Giddy-up tail jitter fix merged as 1.7.10, 2026-12-04). | The agent given the wind role. |
 | `gait-fix.html` | Gait fix fork (agent 3: gaits, stopping, amber pulse on the 90 / 180 / Spook / Giddy up! buttons, front-type section legs), label `1.7.13-Gait` (= `horse-main.html` 1.7.13; merged 2026-12-05; old gait work merged as 1.7.5). | The agent given the horseback polish (gait fix) role. |
-| `crossing-test.html` | Crossing fork (agent 6): Walk over himself test scene (Dev → Test scenes), its Side / Low test camera with a Blender-style snap (Dev → Camera, numpad 1 / 3 / 0), and the replay recorder (Dev → Replay: step back / forward, scrub, slow motion, up to 60 s at 30 fps, only while a leg moves, sounds replayed), label `1.8.7.5-Crossing` (= `horse-main.html` 1.8.7; started 2026-12-07). | The agent given the Crossing role. |
+| `crossing-test.html` | Crossing fork (agent 6): Walk over himself test scene (Dev → Test scenes), its Side / Low test camera with a Blender-style snap (Dev → Camera, numpad 1 / 3 / 0), and the replay recorder (Dev → Replay: step back / forward, scrub, slow motion, up to 60 s at 30 fps, only while a leg moves, sounds replayed), label `1.8.7.6-Crossing` (= `horse-main.html` 1.8.7; started 2026-12-07). | The agent given the Crossing role. |
 | `horse-types.html` (to come) | Horse types / breeds fork. | The agent given the horse types role. |
 | `horse-turns.html` | Redirect only (old address of the main page). Don't put work in it. | Nobody. |
 | `index.html` | Landing page. | Small edits only, called out in the commit. |
@@ -74,6 +74,9 @@ How (main page 1.5 and forks based on it - block "ONE Show hidden buttons system
    Never add or remove elements, or change a hint's text to empty, to show / hide it.
 3. Call `refreshAvail()` after the state changes (it also runs every 12 frames and after every click/key).
 4. In key handlers, check `canUse(button)` first, so a key does nothing while its button is hidden.
+
+Exception (user, 2026-12-07): Dev > Apple handover is opted out: always shown, only greyed (`data-grey="rules"`).
+Only use `data-grey` where the user asks for it.
 
 Forks still based on 1.4 or older: use only the `.na` class until you rebase onto 1.5.
 Test: `tests/horse-tests/showhidden1.js`.
