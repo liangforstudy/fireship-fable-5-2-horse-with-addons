@@ -110,8 +110,13 @@
     touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   #steerL { left: 16px; } #steerR { right: 16px; }
   @media (min-width: 761px) { .steerF { bottom: 80px; } }
-  .slide { grid-template-columns: 92px 1fr 40px 36px !important; }
-  .slide .rs { padding: 0; min-height: 30px; min-width: 32px; border-radius: 999px; font-size: 15px; opacity: .3; }
+  /* slider rows like Mixmo (user, 2026-12-07): name, value and ↺ on one line, the slider full width right under it;
+     tight inside a row, more space between rows so each slider clearly belongs to the name above it */
+  .slide { grid-template-columns: 1fr auto auto !important; gap: 0 8px !important; margin-top: 12px !important; }
+  .slide label { grid-column: 1; grid-row: 1; font-size: 13px; opacity: .9; }
+  .slide output { grid-column: 2; grid-row: 1; font-size: 13px; }
+  .slide .rs { grid-column: 3; grid-row: 1; padding: 0; min-height: 26px; min-width: 32px; border-radius: 999px; font-size: 14px; opacity: .3; }
+  .slide input { grid-column: 1 / -1; grid-row: 2; margin: 2px 0 0; }
   .slide.changed .rs { opacity: 1; background: rgba(255,255,255,.14); }
   /* iPhone haptic trick (from Mixmo): an invisible native switch over each button; the finger taps it and iOS ticks */
   .hapOv { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; z-index: 2; cursor: inherit; }
