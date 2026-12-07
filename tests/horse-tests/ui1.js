@@ -1,7 +1,7 @@
 // 1.8.7 UI redesign + build pulse (user, 2026-12-07). Needs live.html (README). `node ui1.js` ~60-120 s headless.
 // Checks: Dev starts closed and opens; Info button opens the overlay with camera info; floating ◀ ▶ steer while held;
 // slider ↺ reset (lit when changed, resets value + output); iPhone UA gets haptic switches on buttons;
-// Test scene / + / Add rider / Hitch cart pulse amber (.busy) while their build runs, and the pulse is gone after.
+// Test scene / + pulse amber (.busy) while their build runs, and the pulse is gone after; Add rider / Hitch cart (toggles) don't pulse.
 const { chromium } = require(process.env.PW || '/tmp/node_modules/playwright-core');
 let fails = 0; const check = (ok, m) => { console.log((ok ? 'ok   ' : 'FAIL ') + m); if (!ok) fails++; };
 (async () => {
@@ -38,8 +38,9 @@ let fails = 0; const check = (ok, m) => { console.log((ok ? 'ok   ' : 'FAIL ') +
   }
   await pulse('lp1', () => horse.LONG && horse.LONG.n >= 1 && !document.getElementById('lp1').classList.contains('busy'), '+ body section');
   await pulse('scStuck', () => !document.getElementById('scStuck').classList.contains('busy'), 'Test scene Stuck');
-  await pulse('tack', () => !!horse.riderRoot && !!horse.riderRoot() && !document.getElementById('tack').classList.contains('busy'), 'Add rider');
-  await pulse('cartBtn', () => horse.CART.on && !document.getElementById('cartBtn').classList.contains('busy'), 'Hitch cart');
+  for (const id of ['tack', 'cartBtn']) { await ev(id => document.getElementById(id).click(), id); let any = false;
+    for (let i = 0; i < 60; i++) { await p.waitForTimeout(50); any ||= await ev(id => document.getElementById(id).classList.contains('busy'), id); }
+    check(!any, id + ': toggle does not pulse'); }
   check(errs.length === 0, 'no page errors ' + errs.join(' | '));
   console.log(fails ? fails + ' failed' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0);
 })();

@@ -2240,15 +2240,15 @@ function buildTack() {
     ln.frustumCulled = false; scene.add(ln); reins.push(ln);
   }
 }
-let tackBuilding = null, tackLoading = false;
+let tackBuilding = null;
 async function setTack(on) {
   riderAdded = on; refreshAvail();
   if (!tack) {
     if (!on) return;
     if (!tackBuilding) tackBuilding = (async () => {
-      tackLoading = true; toast.show('Adding rider…', 0.02); await nextFrame();
+      toast.show('Adding rider…', 0.02); await nextFrame();
       buildTack(); tack.visible = false; for (const l of reins) l.visible = false; for (const m of bitMk) m.visible = false;
-      await compileQuiet([tack, BASKET.g]); tackLoading = false;
+      await compileQuiet([tack, BASKET.g]);
     })();
     await tackBuilding;
   }
@@ -5264,13 +5264,11 @@ document.querySelectorAll('#panel .slide').forEach(row => {
 }
 
 // 1.8.7 (user, 2026-12-07): buttons that start a build pulse amber like 90 / 180 / Spook / Giddy up! / Give apple until it's
-// done - Test scenes while his body grows, + / - body sections, Add rider, Clothes / Anthro (new rider body), Hitch cart,
-// X-ray (skeleton). The pressed button pulses while its build runs, then fades out (setBusy).
-{ const anyRider = () => Object.keys(riderBuilding).length > 0;
-  const WAIT = { scGallop: () => sceneWait === 'gallop', scStuck: () => sceneWait === 'stuck',
-    lm10: () => longBusy, lm1: () => longBusy, lp1: () => longBusy, lp10: () => longBusy,
-    tack: () => tackLoading || anyRider(), clothes: anyRider, bodyType: anyRider,
-    cartBtn: () => !!cartBuilding && !CART.built, wire: () => xrayBusy };
+// done - Test scenes while his body grows, + / - body sections. The pressed button pulses while its build runs, then fades out (setBusy).
+{ const WAIT = { scGallop: () => sceneWait === 'gallop', scStuck: () => sceneWait === 'stuck',
+    lm10: () => longBusy, lm1: () => longBusy, lp1: () => longBusy, lp10: () => longBusy };
+  // (on / off toggles - Add / Delete rider, Clothes, Anthro, Basket, Hitch cart, X-ray - don't pulse: their own
+  // label or white "on" look already shows the press; user, 2026-12-07)
   const waiting = new Map();   // button id -> time pressed (a build must start within 0.5 s, else nothing to wait for)
   for (const id of Object.keys(WAIT)) document.getElementById(id)?.addEventListener('click', () => {   // (after the button's own handler)
     if (WAIT[id]()) { setBusy(document.getElementById(id), true); waiting.set(id, -1); } else waiting.set(id, performance.now()); });

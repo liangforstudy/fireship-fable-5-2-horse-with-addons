@@ -190,4 +190,4 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
   `node sel1.js [url]` (default http://localhost:8765/live.html). ~75 s (most of it page load).
 
 ## UI (live.html)
-- ui1.js - 1.8.7 UI redesign: drawer and Dev order, Dev starts closed, Info overlay + camera info, floating ◀ ▶ steer, slider ↺ reset, iPhone haptic switches, and the amber pulse on a pressed Test scene / + / Add rider / Hitch cart while its build runs.
+- ui1.js - 1.8.7 UI redesign: drawer and Dev order, Dev starts closed, Info overlay + camera info, floating ◀ ▶ steer, slider ↺ reset, iPhone haptic switches, and the amber pulse on a pressed Test scene / + while its build runs (toggles like Add rider / Hitch cart don't pulse).
