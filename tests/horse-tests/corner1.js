@@ -12,8 +12,8 @@ const { chromium } = require(process.env.PW || '/tmp/node_modules/playwright-cor
 const file = process.argv[2] || __dirname + '/../../long-horse-test.html';
 const counts = (process.argv[3] || '3,10,30').split(',').map(Number), moves = (process.argv[4] || '180,spook,180walk,ring,90x2,chan,chanwide,chanwalk').split(',');
 let src = fs.readFileSync(file, 'utf8').replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.170\.0\//g, '/node_modules/three/')
-  .replace('const dt = Math.min(0.05,', 'const dt = window.__dt || Math.min(0.05,').replace('  requestAnimationFrame(frame);\n}', '  if (!window.__manual) requestAnimationFrame(frame);\n}')
-  .replace('window.horse = { ', 'window.__frame = frame; window.horse = { ');
+  .replace(/const (r?dt) = Math\.min\(0\.05,/, 'const $1 = window.__dt || Math.min(0.05,').replace('  requestAnimationFrame(frame);\n}', '  if (!window.__manual) requestAnimationFrame(frame);\n}')
+  .replace('window.horse = { ', "window.__frame = frame; window.horse = { hopK: typeof hopK === 'function' ? hopK : null, ");
 fs.writeFileSync('/tmp/t/corner.html', src);
 (async () => {
   const T0 = Date.now();
@@ -39,12 +39,13 @@ fs.writeFileSync('/tmp/t/corner.html', src);
           pts.push({ x: st.x + c * 0.45 + ch * 0.5, z: st.z - s * 0.45 - sh * 0.5, s: -1.3, y: yC }, { x: st.x + c * 0.05, z: st.z - s * 0.05, s: -0.4, y: (C.liftJ || 0) + 0.3 * (yC - (C.liftJ || 0)) });
           let acc = 0, next = 0;
           for (let i = 1; i < P.length && next <= end; i++) { const dx = P[i][0] - P[i - 1][0], dz = P[i][1] - P[i - 1][1], d = Math.hypot(dx, dz); if (d < 1e-6) continue;
-            while (next <= acc + d && next <= end) { const u = (next - acc) / d, a = P[i - 1], b = P[i], y = q => (q[2] || 0) - (q.st ? q.st * Math.min(1, Math.max(0, (st.time - q.stT) / 0.6)) : 0);
+            while (next <= acc + d && next <= end) { const u = (next - acc) / d, a = P[i - 1], b = P[i], y = q => (q[2] || 0) * (q.hop && h.hopK ? h.hopK(q.hop) : 1) - (q.st ? q.st * Math.min(1, Math.max(0, (st.time - q.stT) / 0.6)) : 0);
             let px = 0, pz = 0; for (const [q, w] of [[a, 1 - u], [b, u]]) if (q.pT !== undefined) { const r = Math.min(1, Math.max(0, (st.time - q.pT) / 0.8)); px += (q.px || 0) * r * w; pz += (q.pz || 0) * r * w; }
-            pts.push({ x: a[0] + dx * u + px, z: a[1] + dz * u + pz, s: next, y: y(a) * (1 - u) + y(b) * u }); next += 0.25; } acc += d; }
+            pts.push({ x: a[0] + dx * u + px, z: a[1] + dz * u + pz, s: next, y: y(a) * (1 - u) + y(b) * u, down: !!(a.hop && a.hop.w < 1) }); next += 0.25; } acc += d; }
           let m = 1e9, at = null;
           for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) { if (pts[j].s - pts[i].s <= 3) continue;   // (distance in 3D: one over the other - stepping over / stooping - counts its height)
-            const d = Math.hypot(pts[i].x - pts[j].x, pts[i].z - pts[j].z, pts[i].y - pts[j].y); if (d < m) { m = d; at = [pts[i].s, pts[j].s]; } }
+            const d = Math.hypot(pts[i].x - pts[j].x, pts[i].z - pts[j].z, pts[i].y - pts[j].y) + (pts[i].down && pts[j].s > end - 1.2 ? 0.35 : 0);   // (1.8.8: he lands right behind his own rump after crossing, on purpose: 0.4 m is enough there)
+            if (d < m) { m = d; at = [pts[i].s, pts[j].s]; } }
           return { m, at };
         },
         start(mv, mode) {   // fresh straight horse at the origin facing +x, then the move

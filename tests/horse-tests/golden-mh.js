@@ -20,13 +20,13 @@ const T0 = Date.now(), sec = t => ((Date.now() - t) / 1000).toFixed(1) + ' s';
 let src = fs.readFileSync(path.resolve(__dirname, file), 'utf8');
 const patch = (a, b) => { const n = src.split(a).length - 1; if (n !== 1) throw new Error(`patch found ${n}x: ${a.slice(0, 60)}`); src = src.replace(a, b); };
 src = src.replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.170\.0\//g, '/node_modules/three/');
-patch('const dt = Math.min(0.05,', 'const dt = window.__dt || Math.min(0.05,');
+{ const v = src.includes('const rdt = Math.min(0.05,') ? 'rdt' : 'dt'; patch(`const ${v} = Math.min(0.05,`, `const ${v} = window.__dt || Math.min(0.05,`); }
 patch('  requestAnimationFrame(frame);\n}', '  if (!window.__manual) requestAnimationFrame(frame);\n}');
 patch('window.horse = { ', 'window.__frame = frame; window.horse = { ');
 fs.writeFileSync(path.join(SERVE, 'golden-page.html'), src);
 
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=user-gesture-required'] });
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=user-gesture-required'] });
   const p = await b.newPage({ viewport: { width: 900, height: 700 } }); const errs = [];
   p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(() => {      // seeded Math.random (mulberry32) so idles, swishes and kicks repeat exactly

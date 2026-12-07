@@ -6,7 +6,7 @@ const { chromium } = require(process.env.PW || '/tmp/node_modules/playwright-cor
 const fs = require('fs'), path = require('path');
 const file = path.resolve(process.argv[2] || __dirname + '/../../long-horse-test.html');
 let src = fs.readFileSync(file, 'utf8').replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.170\.0\//g, '/node_modules/three/')
-  .replace('const dt = Math.min(0.05,', 'const dt = window.__dt || Math.min(0.05,').replace('  requestAnimationFrame(frame);\n}', '  if (!window.__manual) requestAnimationFrame(frame);\n}')
+  .replace(/const (r?dt) = Math\.min\(0\.05,/, 'const $1 = window.__dt || Math.min(0.05,').replace('  requestAnimationFrame(frame);\n}', '  if (!window.__manual) requestAnimationFrame(frame);\n}')
   .replace('window.horse = { ', 'window.__frame = frame; window.horse = { ');
 fs.writeFileSync('/tmp/t/standturn.html', src);
 (async () => {

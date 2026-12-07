@@ -9,7 +9,7 @@
 const { chromium } = require(process.env.PW || '/tmp/node_modules/playwright-core'); const fs = require('fs');
 const file = process.argv[2] || __dirname + '/../../gait-fix.html', N = +(process.argv[3] || 10), GS = (process.argv[4] || '1,2,4').split(',').map(Number);
 let src = fs.readFileSync(file, 'utf8').replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.170\.0\//g, '/node_modules/three/')
-  .replace('const dt = Math.min(0.05,', 'const dt = window.__dt || Math.min(0.05,').replace('  requestAnimationFrame(frame);\n}', '  if (!window.__manual) requestAnimationFrame(frame);\n}')
+  .replace(/const (r?dt) = Math\.min\(0\.05,/, 'const $1 = window.__dt || Math.min(0.05,').replace('  requestAnimationFrame(frame);\n}', '  if (!window.__manual) requestAnimationFrame(frame);\n}')
   .replace('window.horse = { ', 'window.__frame = frame; window.horse = { ');
 fs.writeFileSync((process.env.SERVE_DIR || '/tmp/t') + '/frontleg1.html', src);
 (async () => {

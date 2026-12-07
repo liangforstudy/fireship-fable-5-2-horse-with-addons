@@ -13,7 +13,7 @@ const counts = (process.argv[3] || '60').split(',').map(Number);
 const scenes = (process.argv[4] || 'gallop-none,gallop-near,gallop-over,gallop-past,stuck-tight-180,stuck-tight-spook,stuck-tight-walk,stuck-narrow-180,stuck-wide-walk').split(',');
 const modes = (process.argv[5] || 'auto,steer,jump,stoop,push,back,untangle,clip').split(',');
 let src = fs.readFileSync(file, 'utf8').replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.170\.0\//g, '/node_modules/three/')
-  .replace('const dt = Math.min(0.05,', 'const dt = window.__dt || Math.min(0.05,').replace('  requestAnimationFrame(frame);\n}', '  if (!window.__manual) requestAnimationFrame(frame);\n}')
+  .replace(/const (r?dt) = Math\.min\(0\.05,/, 'const $1 = window.__dt || Math.min(0.05,').replace('  requestAnimationFrame(frame);\n}', '  if (!window.__manual) requestAnimationFrame(frame);\n}')
   .replace('window.horse = { ', 'window.__frame = frame; window.horse = { ');
 fs.writeFileSync('/tmp/t/scene.html', src);
 (async () => {

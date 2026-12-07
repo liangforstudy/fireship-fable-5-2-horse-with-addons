@@ -4,7 +4,7 @@
 const { chromium } = require(process.env.PW || '/tmp/node_modules/playwright-core'); const fs = require('fs');
 const file = process.argv[2] || '../../gait-fix.html', out = 'slidestop1-' + file.split('/').pop();
 const src = fs.readFileSync(file, 'utf8').replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.170\.0\//g, '/node_modules/three/')
-  .replace('const dt = Math.min(0.05,', 'const dt = window.__dt || Math.min(0.05,').replace('  requestAnimationFrame(frame);\n}', '  if (!window.__manual) requestAnimationFrame(frame);\n}')
+  .replace(/const (r?dt) = Math\.min\(0\.05,/, 'const $1 = window.__dt || Math.min(0.05,').replace('  requestAnimationFrame(frame);\n}', '  if (!window.__manual) requestAnimationFrame(frame);\n}')
   .replace('function skidSound(sec) {', 'function skidSound(sec) { window.__skids = (window.__skids || 0) + 1;')
   .replace('window.horse = { ', 'window.__frame = frame; window.horse = { turnBy, ');
 fs.writeFileSync((process.env.SERVE_DIR || '/tmp/t') + '/' + out, src);

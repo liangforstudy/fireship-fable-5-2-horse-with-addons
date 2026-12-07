@@ -372,7 +372,7 @@
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.7.6-Crossing (crossing test + replay recorder, on main 1.8.7)</div>
+  <div id="ver">Version 1.8.8-Crossing (= main 1.8.8)</div>
 </div>
 
 <script type="module">
@@ -3553,7 +3553,7 @@ const ptStoop = q => q.st ? q.st * sstep(0, 0.6, state.time - q.stT) : 0;
 // Each crossing is a "hop" shared by the path points it lifted (.hop): w = 1 up .. 0 down, eased over HOP_DOWN s (back up: HOP_UP). It goes
 // back up if his body comes back under it (backing up, sections added). A hop over another hop (a ring crossing the same
 // spot again: under = that hop, up = its height) comes down by that much when the lower one does.
-const HOP_DOWN = 0.29, HOP_UP = 1.2, HOP_RUMP = 0.83, HOP_W = 0.45;   // 1.8.7.5 (user: frame 990 to 1000): starts as his rump (last HOP_RUMP m) reaches the line, down 0.29 s later
+const HOP_DOWN = 0.29, HOP_UP = 0.5, HOP_RUMP = 0.83, HOP_W = 0.45;   // 1.8.7.5 (user: frame 990 to 1000): starts as his rump (last HOP_RUMP m) reaches the line, down 0.29 s later
 const hopK = h => { if (!h) return 1; const e = sstep(0, 1, h.w); return h.under ? e * (HOOF_TOP + h.up * hopK(h.under)) / (HOOF_TOP + h.up) : e; };
 const ptLift = q => q[2] ? q[2] * hopK(q.hop) : 0;   // how high the ground tag holds him now
 function hopUpdate(dt) {
@@ -5518,7 +5518,7 @@ function benchNext() {   // like Mixmo: pauses (if playing) and moves one frame 
 function benchBack() {
   if (!BENCH.paused) { BENCH.paused = true; BENCH.step = 0; }
   const n = REC.frames.length + (REC.pos < 0 && REC.capF !== BENCH.frame && REC.simAcc > 0 ? 1 : 0);
-  if (!recCap()) benchSay('Recording is off (Record slider, Crossing test)', 1800);
+  if (!recCap()) benchSay('Recording is off (Dev > Replay, Record slider)', 1800);
   else if (n < 2 || REC.pos === 0) benchSay(n < 2 ? 'Nothing recorded yet' : 'That is the oldest recorded frame', 1400);
   else {
     if (REC.pos < 0 && REC.capF !== BENCH.frame && REC.simAcc > 0) { recCapture(REC.simAcc); REC.simAcc = 0; REC.capF = BENCH.frame; }   // the frame on screen wasn't kept yet
