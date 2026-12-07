@@ -273,6 +273,14 @@
     <div class="row"><button id="lodB" class="pill on">Detail by distance</button><button id="shB" class="pill on">Far shadows</button></div>
     </div>
     <div class="devSub">
+    <h3>Camera</h3>
+    <div class="row"><span>Close-up</span><button id="camM_off" class="pill">Off</button><button id="camM_fade" class="pill">Fade</button><button id="camM_keep" class="pill">Keep out</button><button id="camM_both" class="pill on">Keep out + fade</button></div>
+    <div class="row" data-when="camFade"><span>Fade style</span><button id="camS_0" class="pill">Dots</button><button id="camS_1" class="pill on">See-through</button><button id="camS_2" class="pill">Cut-away</button></div>
+    <div class="slide" data-when="camFade"><label for="camNear">Fade starts at</label><input id="camNear" type="range" min="0.3" max="3" step="0.05" value="1.0"><output id="camNearV">1.00 m</output></div>
+    <div class="row" data-when="camFade"><button id="camBetween" class="pill">Fade what's in the way</button></div>
+    <p class="hint">Close-up - Off: the camera can go right up to and into the body. Fade: body parts the camera is inside or too close to dissolve (and, with "Fade what's in the way", parts between the camera and what it follows), so you can see what's underneath. Keep out: the camera is pushed back out of the body. Keep out + fade: both.</p>
+    </div>
+    <div class="devSub">
     <h3>Horse extras</h3>
     <div class="row">
       <button id="pivot" class="pill">Back pivots</button>
@@ -281,14 +289,6 @@
     <div class="row"><span>Gait</span><button id="waveB" class="pill on">Body wave</button><button id="gaitMode" class="pill on">Brain</button><button id="leadB" class="pill" data-when="brain">First step: front legs</button></div>
     <p class="hint">Body wave: at the canter and gallop his back rolls like a wave (croup up first, then the withers), the neck pumps against it and he floats a little when all four hooves are off the ground. Gait - Old: the leg pairs of a long horse step in a fixed ripple. Brain: his brain is in his head; when he sets off, one pair steps first (front legs, or the pair behind them) and every pair starts after the pair in front of it and keeps time with it, each front-and-back unit moving like its own horse.</p>
     <p class="hint">Back pivots: standing turns pivot on the back legs (off: front legs step first). Bend: the spine bends into turns (off: rigid body).</p>
-    </div>
-    <div class="devSub">
-    <h3>Camera</h3>
-    <div class="row"><span>Close-up</span><button id="camM_off" class="pill">Off</button><button id="camM_fade" class="pill">Fade</button><button id="camM_keep" class="pill">Keep out</button><button id="camM_both" class="pill on">Keep out + fade</button></div>
-    <div class="row" data-when="camFade"><span>Fade style</span><button id="camS_0" class="pill">Dots</button><button id="camS_1" class="pill on">See-through</button><button id="camS_2" class="pill">Cut-away</button></div>
-    <div class="slide" data-when="camFade"><label for="camNear">Fade starts at</label><input id="camNear" type="range" min="0.3" max="3" step="0.05" value="1.0"><output id="camNearV">1.00 m</output></div>
-    <div class="row" data-when="camFade"><button id="camBetween" class="pill">Fade what's in the way</button></div>
-    <p class="hint">Close-up - Off: the camera can go right up to and into the body. Fade: body parts the camera is inside or too close to dissolve (and, with "Fade what's in the way", parts between the camera and what it follows), so you can see what's underneath. Keep out: the camera is pushed back out of the body. Keep out + fade: both.</p>
     </div>
     <div class="devSub">
     <h3>Hair</h3>

@@ -8,7 +8,7 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
 
 - Version 1.8.7 (pushed 2026-12-07, user-approved draft, on main): UI redesign. Drawer: Controls (was Move), Horse (X-ray,
   Sound), Rider, Accessories (Basket, Cart), Long horse (Body sections, Legs), Info (fps, Auto quality, camera info +
-  Copy), Dev (collapsed, starts closed every load: Test scenes, Long horse extras, Horse extras, Camera, Hair, Show
+  Copy), Dev (collapsed, starts closed every load: Test scenes, Long horse extras, Camera, Horse extras, Hair, Show
   hidden buttons), About above the version. Viewer: Info button + panel (fps, camera info, Copy), floating ◀ ▶ steer
   (hold; hidden while the joystick drives the rider, rule steerFloat). Per-slider ↺ reset (like Mixmo). iPhone / iPad
   haptic tick on buttons (Mixmo switch trick, no Android vibrate; no tick when a tap does nothing). The pressed button
