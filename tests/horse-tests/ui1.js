@@ -15,7 +15,7 @@ let fails = 0; const check = (ok, m) => { console.log((ok ? 'ok   ' : 'FAIL ') +
   check(await ev(() => !document.getElementById('dev').classList.contains('open') && getComputedStyle(document.getElementById('devBody')).display === 'none'), 'Dev starts closed');
   await ev(() => document.getElementById('devBtn').click());
   check(await ev(() => getComputedStyle(document.getElementById('showAll')).display !== 'none'), 'Dev opens');
-  check(await ev(() => [...document.querySelectorAll('#devBody h3')].map(h => h.textContent).join('|')) === 'Test scenes|Long horse|Camera|Horse extras|Hair|Show hidden buttons', 'Dev order');
+  check(await ev(() => [...document.querySelectorAll('#devBody h3')].map(h => h.textContent).join('|')) === 'Test scenes|Camera|Long horse|Horse extras|Hair|Show hidden buttons', 'Dev order');
   check(await ev(() => [...document.querySelectorAll('#panel > section > h2')].map(h => h.textContent).join('|')) === 'Controls|Horse|Rider|Accessories|Long horse|Info|About', 'drawer order');
   await ev(() => document.getElementById('infoBtn').click()); await p.waitForTimeout(400);
   check(await ev(() => document.getElementById('infoPanel').classList.contains('open') && /distance [\d.]+ m/.test(document.getElementById('infoCam').textContent)), 'Info overlay shows camera info');
