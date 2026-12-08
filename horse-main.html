@@ -4958,6 +4958,9 @@ function introStart() {
   if (!window.introTap && !new URLSearchParams(location.search).has('intro')) return;
   setGait(4); state.v = GAITS[4].v; INTRO.gait = 4; INTRO.t = 0; INTRO.orbit = -2;
   for (let i = 0; i < 60; i++) updateHorse(1 / 60);   // already in his stride when the loading screen fades
+  // the opening shot (user, 2026-12-08): low, side-on, a little ahead of him - azimuth 21.6 deg, elevation 1.1 deg, 7.37 m
+  const az = 21.6 * Math.PI / 180, el = 1.1 * Math.PI / 180, d = 7.37, q = controls.target;
+  camera.position.set(q.x + d * Math.cos(el) * Math.sin(az), q.y + d * Math.sin(el), q.z + d * Math.cos(el) * Math.cos(az)); controls.update();
 }
 function introTick(dt) {
   if (INTRO.gait < 0) return;

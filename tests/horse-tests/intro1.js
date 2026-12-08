@@ -14,8 +14,11 @@ fs.writeFileSync((process.env.SERVE_DIR || '/tmp/t') + '/intro1.html', fs.readFi
     o.push({ g: h.gait, v: h.v, az: Math.atan2(c.x - t.x, c.z - t.z), el: c.y - t.y, d: c.distanceTo(t), o: horse.INTRO.orbit }); } return o; }, s);
   const turned = o => { let s = 0; for (let i = 1; i < o.length; i++) { let d = o[i].az - o[i - 1].az; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; s += d; } return s * 180 / Math.PI; };
   await load(''); let o = await run(1); check(o.at(-1).g === 0 && o.at(-1).v === 0 && Math.abs(turned(o)) < 0.1, 'no tap while loading: starts standing');
+  const camD = await p.evaluate(() => horse.controls.getAzimuthalAngle() * 180 / Math.PI); check(Math.abs(camD - 21.6) > 5, `no tap: default camera (azimuth ${camD.toFixed(1)})`);
   for (const w of [100, 300]) { await load('', true, w); o = await run(1); check(o[0].g === 4 && o[0].o === -2 && Math.abs(turned(o)) < 0.1 && await p.evaluate(() => document.documentElement.classList.contains('mini')), `tapped while loading (${w} ms): opening scene plays, the tap presses nothing`); }
   await load('?intro'); const az0 = await p.evaluate(() => { const c = horse.camera.position, t = horse.controls.target; return Math.atan2(c.x - t.x, c.z - t.z); });
+  const cam0 = await p.evaluate(() => [horse.controls.getAzimuthalAngle() * 180 / Math.PI, 90 - horse.controls.getPolarAngle() * 180 / Math.PI, horse.camera.position.distanceTo(horse.controls.target)]);
+  check(Math.abs(cam0[0] - 21.6) < 0.5 && Math.abs(cam0[1] - 1.1) < 0.5 && Math.abs(cam0[2] - 7.37) < 0.05, `opening shot: azimuth ${cam0[0].toFixed(1)}, elevation ${cam0[1].toFixed(1)}, ${cam0[2].toFixed(2)} m`);
   o = await run(36); const at = g => o.findIndex(f => f.g === g) / 60;
   const tTrot = o.findIndex(f => f.g === 2 && f.v < 3.5) / 60;
   check(o[0].g === 4 && o[0].v > 10.9 && at(2) > 2.9 && at(2) < 3.2 && !o.some(f => f.g === 3), `gallops, then trots at ${at(2).toFixed(1)} s`);

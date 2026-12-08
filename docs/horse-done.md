@@ -7,7 +7,7 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
 ## Main page versions (horse-main.html)
 
 - On main after 1.8.8 (2026-12-08, user asked on main; version number not changed): opening scene - gallop, trot, 5 s
-  later walk, then stand, with the camera going once round him (INTRO) once he has come to a standstill (2026-12-08; it used to circle while he galloped). The player can take over at any time: driving
+  later walk, then stand, with the camera going once round him (INTRO) once he has come to a standstill (2026-12-08; it used to circle while he galloped). It opens on a low side-on shot (azimuth 21.6 deg, elevation 1.1 deg, 7.37 m); without the tap the camera stays at the default. The player can take over at any time: driving
   the horse ends it, moving the camera ends only the orbit. It only plays if the screen is tapped
   while loading (or ?intro in the address); otherwise he starts standing.
   Test: intro1.js. Also: new loading text that sizes itself; the phone drawer no longer jumps when touched after the
