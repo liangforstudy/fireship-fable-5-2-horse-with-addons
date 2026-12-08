@@ -4950,12 +4950,13 @@ const gaitButtons = [...document.querySelectorAll('[data-g]')].sort((a, b) => a.
 // once round him and ends where it always starts. Both stop for good the moment the player takes over: anything that
 // drives the horse ends all of it, dragging / zooming the camera only ends the orbit. It only plays if the screen was
 // tapped while loading (user), or with ?intro in the address; otherwise he starts standing.
-const INTRO = { gait: -1, t: 0, orbit: -1, HOLD: { 4: 3, 2: 5, 1: 5 }, NEXT: { 4: 2, 2: 1, 1: 0 } };   // gait -1 / orbit -1 = over; HOLD: seconds at each gait once at its speed
+const INTRO = { gait: -1, t: 0, orbit: -1,   // orbit -2 = waiting for him to stand still
+  HOLD: { 4: 3, 2: 5, 1: 5 }, NEXT: { 4: 2, 2: 1, 1: 0 } };   // gait -1 / orbit -1 = over; HOLD: seconds at each gait once at its speed
 function introStop() { INTRO.gait = INTRO.orbit = -1; }
 controls.addEventListener('start', () => { INTRO.orbit = -1; });
 function introStart() {
   if (!window.introTap && !new URLSearchParams(location.search).has('intro')) return;
-  setGait(4); state.v = GAITS[4].v; INTRO.gait = 4; INTRO.t = 0; INTRO.orbit = 0;
+  setGait(4); state.v = GAITS[4].v; INTRO.gait = 4; INTRO.t = 0; INTRO.orbit = -2;
   for (let i = 0; i < 60; i++) updateHorse(1 / 60);   // already in his stride when the loading screen fades
 }
 function introTick(dt) {
@@ -4965,7 +4966,8 @@ function introTick(dt) {
   if (INTRO.t < INTRO.HOLD[INTRO.gait]) return;
   INTRO.t = 0; const g = INTRO.NEXT[INTRO.gait]; setGait(g); INTRO.gait = g || -1;
 }
-function introOrbit(dt) {   // one lap in 17 s: 1 s to get going, the last 3 s easing to a stop (he stands at about 15 s)
+function introOrbit(dt) {   // once he has come to a standstill: one lap in 17 s, 1 s to get going, the last 3 s easing to a stop
+  if (INTRO.orbit === -2 && INTRO.gait < 0 && state.gait === 0 && state.v < 0.01) INTRO.orbit = 0;
   if (INTRO.orbit < 0) return;
   if (state.steer || state.gait > 0 && INTRO.gait < 0 || state.turnTo !== null || state.rear >= 0 || BENCH.on || REC.pos >= 0) { INTRO.orbit = -1; return; }
   const t = INTRO.orbit += dt; if (t >= 17) { INTRO.orbit = -1; return; }
@@ -5701,7 +5703,7 @@ setTimeout(() => {
     window.horse.INTRO = INTRO; window.introAudio = initAudio;
     // a moment for taps made while the build had the page busy to arrive, then start
     setTimeout(() => { introStart(); document.getElementById('loader').classList.add('done');
-      window.introLate = () => { if (INTRO.gait < 0 && INTRO.orbit < 0) introStart(); };
+      window.introLate = () => { if (INTRO.gait < 0 && INTRO.orbit === -1) introStart(); };
       last = performance.now(); requestAnimationFrame(frame);
       requestAnimationFrame(() => requestAnimationFrame(() => { window.introDone = performance.now(); })); }, 150);
   } catch (err) {
