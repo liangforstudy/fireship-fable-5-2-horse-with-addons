@@ -165,7 +165,8 @@
   #loader { position: fixed; inset: 0; display: grid; place-items: center; background: #b7c9d9; color: #1c2630;
     font-size: 15px; letter-spacing: .08em; transition: opacity .6s; z-index: 20; text-align: center; }
   #loader.done { opacity: 0; pointer-events: none; }
-  #loader small { display: block; opacity: .6; margin-top: 6px; letter-spacing: .02em; }
+  #loader > div { width: 86%; text-align: center; line-height: 1.2; overflow-wrap: break-word; text-wrap: balance; }
+  #loader small { display: block; font-size: .5em; opacity: .6; margin-top: .5em; letter-spacing: .02em; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -176,6 +177,22 @@
 </head>
 <body>
 <div id="loader"><div>Just a normal horse here<small id="loaderSub">What could possibly go wrong?</small></div></div>
+<script>
+// Loading text sizes itself: as big as fits (up to 11% of the width, max 64 px), smaller the more text there is.
+(() => {
+  const L = document.getElementById('loader'), t = L.firstElementChild;
+  const fit = () => {
+    let px = Math.min(64, L.clientWidth * .11);
+    for (; px > 12; px--) {
+      t.style.fontSize = px + 'px';
+      if (t.offsetHeight <= L.clientHeight * .3 && t.scrollWidth <= t.clientWidth) break;
+    }
+  };
+  fit();
+  addEventListener('resize', fit);
+  new MutationObserver(fit).observe(t, { childList: true, characterData: true, subtree: true });
+})();
+</script>
 
 <div id="toast" class="glass" aria-live="polite"><span id="toastTxt"></span><div class="tbar"><i id="toastBar"></i></div></div>
 
