@@ -1404,7 +1404,8 @@ function buildHorse() {
     cHair.copy(hA).lerp(hB, rnd() * rnd());
     mane.add(pts, [0, 0, 1], ns, 0.018, 0.005, cHair, rnd(), skinAt, s => s * 0.5);
   }
-  mane.mesh(makeHairMaterial(1));
+  // The mane casts no shadow: its strand shadows on the neck looked like hair clipping through the body.
+  mane.mesh(makeHairMaterial(1)).castShadow = false;
   // tail
   const tail = new Strands(), tb = [0, 1, 2, 3, 4].map(k => boneIndex['tail' + k]), ty = [1.46, 1.30, 1.10, 0.88, 0.66];
   const tailSkin = p => { const y = p[1];
