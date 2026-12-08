@@ -4869,11 +4869,22 @@ function updateHorse(dt) {
   }
   if (state.turnWait === 'slow' && state.v < 0.3) state.turnWait = false;   // 180 at speed: stopped, now turn
   if (state.slidePend != null && state.v <= SLIDE_AT) { const toV = state.slidePend; state.slidePend = null; if (state.gait <= 1 && state.rear < 0 && !state.pendingRear) startSlide(toV); }   // slowed to "Stop: slide from": now slide
-  if (state.sliding !== null && state.v <= state.sliding + 0.05) state.sliding = null;   // sliding stop: reached Stand / Walk speed
+  if (state.sliding !== null && state.v <= state.sliding + 0.05) {   // sliding stop: reached Stand / Walk speed
+    // User 2026-12-08: slide -> walk looked awkward: the legs came out of the skid still on their gallop footfall
+    // offsets, and with the stride clock running on, some legs sat past their lift-off window and got dragged a whole
+    // stride. Start the walk fresh, like setting off: walk offsets, clock set so every leg is in stance and the left
+    // hind lifts first (HL p .75, FL .5, HR .25, FR 0), and the skid lets go quickly (below).
+    if (state.sliding > 0 && state.gait >= 1) {
+      const W = KEYS[1].off; for (const L of legs) { L.off = W[L.i]; LEG_OFF[L.i] = L.off; }
+      state.phase = 0.75; state.skidEnd = true;
+    }
+    state.sliding = null;
+  }
   if (CORNER.R) reverseStep(dt);   // 1.7.11-Long: backing up along his own path
   horse.position.set(state.x + Math.cos(state.yaw) * CORNER.offF, CORNER.liftF, state.z - Math.sin(state.yaw) * CORNER.offF); horse.rotation.set(0, state.yaw, CORNER.pitchF);   // 1.7.11-Long: + his jump over his own body
   horse.updateMatrixWorld(true); _gqi.copy(horse.quaternion).invert();
-  state.skid = damp(state.skid, slowing() && state.v > 0.4 ? 1 : 0, slowing() ? 9 : target > state.v + 0.5 ? 16 : 4, dt);   // slide called off by a faster gait: let go quickly so he can stride out
+  state.skid = damp(state.skid, slowing() && state.v > 0.4 ? 1 : 0, slowing() ? 9 : target > state.v + 0.5 || state.skidEnd ? 16 : 4, dt);
+  if (state.skidEnd && (state.skid < 0.05 || slowing())) state.skidEnd = false;   // slide called off by a faster gait: let go quickly so he can stride out
   state.spook = damp(state.spook, state.spookT >= 0 ? 1 : 0, state.spookT >= 0 ? 12 : 3, dt);
   state.act = sstep(0.1, 1.0, state.v);
   state.wind = damp(state.wind, clamp(state.v / 11, 0, 1), 3, dt);
