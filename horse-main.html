@@ -4935,7 +4935,34 @@ function whinny() {
 
 /* ───────────────────────────── input / UI ───────────────────────────── */
 const gaitButtons = [...document.querySelectorAll('[data-g]')].sort((a, b) => a.dataset.g - b.dataset.g);
+// Opening scene (user, 2026-12-08): he gallops in, eases to a trot, 5 s later a walk, then stands, while the camera goes
+// once round him and ends where it always starts. Both stop for good the moment the player takes over: anything that
+// drives the horse ends all of it, dragging / zooming the camera only ends the orbit. Automated tests start standing as
+// before (navigator.webdriver) unless the address has ?intro.
+const INTRO = { gait: -1, t: 0, orbit: -1, HOLD: { 4: 3, 2: 5, 1: 5 }, NEXT: { 4: 2, 2: 1, 1: 0 } };   // gait -1 / orbit -1 = over; HOLD: seconds at each gait once at its speed
+function introStop() { INTRO.gait = INTRO.orbit = -1; }
+controls.addEventListener('start', () => { INTRO.orbit = -1; });
+function introStart() {
+  if (navigator.webdriver && !new URLSearchParams(location.search).has('intro')) return;
+  setGait(4); state.v = GAITS[4].v; INTRO.gait = 4; INTRO.t = 0; INTRO.orbit = 0;
+  for (let i = 0; i < 60; i++) updateHorse(1 / 60);   // already in his stride when the loading screen fades
+}
+function introTick(dt) {
+  if (INTRO.gait < 0) return;
+  if (state.gait !== INTRO.gait || state.steer || state.turnTo !== null || state.rear >= 0 || state.pendingRear || BENCH.on || RF.mode !== 'seated') { introStop(); return; }
+  if (Math.abs(state.v - GAITS[INTRO.gait].v) < 0.05) INTRO.t += dt;
+  if (INTRO.t < INTRO.HOLD[INTRO.gait]) return;
+  INTRO.t = 0; const g = INTRO.NEXT[INTRO.gait]; setGait(g); INTRO.gait = g || -1;
+}
+function introOrbit(dt) {   // one lap in 17 s: 1 s to get going, the last 3 s easing to a stop (he stands at about 15 s)
+  if (INTRO.orbit < 0) return;
+  if (state.steer || state.gait > 0 && INTRO.gait < 0 || state.turnTo !== null || state.rear >= 0 || BENCH.on || REC.pos >= 0) { INTRO.orbit = -1; return; }
+  const t = INTRO.orbit += dt; if (t >= 17) { INTRO.orbit = -1; return; }
+  const a = TAU / 15 * sstep(0, 1, t) * (1 - sstep(14, 17, t)) * dt, c = Math.cos(a), s = Math.sin(a), p = camera.position, q = controls.target;
+  const x = p.x - q.x, z = p.z - q.z; p.x = q.x + x * c + z * s; p.z = q.z + z * c - x * s;
+}
 function setGait(i, user, noSlide) {
+  if (user) introStop();
   if (user && i <= 0 && state.turnTo !== null && CART.on) { state.turnResume = -1; cancelTurn(); }   // Stand always stops a cart turn
   if (user && i <= 0 && CORNER.R) CORNER.R = null;   // 1.8.0-Long: Stand calls off backing up / untangling (it walked on after you'd stopped him)
   // 1.7.3-Gait sliding stop: Stand or Walk picked at a canter / gallop -> the 180's skid (not in the shafts, not
@@ -5609,13 +5636,13 @@ function frame(now) {
   const rdt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
   const dt = benchDt(rdt);   // Crossing: 0 while paused
   prev.copy(camFoc);
-  if (dt > 0) { benchTick(dt); updateHorse(dt); }
+  if (dt > 0) { introTick(dt); benchTick(dt); updateHorse(dt); }
   // the world follows whoever you steer (the horse, or the rider on foot): camera, light, ground, grass, hills
   if (REC.pos < 0) {   // Crossing: on a recorded frame the camera is locked on him in recFrame instead
   const key0 = camKey; camTarget(_camT); if (camKey !== key0) camOff.subVectors(camFoc, _camT);
   camOff.multiplyScalar(Math.exp(-4 * dt)); camFoc.copy(_camT).add(camOff);
   }
-  _t.subVectors(camFoc, prev); camera.position.add(_t); controls.target.add(_t); controls.update();
+  _t.subVectors(camFoc, prev); camera.position.add(_t); controls.target.add(_t); introOrbit(dt); controls.update();
   const hx = benchViewOn() ? BENCH.cx : camFoc.x, hz = benchViewOn() ? BENCH.cz : camFoc.z;   // (bench: ground, grass, shadows round the crossing)
   // shadows: centre the shadow area between horse and cart when hitched, so both get shadows
   const sx = CART.on && CART.group && CART.group.visible && !LONG.n ? (hx + CART.ax) / 2 : hx, sz = CART.on && CART.group && CART.group.visible && !LONG.n ? (hz + CART.az) / 2 : hz;
@@ -5661,6 +5688,7 @@ setTimeout(() => {
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));
     document.getElementById('loader').classList.add('done');
     window.horse.BENCH = BENCH; window.horse.REC = REC; window.horse.benchStart = benchStart; window.horse.benchSnap = benchSnap;
+    window.horse.INTRO = INTRO; introStart();
     last = performance.now(); requestAnimationFrame(frame);
   } catch (err) {
     console.error(err);

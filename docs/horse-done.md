@@ -6,6 +6,11 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
 
 ## Main page versions (horse-main.html)
 
+- On main after 1.8.8 (2026-12-08, user asked on main; version number not changed): opening scene - gallop, trot, 5 s
+  later walk, then stand, with the camera going once round him (INTRO). The player can take over at any time: driving
+  the horse ends it, moving the camera ends only the orbit. Automated tests skip it unless ?intro is in the address.
+  Test: intro1.js. Also: new loading text that sizes itself; the phone drawer no longer jumps when touched after the
+  divider, and at its top the tall divider pushes it down (divider1.js).
 - Version 1.8.7 (pushed 2026-12-07, user-approved draft, on main): UI redesign. Drawer: Controls (was Move), Horse (X-ray,
   Sound), Rider, Accessories (Basket, Cart), Long horse (Body sections, Legs), Info (fps, Auto quality, camera info +
   Copy), Dev (collapsed, starts closed every load: Test scenes, Camera, Long horse extras, Horse extras, Hair, Show

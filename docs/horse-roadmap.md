@@ -668,7 +668,8 @@ Fun extras for v1.4 (in keeping with Bouncing / Rag doll):
 User: ragdolling for all animals - long, weird or pushmi-pullyu. It may need considering during the multi-horse
 rewrite so that it doesn't have to be rewritten again. Not the rider's "Rag doll" trot style, which is springs on him.
 
-Built after the rewrite. Everything below is the agent's suggestion.
+Built after the rewrite. User's calls (2026-12-08): order = plain horse, long horses, the weird ones, then the other
+animals last; start with fully limp. The rest below is the agent's suggestion.
 
 #### What the rewrite must leave room for (M1-M3; no ragdoll code yet, golden still matches)
 1. **A body is a graph of parts, not "one horse".** `A.parts` (trunk pieces, necks, heads, leg chains, tails) and
@@ -694,9 +695,9 @@ rider, cart and sections must all follow, and turning it off must bring him back
 
 #### Building it (after M3; needs foot planting + bendy spine for the long horse)
 - R1 plain horse: goes limp (a button), falls, settles, gets up. Getting up shares poses with "Lying down" below.
-- R2 any type and scale (types T1+), riders included: thrown off (see v1.4), rider as a second animal.
-- R3 long horse: every section falls; partial ragdoll (one stretch limp, the rest walking); lies on his own body.
-- R4 weird bodies: pushmi-pullyu, multi-headed, mixed types, 2-legged, winged; separated halves.
+- R2 long horse: every section falls; partial ragdoll (one stretch limp, the rest walking); lies on his own body.
+- R3 weird bodies: pushmi-pullyu, multi-headed; separated halves.
+- R4 other animals: any type and scale (types T1+), mixed types, 2-legged, winged; riders (thrown off, see v1.4).
 - Phone cost: 200 sections can't all be simulated in full. Suggested: one capsule per far section, full legs only near
   the camera, sleep once settled, fixed time step.
 - Physics: own position-based solver (chains, joint limits, ground) suggested over a library: one file, and it fits
@@ -704,7 +705,7 @@ rider, cart and sections must all follow, and turning it off must bring him back
 
 #### Open questions for the user
 - What sets it off: a button only, or also crashes, tripping, being hit?
-- Fully limp, or bracing and trying to stay up (Euphoria style)? Suggested: limp first; per-part blending allows both.
+- (Answered: limp first. Bracing / trying to stay up, Euphoria style, can come later through the per-part blending.)
 
 ### Lying down (user, 2026-12-04)
 - A horse lying-down animation, with poses: relaxed (lying on his side or chest, like real horses resting), loafing
