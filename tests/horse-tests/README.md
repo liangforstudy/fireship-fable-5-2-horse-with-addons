@@ -42,7 +42,7 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   `node crossing1.js [page]`. ~40 s.
 - crossdown1.js - Walk over himself: the stretch that went over stays up while his body is under it, then comes all the
   way down, smoothly. `node crossdown1.js [page] [sections]` (SHOT=1: pictures in /tmp). ~45 s.
-- intro1.js - opening scene: gallop > trot > walk > stand with the holds, one camera lap back to the start view; a gait key,
+- intro1.js - opening scene: only after a tap while loading; gallop > trot > walk > stand with the holds, one camera lap back to the start view; a gait key,
   steering, Giddy up! and a 90 end it, a camera drag / wheel ends only the orbit. `node intro1.js [page]`. ~1 min 40 s.
 - divider1.js - phone divider: the viewer's bottom edge doesn't move when the handle is touched (grows) or let go and the
   drawer is touched (shrinks), what is in the drawer stays put, a drag moves the edge by as much as the finger. `node divider1.js [page]`. ~20 s.

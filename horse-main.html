@@ -181,6 +181,17 @@
 <body>
 <div id="loader"><div>JUST A NORMAL LOOKING HORSE HERE<small id="loaderSub">What could possibly go wrong?</small></div></div>
 <script>
+// A tap anywhere while loading asks for the opening scene (introStart); no tap = he just stands there.
+// Judged by when the finger went down (timeStamp): the build keeps the page busy, so a tap can arrive after loading ended.
+// Such a late tap starts the scene too and never reaches the buttons that have appeared under it.
+window.introDone = Infinity;   // when the horse was first on screen
+document.addEventListener('pointerdown', e => {
+  if (e.timeStamp >= window.introDone) return;
+  window.introTap = true; window.introAudio?.(); e.stopImmediatePropagation();
+  const eat = c => { c.stopImmediatePropagation(); c.preventDefault(); };
+  document.addEventListener('click', eat, true); setTimeout(() => document.removeEventListener('click', eat, true), 600);
+  window.introLate?.();
+}, true);
 // Loading text sizes itself: the title stays on one line, as big as fits (max 64 px), smaller the more text there is.
 (() => {
   const L = document.getElementById('loader'), t = L.firstElementChild;
@@ -4937,13 +4948,13 @@ function whinny() {
 const gaitButtons = [...document.querySelectorAll('[data-g]')].sort((a, b) => a.dataset.g - b.dataset.g);
 // Opening scene (user, 2026-12-08): he gallops in, eases to a trot, 5 s later a walk, then stands, while the camera goes
 // once round him and ends where it always starts. Both stop for good the moment the player takes over: anything that
-// drives the horse ends all of it, dragging / zooming the camera only ends the orbit. Automated tests start standing as
-// before (navigator.webdriver) unless the address has ?intro.
+// drives the horse ends all of it, dragging / zooming the camera only ends the orbit. It only plays if the screen was
+// tapped while loading (user), or with ?intro in the address; otherwise he starts standing.
 const INTRO = { gait: -1, t: 0, orbit: -1, HOLD: { 4: 3, 2: 5, 1: 5 }, NEXT: { 4: 2, 2: 1, 1: 0 } };   // gait -1 / orbit -1 = over; HOLD: seconds at each gait once at its speed
 function introStop() { INTRO.gait = INTRO.orbit = -1; }
 controls.addEventListener('start', () => { INTRO.orbit = -1; });
 function introStart() {
-  if (navigator.webdriver && !new URLSearchParams(location.search).has('intro')) return;
+  if (!window.introTap && !new URLSearchParams(location.search).has('intro')) return;
   setGait(4); state.v = GAITS[4].v; INTRO.gait = 4; INTRO.t = 0; INTRO.orbit = 0;
   for (let i = 0; i < 60; i++) updateHorse(1 / 60);   // already in his stride when the loading screen fades
 }
@@ -5686,10 +5697,13 @@ setTimeout(() => {
     window.THREE_ = THREE;   // for the headless tests
     availReady = true; refreshAvail();
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));
-    document.getElementById('loader').classList.add('done');
     window.horse.BENCH = BENCH; window.horse.REC = REC; window.horse.benchStart = benchStart; window.horse.benchSnap = benchSnap;
-    window.horse.INTRO = INTRO; introStart();
-    last = performance.now(); requestAnimationFrame(frame);
+    window.horse.INTRO = INTRO; window.introAudio = initAudio;
+    // a moment for taps made while the build had the page busy to arrive, then start
+    setTimeout(() => { introStart(); document.getElementById('loader').classList.add('done');
+      window.introLate = () => { if (INTRO.gait < 0 && INTRO.orbit < 0) introStart(); };
+      last = performance.now(); requestAnimationFrame(frame);
+      requestAnimationFrame(() => requestAnimationFrame(() => { window.introDone = performance.now(); })); }, 150);
   } catch (err) {
     console.error(err);
     document.getElementById('loaderSub').textContent = 'Something broke: ' + err.message;

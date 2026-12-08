@@ -8,12 +8,13 @@ fs.writeFileSync((process.env.SERVE_DIR || '/tmp/t') + '/intro1.html', fs.readFi
   const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   let fail = 0; const check = (ok, m) => { console.log((ok ? 'ok   ' : 'FAIL ') + m); if (!ok) fail++; };
   const p = await b.newPage({ viewport: { width: 390, height: 700 } }); p.on('pageerror', e => { console.log('ERR', e.message); fail++; });
-  const load = async q => { await p.goto('http://localhost:8765/intro1.html' + q); await p.waitForFunction(() => window.horse && horse.INTRO && document.querySelector('#loader.done'), null, { timeout: 180000 });
+  const load = async (q, tap, wait = 300) => { await p.goto('http://localhost:8765/intro1.html' + q, { waitUntil: tap ? 'commit' : 'load' }); if (tap) { await p.waitForSelector('#loaderSub'); await p.waitForTimeout(wait); await p.mouse.click(200, 350); } await p.waitForFunction(() => window.horse && horse.INTRO && document.querySelector('#loader.done'), null, { timeout: 180000 });
     await p.waitForTimeout(800); if (process.env.SHOT && q) { await p.screenshot({ path: '/tmp/intro.png' }); } await p.evaluate(() => { horse.renderer.render = () => {}; window.__dt = 1 / 60; }); };
   const run = s => p.evaluate(s => { const o = []; for (let i = 0; i < s * 60; i++) { __frame(performance.now()); const c = horse.camera.position, t = horse.controls.target, h = horse.state;
     o.push({ g: h.gait, v: h.v, az: Math.atan2(c.x - t.x, c.z - t.z), el: c.y - t.y, d: c.distanceTo(t), o: horse.INTRO.orbit }); } return o; }, s);
   const turned = o => { let s = 0; for (let i = 1; i < o.length; i++) { let d = o[i].az - o[i - 1].az; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; s += d; } return s * 180 / Math.PI; };
-  await load(''); let o = await run(1); check(o.at(-1).g === 0 && o.at(-1).v === 0 && Math.abs(turned(o)) < 0.1, 'automated tests: starts standing');
+  await load(''); let o = await run(1); check(o.at(-1).g === 0 && o.at(-1).v === 0 && Math.abs(turned(o)) < 0.1, 'no tap while loading: starts standing');
+  for (const w of [100, 300]) { await load('', true, w); o = await run(1); check(o[0].g === 4 && o[0].o > 0 && Math.abs(turned(o)) > 5 && await p.evaluate(() => document.documentElement.classList.contains('mini')), `tapped while loading (${w} ms): opening scene plays, the tap presses nothing`); }
   await load('?intro'); const az0 = await p.evaluate(() => { const c = horse.camera.position, t = horse.controls.target; return Math.atan2(c.x - t.x, c.z - t.z); });
   o = await run(20); const at = g => o.findIndex(f => f.g === g) / 60;
   const tTrot = o.findIndex(f => f.g === 2 && f.v < 3.5) / 60;
