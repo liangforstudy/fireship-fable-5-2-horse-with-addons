@@ -1226,3 +1226,6 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - Merged into horse-main.html as Version 1.8.2 (2026-12-06, user approved). Three-way: base main 1.8.1, ours the fork,
   theirs main 1.8.1 (unchanged since the fork's refresh), so the result is the fork with the label changed;
   horse-skin.html = 1.8.2-Skin (= main). On 1.8.2: closefade1 41 s, showhidden1 49 s, legedge1 42 s - all passed.
+
+## Loading screen text size (straight on main, 2026-12-08)
+- Title auto-fit capped at 50 px (was 64 px, too big on PC); title letter spacing back to the original .08em. iPhone size unchanged by the cap. Checked with Playwright screenshots (PC 1864x920: 50 px; iPhone 390 wide: 12.9 px).
