@@ -192,11 +192,11 @@ document.addEventListener('pointerdown', e => {
   document.addEventListener('click', eat, true); setTimeout(() => document.removeEventListener('click', eat, true), 600);
   window.introLate?.();
 }, true);
-// Loading text sizes itself: the title stays on one line, as big as fits (max 50 px), smaller the more text there is.
+// Loading text sizes itself: the title stays on one line, as big as fits (max 30 px), smaller the more text there is.
 (() => {
   const L = document.getElementById('loader'), t = L.firstElementChild;
   const fit = () => {
-    let px = Math.min(50, L.clientWidth * .11);
+    let px = Math.min(30, L.clientWidth * .11);
     for (; px > 8; px -= .5) {
       t.style.fontSize = px + 'px';
       if (t.offsetHeight <= L.clientHeight * .3 && t.scrollWidth <= t.clientWidth) break;
