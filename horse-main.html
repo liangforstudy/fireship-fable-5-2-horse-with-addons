@@ -153,12 +153,12 @@
     #split::before { width: 36px; height: 4px; margin: -2px 0 0 -18px; }
     #split, #view, #panel { transition: top .25s cubic-bezier(.32,.72,0,1), height .25s cubic-bezier(.32,.72,0,1); }
     html.mini #split { height: 12px; }   /* its top edge stays at the bottom of the viewer: it grows / shrinks downward only (user) */
-    html.mini #panel { top: calc(var(--sp, 46dvh) + 12px); }
     html.mini #split, html.mini #view, html.mini #panel { transition-duration: .42s; transition-timing-function: cubic-bezier(.1,.9,.2,1); }
     html.mini #split::before { height: 3px; margin-top: -1.5px; width: 28px; margin-left: -14px; }
     html.mini #split::after { content: ''; position: absolute; left: 0; right: 0; top: -16px; bottom: -16px; }
     html.splitDrag #split, html.splitDrag #panel, html.splitDrag #view { transition: none; }
-    #panel { top: calc(46vh + 44px); top: calc(var(--sp, 46dvh) + 44px); left: 0; width: auto; border-top: 1px solid #2a2e3a; }
+    /* always under the thin (12 px) handle; the tall one lies over it, so the drawer never moves under a finger when the handle changes size */
+    #panel { top: calc(46vh + 12px); top: calc(var(--sp, 46dvh) + 12px); left: 0; width: auto; border-top: 1px solid #2a2e3a; }
     button { padding: 9px 11px; }
   }
   .pill { border-radius: 999px; padding: 8px 12px; }

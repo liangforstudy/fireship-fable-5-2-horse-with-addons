@@ -9,13 +9,16 @@ fs.writeFileSync((process.env.SERVE_DIR || '/tmp/t') + '/divider1.html', fs.read
   await p.goto('http://localhost:8765/divider1.html'); await p.waitForFunction(() => window.horse && horse.BENCH && document.querySelector('#loader.done'), null, { timeout: 180000 });
   await p.evaluate(() => { window.__manual = true; horse.renderer.render = () => {}; }); await p.waitForTimeout(1500);
   const m = () => p.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(); return { v: r('view').bottom, t: r('split').top, h: r('split').height, p: r('panel').top }; });
-  const snug = x => Math.abs(x.v - x.t) < 1 && Math.abs(x.t + x.h - x.p) < 2.5;   // (its 2 px of borders overlap the drawer)
+  const snug = x => Math.abs(x.v - x.t) < 1 && Math.abs(x.t + 12 - x.p) < 2.5;   // the drawer starts under the thin handle; the tall handle lies over it
+  const items = () => p.evaluate(() => document.querySelector('#panel section:nth-of-type(3)').getBoundingClientRect().top);
   const trace = () => p.evaluate(async () => { const o = [], t0 = performance.now(); while (performance.now() - t0 < 900) { o.push(document.getElementById('view').getBoundingClientRect().bottom); await new Promise(r => setTimeout(r, 16)); } return Math.max(...o) - Math.min(...o); });
   const a = await m(); check(a.h < 15 && snug(a), `thin: ${JSON.stringify(a)}`);
   await p.mouse.move(195, a.t + 6); await p.mouse.down(); const d1 = await trace(), g = await m();
   check(g.h > 43 && snug(g) && Math.abs(g.t - a.t) < 1 && d1 < 1, `touched: grows downward only (viewer edge moved ${d1.toFixed(1)} px, height ${g.h})`);
-  await p.mouse.move(195, a.t + 66, { steps: 5 }); const e = await m(); check(Math.abs(e.t - a.t - 60) < 1.5 && snug(e), `drag 60 px: moved ${(e.t - a.t).toFixed(1)} px`);
-  await p.mouse.up(); await p.mouse.click(380, e.p + 60); const d2 = await trace(), z = await m();
+  await p.mouse.move(195, a.t + 66, { steps: 5 }); const e = await m(); await p.evaluate(() => { document.getElementById('panel').scrollTop = 120; });
+  const i1 = await items();  check(Math.abs(e.t - a.t - 60) < 1.5 && snug(e), `drag 60 px: moved ${(e.t - a.t).toFixed(1)} px`);
+  await p.mouse.up(); await p.mouse.click(380, e.p + 60); const d2 = await trace(), z = await m(), i2 = await items();
+  check(Math.abs(i2 - i1) < 1, `touching the drawer (part scrolled) doesn't move what's in it (${(i2 - i1).toFixed(1)} px)`);
   check(z.h < 15 && snug(z) && Math.abs(z.t - e.t) < 1 && d2 < 1, `let go: shrinks upward to the viewer (edge moved ${d2.toFixed(1)} px)`);
   console.log(fail ? fail + ' FAILED' : 'all passed'); await b.close(); process.exit(fail ? 1 : 0);
 })();

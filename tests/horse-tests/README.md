@@ -43,7 +43,7 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
 - crossdown1.js - Walk over himself: the stretch that went over stays up while his body is under it, then comes all the
   way down, smoothly. `node crossdown1.js [page] [sections]` (SHOT=1: pictures in /tmp). ~45 s.
 - divider1.js - phone divider: the viewer's bottom edge doesn't move when the handle is touched (grows) or let go and the
-  drawer is touched (shrinks), a drag moves it by as much as the finger. `node divider1.js [page]`. ~20 s.
+  drawer is touched (shrinks), what is in the drawer stays put, a drag moves the edge by as much as the finger. `node divider1.js [page]`. ~20 s.
 - crossmore1.js - harder crossings: gallop with Cross = Keep going, a 90-section ring, backing up after the stretch came
   down; clearance, height steps. `node crossmore1.js [page] [fast,ring,back]`. ~2 min 30 s.
 - handgrey1.js - Dev > Apple handover always shown, greyed while the basket is hidden. `node handgrey1.js [page]`. ~1 min.
