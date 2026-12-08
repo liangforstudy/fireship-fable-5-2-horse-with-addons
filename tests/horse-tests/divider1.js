@@ -20,5 +20,16 @@ fs.writeFileSync((process.env.SERVE_DIR || '/tmp/t') + '/divider1.html', fs.read
   await p.mouse.up(); await p.mouse.click(380, e.p + 60); const d2 = await trace(), z = await m(), i2 = await items();
   check(Math.abs(i2 - i1) < 1, `touching the drawer (part scrolled) doesn't move what's in it (${(i2 - i1).toFixed(1)} px)`);
   check(z.h < 15 && snug(z) && Math.abs(z.t - e.t) < 1 && d2 < 1, `let go: shrinks upward to the viewer (edge moved ${d2.toFixed(1)} px)`);
+  // at the top of the drawer: pushed down by the tall handle, still while a finger is down, gap closed after
+  await p.evaluate(() => { document.getElementById('panel').scrollTop = 0; });
+  const top = () => p.evaluate(() => document.querySelector('#panel h2').getBoundingClientRect().top), h0 = await top();
+  await p.mouse.move(195, z.t + 6); await p.mouse.down(); await p.waitForTimeout(700); await p.mouse.up(); const h1 = await top(), k = await m();
+  check(Math.abs(h1 - h0 - 32) < 1 && h1 >= k.t + k.h, `at the top: pushed down ${(h1 - h0).toFixed(1)} px, not covered`);
+  await p.mouse.move(380, z.p + 200); await p.mouse.down(); await p.waitForTimeout(900); const h2 = await top(); check(Math.abs(h2 - h1) < 1, `finger down: stays put (${(h2 - h1).toFixed(1)} px)`);
+  await p.mouse.up(); await p.waitForTimeout(1000); const h3 = await top(); check(Math.abs(h3 - h0) < 1, `let go: gap closes (${(h3 - h0).toFixed(1)} px left)`);
+  // scrolled past the gap: it goes without anything moving
+  await p.mouse.move(195, z.t + 6); await p.mouse.down(); await p.waitForTimeout(700); await p.mouse.up();
+  await p.mouse.move(380, z.p + 200); await p.mouse.down(); await p.evaluate(() => { document.getElementById('panel').scrollTop = 100; }); const h4 = await top();
+  await p.mouse.up(); await p.waitForTimeout(1000); const h5 = await top(); check(Math.abs(h5 - h4) < 1 && await p.evaluate(() => document.documentElement.style.getPropertyValue('--push') === '0px'), `scrolled past the gap: nothing moves (${(h5 - h4).toFixed(1)} px)`);
   console.log(fail ? fail + ' FAILED' : 'all passed'); await b.close(); process.exit(fail ? 1 : 0);
 })();

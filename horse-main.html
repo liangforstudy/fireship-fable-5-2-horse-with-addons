@@ -157,6 +157,9 @@
     html.mini #split::before { height: 3px; margin-top: -1.5px; width: 28px; margin-left: -14px; }
     html.mini #split::after { content: ''; position: absolute; left: 0; right: 0; top: -16px; bottom: -16px; }
     html.splitDrag #split, html.splitDrag #panel, html.splitDrag #view { transition: none; }
+    #panel { padding-top: var(--push, 0px); }   /* at the top of the drawer the tall handle pushes the content down instead of covering it (user) */
+    #split, #view, #panel { transition-property: top, height, padding-top; }
+    html.splitDrag #panel { transition: padding-top .25s cubic-bezier(.32,.72,0,1); }
     /* always under the thin (12 px) handle; the tall one lies over it, so the drawer never moves under a finger when the handle changes size */
     #panel { top: calc(46vh + 12px); top: calc(var(--sp, 46dvh) + 12px); left: 0; width: auto; border-top: 1px solid #2a2e3a; }
     button { padding: 9px 11px; }
@@ -5127,7 +5130,20 @@ document.getElementById('autoQ').addEventListener('click', e => { PERF.auto = !P
   let animT = 0;
   const follow = () => { const t0 = performance.now(); animT = t0;
     const step = () => { if (animT !== t0) return; kick(); if (performance.now() - t0 < 480) requestAnimationFrame(step); }; requestAnimationFrame(step); };
-  const setMini = on => { if (root.classList.contains('mini') === on) return; root.classList.toggle('mini', on); follow(); };
+  // At the top of the drawer the tall handle (+32 px) pushes the content down. The gap closes only once no finger is
+  // down and scrolling has stopped, so nothing moves under a finger. Part scrolled: the handle just lies over it.
+  const PUSH = 32, panel = document.getElementById('panel'); let pushed = false, held = false, settleT = 0;
+  const settle = () => { clearTimeout(settleT); if (pushed) settleT = setTimeout(() => {
+    if (!pushed || held || !root.classList.contains('mini')) return;
+    pushed = false; const gone = Math.min(PUSH, Math.max(0, panel.scrollTop));   // the part of the gap already scrolled away: drop it unseen
+    if (gone) { const st = panel.scrollTop; panel.style.transition = 'none'; root.style.setProperty('--push', PUSH - gone + 'px'); panel.scrollTop = st - gone; panel.offsetHeight; panel.style.transition = ''; }
+    root.style.setProperty('--push', '0px'); }, 180); };
+  panel.addEventListener('scroll', settle, { passive: true });
+  for (const t of ['touchstart', 'touchend', 'touchcancel']) addEventListener(t, e => { held = e.touches.length > 0; settle(); }, { passive: true, capture: true });
+  addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') held = true; }, true);
+  addEventListener('pointerup', e => { if (e.pointerType === 'mouse') held = false; settle(); }, true);
+  const setMini = on => { if (root.classList.contains('mini') === on) return; root.classList.toggle('mini', on); follow();
+    if (!on && mobile() && panel.scrollTop < PUSH) { pushed = true; root.style.setProperty('--push', PUSH + 'px'); } settle(); };
   if (mobile()) root.classList.add('mini');
   document.addEventListener('pointerdown', e => { if (mobile() && !sp.contains(e.target)) setMini(true); }, true);
   sp.addEventListener('pointerdown', e => { const r = sp.getBoundingClientRect(); off = mobile() ? e.clientY - r.top : e.clientX - r.left; setMini(false); drag = true; sp.classList.add('dragging'); sp.setPointerCapture(e.pointerId); e.preventDefault(); });
