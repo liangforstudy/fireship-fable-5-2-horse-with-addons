@@ -364,6 +364,8 @@ document.addEventListener('pointerdown', e => {
     <p class="hint">Body wave: at the canter and gallop his back rolls like a wave (croup up first, then the withers), the neck pumps against it and he floats a little when all four hooves are off the ground. Gait - Old: the leg pairs of a long horse step in a fixed ripple. Brain: his brain is in his head; when he sets off, one pair steps first (front legs, or the pair behind them) and every pair starts after the pair in front of it and keeps time with it, each front-and-back unit moving like its own horse.</p>
     <div class="slide"><label for="slAt">Stand / Walk: slide from</label><input id="slAt" type="range" min="20" max="35" step="1" value="35"><output id="slAtV">35 km/h</output></div>
     <p class="hint">Stand or Walk (button, Slower, keys) at a fast gait: he first slows down to this speed, then fires the slide down to a stand or a walk. Already slower than this: he slides at once.</p>
+    <div class="slide"><label for="slEnd">Slide ends at</label><input id="slEnd" type="range" min="5" max="30" step="1" value="19"><output id="slEndV">19 km/h</output></div>
+    <p class="hint">The slide stops at this speed and he strides on, slowing the rest of the way. Set it at or above "slide from" and the slide is over almost at once.</p>
     <p class="hint">Back pivots: standing turns pivot on the back legs (off: front legs step first). Bend: the spine bends into turns (off: rigid body).</p>
     </div>
     <div class="devSub">
@@ -4869,14 +4871,20 @@ function updateHorse(dt) {
   }
   if (state.turnWait === 'slow' && state.v < 0.3) state.turnWait = false;   // 180 at speed: stopped, now turn
   if (state.slidePend != null && state.v <= SLIDE_AT) { const toV = state.slidePend; state.slidePend = null; if (state.gait <= 1 && state.rear < 0 && !state.pendingRear) startSlide(toV); }   // slowed to "Stop: slide from": now slide
-  if (state.sliding !== null && state.v <= state.sliding + 0.05) {   // sliding stop: reached Stand / Walk speed
+  if (state.sliding !== null && state.v <= Math.max(state.sliding, SLIDE_END) + 0.05) {   // sliding stop: down to "Slide ends at" (or Stand / Walk speed)
     // User 2026-12-08: slide -> walk looked awkward: the legs came out of the skid still on their gallop footfall
     // offsets, and with the stride clock running on, some legs sat past their lift-off window and got dragged a whole
     // stride. Start the walk fresh, like setting off: walk offsets, clock set so every leg is in stance and the left
     // hind lifts first (HL p .75, FL .5, HR .25, FR 0), and the skid lets go quickly (below).
-    if (state.sliding > 0 && state.gait >= 1) {
-      const W = KEYS[1].off; for (const L of legs) { L.off = W[L.i]; LEG_OFF[L.i] = L.off; }
-      state.phase = 0.75; state.skidEnd = true;
+    // User 2026-12-08: the slide now ends at "Slide ends at" (default 19 km/h), so he comes out at a trot / canter
+    // speed: same idea with the footfall offsets for the speed he's at, and the stride clock picked so no planted
+    // leg sits past its lift-off window (the one that's furthest on lifts first).
+    { sampleGait(state.v); for (const L of legs) { L.off = G.off[L.i]; LEG_OFF[L.i] = L.off; }
+      const dead = G.duty + 0.4 * (1 - G.duty); let best = 0, bestS = -9;
+      for (let k = 0; k < 100; k++) { const ph = k / 100; let s = 0;
+        for (const L of legs) { const p = frac(ph - L.off); s += p >= dead ? -10 : p >= G.duty ? 0.5 : -Math.abs(p - G.duty * 0.5) * 0.1; }
+        if (s > bestS) { bestS = s; best = ph; } }
+      state.phase = best; state.skidEnd = true;
     }
     state.sliding = null;
   }
@@ -5011,6 +5019,7 @@ function setGait(i, user, noSlide) {
   if (state.rear >= 0 || state.pendingRear) state.resume = -1;
   gaitButtons.forEach(b => b.classList.toggle('on', +b.dataset.g === state.gait));
 }
+var SLIDE_END = 19 / 3.6;   // m/s: Dev > Gait "Slide ends at" (5-30 km/h)
 var SLIDE_AT = 35 / 3.6;   // m/s: Dev > Gait "Stop: slide from" (20-35 km/h)
 function slowing() { return state.turnWait === 'slow' || state.sliding !== null; }
 function startSlide(toV) {     // shared by the 180 at speed and the sliding stop: scrape + thud once, then skid down to toV
@@ -5167,6 +5176,8 @@ document.getElementById('maneSh').addEventListener('click', e => { const on = !e
   horse.traverse(o => { if (o.userData && o.userData.mane) o.castShadow = on; }); });
 { const inp = document.getElementById('slAt'), out = document.getElementById('slAtV');
   inp.addEventListener('input', () => { SLIDE_AT = +inp.value / 3.6; out.value = inp.value + ' km/h'; }); }
+{ const inp = document.getElementById('slEnd'), out = document.getElementById('slEndV');
+  inp.addEventListener('input', () => { SLIDE_END = +inp.value / 3.6; out.value = inp.value + ' km/h'; }); }
 for (const [id, key] of [['tkS', 'k'], ['tgS', 'g'], ['stS', 'strand'], ['brS', 'breeze'], ['guS', 'gust']]) {
   const inp = document.getElementById(id), out = document.getElementById(id.slice(0, 2) + 'V');
   inp.addEventListener('input', () => { HAIR[key] = +inp.value; out.value = (+inp.value).toFixed(2); });
