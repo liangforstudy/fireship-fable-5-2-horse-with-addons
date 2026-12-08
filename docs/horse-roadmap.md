@@ -104,7 +104,7 @@ horse roles.
 5. After the rewrite: wind and rider carry on (rider: saddle types + the two saddle bugs, docs/rider-saddle-types.md), horse separation, rider as a second animal, horse types T1+.
 6. Not started / on hold: horseback polish P2 (gait life; planned 2026-12-05, see "P2" below, lands after M3) and P3 (dust, sounds, camera; planned 2026-12-05, see "P3" below, lands after M3), P4 saddle (on hold),
    harness on the last front pair with the cart, clumsy mounts / thrown
-   off, Horse on its own (AI), pushmi-pullyu, multi-headed horse, merge into Mixmo.
+   off, Horse on its own (AI), pushmi-pullyu, multi-headed horse, ragdoll for every animal (the rewrite leaves room for it), merge into Mixmo.
 
 
 ## Multi-horse rewrite
@@ -138,6 +138,9 @@ Everything about the horse exists once for the whole page:
   The saddle anchor stays a named object on whichever animal carries the rider.
 - Type data (T0): `TYPES.horse` holds today's numbers - anatomy primitives, head frame, coat painter, KEYS,
   WX / HX / BMAX, hoof sizes, sounds. `defineAnatomy(type)` and `coatColor(type, ...)` read it.
+
+- Ragdoll-ready (user, 2026-12-08: think of it during the rewrite so it isn't rewritten again): M1-M3 must follow
+  "Ragdoll for every animal" > "What the rewrite must leave room for", under Roadmap (user's ideas).
 
 ### Steps (each one ends with the page looking and moving exactly the same unless it says otherwise)
 - M0 Golden baseline (before touching code) - recorder written (tests/horse-tests/golden-mh.js), not yet run
@@ -660,6 +663,48 @@ Fun extras for v1.4 (in keeping with Bouncing / Rag doll):
   sun light, light colours over the day, hair and coat taking those colours (a few uniforms per frame). Costly =
   volumetric clouds, extra shadow cascades, ambient occlusion, bloom, many night lights. Build the cheap set first and
   check fps on the iPhone (perf dashboard); costly parts only behind the existing PERF quality settings.
+
+### Ragdoll for every animal (user, 2026-12-08)
+User: ragdolling for all animals - long, weird or pushmi-pullyu. It may need considering during the multi-horse
+rewrite so that it doesn't have to be rewritten again. Not the rider's "Rag doll" trot style, which is springs on him.
+
+Built after the rewrite. Everything below is the agent's suggestion.
+
+#### What the rewrite must leave room for (M1-M3; no ragdoll code yet, golden still matches)
+1. **A body is a graph of parts, not "one horse".** `A.parts` (trunk pieces, necks, heads, leg chains, tails) and
+   `A.joints` (which two parts, where). No fixed 4 legs, 1 head, or "front leads back" in shared code. A long horse is
+   a longer chain, a pushmi-pullyu has a front at both ends, a multi-headed horse has several necks on one trunk part.
+   Same slots as types T9 ("type + look + slot"). Horse separation is then removing a joint.
+2. **Physics numbers come from the type.** `TYPES.x` has room, per part, for mass, capsule size and joint limits (or
+   they are worked out from the anatomy shapes), scaled with `A.scale` (M5). No ragdoll written by hand per animal.
+3. **One pose pipeline, in one order:** animation (gait, rear, turns) -> target pose -> a *pose override* step (does
+   nothing for now; the ragdoll goes here, blended 0-1 per part) -> final bones -> everything that follows the body.
+4. **Followers read the final bones only:** skin, hair springs, saddle and rider, cart hitch, long sections, X-ray,
+   hoof sounds, shadows, camera, replay recorder. Never `state.x / heading / phase`, or they stay standing when he falls.
+5. **The root may be anywhere:** on his side, upside down, off the ground. No "root is upright at ground height"
+   outside the gait code.
+6. **Long sections need real bones on `A`,** not only a place on the recorded path: a fallen body doesn't follow the
+   path. The path must be re-seedable from where the body lies, so he can get up and walk on. Same bones as the bendy
+   spine and the whole-body solver (steps above), so design the three together.
+7. **Each animal has a mode** (`A.mode`: animated / falling / down / getting up), so one can be down while another walks.
+8. **Rename the rider's `ragdoll` variable** (e.g. `riderBounce`) in M3, so the two don't clash.
+
+Check before merging M3: a test sets the override on one animal to a made-up pose (on his side, 1 m up). Skin, hair,
+rider, cart and sections must all follow, and turning it off must bring him back to the golden frames.
+
+#### Building it (after M3; needs foot planting + bendy spine for the long horse)
+- R1 plain horse: goes limp (a button), falls, settles, gets up. Getting up shares poses with "Lying down" below.
+- R2 any type and scale (types T1+), riders included: thrown off (see v1.4), rider as a second animal.
+- R3 long horse: every section falls; partial ragdoll (one stretch limp, the rest walking); lies on his own body.
+- R4 weird bodies: pushmi-pullyu, multi-headed, mixed types, 2-legged, winged; separated halves.
+- Phone cost: 200 sections can't all be simulated in full. Suggested: one capsule per far section, full legs only near
+  the camera, sleep once settled, fixed time step.
+- Physics: own position-based solver (chains, joint limits, ground) suggested over a library: one file, and it fits
+  hair springs and the section chain. Decide with a small test at R1.
+
+#### Open questions for the user
+- What sets it off: a button only, or also crashes, tripping, being hit?
+- Fully limp, or bracing and trying to stay up (Euphoria style)? Suggested: limp first; per-part blending allows both.
 
 ### Lying down (user, 2026-12-04)
 - A horse lying-down animation, with poses: relaxed (lying on his side or chest, like real horses resting), loafing
