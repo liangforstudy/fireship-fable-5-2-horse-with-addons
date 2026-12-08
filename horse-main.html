@@ -364,8 +364,8 @@ document.addEventListener('pointerdown', e => {
     <p class="hint">Body wave: at the canter and gallop his back rolls like a wave (croup up first, then the withers), the neck pumps against it and he floats a little when all four hooves are off the ground. Gait - Old: the leg pairs of a long horse step in a fixed ripple. Brain: his brain is in his head; when he sets off, one pair steps first (front legs, or the pair behind them) and every pair starts after the pair in front of it and keeps time with it, each front-and-back unit moving like its own horse.</p>
     <div class="slide"><label for="slAt">Stand / Walk: slide from</label><input id="slAt" type="range" min="20" max="35" step="1" value="35"><output id="slAtV">35 km/h</output></div>
     <p class="hint">Stand or Walk (button, Slower, keys) at a fast gait: he first slows down to this speed, then fires the slide down to a stand or a walk. Already slower than this: he slides at once.</p>
-    <div class="slide"><label for="slEnd">Slide ends at</label><input id="slEnd" type="range" min="5" max="30" step="1" value="19"><output id="slEndV">19 km/h</output></div>
-    <p class="hint">The slide stops at this speed and he strides on, slowing the rest of the way. Set it at or above "slide from" and the slide is over almost at once.</p>
+    <div class="slide"><label for="slEnd">Walk: slide ends at</label><input id="slEnd" type="range" min="5" max="30" step="1" value="19"><output id="slEndV">19 km/h</output></div>
+    <p class="hint">Walk only: the slide stops at this speed and he strides on, slowing to a walk. Stand slides all the way to a stop. Set it at or above "slide from" and the slide is over almost at once.</p>
     <p class="hint">Back pivots: standing turns pivot on the back legs (off: front legs step first). Bend: the spine bends into turns (off: rigid body).</p>
     </div>
     <div class="devSub">
@@ -4871,7 +4871,7 @@ function updateHorse(dt) {
   }
   if (state.turnWait === 'slow' && state.v < 0.3) state.turnWait = false;   // 180 at speed: stopped, now turn
   if (state.slidePend != null && state.v <= SLIDE_AT) { const toV = state.slidePend; state.slidePend = null; if (state.gait <= 1 && state.rear < 0 && !state.pendingRear) startSlide(toV); }   // slowed to "Stop: slide from": now slide
-  if (state.sliding !== null && state.v <= Math.max(state.sliding, SLIDE_END) + 0.05) {   // sliding stop: down to "Slide ends at" (or Stand / Walk speed)
+  if (state.sliding !== null && state.v <= (state.sliding > 0 ? Math.max(state.sliding, SLIDE_END) : 0) + 0.05) {   // "Slide ends at": Walk only (user 2026-12-08); Stand slides to a stop   // sliding stop: down to "Slide ends at" (or Stand / Walk speed)
     // User 2026-12-08: slide -> walk looked awkward: the legs came out of the skid still on their gallop footfall
     // offsets, and with the stride clock running on, some legs sat past their lift-off window and got dragged a whole
     // stride. Start the walk fresh, like setting off: walk offsets, clock set so every leg is in stance and the left
@@ -4879,12 +4879,15 @@ function updateHorse(dt) {
     // User 2026-12-08: the slide now ends at "Slide ends at" (default 19 km/h), so he comes out at a trot / canter
     // speed: same idea with the footfall offsets for the speed he's at, and the stride clock picked so no planted
     // leg sits past its lift-off window (the one that's furthest on lifts first).
-    { sampleGait(state.v); for (const L of legs) { L.off = G.off[L.i]; LEG_OFF[L.i] = L.off; }
-      const dead = G.duty + 0.4 * (1 - G.duty); let best = 0, bestS = -9;
-      for (let k = 0; k < 100; k++) { const ph = k / 100; let s = 0;
-        for (const L of legs) { const p = frac(ph - L.off); s += p >= dead ? -10 : p >= G.duty ? 0.5 : -Math.abs(p - G.duty * 0.5) * 0.1; }
-        if (s > bestS) { bestS = s; best = ph; } }
-      state.phase = best; state.skidEnd = true;
+    // The stride clock itself is left alone (it also drives the body bob / head nod, so jumping it made a pop);
+    // the whole footfall pattern is shifted by one common amount instead.
+    if (state.sliding > 0) { sampleGait(state.v);
+      const dead = G.duty + 0.4 * (1 - G.duty); let best = 0, bestS = -1e9;
+      for (let k = 0; k < 100; k++) { const d = k / 100; let s = 0;
+        for (const L of legs) { const p = frac(state.phase - G.off[L.i] - d); s += p >= dead ? -10 : p >= G.duty ? 0.5 : -Math.abs(p - G.duty * 0.5) * 0.1; }
+        if (s > bestS) { bestS = s; best = d; } }
+      for (const L of legs) { L.off = frac(G.off[L.i] + best); LEG_OFF[L.i] = L.off; }
+      state.skidEnd = true;
     }
     state.sliding = null;
   }
