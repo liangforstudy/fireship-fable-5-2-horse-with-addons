@@ -362,11 +362,14 @@ document.addEventListener('pointerdown', e => {
     </div>
     <div class="row"><span>Gait</span><button id="waveB" class="pill on">Body wave</button><button id="gaitMode" class="pill on">Brain</button><button id="leadB" class="pill" data-when="brain">First step: front legs</button></div>
     <p class="hint">Body wave: at the canter and gallop his back rolls like a wave (croup up first, then the withers), the neck pumps against it and he floats a little when all four hooves are off the ground. Gait - Old: the leg pairs of a long horse step in a fixed ripple. Brain: his brain is in his head; when he sets off, one pair steps first (front legs, or the pair behind them) and every pair starts after the pair in front of it and keeps time with it, each front-and-back unit moving like its own horse.</p>
+    <div class="slide"><label for="slAt">Stop: slide from</label><input id="slAt" type="range" min="20" max="35" step="1" value="35"><output id="slAtV">35 km/h</output></div>
+    <p class="hint">Stop / Walk at a fast gait: he first slows down to this speed, then fires the sliding stop.</p>
     <p class="hint">Back pivots: standing turns pivot on the back legs (off: front legs step first). Bend: the spine bends into turns (off: rigid body).</p>
     </div>
     <div class="devSub">
     <h3>Hair</h3>
-    <div class="row"><button id="tailSpr" class="pill on">Tail springs</button></div>
+    <div class="row"><button id="tailSpr" class="pill on">Tail springs</button><button id="maneSh" class="pill">Mane shadow</button></div>
+    <p class="hint">Mane shadow: the mane casts shadows (off by default: its strand shadows on the neck look like hair poking through).</p>
     <p class="hint">The tail lags, bounces and flings out in turns. Off: the old fixed motion, and the sliders do nothing.</p>
     <div class="slide tailOpt" data-when="springs"><label for="tkS">Stiffness</label><input id="tkS" type="range" min="0.2" max="3" step="0.05" value="3"><output id="tkV">3.00</output></div>
     <div class="slide tailOpt" data-when="springs"><label for="tgS">Push</label><input id="tgS" type="range" min="0" max="3" step="0.05" value="3"><output id="tgV">3.00</output></div>
@@ -1405,7 +1408,7 @@ function buildHorse() {
     mane.add(pts, [0, 0, 1], ns, 0.018, 0.005, cHair, rnd(), skinAt, s => s * 0.5);
   }
   // The mane casts no shadow: its strand shadows on the neck looked like hair clipping through the body.
-  mane.mesh(makeHairMaterial(1)).castShadow = false;
+  { const mm = mane.mesh(makeHairMaterial(1)); mm.castShadow = false; mm.userData.mane = true; }   // Dev > Hair > Mane shadow turns it back on
   // tail
   const tail = new Strands(), tb = [0, 1, 2, 3, 4].map(k => boneIndex['tail' + k]), ty = [1.46, 1.30, 1.10, 0.88, 0.66];
   const tailSkin = p => { const y = p[1];
@@ -4865,6 +4868,7 @@ function updateHorse(dt) {
     turnUI();
   }
   if (state.turnWait === 'slow' && state.v < 0.3) state.turnWait = false;   // 180 at speed: stopped, now turn
+  if (state.slidePend != null && state.v <= SLIDE_AT) { const toV = state.slidePend; state.slidePend = null; if (state.gait <= 1 && state.rear < 0 && !state.pendingRear) startSlide(toV); }   // slowed to "Stop: slide from": now slide
   if (state.sliding !== null && state.v <= state.sliding + 0.05) state.sliding = null;   // sliding stop: reached Stand / Walk speed
   if (CORNER.R) reverseStep(dt);   // 1.7.11-Long: backing up along his own path
   horse.position.set(state.x + Math.cos(state.yaw) * CORNER.offF, CORNER.liftF, state.z - Math.sin(state.yaw) * CORNER.offF); horse.rotation.set(0, state.yaw, CORNER.pitchF);   // 1.7.11-Long: + his jump over his own body
@@ -4984,14 +4988,19 @@ function setGait(i, user, noSlide) {
   if (user && i <= 0 && CORNER.R) CORNER.R = null;   // 1.8.0-Long: Stand calls off backing up / untangling (it walked on after you'd stopped him)
   // 1.7.3-Gait sliding stop: Stand or Walk picked at a canter / gallop -> the 180's skid (not in the shafts, not
   // rearing, not the rider's "Stopping to get off" = noSlide). Picking a faster gait during the slide calls it off.
-  if (user && i <= 1 && !noSlide && state.v > 5 && !CART.on && state.rear < 0 && !state.pendingRear && state.turnWait !== 'slow')
-    startSlide(i <= 0 ? 0 : GAITS[1].v);
+  // User 2026-12-08: from above the "Stop: slide from" speed he first slows normally, then the slide fires (in the main loop).
+  state.slidePend = null;
+  if (user && i <= 1 && !noSlide && state.v > 5 && !CART.on && state.rear < 0 && !state.pendingRear && state.turnWait !== 'slow') {
+    const toV = i <= 0 ? 0 : GAITS[1].v;
+    if (state.v > SLIDE_AT + 0.05 && !slowing()) state.slidePend = toV; else startSlide(toV);
+  }
   else if (user && i >= 2) state.sliding = null;
   state.gait = clamp(i, 0, CART.on ? 2 : 4);        // in the shafts: walk and trot only
   if (user && state.turnResume >= 0) state.turnResume = state.gait;
   if (state.rear >= 0 || state.pendingRear) state.resume = -1;
   gaitButtons.forEach(b => b.classList.toggle('on', +b.dataset.g === state.gait));
 }
+var SLIDE_AT = 35 / 3.6;   // m/s: Dev > Gait "Stop: slide from" (20-35 km/h)
 function slowing() { return state.turnWait === 'slow' || state.sliding !== null; }
 function startSlide(toV) {     // shared by the 180 at speed and the sliding stop: scrape + thud once, then skid down to toV
   const fresh = !slowing();
@@ -5143,6 +5152,10 @@ for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) do
 // Hair: tail springs toggle + sliders (greyed out while springs are off, since they do nothing then)
 document.getElementById('tailSpr').addEventListener('click', e => { HAIR.on = !HAIR.on; e.currentTarget.classList.toggle('on', HAIR.on);
   refreshAvail(); });
+document.getElementById('maneSh').addEventListener('click', e => { const on = !e.currentTarget.classList.contains('on'); e.currentTarget.classList.toggle('on', on);
+  horse.traverse(o => { if (o.userData && o.userData.mane) o.castShadow = on; }); });
+{ const inp = document.getElementById('slAt'), out = document.getElementById('slAtV');
+  inp.addEventListener('input', () => { SLIDE_AT = +inp.value / 3.6; out.value = inp.value + ' km/h'; }); }
 for (const [id, key] of [['tkS', 'k'], ['tgS', 'g'], ['stS', 'strand'], ['brS', 'breeze'], ['guS', 'gust']]) {
   const inp = document.getElementById(id), out = document.getElementById(id.slice(0, 2) + 'V');
   inp.addEventListener('input', () => { HAIR[key] = +inp.value; out.value = (+inp.value).toFixed(2); });
