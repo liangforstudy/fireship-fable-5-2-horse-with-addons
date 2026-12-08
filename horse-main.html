@@ -165,8 +165,8 @@
   #loader { position: fixed; inset: 0; display: grid; place-items: center; background: #b7c9d9; color: #1c2630;
     font-size: 15px; letter-spacing: .08em; transition: opacity .6s; z-index: 20; text-align: center; }
   #loader.done { opacity: 0; pointer-events: none; }
-  #loader > div { width: 86%; text-align: center; line-height: 1.2; overflow-wrap: break-word; text-wrap: balance; }
-  #loader small { display: block; font-size: .5em; opacity: .6; margin-top: .5em; letter-spacing: .02em; }
+  #loader > div { width: 92%; white-space: nowrap; letter-spacing: .02em; line-height: 1.2; overflow-wrap: break-word; text-wrap: balance; }
+  #loader small { display: block; white-space: normal; font-size: .8em; opacity: .6; margin-top: .5em; letter-spacing: .02em; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -178,12 +178,12 @@
 <body>
 <div id="loader"><div>JUST A NORMAL LOOKING HORSE HERE<small id="loaderSub">What could possibly go wrong?</small></div></div>
 <script>
-// Loading text sizes itself: as big as fits (up to 11% of the width, max 64 px), smaller the more text there is.
+// Loading text sizes itself: the title stays on one line, as big as fits (max 64 px), smaller the more text there is.
 (() => {
   const L = document.getElementById('loader'), t = L.firstElementChild;
   const fit = () => {
     let px = Math.min(64, L.clientWidth * .11);
-    for (; px > 12; px--) {
+    for (; px > 8; px -= .5) {
       t.style.fontSize = px + 'px';
       if (t.offsetHeight <= L.clientHeight * .3 && t.scrollWidth <= t.clientWidth) break;
     }
