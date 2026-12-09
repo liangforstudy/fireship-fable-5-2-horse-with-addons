@@ -3015,7 +3015,8 @@ function legWeights(at) {   // per vertex: total skin weight on leg bones
 // a vertex at x takes the outline (top / belly / width, sampled from his own trunk, legs left out) at
 // xs = W + PM_SD * (0.5 + 0.5 u^2), u = (x - W) / PM_SD - so the two halves meet flat, with no crease. Rest space,
 // before skinning (both bodies share it; the clone is the same body turned round). uPmW = 1e3 turns it off.
-const PM_SMOOTH = { X0: -0.8, N: 161, uW: { value: 1e3 }, uFx: { value: 0 }, uT: { value: 0 }, uProf: { value: [] }, uCol2: { value: null }, uRound: { value: 0 }, uLegCol: { value: new THREE.Color(0.06, 0.03, 0.015) }, NA: 24, built: false };
+const PM_SMOOTH = { X0: -0.8, N: 161, uW: { value: 1e3 }, uFx: { value: 0 }, uT: { value: 0 }, uProf: { value: [] }, uCol2: { value: null }, uRound: { value: 0 }, uLegCol: { value: new THREE.Color(0.06, 0.03, 0.015) }, NA: 24, built: false,
+  TK: { X0: 0.1, DX: 0.02, N: 11, XB: 0.3, A: 0.6, u: { value: [] } } };   // 1.8.8-Backing: the tuck outline (pmTk)
 PM_SMOOTH.glsl = `
 #define PM_SD 0.2
 uniform float uPmW, uPmFx, uPmSide;
@@ -3038,17 +3039,42 @@ float pmTw() {   // how far this vertex goes over to the smooth shoulder outline
   float xe = mix(0.8, 1.05, 1.0 - smoothstep(0.85, 1.2, position.y)); float sx = smoothstep(0.15, 0.32, position.x) * (1.0 - smoothstep(xe, xe + 0.25, position.x)) * (1.0 - smoothstep(1.25, 1.55, position.y));   // (user: from the front it was half done) all of the chest front
   return max(uPmLegIn * max(sx, smoothstep(0.3, 0.5, aLegW)), uPmMeme * sx * (1.0 - smoothstep(0.85, 0.95, aLegW)));   // standing pair: its skin and upper leg go in, only the lower leg comes out of the belly
 }
-vec3 pmTuckN(vec3 p) {   // the outline's normal there
-  vec3 P = pmProf(p.x); P.x = min(P.x, 1.5); P.y = max(P.y, 0.8);
-  float c = 0.5 * (P.x + P.y), ry = max(0.5 * (P.x - P.y), 0.05), rz = max(P.z, 0.05);
-  return normalize(vec3(0.0, (p.y - c) / (ry * ry), p.z / (rz * rz)) + 1e-5);
+// 1.8.8-Backing (user's Shape view shots, 2026-12-09: dents round the tucked shoulders, the chest / neck base sticking out
+// like a narrow pillar; "the body should be like, round"): the outline used to take its width from his trunk with the
+// shoulders left out (they carry leg weight), so in front of the girth it was only ~30 cm wide, clamped to that from x 0.8
+// on, and skin only moved sideways. Now it is a round trunk: his barrel's own cross-section back to TK.XB (uPmTk), then
+// an ellipsoid nose (half-length TK.A) - skin in front of XB moves in 3D, straight out from the nose's centre, so the
+// shoulders and chest close into one round dome. Body skin is FILLED OUT onto it (clay into the dents, never carved) and
+// bumps outside it are pressed most of the way in (the neck, above ~1.4 m, is left alone); leg parts tuck as before.
+#define PM_TK_N ${PM_SMOOTH.TK.N}
+#define PM_TK_XB ${PM_SMOOTH.TK.XB.toFixed(3)}
+#define PM_TK_A ${PM_SMOOTH.TK.A.toFixed(3)}
+uniform vec3 uPmTk[PM_TK_N];
+vec3 pmTk(float x) { float f = clamp((min(x, PM_TK_XB) - ${PM_SMOOTH.TK.X0.toFixed(2)}) / ${PM_SMOOTH.TK.DX.toFixed(3)}, 0.0, float(PM_TK_N - 1)); int i = int(floor(f)); int j = min(i + 1, PM_TK_N - 1); return mix(uPmTk[i], uPmTk[j], f - float(i)); }
+vec3 pmTkQ(vec3 p) {   // the point in the outline's unit space (length 1 = on it)
+  vec3 P = pmTk(p.x); float c = 0.5 * (P.x + P.y), ry = max(0.5 * (P.x - P.y), 0.05), rz = max(P.z, 0.05);
+  return vec3(max(p.x - PM_TK_XB, 0.0) / PM_TK_A, (p.y - c) / ry, p.z / rz);
 }
-vec3 pmTuck(vec3 p, float lw) {   // P6: a smooth trunk outline round the shoulders - skin goes onto it, leg parts well inside it
-  vec3 P = pmProf(p.x); P.x = min(P.x, 1.5); P.y = max(P.y, 0.8);   // the back line (not the neck rising above it), the belly line (not the elbows)
+float pmTkL(vec3 p) { return length(pmTkQ(p)); }
+vec3 pmTuckN(vec3 p) {   // the outline's normal there (its gradient, so the round nose shades round)
+  const float h = 0.012;
+  return normalize(vec3(pmTkL(p + vec3(h, 0.0, 0.0)) - pmTkL(p - vec3(h, 0.0, 0.0)), pmTkL(p + vec3(0.0, h, 0.0)) - pmTkL(p - vec3(0.0, h, 0.0)), pmTkL(p + vec3(0.0, 0.0, h)) - pmTkL(p - vec3(0.0, 0.0, h))) + 1e-5);
+}
+float pmTkG(vec3 p) { return mix(0.2, 1.0, smoothstep(1.38, 1.58, p.y)); }   // how much of a bump outside the outline stays
+float pmTuckNW(vec3 p, float lw) {   // how much of the outline's normal a vertex takes: all where skin was filled out, (1 - g) on a pressed bump, all on tucked leg parts
+  return max(mix(1.0 - pmTkG(p), 1.0, 1.0 - smoothstep(0.95, 1.15, pmTkL(p))), smoothstep(0.12, 0.4, lw));
+}
+float pmSmax(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (a - b) / k, 0.0, 1.0); return mix(b, a, h) + k * h * (1.0 - h); }
+vec3 pmTuck(vec3 p, float lw) {   // P6: a round trunk outline round the shoulders - skin filled out onto it, leg parts well inside it
+  vec3 P = pmTk(p.x);
   float c = 0.5 * (P.x + P.y), ry = max(0.5 * (P.x - P.y), 0.05), rz = max(P.z, 0.05);
-  vec2 d = vec2((p.y - c) / ry, p.z / rz); float l = max(length(d), 1e-4);
-  d *= mix(1.0, 0.45, smoothstep(0.12, 0.4, lw)) / l;
-  return vec3(p.x, c + d.x * ry, d.y * rz);
+  vec3 q = pmTkQ(p); float l = max(length(q), 1e-4), lg = smoothstep(0.12, 0.4, lw);
+  float skin = 1.0 + (pmSmax(l, 1.0, 0.12) - 1.0) * pmTkG(p);   // outward: a dent comes up to the outline; a bump is pressed toward it
+  vec3 qs = q * (skin / l);
+  vec3 sk = vec3(p.x <= PM_TK_XB ? p.x : PM_TK_XB + qs.x * PM_TK_A, c + qs.y * ry, qs.z * rz);
+  if (lg <= 0.0) return sk;
+  vec2 d = q.yz / max(length(q.yz), 1e-4) * 0.45;   // leg parts: as before, sideways only, well inside the outline
+  return mix(sk, vec3(p.x, c + d.x * ry, d.y * rz), lg);
 }
 vec3 pmRound(vec3 p, float legW) {   // P6 (user, 2026-12-09): his trunk gets rounder as the first pair goes up, before the last pair does
   if (uPmRound <= 0.0 || legW >= 0.5 || uPmW > 100.0) return p;
@@ -3070,6 +3096,7 @@ vec3 pmSmooth(vec3 p, float legW) {
   return mix(p, o, k);
 }`;
 for (let i = 0; i < PM_SMOOTH.N; i++) PM_SMOOTH.uProf.value.push(new V3(1.3, 1.0, 0.25));
+for (let i = 0; i < PM_SMOOTH.TK.N; i++) PM_SMOOTH.TK.u.value.push(new V3(1.5, 0.84, 0.31));
 function pmSmoothProfile(at, legW) {   // top, belly, half width of his trunk every 1 cm along x (rest pose, legs left out)
   const CA = at.color ? at.color.array : null, cs = at.color ? at.color.itemSize : 3;
   const P = at.position.array, L = legW.array, N = PM_SMOOTH.N, top = new Float32Array(N).fill(-1e9), bot = new Float32Array(N).fill(1e9), wid = new Float32Array(N).fill(-1);
@@ -3085,6 +3112,11 @@ function pmSmoothProfile(at, legW) {   // top, belly, half width of his trunk ev
   const sm = a => a.map((_, i) => { let t = 0, n = 0; for (let d = -2; d <= 2; d++) { const j = i + d; if (j >= 0 && j < N) { t += a[j]; n++; } } return t / n; });
   const T = sm(top), Bt = sm(bot), Wd = sm(wid);
   for (let i = 0; i < N; i++) PM_SMOOTH.uProf.value[i].set(T[i], Bt[i], Wd[i]);
+  {   // 1.8.8-Backing: the tuck outline - the barrel's own cross-section from TK.X0 to TK.XB (pmTk); the round nose in front of it is in the shader
+    const K = PM_SMOOTH.TK;
+    for (let i = 0; i < K.N; i++) { const f = clamp((K.X0 + i * K.DX - PM_SMOOTH.X0) / 0.01, 0, N - 1), j = Math.floor(f), k = Math.min(j + 1, N - 1), t = f - j;
+      K.u.value[i].set(Math.min(T[j] + (T[k] - T[j]) * t, 1.5), Math.max(Bt[j] + (Bt[k] - Bt[j]) * t, 0.8), Wd[j] + (Wd[k] - Wd[j]) * t); }
+  }
   // (user, 2026-12-09: a line down the middle of the join) the coat's painted colours mirror at the cut. Their smoothed
   // version by x and by angle round the trunk (24 sectors, blurred 7 cm x 3 sectors): near the cut the painted detail
   // fades into it, so nothing sharp meets its mirror image there
@@ -3141,14 +3173,14 @@ vec4 pmFold() {
 function pmClipPatch(mat, u) {
   u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound, uPmLegIn: { value: 0 }, uPmMeme: { value: 0 }, uPmTint: { value: 0 }, uPmLegFx: { value: 0 } };
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmTint = u.uPmTint; sh.uniforms.uPmLegFx = u.uPmLegFx; sh.uniforms.uPmLegCol = PM_SMOOTH.uLegCol; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2;
+  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmTk = PM_SMOOTH.TK.u; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmTint = u.uPmTint; sh.uniforms.uPmLegFx = u.uPmLegFx; sh.uniforms.uPmLegCol = PM_SMOOTH.uLegCol; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2;
     // the coat's hair grain comes from the rest position, which the clone mirrors about the cut, so the grain reflected
     // there. The clone's grain now carries on from his (his frame continued past the cut: x -> 2W - x, z -> -z)
     if (sh.vertexShader.includes('vRest = position;')) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  if (uPmSide > 0.5 && uPmW < 100.0) vRest = vec3(2.0 * uPmW - vRest.x, vRest.y, -vRest.z);');
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLegW;\nvarying float vLegW;\nvarying vec3 vPmW;\n' + PM_SMOOTH.glsl)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  { float pu = (position.x - uPmW) / PM_SD; if (pu < 1.0 && pu > -1.0 && aLegW < 0.5) { objectNormal.x *= mix(1.0, clamp(pu, 0.0, 1.0), 1.0 - 2.0 * aLegW); objectNormal = normalize(objectNormal); } }')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = pmSmooth(transformed, aLegW);\n#ifdef USE_SKINNING\n  vec3 pmRest = pmRound(transformed, aLegW); transformed = pmRest;   // the body only (ears / eyes share the coat but sit in their bone\'s own space)\n#endif')
-      .replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\n#ifdef USE_SKINNING\n  if ((uPmLegIn > 0.0 || uPmMeme > 0.0) && position.x > 0.15) { float tn = pmTw(); if (tn > 0.0) objectNormal = normalize(mix(objectNormal, (bindMatrixInverse * getBoneMatrix(' + boneIndex.chest.toFixed(1) + ') * bindMatrix * vec4(pmTuckN(position), 0.0)).xyz, tn)); }\n#endif')
+      .replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\n#ifdef USE_SKINNING\n  if ((uPmLegIn > 0.0 || uPmMeme > 0.0) && position.x > 0.15) { float tn = pmTw() * pmTuckNW(position, aLegW); if (tn > 0.0) objectNormal = normalize(mix(objectNormal, (bindMatrixInverse * getBoneMatrix(' + boneIndex.chest.toFixed(1) + ') * bindMatrix * vec4(pmTuckN(position), 0.0)).xyz, tn)); }\n#endif')
       .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n#ifdef USE_SKINNING\n  if ((uPmLegIn > 0.0 || uPmMeme > 0.0) && position.x > 0.15) {   // folded pair: its leg / shoulder vertices ride the chest bone, tucked inside the trunk\n    vec4 pc = bindMatrixInverse * getBoneMatrix(' + boneIndex.chest.toFixed(1) + ') * bindMatrix * vec4(pmRound(pmTuck(pmRest, aLegW), 0.0), 1.0);\n    float tw = pmTw();   // folded pair: legs in + skin smoothed; standing pair: only its skin smoothed\n    transformed = mix(transformed, pc.xyz, tw);\n  }\n#endif')
       .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\n  vColor.rgb = pmColour(vColor.rgb, position, aLegW);\n  if (uPmTint > 0.0) { float dz = abs(position.z) - 0.16, dxx = position.x - 0.53; vec3 P = pmProf(position.x);   // P6: the leg colour shows on the skin where the leg will come out\n    float spot = (1.0 - smoothstep(0.06, 0.2, length(vec2(dxx, dz)))) * (1.0 - smoothstep(0.5 * (P.x + P.y), P.x, position.y));\n    vColor.rgb = mix(vColor.rgb, uPmLegCol, uPmTint * spot); }\n#endif')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvLegW = aLegW; vPmW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
