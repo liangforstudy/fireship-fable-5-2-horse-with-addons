@@ -656,9 +656,9 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
 
 **Phases (each pushed live in the fork so the user can try it):**
 1. **P1 - Second front, standing and walking forward.** P1a (short 1 + 1) DONE 2026-12-09, see horse-done.md.
-   Still open, **P1b - long pushmi-pullyu** - **Claude has this role (user, 2026-12-09 11:48)**, in pushmi-pullyu.html. Step 2a DONE (horse-done.md). Still open: back-half section pairs turned round to face the back head (their replayed legs
-   read the stride backwards so planted hooves don't slide), the back head at the end of the line instead of his
-   hindquarters, the skin / joins at that end; then the cart hitched at the waist (on / off, default off).
+   Still open, **P1b - long pushmi-pullyu** - **Claude has this role (user, 2026-12-09 11:48)**, in pushmi-pullyu.html. Steps 2a + 2b DONE (horse-done.md: back head at the end of the line,
+   back-half pairs facing it). Still open: the small topline step where the back head meets the last section, back-half
+   legs inside out in Pieces mode; then the cart hitched at the waist (on / off, default off).
    Growing / shrinking: the **Squeeze / stretch jog** in the Pushmi-pullyu drawer section (user, 2026-12-09 - not a drag
    in the view, which clashed with tapping him for Giddy up!). Held off the middle it squeezes / stretches at a speed
    set by how far; let go and it springs back to the middle. Today it moves the waist (-0.42 .. +0.06). With P1b:
