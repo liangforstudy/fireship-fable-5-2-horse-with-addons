@@ -1588,7 +1588,7 @@ function applyLeg(L, gqi = _gqi) {
   _qx.setFromAxisAngle(XA, L.phi);
   for (let i = 0; i < L.bones.length; i++) {
     if (i === 0) { _q.setFromAxisAngle(ZA, L.ang[0]).premultiply(_qx).premultiply(_qp);
-      if (L.front) { _t.set(L.gx * L.glideW, L.gy * L.glideW, 0).applyQuaternion(_qp); L.bones[0].position.copy(L.restPos).add(_t); } }
+      if (L.front) { _t.set(L.gx * L.glideW, L.gy * L.glideW, 0).applyQuaternion(_qp); L.bones[0].position.copy(L.restPos).add(_t); if (L.slide) L.bones[0].position.x -= L.slide; } }
     else _q.setFromAxisAngle(ZA, L.ang[i] - L.ang[i - 1]);
     L.bones[i].quaternion.copy(_q);
   }
@@ -1746,7 +1746,7 @@ function solveAllLegs() {
       L.phi *= 1 - wFK; L.glideW = 1 - wFK;
     } else if (L.stance) { if (L.front) oF = Math.max(oF, over); else oH = Math.max(oH, over); }
     L.over = L.stance && wFK <= 0 ? over : 0;          // 1.7.3-Gait: read next frame by updateLegStates (over-reach safety net)
-    applyLeg(L); if (L.front) L.bones[1].scale.setScalar(L.shr);
+    applyLeg(L); if (L.front) pmShrLeg(L);
   }
   return [oF, oH];
 }
@@ -3178,8 +3178,13 @@ const PM_KICK_W = 0.15;   // P6: waist past this = too short for the saddle (shr
 // the hoof stays on the ground, until the chest rests on the ground (PM_LEGIN_D), then the rest goes up into the body.
 // The first pair goes up with the body level (he balances / runs on the other two); the second pair sinks him.
 const PM_QLEN = 0.7, PM_LEGIN_L = 1.17, PM_LEGIN_D = 0.76, PM_TILT = 14 * Math.PI / 180, PM_SHOULDER_X = 0.68;
+function pmShrLeg(L) {   // the leg below the shoulder joint scaled down, and the joint itself drawn up toward the shoulder blade's top
+  // (inside the body), so the folded stub doesn't poke out of the lower chest
+  const b = L.bones[1]; L.hp0 ||= b.position.clone();
+  b.scale.setScalar(L.shr);   // (drawing the joint up too smeared the dark leg colour over his chest - left out)
+}
 let dt_pm = 1 / 60;
-const PM_CRAWL_V = 0.9, PM_MEME = 0.85;   // legless wiggle, m/s at most
+const PM_CRAWL_V = 0.9, PM_MEME = 1.0, PM_SLIDE = 0.15;   // (user: both halves a mirror image from the side) hooves right under the waist; the leg's top slides that far toward it   // legless wiggle, m/s at most
 function pmLegsIn() {
   const s = PM.shrink, e1 = sstep(0.2, 0.3, s), e2 = sstep(0.31, 0.4, s);
   const eC = PM.first === 'front' ? e2 : e1, eH = PM.first === 'front' ? e1 : e2;
@@ -3188,6 +3193,7 @@ function pmLegsIn() {
   // hold up his whole body; he rounds out meanwhile, then the last pair goes up
   const meme = PM_MEME * e1 * (1 - sstep(0.4, 0.9, e2));
   PM.memeC = PM.first === 'front' ? meme : 0; PM.memeH = PM.first === 'front' ? 0 : meme;
+  for (const L of legs) if (L.front) L.slide = PM_SLIDE * PM.memeH; for (const L of PM.legs) L.slide = PM_SLIDE * PM.memeC;
   PM_SMOOTH.uRound.value = e1;
   // (user, 2026-12-09: he can still run on 2 legs) - the first pair just goes up, the body stays level on the other
   // pair; only the second pair lowers him, both ends together, until he lies on the ground
@@ -3377,7 +3383,7 @@ function pmUpdate(dt) {
     _pmA.copy(L.lock); PM.root.worldToLocal(_pmA);
     L.shr = PM.shC;
     solveLeg(L, _pmA, psi, thPas, kappa, !L.stance, PM.root);
-    applyLeg(L, PM.qi); L.bones[1].scale.setScalar(L.shr);
+    applyLeg(L, PM.qi); pmShrLeg(L);
   }
   PM.list[0].parent.updateMatrixWorld(true);
 }
