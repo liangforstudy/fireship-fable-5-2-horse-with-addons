@@ -697,6 +697,11 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
    - Needs: a body length that can go below one leg pair (legs retracting into the trunk, then the trunk thinning
      into a neck), the seed as a held / dropped / planted object, a watering action for the rider. After P1b; the
      seed and planting parts likely after the rewrite (the rider needs hands-on items).
+   - Mouth parts (user, 2026-12-09): jaw, teeth, tongue and maw are planned later. They hang off the head bone so they
+     shrink with the head (close the jaw before shrinking to the nose). Not a blocker for P6.
+   - See-through feature (user, 2026-12-09, a feature, not a joke): the inside is one continuous tube from maw to maw,
+     so with both mouths open you see straight through him. It lengthens with body sections and shortens with the P6
+     shrink (same "how much body is there" value). No dark back walls in the throats.
 - **After the rewrite:** separation at the split; types per end (T9); multi-headed ends (below).
 
 **More answers (user, 2026-12-09, before P1):**
