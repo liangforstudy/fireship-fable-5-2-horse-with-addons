@@ -307,10 +307,11 @@ document.addEventListener('pointerdown', e => {
     <div class="row" data-when="pmOn"><button id="pmBack" class="pill on">Backing steps</button><button id="pmShort" class="pill" data-when="pmBack">Short steps</button></div>
     <p class="hint" data-when="pmOn">Backing steps (on): the back half steps like a horse backing up - low, fairly straight legs, toe down first, rolling back over the heel, diagonal pairs at walk and trot. Off: the old steps (the front legs' forward step played backwards), to compare. Short steps (off by default): shorter, quicker backing steps on their own beat; at canter and gallop a quick braced scramble (a horse can't canter backwards) - the planted hooves get dragged a little when he goes faster than it can step.</p>
     <div class="row" data-when="pmOn"><button id="pmDecide" class="pill" data-when="pmDecide">Let the rider decide!</button></div>
+    <div class="row" data-when="pmOn"><button id="pmFirst" class="pill" data-when="pmShortBody">Legs up first: back</button></div>
     <p class="hint" data-when="pmOn">Let the rider decide!: with four legs and the horse standing still, the rider can't make up his mind which end is the front - he hops between the two heads every frame, so the lead flickers like z-fighting.</p>
     <p class="hint" data-when="pmOn" data-why="pmDecide">Let the rider decide!: needs a rider, four legs and a horse standing still. With six or more legs the joke is defeated: he's definitely on a side! Once he moves it's defeated too: whichever head he walks toward is clearly the front.</p>
     <p class="hint" data-when="pmOn">180 (or R): the other head takes the lead and he sets off its way. A rider stays on the end he got on (riding backwards when it trails).</p>
-    <p class="hint" data-when="pmOn">Squeeze / stretch: hold the knob and push it left to pull the two halves together (past the old closest point he keeps squeezing: the first step of shrinking him down to a seed), right to stretch them apart - the further from the middle, the faster. Stretched all the way, a body section with a pair of legs snaps in (and out again when you squeeze). Let go and it springs back to the middle; he stays as he is.</p>
+    <p class="hint" data-when="pmOn">Squeeze / stretch: hold the knob and push it left to pull the two halves together (past the old closest point he keeps squeezing: the first step of shrinking him down to a seed; keep going and his legs pull up into the body, one end's pair and then the other's - "Legs up first" picks which end), right to stretch them apart - the further from the middle, the faster. Stretched all the way, a body section with a pair of legs snaps in (and out again when you squeeze). Let go and it springs back to the middle; he stays as he is.</p>
   </section>
   <section id="perf">
     <h2>Info</h2>
@@ -477,6 +478,7 @@ const AVAIL = {
   noPm: () => !PM.on,                                                 // 1.8.8-Pushmi: body sections / cart wait for P1b (long pushmi-pullyu, waist hitch)
   pmOk: () => !CART.on,
   pmOn: () => PM.on,
+  pmShortBody: () => PM.on && !LONG.n,                                // P6 Legs up first (short pushmi only)
   roomForRider: () => !(PM.on && PM.W > PM_KICK_W),                  // P6: squeezed too short for a saddle
   pmDecide: () => PM.on && riderAdded && LONG.n === 0 && Math.abs(state.v) < 0.05,   // P5 joke: four legs, standing (six = on a side; moving = he's picked a front)
   pmBack: () => PM.on && PM.backing,                                  // Short steps (backing steps only)                                                  // Squeeze / stretch                               // Pushmi-pullyu (P1a: short only, no cart)
@@ -1533,12 +1535,15 @@ function hindChain(L, f) {
   L.ch[1] = L.fv[1] + L.tv[0] * s1 + L.tv[1] * c1 + L.cv[0] * s2 + L.cv[1] * c2;
   L.fa = a; L.fb = b; return Math.hypot(L.ch[0], L.ch[1]);
 }
-const _p = new V3(), _g = new V3(), _t = new V3(), _q = new THREE.Quaternion(), _qp = new THREE.Quaternion(), _qx = new THREE.Quaternion(),
+const _pS = new V3(), _gS = new V3(), _p = new V3(), _g = new V3(), _t = new V3(), _q = new THREE.Quaternion(), _qp = new THREE.Quaternion(), _qx = new THREE.Quaternion(),
   _gqi = new THREE.Quaternion(), XA = new V3(1, 0, 0), YA = new V3(0, 1, 0), ZA = new V3(0, 0, 1);
 
 /* Solve one leg toward a hoof target `g` (horse space, bottom-centre of the hoof).
    psi = hoof pitch, thPas = pastern angle, kappa = knee fold (front). Returns how far the leg over-reaches. */
 function solveLeg(L, g, psi, thPas, kappa, swing, F = horse) {   // F: the frame g is in (1.8.8-Pushmi: the back head's front)
+  if (L.shr !== undefined && L.shr < 0.999) {   // P6 step 2: the leg below the shoulder joint is scaled by L.shr - aim the full-size chain at the goal pulled out by 1 / shr
+    _pS.setFromMatrixPosition(L.bones[1].matrixWorld); F.worldToLocal(_pS); g = _gS.copy(g).sub(_pS).divideScalar(L.shr).add(_pS);
+  }
   _p.setFromMatrixPosition(L.bones[0].matrixWorld); F.worldToLocal(_p);
   const dx = g.x - _p.x, dy = g.y - _p.y, dz = g.z - _p.z, z0 = L.z0;
   const v = -Math.sqrt(Math.max(dy * dy + dz * dz - z0 * z0, 1e-6));
@@ -1698,7 +1703,13 @@ function poseTrunk() {
   const sway = a * Math.sin(TAU * state.phase) * (state.v < 2.5 ? 0.012 : 0.004);
   B.body.position.set(hx - (c * rx - s * ry), hy - (s * rx + c * ry) + WAVE.lift, sway + Math.sin(state.time * 0.4) * 0.004 * (1 - a));
   B.body.rotation.set(-state.omega * state.v * 0.012 + a * 0.012 * Math.sin(TAU * state.phase + 1), a * 0.014 * Math.sin(TAU * state.phase), pitch);
+  PM.T_s = 0; PM.T_th = 0;
+  if (PM.on && !LONG.n && r <= 0 && (PM.sink > 1e-5 || Math.abs(PM.th) > 1e-6)) {   // P6 step 2: sunk / tipped about the waist (legs going up); his legs are solved after this
+    PM.T_s = PM.sink; PM.T_th = PM.th; PM.T_W = PM.W;
+    B.body.updateMatrix(); pmTiltM(_ptM).multiply(B.body.matrix).decompose(B.body.position, B.body.quaternion, _ptS);
+  }
 }
+const _ptM = new THREE.Matrix4(), _ptS = new V3();
 function solveAllLegs() {
   let oF = 0, oH = 0;
   const a = state.act, gi = G.knee / 100, wFK = Math.max(sstep(0.02, 0.3, state.rearR), CORNER.foldF), bodyPitch = state.pitch + B.chest.rotation.z;
@@ -1723,7 +1734,7 @@ function solveAllLegs() {
       _g.y = lerp(L.p0.y, 0, e) + (L.front ? G.hF : G.hH) * Math.max(L.stepScale, 0.6 * ce) * (1 + (outside ? 0.5 * ce : 0)) * Math.sin(Math.PI * s) * (1 + 0.35 * Math.cos(Math.PI * s));
       L.gNow.copy(_g); horse.worldToLocal(_g);
     }
-    L.glideW = 1;
+    L.glideW = 1; if (L.front) L.shr = PM.on && !LONG.n ? PM.shH : 1;
     const over = solveLeg(L, _g, psi, thPas, kappa, swing);
     if (L.front && wFK > 0) {                          // rearing: forelegs fold up and paw
       const paw = Math.sin(state.time * 7 + (L.s > 0 ? 0 : 2.2)) * state.rearR;
@@ -1734,7 +1745,7 @@ function solveAllLegs() {
       L.phi *= 1 - wFK; L.glideW = 1 - wFK;
     } else if (L.stance) { if (L.front) oF = Math.max(oF, over); else oH = Math.max(oH, over); }
     L.over = L.stance && wFK <= 0 ? over : 0;          // 1.7.3-Gait: read next frame by updateLegStates (over-reach safety net)
-    applyLeg(L);
+    applyLeg(L); if (L.front) L.bones[1].scale.setScalar(L.shr);
   }
   return [oF, oH];
 }
@@ -2883,7 +2894,7 @@ function camTarget(out) {   // the camera follows whoever you steer; switching e
 // frame (head, neck, chest...), then its forelegs get their own IK and footfalls: they take the hind legs' beats
 // and walk backwards (planted hooves stay put in the world). Lead switching, steering modes, Giddy up!, sections
 // and the waist hitch are later phases (docs/horse-roadmap.md, "Pushmi-pullyu").
-const PM = { on: false, built: false, backing: true, short: false, decide: false, kicked: false, ph: 0, shT: 1, shD: 0.6, shSlide: 0, jog: 0, W: 0.0, acc: 0, endIn: 0.35, Wmin: -0.42, Wmax: 0.25, Wsq: 0.06, shrink: 0, root: null, bones: {}, list: [], legs: [], hide: [], tailMeshes: [], M: new THREE.Matrix4(),
+const PM = { on: false, built: false, backing: true, short: false, decide: false, kicked: false, ph: 0, shT: 1, shD: 0.6, shSlide: 0, jog: 0, W: 0.0, acc: 0, endIn: 0.35, Wmin: -0.42, Wmax: 0.25, Wsq: 0.06, shrink: 0, K: 0, Q: 0, first: 'back', shH: 1, shC: 1, sink: 0, th: 0, T_s: 0, T_th: 0, T_W: 0, root: null, bones: {}, list: [], legs: [], hide: [], tailMeshes: [], M: new THREE.Matrix4(),
   plane: new THREE.Plane(), planeB: new THREE.Plane(), nW: new V3(), pW: new V3(), q: new THREE.Quaternion(), qi: new THREE.Quaternion(), noClip: new THREE.Plane(new V3(0, 1, 0), 1e6) };
 function pmBuild() {
   const root = new THREE.Group(); root.matrixAutoUpdate = false; scene.add(root); PM.root = root;
@@ -2931,7 +2942,7 @@ function pmSet(on) {
   if (on && CART.on) return;
   if (on && !PM.built) pmBuild();
   PM.on = on; if (!PM.built) return;
-  if (!on) { PM_SMOOTH.uW.value = 1e3; PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); }
+  if (!on) { PM_SMOOTH.uW.value = 1e3; PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); B.humL.scale.setScalar(1); B.humR.scale.setScalar(1); PM.K = PM.W = Math.min(PM.W, PM.Wmax); PM.sink = PM.th = 0; PM.shH = PM.shC = 1; }
   PM.root.visible = on;
   if (!on) { PM.riderBack = false; pmTack(); if (PM.kicked) { PM.kicked = false; pmTackBack(); } }
   for (const m of PM.tailMeshes) m.visible = !on;
@@ -2944,7 +2955,7 @@ function pmSet(on) {
   const o = document.getElementById('longOrder'); if (o) o.textContent = on ? 'F ⇄ F' : longOrder(LONG.n).split('').join(' ');
   refreshAvail();
 }
-const _pmM = new THREE.Matrix4(), _pmR = new THREE.Matrix4(), _pmR2 = new THREE.Matrix4(), _pmS2 = new V3(), _pmV = new V3(), _pmA = new V3(), _pmB = new V3(), _pmT = new V3(), _pmS = new V3(1, 1, 1), _pmQ = new THREE.Quaternion();
+const _pmM3 = new THREE.Matrix4(), _pmM = new THREE.Matrix4(), _pmR = new THREE.Matrix4(), _pmR2 = new THREE.Matrix4(), _pmS2 = new V3(), _pmV = new V3(), _pmA = new V3(), _pmB = new V3(), _pmT = new V3(), _pmS = new V3(1, 1, 1), _pmQ = new THREE.Quaternion();
 // the waist cut, from where his body is right now. Run each frame before drawing too: replay (Dev > Replay) puts back
 // recorded poses without simulating, so the planes must come from the replayed horse, not the live one.
 function pmPlanes(upd = true) {
@@ -3143,12 +3154,31 @@ function pmFlip() {
   state.idle = false;
 }
 function pmSpring(dt) {
-  const r = LONG.n > 0 || dt <= 0 ? 0 : clamp((PM.W - PM.fxW0) / dt / PM_RATE, -1.5, 1.5), K = 70, C = 2 * 0.35 * Math.sqrt(K);
+  const r = LONG.n > 0 || dt <= 0 ? 0 : clamp((PM.K - PM.fxW0) / dt / PM_RATE, -1.5, 1.5), K = 70, C = 2 * 0.35 * Math.sqrt(K);
   PM.fxV = (PM.fxV || 0) + (K * (r - (PM.fx || 0)) - C * (PM.fxV || 0)) * dt; PM.fx = (PM.fx || 0) + PM.fxV * dt;
   if (Math.abs(PM.fx) < 1e-4 && Math.abs(PM.fxV) < 1e-3) { PM.fx = 0; PM.fxV = 0; }
   PM_SMOOTH.uFx.value = PM.fx; PM_SMOOTH.uT.value = state.time;
 }
 const PM_KICK_W = 0.15;   // P6: waist past this = too short for the saddle (shrink ~0.1)
+// P6 step 2 (user, 2026-12-09): legs up into the body, one end's pair, then the other's (PM.first: 'back' = the clone's
+// end first, 'front' = his). Each pair: below the shoulder joint the leg scales down (L.shr) while that end sinks so
+// the hoof stays on the ground, until the chest rests on the ground (PM_LEGIN_D), then the rest goes up into the body.
+// One end down and the other still up tips the body, at most PM_TILT; the rest of the difference = the standing pair
+// bends (its IK goal stays on the ground).
+const PM_QLEN = 0.7, PM_LEGIN_L = 1.17, PM_LEGIN_D = 0.76, PM_TILT = 14 * Math.PI / 180, PM_SHOULDER_X = 0.68;
+function pmLegsIn() {
+  const s = PM.shrink, e1 = sstep(0.2, 0.33, s), e2 = sstep(0.27, 0.4, s);
+  const eC = PM.first === 'front' ? e2 : e1, eH = PM.first === 'front' ? e1 : e2;
+  PM.shC = 1 - 0.999 * eC; PM.shH = 1 - 0.999 * eH;
+  let dC = Math.min(PM_LEGIN_D, eC * PM_LEGIN_L), dH = Math.min(PM_LEGIN_D, eH * PM_LEGIN_L);
+  const lev = Math.max(0.2, PM_SHOULDER_X - PM.W), mx = 2 * lev * Math.sin(PM_TILT);
+  if (dC - dH > mx) dH = dC - mx; else if (dH - dC > mx) dC = dH - mx;
+  PM.sink = (dC + dH) / 2; PM.th = Math.asin(clamp((dC - dH) / (2 * lev), -1, 1));
+}
+function pmTiltM(m) {   // the sink / tip as one matrix in horse space: about the waist (T_W, 1.30), down by T_s
+  return m.makeTranslation(PM.T_W, 1.30 - PM.T_s, 0).multiply(_ptR.makeRotationZ(PM.T_th)).multiply(_ptR2.makeTranslation(-PM.T_W, -1.30, 0));
+}
+const _ptR = new THREE.Matrix4(), _ptR2 = new THREE.Matrix4();
 function pmTackOff() { if (RF.mode !== 'seated') rfSnapSeat(); RF.pendingOff = false; if (FEED.t >= 0) endFeed(); state.ridden = false; tackBtn.textContent = '+ Add rider'; tackBtn.classList.remove('on'); setTack(false); }
 function pmTackBack() { state.ridden = true; tackBtn.textContent = 'Delete rider'; tackBtn.classList.add('on'); setTack(true); }
 function pmTack() {   // the saddle (and rider) on the end he got on: his own body, or the clone's after an odd number of lead switches
@@ -3161,16 +3191,17 @@ function pmUpdate(dt) {
   // living squeeze (P6): the knob eases in and out (no constant-speed slide), small uneven pulses like muscles working;
   // how fast the waist moves goes through an underdamped spring (PM.fx: + shrinking, - growing) for the skin shading,
   // so the folds / stretch build up, overshoot and wobble out when he stops
-  const W0 = PM.W;
+  if (Math.abs(Math.min(PM.K, PM.Wmax) - PM.W) > 1e-6 || LONG.n) PM.K = PM.W;   // W set elsewhere (sections): the knob follows
+  const W0 = PM.K;
   PM.jogE = damp(PM.jogE || 0, PM.jog, 6, dt);
-  if (!PM.jog && !(LONG.n > 0 || longBusy) && Math.abs(PM.jogE) > 1e-3) PM.W = clamp(PM.W - PM.jogE * PM_RATE * dt, PM.Wmin, PM.Wmax);   // easing out after letting go
+  if (!PM.jog && !(LONG.n > 0 || longBusy) && Math.abs(PM.jogE) > 1e-3) { PM.K = clamp(PM.K - PM.jogE * PM_RATE * dt, PM.Wmin, PM.Wmax + PM_QLEN); PM.W = Math.min(PM.K, PM.Wmax); }   // easing out after letting go
   if (PM.decide) {   // P5 joke (user): four legs only - six or more and he's definitely on a side
     if (LONG.n > 0 || longBusy || !riderAdded || !PM.built || Math.abs(state.v) >= 0.05) { PM.decide = false; const b = document.getElementById('pmDecide'); if (b) b.classList.remove('on'); }
     else { PM.riderBack = !PM.riderBack; pmTack(); }
   }
   if (PM.jog) {   // right = apart. Short: the waist moves. Past the stretch end (or with sections): a section snaps in / out
     const long = LONG.n > 0 || longBusy;
-    if (!long) PM.W = clamp(PM.W - PM.jogE * (1 + 0.3 * Math.sin(state.time * 8.5) * Math.min(1, Math.abs(PM.jogE) * 3)) * PM_RATE * dt, PM.Wmin, PM.Wmax);
+    if (!long) { PM.K = clamp(PM.K - PM.jogE * (1 + 0.3 * Math.sin(state.time * 8.5) * Math.min(1, Math.abs(PM.jogE) * 3)) * PM_RATE * dt, PM.Wmin, PM.Wmax + PM_QLEN); PM.W = Math.min(PM.K, PM.Wmax); }
     if (long || (PM.jog > 0 && PM.W <= PM.Wmin + 1e-6)) {
       PM.acc += PM.jog * dt * PM_SNAP;
       if (PM.acc >= 1) { PM.acc = 0; changeLong(1); }
@@ -3179,11 +3210,14 @@ function pmUpdate(dt) {
   } else PM.acc = 0;
   // P6 step 1 (user, 2026-12-09): squeeze on past the old closest point (Wsq) - the start of shrinking him to a seed.
   // PM.shrink = the one "how much is gone" value for all of P6 (0 = whole, 1 = seed); step 1 is its first 0.2.
-  PM.shrink = LONG.n ? 0 : 0.2 * clamp((PM.W - PM.Wsq) / (PM.Wmax - PM.Wsq), 0, 1);
+  // P6 step 2 (user, 2026-12-09): past the waist limit the knob (PM.K) keeps going: PM.Q 0..1 = legs up into the body (shrink 0.2-0.4)
+  PM.Q = LONG.n ? 0 : clamp((PM.K - PM.Wmax) / PM_QLEN, 0, 1);
+  PM.shrink = LONG.n ? 0 : 0.2 * clamp((PM.W - PM.Wsq) / (PM.Wmax - PM.Wsq), 0, 1) + 0.2 * PM.Q;
   // (user, 2026-12-09) squeezed this short, the rider and saddle come off; they come back when he grows again
   if (!PM.kicked && PM.W > PM_KICK_W && riderAdded && state.ridden) { PM.kicked = true; pmTackOff(); }
   else if (PM.kicked && PM.W < PM_KICK_W - 0.03) { PM.kicked = false; pmTackBack(); }
   PM.fxW0 = W0; pmSpring(dt);
+  pmLegsIn();
   // its frame. Short: his, turned round about the waist. With body sections: at the end of the line where his
   // hindquarters were, facing away along the path, its cut (J_CUT) on the end of the line
   if (LONG.n > 0) {
@@ -3204,6 +3238,7 @@ function pmUpdate(dt) {
   const rw = state.rearR, rP = rw * (50 * D2R + 0.12);
   if (rw <= 0 || !PM.snap) { PM.snap ||= { p: new V3(), q: new THREE.Quaternion() }; if (rw <= 0) { PM.snap.p.copy(B.body.position); PM.snap.q.copy(B.body.quaternion); } }
   PM.rA = 0; PM.hY = 1.30 - PM_CROUCH * Math.max(rw, 0);
+  if (rw <= 0 && !LONG.n) { PM.rA = PM.T_th; PM.hY = 1.30 - PM.T_s; }   // P6 step 2: both halves sunk / tipped as one (pmTilt)
   if (rw > 0 && !LONG.n) {   // short: the two halves hinge at the waist like a mitred pipe elbow - he tips up by rP about
     // the waist's middle, the other half stays level, and both are cut on the plane halfway between (PM.rA = rP / 2),
     // where their outlines are mirror images, so the joint stays closed
@@ -3219,6 +3254,10 @@ function pmUpdate(dt) {
   for (let i = 0; i < boneList.length; i++) { const a = boneList[i], c = PM.list[i]; c.position.copy(a.position); c.quaternion.copy(a.quaternion); c.scale.copy(a.scale); }
   if (LONG.hipsMoved) { PM.bones.hips.position.copy(HIPS_REST); PM.bones.hips.quaternion.identity(); }
   pmLook(dt);
+  if (rw <= 0 && !LONG.n && (PM.T_s > 1e-5 || Math.abs(PM.T_th) > 1e-6)) {   // P6 step 2: the clone's body gets the same sink / tip, in its own (turned round) frame: P^-1 T P T^-1
+    const T = pmTiltM(_pmM), P = _pmR.makeRotationY(Math.PI).setPosition(2 * PM.W, 0, 0), Pi = _pmR2.copy(P).invert(), b = PM.bones.body;
+    b.updateMatrix(); _pmM3.copy(T).invert().premultiply(P).premultiply(T).premultiply(Pi).multiply(b.matrix); _pmM3.decompose(b.position, b.quaternion, _pmS2);
+  }
   if (rw > 0) {   // the other half doesn't rear: its chest (short) / whole body (long, where his body is tipped) stays level, crouched
     { const b = PM.bones; b.neck1.rotation.z += 0.3 * rw; b.neck2.rotation.z += 0.2 * rw; b.neck3.rotation.z += 0.1 * rw; b.head.rotation.z += 0.08 * rw; }   // nor does its neck tuck like his (poseSecondary's rear terms)
     if (!LONG.n) { PM.bones.body.position.copy(PM.snapC.p); PM.bones.body.quaternion.copy(PM.snapC.q); }
@@ -3308,8 +3347,9 @@ function pmUpdate(dt) {
     }
     if (L.stance && state.rearR > 0) { kappa += 38 * D2R * state.rearR; thPas += 14 * D2R * state.rearR; }   // P4: braced under the load (user: they bend)
     _pmA.copy(L.lock); PM.root.worldToLocal(_pmA);
+    L.shr = PM.shC;
     solveLeg(L, _pmA, psi, thPas, kappa, !L.stance, PM.root);
-    applyLeg(L, PM.qi);
+    applyLeg(L, PM.qi); L.bones[1].scale.setScalar(L.shr);
   }
   PM.list[0].parent.updateMatrixWorld(true);
 }
@@ -5705,6 +5745,7 @@ document.getElementById('reliefB').addEventListener('click', e => { SKIN.relief 
 document.getElementById('oddB').addEventListener('click', e => { LONG.odd = LONG.odd === 'FBB' ? 'FFB' : 'FBB'; e.currentTarget.textContent = LONG.odd.split('').join(' '); layoutLong(); });
 for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => changeLong(d));
 document.getElementById('pmDecide').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.decide = !PM.decide; e.currentTarget.classList.toggle('on', PM.decide); });
+document.getElementById('pmFirst').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.first = PM.first === 'back' ? 'front' : 'back'; e.currentTarget.textContent = 'Legs up first: ' + PM.first; e.currentTarget.classList.toggle('on', PM.first === 'front'); });
 document.getElementById('pmShort').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.short = !PM.short; e.currentTarget.classList.toggle('on', PM.short); });
 document.getElementById('pmBack').addEventListener('click', e => { if (!canUse(e.currentTarget.parentElement)) return; PM.backing = !PM.backing; e.currentTarget.classList.toggle('on', PM.backing); });
 document.getElementById('pmBtn').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; pmSet(!PM.on); });
