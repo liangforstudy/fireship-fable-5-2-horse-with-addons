@@ -657,7 +657,7 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
 **Phases (each pushed live in the fork so the user can try it):**
 1. **P1 - Second front, standing and walking forward.** Pushmi-pullyu toggle (Show hidden buttons rules for
    anything that doesn't apply). The back end becomes a mirrored copy of his front (head, neck, mane, forelegs).
-   Short version (no sections): 1 + 1. With sections: a **Split** control picks how many pairs are in each half
+   Short version (no sections): 1 + 1. Per-end grow / shrink-by-N buttons set how many pairs each half has
    (uneven allowed). Back-half pairs face backwards and walk in reverse stride while the front leads. Waist join with
    Pieces first; One skin gets a mirrored segment at the split before P1 is called done. Tests: build / toggle,
    leg facing per half, no NaN at walk.
@@ -671,10 +671,12 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
    like z-fighting (user's earlier idea).
 - **After the rewrite:** separation at the split; types per end (T9); multi-headed ends (below).
 
-**Open questions for the user (before P1 starts):**
-- Rider: on which half does he sit (the front half always, or the leading half)? Or no rider in P1?
-- Cart: no hind end to hitch it to, so off (hidden) while the pushmi-pullyu is on? Or hitched at the waist?
-- Default when the toggle is turned on: short 1 + 1, or keep the current number of sections and split them evenly?
+**More answers (user, 2026-12-09, before P1):**
+- **Rider:** he gets on at either end and sticks to that end until he gets off (he doesn't swap when the lead
+  switches; riding the trailing end backwards is fine).
+- **Cart:** hitched at the waist, with an on / off button. **Default off**, because it's funny.
+- **Growing the ends:** no single Split slider. Each end gets its own buttons: grow this end by N / shrink this end
+  by N (pairs). Uneven halves come from that. These buttons get replaced by a gesture once limb growing is added.
 - Old notes: this used to wait for the rewrite (asked 2026-12-04) because a mirrored front glued on now could be
   thrown away; the fork accepts that some P1-P4 code is redone in the rewrite.
 
