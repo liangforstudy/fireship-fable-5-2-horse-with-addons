@@ -630,13 +630,53 @@ Fun extras for v1.4 (in keeping with Bouncing / Rag doll):
   (current cart / fast cart); Canter and Gallop come back only with the fast one (Show hidden rules). When: a new
   feature, so after the rewrite (the cart then belongs to an animal, `A.cart`) unless the user says otherwise.
 
-### Pushmi-pullyu
-- Needs the multi-horse rewrite (asked 2026-12-04): the back end becomes a second front (head, neck, front legs)
-  that must lead with its own gait and legs when the rider switches direction - two front halves joined, i.e. two
-  animals' worth of rig; today there is only one. A show-only mirrored front glued on now would be thrown away.
-  Each end picks a type later (docs/horse-types-plan.md, T9).
-- A horse with a head at both ends. "Let the rider decide!" button for which way it faces: the rider switches
-  between the two heads every frame, so it flickers like z-fighting. The flicker is the joke.
+### Pushmi-pullyu (fork `pushmi-pullyu.html`, user 2026-12-09)
+User's call (2026-12-09): start it now as its own fork instead of waiting for the rewrite. Conjoined first,
+separation later (after the multi-horse rewrite).
+
+**The rule (user):** there are always two distinct halves. Every leg pair in the front half faces the front head,
+every pair in the back half faces the back head. That one rule covers the short pushmi-pullyu (1 + 1 pairs) and the
+long one (any N + M pairs). **Halves can be uneven** (e.g. 3 + 1); the split doesn't have to be in the middle.
+Each end picks a type later (docs/horse-types-plan.md, T9).
+
+**Answers (user, 2026-12-09):**
+- Uneven halves: yes.
+- Steering: two modes. Default **Direction of travel** (going forward = front head leads, going back = back head
+  leads). Second mode **One head steers** (the player picks the head, the other half follows).
+- Giddy up!: the leading half rears, the other half crouches as the load (the existing crouch rule: nearest pairs,
+  sloping, slider, default 9 deg).
+- Separation (later, after the rewrite): the split point is the cut line; each half becomes its own horse.
+
+**How it fits today's code:** the long horse already puts body sections behind his front and moves his own
+hindquarters to the end of the path (`LONG`, `updateLong`, `pathAt`). The pushmi-pullyu swaps those hindquarters
+for a second front (head, neck, withers, forelegs) turned round, and the pairs behind the split face backwards.
+The trailing half walks backwards (reverse stride, hooves still pointing its own way). When the back head leads,
+the path flips: the back end writes the path and the front follows it, reusing the untangle reverse (`startBack`;
+agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves meet back to back with no hips there.
+
+**Phases (each pushed live in the fork so the user can try it):**
+1. **P1 - Second front, standing and walking forward.** Pushmi-pullyu toggle (Show hidden buttons rules for
+   anything that doesn't apply). The back end becomes a mirrored copy of his front (head, neck, mane, forelegs).
+   Short version (no sections): 1 + 1. With sections: a **Split** control picks how many pairs are in each half
+   (uneven allowed). Back-half pairs face backwards and walk in reverse stride while the front leads. Waist join with
+   Pieces first; One skin gets a mirrored segment at the split before P1 is called done. Tests: build / toggle,
+   leg facing per half, no NaN at walk.
+2. **P2 - Lead switch (Direction of travel).** Going back hands the lead to the back head: the path flips, the back
+   head's half walks forwards, the other half backwards. Smooth hand-over at a stand and at a walk first, then
+   trot / canter / gallop. Tests: switch at each gait, body length unchanged, no sliding feet at the hand-over.
+3. **P3 - One head steers + gaits.** The second steering mode and a picker for it; full gaits for both leads;
+   180 / Spook / Cornered with either head leading.
+4. **P4 - Giddy up!** The leading half rears, the other half crouches as the load.
+5. **P5 - The joke button.** "Let the rider decide!": the rider switches heads every frame so the lead flickers
+   like z-fighting (user's earlier idea).
+- **After the rewrite:** separation at the split; types per end (T9); multi-headed ends (below).
+
+**Open questions for the user (before P1 starts):**
+- Rider: on which half does he sit (the front half always, or the leading half)? Or no rider in P1?
+- Cart: no hind end to hitch it to, so off (hidden) while the pushmi-pullyu is on? Or hitched at the waist?
+- Default when the toggle is turned on: short 1 + 1, or keep the current number of sections and split them evenly?
+- Old notes: this used to wait for the rewrite (asked 2026-12-04) because a mirrored front glued on now could be
+  thrown away; the fork accepts that some P1-P4 code is redone in the rewrite.
 
 ### Multi-headed horse (user, 2026-12-03)
 - A horse with 2 to 6 heads. Each side (the front end and the back end) can have up to six heads, so up to 12
