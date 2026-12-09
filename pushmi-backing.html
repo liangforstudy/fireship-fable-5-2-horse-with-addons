@@ -1497,6 +1497,12 @@ function sampleGait(v) {
   const a = KEYS[i], b = KEYS[i + 1], t = clamp((v - a.v) / (b.v - a.v), 0, 1);
   for (const k of ['T', 'duty', 'hF', 'hH', 'knee', 'load', 'base', 'amp', 'W', 'spine', 'neck']) G[k] = lerp(a[k], b[k], t);
   for (let n = 0; n < 4; n++) G.off[n] = lerp(a.off[n], b.off[n], t);
+  // P6 (user, 2026-12-09): on two legs he runs like an ostrich, walk to gallop - the standing pair always strides
+  // left / right in turn (a biped), springier and quicker, knees lifted higher
+  if (typeof PM !== 'undefined' && PM.on && !LONG.n) {
+    const m = Math.max(PM.memeH || 0, PM.memeC || 0) * (1 - (PM.crawl || 0));
+    if (m > 0.5) { G.off[0] = G.off[2] = 0; G.off[1] = G.off[3] = 0.5; G.duty = Math.min(G.duty, lerp(0.6, 0.35, t * (i + 1) / (KEYS.length - 1))); G.hF *= 1.5; G.knee *= 1.3; G.T *= 0.8; }
+  }
 }
 const state = { x: 0, z: 0, yaw: 0, v: 0, omega: 0, accel: 0, gait: 0, steer: 0, phase: 0.1, idle: true, act: 0,
   dropF: 0, dropH: 0, time: 0, rear: -1, pendingRear: false, resume: -1, rearR: 0, rearOff: 0,
@@ -2943,7 +2949,7 @@ function pmSet(on) {
   if (on && CART.on) return;
   if (on && !PM.built) pmBuild();
   PM.on = on; if (!PM.built) return;
-  if (!on) { PM_SMOOTH.uW.value = 1e3; PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); B.humL.scale.setScalar(1); B.humR.scale.setScalar(1); PM.K = PM.W = Math.min(PM.W, PM.Wmax); PM.sink = PM.th = PM.yw = PM.crawl = PM.memeC = PM.memeH = 0; PM_SMOOTH.uRound.value = 0; if (PM.uA) { PM.uA.uPmLegIn.value = 0; PM.uB.uPmLegIn.value = 0; } PM.shH = PM.shC = 1; }
+  if (!on) { PM_SMOOTH.uW.value = 1e3; PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); B.humL.scale.setScalar(1); B.humR.scale.setScalar(1); PM.K = PM.W = Math.min(PM.W, PM.Wmax); PM.sink = PM.th = PM.yw = PM.crawl = PM.memeC = PM.memeH = 0; PM_SMOOTH.uRound.value = 0; if (PM.uA) { PM.uA.uPmLegIn.value = 0; PM.uB.uPmLegIn.value = 0; PM.uA.uPmMeme.value = 0; PM.uB.uPmMeme.value = 0; } PM.shH = PM.shC = 1; }
   PM.root.visible = on;
   if (!on) { PM.riderBack = false; pmTack(); if (PM.kicked) { PM.kicked = false; pmTackBack(); } }
   for (const m of PM.tailMeshes) m.visible = !on;
@@ -3025,10 +3031,11 @@ vec3 pmColour(vec3 col, vec3 p, float legW) {   // near the cut: the painted col
   vec3 sm = texture2D(uPmCol2, vec2((fx + 0.5) / ${PM_SMOOTH.N.toFixed(1)}, (fa) / ${PM_SMOOTH.NA.toFixed(1)})).rgb;
   return mix(col, sm, near);
 }
-uniform float uPmRound, uPmLegIn;
+uniform float uPmRound, uPmLegIn, uPmMeme;
 vec3 pmTuck(vec3 p) {   // P6 (user's shot, 2026-12-09): a folded-up leg's leftovers (shoulder points sticking out) go under the trunk's skin
-  vec3 P = pmProf(p.x); float c = 0.5 * (P.x + P.y), ry = max(0.5 * (P.x - P.y), 0.05), rz = max(P.z, 0.05);
-  vec2 d = vec2((p.y - c) / ry, p.z / rz); float l = length(d); if (l > 0.93) d *= 0.93 / l;
+  vec3 P = pmProf(p.x); P.y = max(P.y, 0.8);   // the belly line, not the elbows' bulge below it
+  float c = 0.5 * (P.x + P.y), ry = max(0.5 * (P.x - P.y), 0.05), rz = max(P.z, 0.05);
+  vec2 d = vec2((p.y - c) / ry, p.z / rz); float l = length(d); if (l > 0.82) d *= 0.82 / l;
   return vec3(p.x, c + d.x * ry, d.y * rz);
 }
 vec3 pmRound(vec3 p, float legW) {   // P6 (user, 2026-12-09): his trunk gets rounder as the first pair goes up, before the last pair does
@@ -3109,16 +3116,16 @@ vec4 pmFold() {
   return vec4(clamp(uPmFx, 0.0, 1.5) * k * irr, clamp(-uPmFx, 0.0, 1.5) * k, ph, 0.0);
 }`;
 function pmClipPatch(mat, u) {
-  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound, uPmLegIn: { value: 0 } };
+  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound, uPmLegIn: { value: 0 }, uPmMeme: { value: 0 } };
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2;
+  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2;
     // the coat's hair grain comes from the rest position, which the clone mirrors about the cut, so the grain reflected
     // there. The clone's grain now carries on from his (his frame continued past the cut: x -> 2W - x, z -> -z)
     if (sh.vertexShader.includes('vRest = position;')) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  if (uPmSide > 0.5 && uPmW < 100.0) vRest = vec3(2.0 * uPmW - vRest.x, vRest.y, -vRest.z);');
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLegW;\nvarying float vLegW;\nvarying vec3 vPmW;\n' + PM_SMOOTH.glsl)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  { float pu = (position.x - uPmW) / PM_SD; if (pu < 1.0 && pu > -1.0 && aLegW < 0.5) { objectNormal.x *= mix(1.0, clamp(pu, 0.0, 1.0), 1.0 - 2.0 * aLegW); objectNormal = normalize(objectNormal); } }')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = pmSmooth(transformed, aLegW);\n#ifdef USE_SKINNING\n  vec3 pmRest = pmRound(transformed, aLegW); transformed = pmRest;   // the body only (ears / eyes share the coat but sit in their bone\'s own space)\n#endif')
-      .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n#ifdef USE_SKINNING\n  if (uPmLegIn > 0.0 && position.x > 0.15 && aLegW > 0.02) {   // folded pair: its leg / shoulder vertices ride the chest bone, tucked inside the trunk\n    vec4 pc = bindMatrixInverse * getBoneMatrix(' + boneIndex.chest.toFixed(1) + ') * bindMatrix * vec4(pmRound(pmTuck(pmRest), 0.0), 1.0);\n    transformed = mix(transformed, pc.xyz, uPmLegIn * smoothstep(0.02, 0.35, aLegW));\n  }\n#endif')
+      .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n#ifdef USE_SKINNING\n  if ((uPmLegIn > 0.0 || uPmMeme > 0.0) && position.x > 0.15 && (aLegW > 0.005 || position.y < 1.0)) {   // folded pair: its leg / shoulder vertices ride the chest bone, tucked inside the trunk\n    vec4 pc = bindMatrixInverse * getBoneMatrix(' + boneIndex.chest.toFixed(1) + ') * bindMatrix * vec4(pmRound(pmTuck(pmRest), 0.0), 1.0);\n    float tw = max(uPmLegIn * smoothstep(0.005, 0.3, aLegW), uPmMeme * smoothstep(0.005, 0.12, aLegW) * (1.0 - smoothstep(0.3, 0.55, aLegW)));   // folded pair: all of it; standing pair slid to the middle: only its shoulder skin stays home\n    tw = max(tw, uPmLegIn * (1.0 - smoothstep(0.82, 1.0, position.y)) * smoothstep(0.25, 0.35, position.x));   // + the elbow bulge of the trunk skin\n    transformed = mix(transformed, pc.xyz, tw);\n  }\n#endif')
       .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\n  vColor.rgb = pmColour(vColor.rgb, position, aLegW);\n#endif')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvLegW = aLegW; vPmW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip;\nvarying float vLegW;\nvarying vec3 vPmW;\n' + PM_FOLD_GLSL)
@@ -3202,7 +3209,7 @@ function pmLegsIn() {
   const sl = Math.max(0, PM_SHOULDER_X - PM.W) * PM_SLIDE;   // (user's mockup, 2026-12-09: straight legs down from the middle of the belly) the whole leg slides to the waist
   for (const L of legs) if (L.front) L.slide = sl * PM.memeH; for (const L of PM.legs) L.slide = sl * PM.memeC;
   PM_SMOOTH.uRound.value = e1;
-  if (PM.uA) { PM.uA.uPmLegIn.value = sstep(0.4, 1, eH); PM.uB.uPmLegIn.value = sstep(0.4, 1, eC); }
+  if (PM.uA) { PM.uA.uPmLegIn.value = sstep(0.4, 1, eH); PM.uB.uPmLegIn.value = sstep(0.4, 1, eC); PM.uA.uPmMeme.value = PM.memeH; PM.uB.uPmMeme.value = PM.memeC; }
   // (user, 2026-12-09: he can still run on 2 legs) - the first pair just goes up, the body stays level on the other
   // pair; only the second pair lowers him, both ends together, until he lies on the ground
   let dC = Math.min(PM_LEGIN_D, e2 * PM_LEGIN_L), dH = dC;
@@ -3215,7 +3222,11 @@ function pmLegsIn() {
     const v = Math.abs(state.v); PM.cph = ((PM.cph || 0) + dt_pm * (0.6 + 3.2 * Math.min(v / PM_CRAWL_V, 1.2))) % TAU;
     const m = PM.crawl * Math.min(1, 0.15 + v / PM_CRAWL_V), ph = PM.cph;
     PM.th += m * 0.07 * Math.sin(ph); PM.sink -= m * 0.05 * Math.max(0, Math.sin(ph * 2)); PM.yw = m * 0.06 * Math.sin(ph + 1.2);
-  }
+    PM.neckBob = m * Math.sin(ph - 0.6);   // (user) the leading neck heaves up and down like a seal's
+  } else PM.neckBob = 0;
+  // (user, 2026-12-09: on two legs he runs like an ostrich) - a springy up-down bounce each step, body kept level
+  const ost = meme * clamp((Math.abs(state.v) - 0.3) / 2, 0, 1);
+  if (ost > 0) PM.sink += ost * 0.045 * (0.5 - 0.5 * Math.cos(TAU * 2 * state.phase));
 }
 function pmTiltM(m) {   // the sink / tip as one matrix in horse space: about the waist (T_W, 1.30), down by T_s
   return m.makeTranslation(PM.T_W, 1.30 - PM.T_s, 0).multiply(_ptR.makeRotationZ(PM.T_th)).multiply(_ptR3.makeRotationY(PM.T_yw || 0)).multiply(_ptR2.makeTranslation(-PM.T_W, -1.30, 0));
@@ -3296,6 +3307,7 @@ function pmUpdate(dt) {
   for (let i = 0; i < boneList.length; i++) { const a = boneList[i], c = PM.list[i]; c.position.copy(a.position); c.quaternion.copy(a.quaternion); c.scale.copy(a.scale); }
   if (LONG.hipsMoved) { PM.bones.hips.position.copy(HIPS_REST); PM.bones.hips.quaternion.identity(); }
   pmLook(dt);
+  if (PM.neckBob) { B.neck1.rotation.z += 0.16 * PM.neckBob; B.neck2.rotation.z -= 0.08 * PM.neckBob; B.head.rotation.z -= 0.06 * PM.neckBob; }   // his (leading) neck only, after the clone copied his pose
   if (rw <= 0 && !LONG.n && (PM.T_s > 1e-5 || Math.abs(PM.T_th) > 1e-6 || Math.abs(PM.T_yw) > 1e-6)) {   // P6 step 2: the clone's body gets the same sink / tip, in its own (turned round) frame: P^-1 T P T^-1
     const T = pmTiltM(_pmM), P = _pmR.makeRotationY(Math.PI).setPosition(2 * PM.W, 0, 0), Pi = _pmR2.copy(P).invert(), b = PM.bones.body;
     b.updateMatrix(); _pmM3.copy(T).invert().premultiply(P).premultiply(T).premultiply(Pi).multiply(b.matrix); _pmM3.decompose(b.position, b.quaternion, _pmS2);
