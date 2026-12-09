@@ -655,12 +655,11 @@ the path flips: the back end writes the path and the front follows it, reusing t
 agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves meet back to back with no hips there.
 
 **Phases (each pushed live in the fork so the user can try it):**
-1. **P1 - Second front, standing and walking forward.** Pushmi-pullyu toggle (Show hidden buttons rules for
-   anything that doesn't apply). The back end becomes a mirrored copy of his front (head, neck, mane, forelegs).
-   Short version (no sections): 1 + 1. Per-end grow / shrink-by-N buttons set how many pairs each half has
-   (uneven allowed). Back-half pairs face backwards and walk in reverse stride while the front leads. Waist join with
-   Pieces first; One skin gets a mirrored segment at the split before P1 is called done. Tests: build / toggle,
-   leg facing per half, no NaN at walk.
+1. **P1 - Second front, standing and walking forward.** P1a (short 1 + 1) DONE 2026-12-09, see horse-done.md.
+   Still open, **P1b - long pushmi-pullyu**: body sections with the pushmi-pullyu, each end's own grow / shrink-by-N
+   buttons (uneven halves), back-half section pairs facing backwards and walking in reverse stride; One skin with a
+   mirrored segment at the split; then the cart hitched at the waist (on / off, default off). While P1a only: body
+   sections and the cart are unavailable with the pushmi-pullyu on (and it is unavailable with them).
 2. **P2 - Lead switch (Direction of travel).** Going back hands the lead to the back head: the path flips, the back
    head's half walks forwards, the other half backwards. Smooth hand-over at a stand and at a walk first, then
    trot / canter / gallop. Tests: switch at each gait, body length unchanged, no sliding feet at the hand-over.

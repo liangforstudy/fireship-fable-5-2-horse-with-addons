@@ -1244,3 +1244,17 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - New scenes: Figure 8 (trots into the middle of an 8 of his body), Stack 3 / Stack 4 (circles at a trot with Cornered = Jump until 3 / 4 layers, then Stand).
 - Horse > Shape view: the rainbow normals view (surface direction as colour, no textures) to tell dents in the model from marks in the coat; patches the shared shader chunks so skinning and shader bends still apply.
 - Tests: crossangle1 75 s, scenes2 123 s (new), crossmore1 ring 81 s, crossdown1 26 s, corner1 n=10 34 s - all passed.
+
+## Pushmi-pullyu P1a - the short pushmi-pullyu (pushmi-pullyu.html 1.8.8-Pushmi, 2026-12-09)
+- Long horse > Pushmi-pullyu button: a head at both ends. His back half (croup, hind legs, tail) is cut off at the waist
+  (PM.W = -0.26, horse space) and a second front stands there turned round: a clone of his skeleton, body mesh and mane,
+  mirrored about the waist, with its own coat material. Both bodies are clipped on one plane at the waist (2.4 cm overlap,
+  no crack when he bends); his hind legs fold away to the hip so a swinging hoof can't poke through.
+- The clone copies his pose each frame (head, neck, chest...); its forelegs have their own IK (solveLeg / applyLeg now
+  take a frame) and footfalls on the hind legs' beats: hooves planted in the world, carried along the way he travels in
+  the swing, so the back half walks backwards without sliding; standing, a hoof far from under him steps back.
+- P1a only: unavailable with body sections or the cart, and those are unavailable while it's on (Show hidden buttons
+  rules pmOk / noPm). Rider stays on his own front for now.
+- Hot spots: drawer UI (Long horse section: button + hints, data-when on the section buttons and the cart), the end of
+  updateHorse (pmUpdate), solveLeg / applyLeg signatures (default = his own frame, no change for him).
+- Tests: pushmi1.js (new) 18 s, showhidden1.js on pushmi-pullyu.html 51 s - all passed.
