@@ -674,9 +674,7 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
 3. **P3 - One head steers + gaits.** The second steering mode and a picker for it; full gaits for both leads;
    180 / Spook / Cornered with either head leading.
 4. **P4 - Giddy up!** DONE 2026-12-09 (horse-done.md). P3 (One head steers) moved to later (user).
-   Open (user's question, 2026-12-09): squeezed short, the two halves' legs criss-cross through each other - their
-   stride cycles aren't coordinated. Options: keep each pair's hooves on its own side of the waist (shorter steps near
-   the middle), and / or time the two pairs so the inner reaches alternate.
+   Legs criss-crossing when squeezed: DONE the user's way (back pair goes round the outside, horse-done.md).
 5. **P5 - The joke button.** "Let the rider decide!": the rider switches heads every frame so the lead flickers
    like z-fighting (user's earlier idea).
 6. **P6 - Shrinking him down to a seed (user, 2026-12-09).** The two halves can be pulled closer than they are now

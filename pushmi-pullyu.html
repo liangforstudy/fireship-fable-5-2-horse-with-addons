@@ -3105,7 +3105,10 @@ function pmUpdate(dt) {
   const a = state.act, gi = G.knee / 100, moving = !state.idle, dir = Math.sign(state.v) || 1;
   const tx = Math.cos(state.yaw) * dir, tz = -Math.sin(state.yaw) * dir;
   for (const L of PM.legs) {
-    const home = PM.root.localToWorld(_pmT.set(L.home.x, 0, L.home.z));
+    // (user, 2026-12-09: squeezed, the two ends' legs pass each other - from the side they cross, from the front the back
+    // pair clearly goes round the outside of his front pair, like a horse's hind hoof landing outside its front one)
+    const wide = LONG.n ? 0 : PM_WIDE * sstep(-0.42, -0.05, PM.W);
+    const home = PM.root.localToWorld(_pmT.set(L.home.x, 0, L.home.z + Math.sign(L.home.z) * wide));
     if (!L.init) { L.lock.copy(home); L.stance = true; L.sw = 0; L.init = true; }
     const p = frac(state.phase - G.off[L.slot]);
     let psi = 0, thPas = 0, kappa = 0;
@@ -5718,7 +5721,8 @@ canvas.addEventListener('pointerup', e => {
 // with tapping him for Giddy up!). Held off the middle, the waist moves at a speed set by how far; let go = back to the
 // middle, the body stays as it is. Later: past the stretch end a leg pair snaps in (long pushmi-pullyu), past the
 // squeeze end the legs go into the body (P6, down to a seed).
-const PM_CROUCH = 0.16;  // P4: how far both halves sink while one rears (m)
+const PM_CROUCH = 0.16;
+const PM_WIDE = 0.11;    // squeezed short: the back pair's hooves this much further out than his (m)  // P4: how far both halves sink while one rears (m)
 const PM_RATE = 0.35;   // waist movement at full push, m/s
 const PM_SNAP = 2.5;    // body sections a second at full push
 { const j = document.getElementById('pmJog'), knob = j.querySelector('i'); let id = -1;

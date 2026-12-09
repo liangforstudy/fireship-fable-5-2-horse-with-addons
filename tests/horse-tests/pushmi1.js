@@ -26,6 +26,10 @@ const { chromium } = require(PW);
     const mf = h.legs.filter(l => l.front).map(l => wp(l.bones[5])), pf = h.PM.legs.map(l => wp(l.bones[5]));
     const fwd = new V(Math.cos(h.state.yaw), 0, -Math.sin(h.state.yaw)), gap = mf[0].clone().sub(pf[0]).dot(fwd);
     ok(gap > 0.9 && gap < 1.9, `back front stands ${gap.toFixed(2)} m behind his front legs (0.9-1.9; default waist 0, user 2026-12-09)`);
+    { // squeezed: the back pair's hooves go round the outside of his front pair (user, 2026-12-09)
+      const W0 = h.PM.W; h.PM.W = 0.06; step(60); const lat = b => { const v = wp(b), st = h.state; return Math.abs((v.x - st.x) * Math.sin(st.yaw) + (v.z - st.z) * Math.cos(st.yaw)); };
+      const own = Math.max(...h.legs.filter(l => l.front).map(l => lat(l.bones[5]))), back = Math.min(...h.PM.legs.map(l => lat(l.bones[5])));
+      ok(back > own + 0.07, `squeezed: back pair ${back.toFixed(2)} m out, his front pair ${own.toFixed(2)} m (back further out)`); h.PM.W = W0; step(60); }
     for (const g of [1, 2, 3, 4]) {
       document.querySelector('[data-g="' + g + '"]').click();
       const sets = { pm: h.PM.legs, own: h.legs.filter(l => l.front) }, R = {};

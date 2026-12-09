@@ -1344,3 +1344,6 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - Hot spots: coat material (shader patch, its own cache key), bodyMesh depth material, setBodyVariant (aLegW only on
   the whole body).
 - Tests: pushmi1.js 13 s, showhidden1.js 39 s, frontleg1.js (pushmi off) passed; pmrear1.js (new, by eye).
+- Legs criss-crossing when squeezed (user's idea, 2026-12-09): from the side they still cross, but from the front the
+  back pair goes round the outside of his front pair - its hooves are placed PM_WIDE (0.11 m) further out, fading in
+  as the waist squeezes in (none with sections). Tests: pushmi1.js (squeezed check added) passed.
