@@ -2915,6 +2915,7 @@ function pmSet(on) {
   for (const k of PM.hide) k.visible = !on;
   for (const L of PM.legs) L.init = false;
   if (on && LONG.n > 0) layoutLong();
+  if (!on && PM.revMat) for (const S of LONG.sections) for (const K of [S.F, S.B]) for (const m of K.meshes) if (m.material === PM.revMat) m.material = LONG.coat;
   if (!on && LONG.n > 0) { layoutLong(); const PE = SKIN.pieces && SKIN.pieces[LONG.n + 1]; if (PE) PE.lod = -1; }   // his hindquarters' joins / skin piece back
   const b = document.getElementById('pmBtn'); b.classList.toggle('on', on); b.textContent = on ? 'Pushmi-pullyu: on' : 'Pushmi-pullyu';
   const o = document.getElementById('longOrder'); if (o) o.textContent = on ? 'F ⇄ F' : longOrder(LONG.n).split('').join(' ');
@@ -2955,6 +2956,15 @@ function pmLook(dt) {
   b.neck3.rotation.y += dy * 0.24; b.neck3.rotation.z += dp * 0.2;
   b.head.rotation.x += dy * 0.12; b.head.rotation.y += dy * 0.3; b.head.rotation.z += dp * 0.25;
 }
+function pmRevMat() {
+  if (PM.revMat) return PM.revMat;
+  const m = makeCoatMaterial(), ob = m.onBeforeCompile, k0 = m.customProgramCacheKey;
+  m.side = THREE.DoubleSide;
+  m.onBeforeCompile = (sh, r) => { ob(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - 1\.0/, '1.0')); };
+  m.customProgramCacheKey = () => k0() + '|pmrev';
+  return (PM.revMat = m);
+}
 function pmUpdate(dt) {
   if (!PM.on) return;
   if (PM.jog) {   // right = apart. Short: the waist moves. Past the stretch end (or with sections): a section snaps in / out
@@ -2984,9 +2994,18 @@ function pmUpdate(dt) {
   for (let i = 0; i < boneList.length; i++) { const a = boneList[i], c = PM.list[i]; c.position.copy(a.position); c.quaternion.copy(a.quaternion); c.scale.copy(a.scale); }
   if (LONG.hipsMoved) { PM.bones.hips.position.copy(HIPS_REST); PM.bones.hips.quaternion.identity(); }
   pmLook(dt);   // his are at the end of the line; the clone's stay home (behind its cut)
-  if (LONG.n > 0) {   // his own back end is the clone now: the hindquarters' joins / skin piece go
+  if (LONG.n > 0) {   // his own back end is the clone now: the hindquarters' joins (Pieces) go. One skin keeps its end
+    // piece: it ends in his own outline at the cut, the same as the tube's front end - so the clone's cut sits exactly
+    // there and meets it like his own front does (PM.endIn 0); Pieces has no such end, so the clone reaches into the
+    // last section instead (0.35 m)
     for (const j of [LONG.joinBplain, LONG.joinBbelly, LONG.joinBtuck]) if (j) j.visible = false;
-    const PE = SKIN.on && SKIN.built && SKIN.pieces[LONG.n + 1]; if (PE) for (const m of PE.meshes || []) m.visible = false;
+    PM.endIn = SKIN.on && SKIN.built ? 0 : 0.35;
+    // Pieces: a back-half section is one mesh (barrel + legs) with mirrored legs, so it gets a coat that draws both
+    // sides without turning the normals round (PM.revMat); One skin's section meshes are only the legs (scale -1 above)
+    for (let i = 0; i < LONG.n; i++) for (const K of [LONG.sections[i].F, LONG.sections[i].B]) {
+      const want = K.rev && !(SKIN.on && SKIN.built) && !xray ? pmRevMat() : null;
+      for (const m of K.meshes) { if (want && m.material !== want) m.material = want; else if (!want && m.material === PM.revMat) m.material = LONG.coat; }
+    }
   }
   PM.list[0].parent.updateMatrixWorld(true);
   // footfalls: the hind legs' beats; hooves planted in the world, carried along the way he travels while swinging
@@ -3542,8 +3561,9 @@ function skinAnchors() {
   A.push({ kind: 'H', T: 0, sa: F0 - 0.03, sb: F0, ra: -1e9, rb: F0, prof: SKIN.prof.H });
   for (let i = 0; i < n; i++) {
     const t = sectionType(i, n), key = t === 'B' && LONG.flank ? 'Bt' : t, s0 = LONG.sAt[i] - SEC_OV, T = J_CUT - s0 - SEC_X1;
-    const sOf = x => J_CUT - x - T, e = SKIN.legExt[key];
-    A.push({ kind: key, T, sa: sOf(SKIN_X1), sb: sOf(SKIN_X0), ra: sOf(e[1]) - 0.02, rb: sOf(e[0]) + 0.02, prof: SKIN.prof[key] });
+    const sOf = x => J_CUT - x - T, rev = PM.on && i >= Math.ceil(n / 2);   // 1.8.8-Pushmi: back-half legs are mirrored about their top joint
+    let e = SKIN.legExt[key]; if (rev) { const p = legPivot(t); e = [2 * p - e[1], 2 * p - e[0]]; }
+    A.push({ kind: key, T, rev, sa: sOf(SKIN_X1), sb: sOf(SKIN_X0), ra: sOf(e[1]) - 0.02, rb: sOf(e[0]) + 0.02, prof: SKIN.prof[key] });
   }
   A.push({ kind: backBelly ? 'Hb' : 'H', T: -L, sa: L - (backBelly ? 0.13 : 0), sb: L + 0.03, ra: L, rb: 1e9, prof: backBelly ? SKIN.prof.Hb : SKIN.prof.H });
   for (let k = 0; k + 1 < A.length; k++) {
@@ -3614,7 +3634,10 @@ function ringAt(A, s, k0, out, tmp) {
 // A section's legs made for its place in the line: near the trunk they ride on the real tube there (his own slimmer
 // body near the front cut, the ease between two sections...), not on the section's own barrel, then sink under it.
 // Same triangles as the generic legs; only positions, shading and colour near the trunk change.
+const legPivot = t => t === 'F' ? REST.scapL[0] : REST.femL[0] + HIND_DX;   // x of a section leg's top joint (1.8.8-Pushmi mirror)
 function legVariant(kind, A, k, lod) {
+  // 1.8.8-Pushmi: a mirrored (back-half) leg rides the tube where it ends up: x mirrored about its top joint
+  const rev = !!A[k].rev, pv = legPivot(kind[0]), mx = x => rev ? 2 * pv - x : x;
   const L0 = SKIN.legs[kind][lod], b = L0.base, g0 = L0.geo, n = b.n, NA = SKIN.NA, Tk = A[k].T, CY = SKIN.CY;
   const pos = b.P0.slice(), nor = b.Nw.slice(), col = b.legCol.slice(), cache = new Map(), tmp = new Float32Array(NA), tc = [0, 0, 0], tc2 = [0, 0, 0];
   const ringR = s => { const q = Math.round(s * 500); let r = cache.get(q); if (!r) { r = new Float32Array(NA); r.bl = ringAt(A, q / 500, k, r, tmp); cache.set(q, r); } return r; };
@@ -3629,7 +3652,7 @@ function legVariant(kind, A, k, lod) {
   const last = A.length - 1, eF = kind === 'F' ? 7 : 9, eB = eF + 1, si0 = g0.attributes.skinIndex.array, sw0 = g0.attributes.skinWeight.array;
   let si = null, sw = null;
   for (let v = 0; v < n; v++) {
-    const wr = sw0[v * 4 + 1]; if (si0[v * 4 + 1] !== 0 || wr <= 0) continue;
+    const wr = sw0[v * 4 + 1]; if (rev || si0[v * 4 + 1] !== 0 || wr <= 0) continue;   // (mirrored legs: ride their own section only)
     const s = J_CUT - (b.P0[v * 3] + Tk); let s0w = 0, s2w = 0;
     if (k > 0 && s < A[k - 1].st[1]) s0w = 1 - smoother((s - A[k - 1].st[0]) / (A[k - 1].st[1] - A[k - 1].st[0]));
     else if (k < last && s > A[k].st[0]) s2w = smoother((s - A[k].st[0]) / (A[k].st[1] - A[k].st[0]));
@@ -3639,7 +3662,7 @@ function legVariant(kind, A, k, lod) {
   }
   for (let v = 0; v < n; v++) {
     const f = b.ft[v]; if (f >= 0.08) continue;
-    const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], X = x + Tk, s = J_CUT - X, dy = y - CY, r = Math.hypot(dy, z), th = Math.atan2(z, dy);
+    const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], X = mx(x) + Tk, s = J_CUT - X, dy = y - CY, r = Math.hypot(dy, z), th = Math.atan2(z, dy);
     const ring = ringR(s), Rt = atR(ring, th), m = 1 - sstep(0, 0.06, f), rn = r + (Rt - b.rk[v]) * m - sinkF(f);
     pos[v * 3 + 1] = CY + Math.cos(th) * rn; pos[v * 3 + 2] = Math.sin(th) * rn;
     const wn = 1 - sstep(0, b.nrim, f);
@@ -3647,6 +3670,7 @@ function legVariant(kind, A, k, lod) {
       P(s + 0.01, th, a1); P(s - 0.01, th, a2); P(s, th + dth, b1); P(s, th - dth, b2);
       const sx = a1[0] - a2[0], sy = a1[1] - a2[1], sz = a1[2] - a2[2], ax = b1[0] - b2[0], ay = b1[1] - b2[1], az = b1[2] - b2[2];
       let nx = sy * az - sz * ay, ny = sz * ax - sx * az, nz = sx * ay - sy * ax; const l = Math.hypot(nx, ny, nz) || 1;
+      if (rev) nx = -nx;   // the tube's normal, in the leg's own (unmirrored) frame
       nx = lerp(nor[v * 3], nx / l, wn); ny = lerp(nor[v * 3 + 1], ny / l, wn); nz = lerp(nor[v * 3 + 2], nz / l, wn); const l2 = Math.hypot(nx, ny, nz) || 1;
       nor[v * 3] = nx / l2; nor[v * 3 + 1] = ny / l2; nor[v * 3 + 2] = nz / l2;
     }
@@ -3673,6 +3697,7 @@ function pieceKey(A, k) {
   for (let j = k - 1; j <= k + 1; j++) { const a = A[j]; if (!a) { parts.push('-'); continue; }
     parts.push(a.kind, r(a.sa), r(a.sb), r(a.ra), r(a.rb), (a.T - A[k].T).toFixed(4), a.pt ? r(a.pt[0]) + r(a.pt[1]) + r(a.st[0]) + r(a.st[1]) : ''); }
   if (SKIN.relief) parts.push('relief');
+  if (A[k].rev) parts.push('rev');
   if (k === 0) parts.push('front');
   if (k === A.length - 1) parts.push('back', (A.L - o).toFixed(4));
   return parts.join('|');

@@ -657,8 +657,9 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
 **Phases (each pushed live in the fork so the user can try it):**
 1. **P1 - Second front, standing and walking forward.** P1a (short 1 + 1) DONE 2026-12-09, see horse-done.md.
    Still open, **P1b - long pushmi-pullyu** - **Claude has this role (user, 2026-12-09 11:48)**, in pushmi-pullyu.html. Steps 2a + 2b DONE (horse-done.md: back head at the end of the line,
-   back-half pairs facing it). Still open: the small topline step where the back head meets the last section, back-half
-   legs inside out in Pieces mode. **Cart: SHELVED (user, 2026-12-09)** - open questions
+   back-half pairs facing it). Leftovers fixed (horse-done.md); still: a faint crease where the back head meets the
+   last section, mirrored legs' muscle bulge on the One skin. Legs still pop in / out when a section snaps: smooth
+   growth comes with the long horse's "legs grow out of the belly" (after the rewrite unless the user pulls it forward). **Cart: SHELVED (user, 2026-12-09)** - open questions
    for later: where it sits when hitched at the waist (beside him like a side-car, under his belly between the halves'
    legs, dragged sideways on a rope, or riding on his back), what it does when the lead switches (P2), whether the
    on / off button stays default off. Until then the cart stays unavailable with the pushmi-pullyu on.

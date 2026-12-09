@@ -1307,3 +1307,15 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - Fix (user, 2026-12-09): both heads look at the mouse. The back head copied his look (turned the wrong way for it);
   pmLook swaps it for its own, worked out from its own frame with the same factors as poseSecondary. Checked with
   pmlook1.js (new, by eye: cursor left / right, both heads turn to it); pushmi1.js passed.
+
+## Pushmi-pullyu P1b leftovers (pushmi-pullyu.html 1.8.8-Pushmi, 2026-12-09)
+- Topline step where the back head meets the last section: One skin now keeps its end piece (it ends in his own
+  outline at the cut, like the tube's front end) and the back head's cut sits exactly on it (PM.endIn 0); Pieces keeps
+  the 0.35 m overlap. A faint crease is left at that join.
+- Pieces mode: back-half sections (barrel + mirrored legs in one mesh) get PM.revMat, a coat drawing both sides without
+  turning the normals round, so the mirrored legs aren't inside out.
+- One skin: mirrored legs ride the tube where they end up (legVariant / skinAnchors with x mirrored about the leg's top
+  joint; piece key includes it). Their thigh / shoulder muscle still shows as a bulge on the tube (the tube's outline
+  is the unmirrored section's).
+- Ears: left as they are (user) - both heads' ears follow the front head.
+- Tests: pushmi1.js 12 s, frontleg1.js on pushmi-pullyu.html (pushmi off) passed, showhidden1.js 35 s.
