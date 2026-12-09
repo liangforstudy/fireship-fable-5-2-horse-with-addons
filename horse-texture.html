@@ -255,7 +255,10 @@ document.addEventListener('pointerdown', e => {
       <button id="shapeV" class="pill">Shape view</button>
       <button id="sound" class="pill on">Sound</button>
     </div>
-    <p class="hint">X-ray: shows the skeleton. Shape view: colours every surface by the way it faces (the rainbow look), with no coat texture - a dent or bump in the model shows as a colour change, a mark in the coat disappears. Everything keeps its pose and movement.</p>
+    <div class="slide"><label for="dentN">Back groove</label><input id="dentN" type="range" min="0" max="0.6" step="0.01" value="0.3"><output id="dentNV">30%</output></div>
+    <div class="slide"><label for="backX">Back shadow at</label><input id="backX" type="range" min="0.30" max="0.80" step="0.01" value="0.48"><output id="backXV">0.48 m</output></div>
+    <div class="slide"><label for="backK">Back shadow</label><input id="backK" type="range" min="0" max="0.6" step="0.01" value="0.25"><output id="backKV">25%</output></div>
+    <p class="hint">X-ray: shows the skeleton. Shape view: colours every surface by the way it faces (the rainbow look), with no coat texture - a dent or bump in the model shows as a colour change, a mark in the coat disappears. Everything keeps its pose and movement. Back groove: how dark the thin line along each side of his back is, painted where the old dent in the model was (the shape itself is now smooth); 0 = gone. Back shadow at: how far behind his back's middle (the girth) the soft shadow across his back in front of the croup sits; bigger = further back. Back shadow: how dark it is (0 = off). Both are remembered.</p>
   </section>
   <section>
     <h2>Rider</h2>
@@ -929,7 +932,10 @@ function defineAnatomy() {
 // how much the new one does (Laplacian of the field with the old blends vs the new ones): high only along the old
 // groove line, so the coat shader paints back a thin shade line instead of a dent (not the fill depth: widening a
 // blend also swells the shape a little over a wide area, and that shaded the whole back).
-const DENT = { U: { uDentK: { value: 0.22 }, uDentW: { value: 8 } }, E: 0.04 };
+// (user, 2026-12-09: paint the groove back as a thin line matching the original: dentAt finds the old surface's fold
+// itself, at 4 mm. Plus a soft back shadow across the back in front of the croup, on his own body only (aMain),
+// moved with Horse > Back shadow.)
+const DENT = { U: { uDentK: { value: 0.3 }, uDentW: { value: 1 }, uBackX: { value: -0.48 }, uBackK: { value: 0.25 } }, E: 0.006, C: 0.55 };
 function fieldK(x, y, z, old) {
   let d = 1e3;
   for (let i = 0; i < prims.length; i++) {
@@ -940,12 +946,25 @@ function fieldK(x, y, z, old) {
   }
   return d;
 }
-function dentAt(x, y, z) {
-  let near = false;
-  for (const P of prims) { if (P.k0 === undefined) continue; const b = P.bb; if (x >= b[0] && x <= b[3] && y >= b[1] && y <= b[4] && z >= b[2] && z <= b[5]) { near = true; break; } }
+function dentAt(x, y, z) {   // 0..1: on the old hairline crease. Not the seam itself: the edge of the old blend zone, where the
+  // piece is exactly k0 further away than the rest (the blend's curvature jumps there, which shaded as a thin line)
+  let best = 0, near = false;
+  for (const P of prims) { if (P.k0 === undefined) continue; const c = P.bb; if (x >= c[0] && x <= c[3] && y >= c[1] && y <= c[4] && z >= c[2] && z <= c[5]) { near = true; break; } }
   if (!near) return 0;
-  const e = DENT.E, lap = old => (fieldK(x + e, y, z, old) + fieldK(x - e, y, z, old) + fieldK(x, y + e, z, old) + fieldK(x, y - e, z, old) + fieldK(x, y, z + e, old) + fieldK(x, y, z - e, old) - 6 * fieldK(x, y, z, old)) / (e * e);
-  return Math.max(0, lap(false) - lap(true));   // concave = negative Laplacian: how much more inward-curved the old shape was
+  { // onto the old surface first (the new one is swollen a little outside it)
+    const g = 0.002;
+    for (let it = 0; it < 5; it++) { const d = fieldK(x, y, z, true); if (Math.abs(d) < 3e-4) break;
+      const nx = fieldK(x + g, y, z, true) - fieldK(x - g, y, z, true), ny = fieldK(x, y + g, z, true) - fieldK(x, y - g, z, true), nz = fieldK(x, y, z + g, true) - fieldK(x, y, z - g, true);
+      const l = Math.hypot(nx, ny, nz) || 1; x -= nx / l * d; y -= ny / l * d; z -= nz / l * d; } }
+  for (const A of prims) { if (A.k0 === undefined) continue; const b = A.bb;
+    if (x < b[0] || x > b[3] || y < b[1] || y > b[4] || z < b[2] || z > b[5]) continue;
+    const dA = evalPrim(A, x, y, z); if (dA > 0.16 || dA < -0.03) continue;
+    let dR = 1e3; for (const P of prims) { if (P === A) break; if (P.sub) continue; const c = P.bb;   // (the field blends in list order: the kink is against what came before)
+      if (x < c[0] || x > c[3] || y < c[1] || y > c[4] || z < c[2] || z > c[5]) continue; dR = smin(dR, evalPrim(P, x, y, z), P.k); }
+    if (dR > 0.10) continue;
+    best = Math.max(best, 1 - Math.abs(dA - dR - DENT.C * A.k0) / DENT.E); }
+  // only where the old line ran (girth to loin); past that the blend edge wanders onto the hips and withers
+  return Math.max(0, best) * sstep(-0.42, -0.32, x) * (1 - sstep(0.08, 0.18, x));
 }
 function field(x, y, z) {
   let d = 1e3;
@@ -1155,8 +1174,8 @@ function makeCoatMaterial(opt = {}) {
   m.customProgramCacheKey = () => skin ? 'coat-skin' : 'coat';
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, CAMF.U, DENT.U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;\nvarying vec3 vFadeW;\nvarying float vFadeP, vFadeT;\nattribute vec4 aCore;\nattribute float aDent;\nvarying float vDent;\nuniform vec3 uFadeCam;\nuniform float uFadeNear;' + (skin ? '\nattribute vec3 aNx;\nvarying vec3 vNx;' : ''))
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;\nvDent = aDent;' + (skin ? '\nvNx = aNx;' : ''))
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;\nvarying vec3 vFadeW;\nvarying float vFadeP, vFadeT;\nattribute vec4 aCore;\nattribute float aDent;\nattribute float aMain;\nvarying float vDent, vMain;\nuniform vec3 uFadeCam;\nuniform float uFadeNear;' + (skin ? '\nattribute vec3 aNx;\nvarying vec3 vNx;' : ''))
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;\nvDent = aDent;\nvMain = aMain;' + (skin ? '\nvNx = aNx;' : ''))
       .replace('#include <project_vertex>', `#include <project_vertex>
       vFadeW = (modelMatrix * vec4(transformed, 1.0)).xyz;
       // 1.7.10-Skin: fade only the parts the camera is inside or close to. aCore = the middle of this vertex's part, in
@@ -1188,8 +1207,8 @@ function makeCoatMaterial(opt = {}) {
         vFadeP = 1.0 - smoothstep(M * 0.4, M, gap); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vRest;
-      varying float vDent;
-      uniform float uDentK, uDentW;${skin ? '\n      varying vec3 vNx;' : ''}${FADE_GLSL}
+      varying float vDent, vMain;
+      uniform float uDentK, uDentW, uBackX, uBackK;${skin ? '\n      varying vec3 vNx;' : ''}${FADE_GLSL}
       float h31(vec3 p){ p = fract(p * 0.3183099 + vec3(.1,.2,.3)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
         return mix(mix(mix(h31(i), h31(i+vec3(1,0,0)), f.x), mix(h31(i+vec3(0,1,0)), h31(i+vec3(1,1,0)), f.x), f.y),
@@ -1199,7 +1218,8 @@ function makeCoatMaterial(opt = {}) {
       .replace('#include <color_fragment>', `#include <color_fragment>
       ${skin ? 'float hairN = 0.5 + (mix(hairAt(vRest + vec3(vNx.x, 0.0, 0.0)), hairAt(vRest + vec3(vNx.y, 0.0, 0.0)), vNx.z) - 0.5) / max(length(vec2(1.0 - vNx.z, vNx.z)), 0.7071);' : 'float hairN = hairAt(vRest);'}
       diffuseColor.rgb *= 0.88 + 0.24 * hairN;
-      diffuseColor.rgb *= 1.0 - uDentK * smoothstep(0.1 * uDentW, uDentW, vDent);   // 1.8.8-Texture: a dent smoothed out of the shape, painted back as shade`)
+      diffuseColor.rgb *= 1.0 - uDentK * smoothstep(0.0, uDentW, vDent);
+      diffuseColor.rgb *= 1.0 - vMain * uBackK * exp(-pow((vRest.x - uBackX) / 0.05, 2.0)) * smoothstep(1.26, 1.42, vRest.y);   // back shadow across the back (Horse > Back shadow)   // 1.8.8-Texture: a dent smoothed out of the shape, painted back as shade`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       roughnessFactor = clamp(roughnessFactor + (hairN - 0.5) * 0.16, 0.08, 1.0);`);
   };
@@ -1371,7 +1391,7 @@ function buildHorse() {
   geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
   geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
   geo.setAttribute('aCore', new THREE.BufferAttribute(core, 4));   // close-up fade: the middle of each vertex's part
-  { const dn = new Float32Array(nv); for (let i = 0; i < nv; i++) dn[i] = dentAt(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); geo.setAttribute('aDent', new THREE.BufferAttribute(dn, 1)); }   // 1.8.8-Texture
+  { const dn = new Float32Array(nv); for (let i = 0; i < nv; i++) dn[i] = dentAt(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); geo.setAttribute('aDent', new THREE.BufferAttribute(dn, 1)); geo.setAttribute('aMain', new THREE.BufferAttribute(new Float32Array(nv).fill(1), 1)); }   // 1.8.8-Texture
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   const nor = new Float32Array(nv * 3), nn = [0, 0, 0];             // exact normals straight from the field gradient
   for (let i = 0; i < nv; i++) { fieldNormal(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], nn); nor.set(nn, i * 3); }
@@ -5233,6 +5253,13 @@ document.getElementById('reliefB').addEventListener('click', e => { SKIN.relief 
   const nr = document.getElementById('camNear'), nv = document.getElementById('camNearV');
   nr.addEventListener('input', () => { CAMF.near = +nr.value; nv.value = CAMF.near.toFixed(2) + ' m'; syncCam(); });
   CAMF.sync = syncCam; syncCam();
+}
+{ // 1.8.8-Texture: Horse > Back shadow position / strength (saved)
+  const sl = [['dentN', 'uDentK', v => v, v => Math.round(v * 100) + '%'], ['backX', 'uBackX', v => -v, v => v.toFixed(2) + ' m'], ['backK', 'uBackK', v => v, v => Math.round(v * 100) + '%']];
+  for (const [id, u, map, fmt] of sl) { const el = document.getElementById(id), out = document.getElementById(id + 'V'), key = 'horseTurns.' + id;
+    const set = () => { DENT.U[u].value = map(+el.value); out.value = fmt(+el.value); };
+    try { const v = parseFloat(localStorage.getItem(key)); if (v >= +el.min && v <= +el.max) el.value = v; } catch (e) {}
+    el.addEventListener('input', () => { set(); try { localStorage.setItem(key, el.value); } catch (e) {} }); set(); }
 }
 document.getElementById('oddB').addEventListener('click', e => { LONG.odd = LONG.odd === 'FBB' ? 'FFB' : 'FBB'; e.currentTarget.textContent = LONG.odd.split('').join(' '); layoutLong(); });
 for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => changeLong(d));
