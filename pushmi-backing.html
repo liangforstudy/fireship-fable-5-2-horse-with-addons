@@ -2914,7 +2914,7 @@ function pmBuild() {
   PM.legW = legWeights(SKIN.whole || bodyMesh.geometry.attributes);
   if (!SKIN.whole || bodyMesh.geometry.attributes.position === SKIN.whole.position) bodyMesh.geometry.setAttribute('aLegW', PM.legW);
   pmSmoothProfile(SKIN.whole || bodyMesh.geometry.attributes, PM.legW);
-  PM.uA = pmClipPatch(coatMat); PM.uB = pmClipPatch(PM.mat);
+  PM.uA = pmClipPatch(coatMat); PM.uB = pmClipPatch(PM.mat); PM.uB.uPmSide.value = 1;
   bodyMesh.customDepthMaterial = pmDepth(PM.uA);
   PM.body.material = PM.mat; root.traverse(o => { if (o.material === coatMat) o.material = PM.mat; });
   PM.body.customDepthMaterial = pmDepth(PM.uB);
@@ -2999,7 +2999,7 @@ function legWeights(at) {   // per vertex: total skin weight on leg bones
 const PM_SMOOTH = { X0: -0.8, N: 161, uW: { value: 1e3 }, uFx: { value: 0 }, uT: { value: 0 }, uProf: { value: [] }, built: false };
 PM_SMOOTH.glsl = `
 #define PM_SD 0.2
-uniform float uPmW, uPmFx;
+uniform float uPmW, uPmFx, uPmSide;
 uniform vec3 uPmProf[${PM_SMOOTH.N}];
 vec3 pmProf(float x) { float f = clamp((x - (${PM_SMOOTH.X0.toFixed(2)})) / 0.01, 0.0, ${(PM_SMOOTH.N - 1).toFixed(1)}); int i = int(floor(f)); int j = min(i + 1, ${PM_SMOOTH.N - 1}); return mix(uPmProf[i], uPmProf[j], f - float(i)); }
 vec3 pmSmooth(vec3 p, float legW) {
@@ -3046,9 +3046,12 @@ vec4 pmFold() {
   return vec4(clamp(uPmFx, 0.0, 1.5) * k * irr, clamp(-uPmFx, 0.0, 1.5) * k, ph, 0.0);
 }`;
 function pmClipPatch(mat, u) {
-  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT };
+  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 } };
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmT = u.uPmT;
+  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide;
+    // the coat's hair grain comes from the rest position, which the clone mirrors about the cut, so the grain reflected
+    // there. The clone's grain now carries on from his (his frame continued past the cut: x -> 2W - x, z -> -z)
+    if (sh.vertexShader.includes('vRest = position;')) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  if (uPmSide > 0.5 && uPmW < 100.0) vRest = vec3(2.0 * uPmW - vRest.x, vRest.y, -vRest.z);');
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLegW;\nvarying float vLegW;\nvarying vec3 vPmW;\n' + PM_SMOOTH.glsl)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  { float pu = (position.x - uPmW) / PM_SD; if (pu < 1.0 && pu > -0.15 && aLegW < 0.5) { objectNormal.x *= mix(1.0, clamp(pu, 0.0, 1.0), 1.0 - 2.0 * aLegW); objectNormal = normalize(objectNormal); } }')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = pmSmooth(transformed, aLegW);')

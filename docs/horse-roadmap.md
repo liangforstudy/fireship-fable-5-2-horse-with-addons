@@ -722,6 +722,11 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
      - When it stops: a soft jiggle / wobble that dies out.
      - All dynamic in the coat shader (uniforms: rate, spring value, time) around the join, so it costs nothing at
        rest. Same system later for the legs going up (folds at the shoulders) and the neck / seed stages.
+   - Faint line down the middle at the join (user screenshot, 2026-12-09): the hair grain now carries on across the cut
+     (no mirror). What is left comes from the coat's painted vertex colours mirroring at the cut (tested: it goes when
+     the vertex colour is flat; not the normals, not the overlap). User: fine for now, it mostly hides in the shading.
+     Later fix: fade the fine painted detail into a smoothed colour-by-x-and-angle map near the cut (a first try broke
+     the shader and was taken out).
    - Mouth parts (user, 2026-12-09): jaw, teeth, tongue and maw are planned later. They hang off the head bone so they
      shrink with the head (close the jaw before shrinking to the nose). Not a blocker for P6.
    - See-through feature (user, 2026-12-09, a feature, not a joke): there is no tube at normal length. During the P6
