@@ -1347,3 +1347,10 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - Legs criss-crossing when squeezed (user's idea, 2026-12-09): from the side they still cross, but from the front the
   back pair goes round the outside of his front pair - its hooves are placed PM_WIDE (0.11 m) further out, fading in
   as the waist squeezes in (none with sections). Tests: pushmi1.js (squeezed check added) passed.
+
+## Pushmi-pullyu backing steps, first pass (pushmi-backing.html 1.8.8-Backing, 2026-12-09)
+- New fork (user). Back-half swing: hoof lifts 0.55 of the front's height, knee bends 0.28 as much, fetlock does the
+  bending; lands toe first (psi < 0), stance rolls toe -> flat -> heel (psi > 0) to push off backwards. Walk / trot:
+  each back-half leg steps with his front leg on the other side (diagonal pairs, like backing up); canter / gallop keep
+  the hind beats. Backing steps button (Pushmi-pullyu section) switches to the old steps to compare.
+- Checked by eye: canter frames old vs new (bk.js grids) - the folded knee dragging low is gone.
