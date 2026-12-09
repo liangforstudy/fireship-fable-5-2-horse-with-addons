@@ -265,7 +265,7 @@ document.addEventListener('pointerdown', e => {
   <section>
     <h2>Rider</h2>
     <div class="row">
-      <button id="tack" class="pill">+ Add rider</button>
+      <button id="tack" class="pill" data-when="roomForRider">+ Add rider</button>
       <button id="clothes" class="pill on" data-when="rider">Clothes</button>
       <button id="trotBtn" class="pill" data-when="rider">Rising trot</button>
       <button id="bodyType" class="pill" data-when="rider">Anthro</button>
@@ -278,6 +278,7 @@ document.addEventListener('pointerdown', e => {
     </div>
     <p class="hint" data-when="rider">Get off / on: he gets off on the horse's left side (the horse stops first if moving). On foot, walk him back to the ring by the left shoulder and press Get on. Anthro walks on two legs, Horse-like on all fours. Jump off: vaults off at speed and lands running. Steer: who the joystick / WASD moves while he's off (Shift = run).</p>
     <p class="hint">Add rider: saddles up and adds a rider, or takes him off.</p>
+    <p class="hint" data-why="roomForRider">Add rider: the pushmi-pullyu is squeezed too short for a saddle. The rider and saddle come back by themselves when he grows again.</p>
     <p class="hint" id="feedWhy" data-when="rider" data-why="apples">Give apple: no apples in reach. Turn the basket on or hitch the cart.</p>
     <p class="hint" data-when="rider">Clothes on / off. Trot: how he rides the trot. Anthro: his body, anthro or shaped like his horse. Basket: apples behind the saddle (off: he reaches to the cart). Give apple: feed the horse now, or as soon as he stands still (the button glows amber until he has eaten it; press again while it waits to cancel). He also does it by himself when standing.</p>
   </section>
@@ -476,6 +477,7 @@ const AVAIL = {
   noPm: () => !PM.on,                                                 // 1.8.8-Pushmi: body sections / cart wait for P1b (long pushmi-pullyu, waist hitch)
   pmOk: () => !CART.on,
   pmOn: () => PM.on,
+  roomForRider: () => !(PM.on && PM.W > PM_KICK_W),                  // P6: squeezed too short for a saddle
   pmDecide: () => PM.on && riderAdded && LONG.n === 0 && Math.abs(state.v) < 0.05,   // P5 joke: four legs, standing (six = on a side; moving = he's picked a front)
   pmBack: () => PM.on && PM.backing,                                  // Short steps (backing steps only)                                                  // Squeeze / stretch                               // Pushmi-pullyu (P1a: short only, no cart)
   longHorse: () => LONG.n > 0,                                        // Flank tuck, Body (need body sections)
@@ -2878,7 +2880,7 @@ function camTarget(out) {   // the camera follows whoever you steer; switching e
 // frame (head, neck, chest...), then its forelegs get their own IK and footfalls: they take the hind legs' beats
 // and walk backwards (planted hooves stay put in the world). Lead switching, steering modes, Giddy up!, sections
 // and the waist hitch are later phases (docs/horse-roadmap.md, "Pushmi-pullyu").
-const PM = { on: false, built: false, backing: true, short: false, decide: false, ph: 0, shT: 1, shD: 0.6, shSlide: 0, jog: 0, W: 0.0, acc: 0, endIn: 0.35, Wmin: -0.42, Wmax: 0.25, Wsq: 0.06, shrink: 0, root: null, bones: {}, list: [], legs: [], hide: [], tailMeshes: [], M: new THREE.Matrix4(),
+const PM = { on: false, built: false, backing: true, short: false, decide: false, kicked: false, ph: 0, shT: 1, shD: 0.6, shSlide: 0, jog: 0, W: 0.0, acc: 0, endIn: 0.35, Wmin: -0.42, Wmax: 0.25, Wsq: 0.06, shrink: 0, root: null, bones: {}, list: [], legs: [], hide: [], tailMeshes: [], M: new THREE.Matrix4(),
   plane: new THREE.Plane(), planeB: new THREE.Plane(), nW: new V3(), pW: new V3(), q: new THREE.Quaternion(), qi: new THREE.Quaternion(), noClip: new THREE.Plane(new V3(0, 1, 0), 1e6) };
 function pmBuild() {
   const root = new THREE.Group(); root.matrixAutoUpdate = false; scene.add(root); PM.root = root;
@@ -2927,7 +2929,7 @@ function pmSet(on) {
   PM.on = on; if (!PM.built) return;
   if (!on) { PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); }
   PM.root.visible = on;
-  if (!on) { PM.riderBack = false; pmTack(); }
+  if (!on) { PM.riderBack = false; pmTack(); if (PM.kicked) { PM.kicked = false; pmTackBack(); } }
   for (const m of PM.tailMeshes) m.visible = !on;
   for (const k of PM.hide) k.visible = !on;
   for (const L of PM.legs) L.init = false;
@@ -3038,6 +3040,9 @@ function pmFlip() {
   PM.riderBack = !PM.riderBack; pmTack();
   state.idle = false;
 }
+const PM_KICK_W = 0.15;   // P6: waist past this = too short for the saddle (shrink ~0.1)
+function pmTackOff() { if (RF.mode !== 'seated') rfSnapSeat(); RF.pendingOff = false; if (FEED.t >= 0) endFeed(); state.ridden = false; tackBtn.textContent = '+ Add rider'; tackBtn.classList.remove('on'); setTack(false); }
+function pmTackBack() { state.ridden = true; tackBtn.textContent = 'Delete rider'; tackBtn.classList.add('on'); setTack(true); }
 function pmTack() {   // the saddle (and rider) on the end he got on: his own body, or the clone's after an odd number of lead switches
   if (typeof tack === 'undefined' || !tack) return;
   const want = PM.on && PM.riderBack && PM.built ? PM.bones.body : B.body;
@@ -3055,6 +3060,9 @@ function pmUpdate(dt) {
     // P6 step 1 (user, 2026-12-09): squeeze on past the old closest point (Wsq) - the start of shrinking him to a seed.
     // PM.shrink = the one "how much is gone" value for all of P6 (0 = whole, 1 = seed); step 1 is its first 0.2.
     PM.shrink = LONG.n ? 0 : 0.2 * clamp((PM.W - PM.Wsq) / (PM.Wmax - PM.Wsq), 0, 1);
+    // (user, 2026-12-09) squeezed this short, the rider and saddle come off; they come back when he grows again
+    if (!PM.kicked && PM.W > PM_KICK_W && riderAdded && state.ridden) { PM.kicked = true; pmTackOff(); }
+    else if (PM.kicked && PM.W < PM_KICK_W - 0.03) { PM.kicked = false; pmTackBack(); }
     if (long || (PM.jog > 0 && PM.W <= PM.Wmin + 1e-6)) {
       PM.acc += PM.jog * dt * PM_SNAP;
       if (PM.acc >= 1) { PM.acc = 0; changeLong(1); }
