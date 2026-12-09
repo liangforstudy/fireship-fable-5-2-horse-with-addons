@@ -683,7 +683,7 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
    with the pushmi-pullyu on, top speed a trot (Claude's pick, most realistic; later maybe an "Unleash" joke toggle that
    lets him gallop and get towed); (b) keep Canter as a ~4 m/s scramble, drop Gallop; (c) keep all, braced scramble
    that skids (what is live now). Then merge pushmi-backing.html into pushmi-pullyu.html when the user approves.
-5. **P5 - The joke button.** "Let the rider decide!": the rider switches heads every frame so the lead flickers
+5. **P5 - The joke button.** First pass in pushmi-backing.html (2026-12-09): four legs only; with six+ legs greyed (user: "he is definitely on a side"). "Let the rider decide!": the rider switches heads every frame so the lead flickers
    like z-fighting (user's earlier idea).
 6. **P6 - Shrinking him down to a seed (user, 2026-12-09).** The two halves can be pulled closer than they are now
    (today the waist sits at PM.W, a fixed gap). Keep pulling and:

@@ -305,6 +305,9 @@ document.addEventListener('pointerdown', e => {
     <div class="row" data-when="pmOn"><div id="pmJog" class="jog" role="slider" aria-label="Squeeze or stretch" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="jogEnd">◀ closer</span><i></i><span class="jogEnd">apart ▶</span></div></div>
     <div class="row" data-when="pmOn"><button id="pmBack" class="pill on">Backing steps</button><button id="pmShort" class="pill" data-when="pmBack">Short steps</button></div>
     <p class="hint" data-when="pmOn">Backing steps (on): the back half steps like a horse backing up - low, fairly straight legs, toe down first, rolling back over the heel, diagonal pairs at walk and trot. Off: the old steps (the front legs' forward step played backwards), to compare. Short steps (off by default): shorter, quicker backing steps on their own beat; at canter and gallop a quick braced scramble (a horse can't canter backwards) - the planted hooves get dragged a little when he goes faster than it can step.</p>
+    <div class="row" data-when="pmOn"><button id="pmDecide" class="pill" data-when="pmDecide">Let the rider decide!</button></div>
+    <p class="hint" data-when="pmOn">Let the rider decide!: with four legs the rider can't make up his mind which end is the front - he hops between the two heads every frame, so the lead flickers like z-fighting.</p>
+    <p class="hint" data-when="pmOn" data-why="pmDecide">Let the rider decide!: needs a rider, and only works with four legs. With six or more legs the joke is defeated: he's definitely on a side!</p>
     <p class="hint" data-when="pmOn">180 (or R): the other head takes the lead and he sets off its way. A rider stays on the end he got on (riding backwards when it trails).</p>
     <p class="hint" data-when="pmOn">Squeeze / stretch: hold the knob and push it left to pull the two halves together, right to stretch them apart - the further from the middle, the faster. Stretched all the way, a body section with a pair of legs snaps in (and out again when you squeeze). Let go and it springs back to the middle; he stays as he is.</p>
   </section>
@@ -473,6 +476,7 @@ const AVAIL = {
   noPm: () => !PM.on,                                                 // 1.8.8-Pushmi: body sections / cart wait for P1b (long pushmi-pullyu, waist hitch)
   pmOk: () => !CART.on,
   pmOn: () => PM.on,
+  pmDecide: () => PM.on && riderAdded && LONG.n === 0,                // P5 joke: four legs only (six = he's definitely on a side)
   pmBack: () => PM.on && PM.backing,                                  // Short steps (backing steps only)                                                  // Squeeze / stretch                               // Pushmi-pullyu (P1a: short only, no cart)
   longHorse: () => LONG.n > 0,                                        // Flank tuck, Body (need body sections)
   oneSkin: () => LONG.n > 0 && SKIN.on,                                // Relief (One skin only)
@@ -2874,7 +2878,7 @@ function camTarget(out) {   // the camera follows whoever you steer; switching e
 // frame (head, neck, chest...), then its forelegs get their own IK and footfalls: they take the hind legs' beats
 // and walk backwards (planted hooves stay put in the world). Lead switching, steering modes, Giddy up!, sections
 // and the waist hitch are later phases (docs/horse-roadmap.md, "Pushmi-pullyu").
-const PM = { on: false, built: false, backing: true, short: false, ph: 0, shT: 1, shD: 0.6, shSlide: 0, jog: 0, W: 0.0, acc: 0, endIn: 0.35, Wmin: -0.42, Wmax: 0.06, root: null, bones: {}, list: [], legs: [], hide: [], tailMeshes: [], M: new THREE.Matrix4(),
+const PM = { on: false, built: false, backing: true, short: false, decide: false, ph: 0, shT: 1, shD: 0.6, shSlide: 0, jog: 0, W: 0.0, acc: 0, endIn: 0.35, Wmin: -0.42, Wmax: 0.06, root: null, bones: {}, list: [], legs: [], hide: [], tailMeshes: [], M: new THREE.Matrix4(),
   plane: new THREE.Plane(), planeB: new THREE.Plane(), nW: new V3(), pW: new V3(), q: new THREE.Quaternion(), qi: new THREE.Quaternion(), noClip: new THREE.Plane(new V3(0, 1, 0), 1e6) };
 function pmBuild() {
   const root = new THREE.Group(); root.matrixAutoUpdate = false; scene.add(root); PM.root = root;
@@ -3041,6 +3045,10 @@ function pmTack() {   // the saddle (and rider) on the end he got on: his own bo
 }
 function pmUpdate(dt) {
   if (!PM.on) return;
+  if (PM.decide) {   // P5 joke (user): four legs only - six or more and he's definitely on a side
+    if (LONG.n > 0 || longBusy || !riderAdded || !PM.built) { PM.decide = false; const b = document.getElementById('pmDecide'); if (b) b.classList.remove('on'); }
+    else { PM.riderBack = !PM.riderBack; pmTack(); }
+  }
   if (PM.jog) {   // right = apart. Short: the waist moves. Past the stretch end (or with sections): a section snaps in / out
     const long = LONG.n > 0 || longBusy;
     if (!long) PM.W = clamp(PM.W - PM.jog * PM_RATE * dt, PM.Wmin, PM.Wmax);
@@ -5570,6 +5578,7 @@ document.getElementById('reliefB').addEventListener('click', e => { SKIN.relief 
 }
 document.getElementById('oddB').addEventListener('click', e => { LONG.odd = LONG.odd === 'FBB' ? 'FFB' : 'FBB'; e.currentTarget.textContent = LONG.odd.split('').join(' '); layoutLong(); });
 for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => changeLong(d));
+document.getElementById('pmDecide').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.decide = !PM.decide; e.currentTarget.classList.toggle('on', PM.decide); });
 document.getElementById('pmShort').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.short = !PM.short; e.currentTarget.classList.toggle('on', PM.short); });
 document.getElementById('pmBack').addEventListener('click', e => { if (!canUse(e.currentTarget.parentElement)) return; PM.backing = !PM.backing; e.currentTarget.classList.toggle('on', PM.backing); });
 document.getElementById('pmBtn').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; pmSet(!PM.on); });
