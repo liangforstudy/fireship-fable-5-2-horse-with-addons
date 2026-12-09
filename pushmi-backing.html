@@ -3229,8 +3229,12 @@ function pmLegsIn() {
   PM.shC = legS(eC); PM.shH = legS(eH); const ds = s - (PM.sPrev ?? s); PM.sPrev = s; if (Math.abs(ds) > 1e-6) PM.sDir = Math.sign(ds);
   // (user) shrinking: the hoof keeps its size and is sucked up into the body with the leg (1 / leg scale undoes the
   // leg's scale on it); growing: the hoof grows last
-  const hoof = sh => PM.sDir > 0 ? Math.min(1 / Math.max(sh, 0.001), 60) * sstep(0.0, 0.03, sh) : sstep(0.6, 1, sh);
-  PM.hfC = hoof(PM.shC); PM.hfH = hoof(PM.shH);
+  // its own size per pair (PM.hzC / hzH, 1 = full): growing, it follows the leg (last 40%); shrinking, it keeps the size
+  // it has (user: grown half way then shrunk, the hoof had jumped to full size and floated) - the bone undoes the leg's scale
+  const hz = (z, sh) => PM.sDir > 0 ? Math.min(z ?? 1, Math.max(sstep(0.6, 1, sh), z ?? 1)) : sstep(0.6, 1, sh);
+  PM.hzC = hz(PM.hzC, PM.shC); PM.hzH = hz(PM.hzH, PM.shH);
+  const hb = (z, sh) => Math.min(z / Math.max(sh, 0.001), 1000) * sstep(0.0, 0.03, sh);
+  PM.hfC = hb(PM.hzC, PM.shC); PM.hfH = hb(PM.hzH, PM.shH);
   if (PM.uA) { PM.uA.uPmTint.value = tint(eH); PM.uB.uPmTint.value = tint(eC); }
   {   // leg ripple: how fast each pair is going in (+) / coming out (-), eased
     const rH = clamp(((PM.shHp ?? PM.shH) - PM.shH) / Math.max(dt_pm, 1e-3), -1.5, 1.5), rC = clamp(((PM.shCp ?? PM.shC) - PM.shC) / Math.max(dt_pm, 1e-3), -1.5, 1.5);
