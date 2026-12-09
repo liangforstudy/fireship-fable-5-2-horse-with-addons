@@ -1287,3 +1287,5 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - Hot spots: end of updateLong (pmUpdate call), updateHorse (pmUpdate only without sections), setLongCount / changeLong
   (pushmi guards removed).
 - Tests: pushmi1.js 12 s (long checks added), pmjog2.js (new) ~60 s, showhidden1.js 39 s - all passed.
+- Camera info (floating i button, and Copy camera info) shows the pushmi-pullyu's waist value, sections and head-to-head
+  length while it's on (user, 2026-12-09), so a length can be read off and picked. Checked by hand in headless Chrome.

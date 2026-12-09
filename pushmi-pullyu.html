@@ -5986,7 +5986,15 @@ setTimeout(() => {
 { const dev = document.getElementById('dev'), btn = document.getElementById('devBtn');
   btn.addEventListener('click', () => { const open = !dev.classList.contains('open'); dev.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); }); }
 // Camera info (Info section + floating Info panel) so Claude can read the camera instead of eyeballing a screenshot.
-function camInfo() {
+// 1.8.8-Pushmi: his length while he's a pushmi-pullyu (user, 2026-12-09: read it off to pick lengths), added to the
+// camera info (floating i button and the drawer's copy)
+function pmInfo() {
+  if (!PM.on || !PM.built) return '';
+  const a = B.head.getWorldPosition(new THREE.Vector3()), b = PM.bones.head.getWorldPosition(new THREE.Vector3());
+  return `\npushmi-pullyu  waist ${PM.W.toFixed(2)}  sections ${LONG.n}\nhead to head ${a.distanceTo(b).toFixed(2)} m`;
+}
+function camInfo() { return camInfo0() + pmInfo(); }
+function camInfo0() {
   if (BENCH.on && BENCH.last && BENCH.last !== camera) {   // Crossing: the test camera being drawn
     const c = BENCH.last, p = c.position, t = BENCH.lastT, f = n => n.toFixed(2), d = new THREE.Vector3().subVectors(p, t);
     const az = THREE.MathUtils.radToDeg(Math.atan2(d.x, d.z)), el = THREE.MathUtils.radToDeg(Math.asin(d.y / Math.max(1e-6, d.length())));
