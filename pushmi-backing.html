@@ -3019,7 +3019,10 @@ function legWeights(at) {   // per vertex: total skin weight on leg bones
 // Quick test versions of the ways he turns into a pushmi-pullyu and back (Pinch, Grow out and Merge come later).
 // Kept in one block so the pushmi forks and horse-main rebase cleanly. Its only hooks outside: pmxPlanes() at the end
 // of pmPlanes, pmxUpdate(dt) in frame(), the Dev > Pushmi transitions markup. Its AVAIL rules are added here.
-var PMX = { style: '', dir: 0, t: 0, off: 0, offMax: 0, hip: 0, tail: 0, sh: 0, swapped: false, rearSeen: false, ring: null, poof: null };
+var PMX = { style: '', dir: 0, t: 0, off: 0, offMax: 0, hip: 0, tail: 0, sh: 0, swapped: false, rearSeen: false, ring: null, poof: null, nw: 0,
+  cam: { w: 0, side: 1, dP: new V3(), dT: new V3(), swapT: -1 } };
+const PMX_NECK = [['neck1', -0.6], ['neck2', -0.25], ['neck3', -0.1], ['head', 1.7]];   // Wipe: the back head's neck stretched out level along his body so the ring passes round it
+const PMX_CAM_IN = 0.6, PMX_CAM_OUT = 0.9, PMX_CAM_HOLD = 0.25;   // Rear and land: camera swings in, waits after the swap, swings back
 const PMX_WIPE = 1.1, PMX_POOF = 1.0, PMX_POOF_SWAP = 0.2;
 Object.assign(AVAIL, {
   pmxOk: () => !CART.on && !PMX.style,
@@ -3034,7 +3037,21 @@ function pmxMeasure() {   // where his hips, tail root, the back head's shoulder
   PMX.sh = pmxBehind(PM.bones.scapL.getWorldPosition(_pmxV));
   const bx = new THREE.Box3().setFromObject(PM.body); let far = PMX.sh + 1;
   for (let i = 0; i < 8; i++) far = Math.max(far, pmxBehind(_pmxV.set(i & 1 ? bx.max.x : bx.min.x, i & 2 ? bx.max.y : bx.min.y, i & 4 ? bx.max.z : bx.min.z)));
+  far = Math.max(far, pmxBehind(PM.bones.head.getWorldPosition(_pmxV)) + 0.7);   // the stretched-out nose (the box is the unbent model)
   PMX.offMax = far + 0.1;
+}
+function pmxExtras() {   // the back head's mane, ears, eyes: not on the cut material, so shown when the ring reaches them
+  if (!PMX.extras) { PMX.extras = [];
+    PM.root.traverse(o => { if (!(o.isMesh || o.isPoints) || o === PM.body || /hoof/.test(o.parent && o.parent.name)) return;
+      const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+      PMX.extras.push({ o, head: !o.isSkinnedMesh && o.getWorldPosition(_pmxV).distanceTo(PM.bones.head.getWorldPosition(_pmxW)) < 0.45 }); }); }   // ears, eyes: with the head; the mane: with the neck
+  const dH = pmxBehind(PM.bones.head.getWorldPosition(_pmxV)) + 0.05, dN = pmxBehind(PM.bones.neck2.getWorldPosition(_pmxV));
+  for (const E of PMX.extras) { if (E.v0 === undefined) E.v0 = E.o.visible; E.o.visible = E.v0 && PMX.off < (E.head ? dH : dN); }
+}
+function pmxNeck(w) {   // after pmUpdate copied his pose onto the back head
+  if (w <= 0) return;
+  for (const [n, a] of PMX_NECK) PM.bones[n].rotation.z += a * w;
+  PM.root.updateMatrixWorld(true);
 }
 function pmxRing() {
   if (!PMX.ring) {
@@ -3056,10 +3073,10 @@ function pmxPoof() {   // a white cloud like a Minecraft mob poof, thick enough 
     const P = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.9, map: pmxPoofTex(), transparent: true, depthWrite: false, color: 0xeeeeee, opacity: 0 }));
     P.frustumCulled = false; P.renderOrder = 5; scene.add(P); PMX.poof = { P, vel: new Float32Array(N * 3), t: -1 };
   }
-  const F = PMX.poof, pos = F.P.geometry.attributes.position.array, back = PM.on ? 2 * PM.W - 1.5 : -1.5;   // his length, and the back head's when it's there
+  const F = PMX.poof, pos = F.P.geometry.attributes.position.array, back = Math.min(-1.25, 2 * PM.W - 1.6), mid = PM.W + 0.1;   // only the back half, the part that changes: his hindquarters and the back head's whole front
   horse.updateMatrixWorld(true);
   for (let i = 0; i < N; i++) {
-    _pmxV.set(back + Math.random() * (1.5 - back), 0.35 + Math.random() * 1.5, (Math.random() - 0.5) * 0.9).applyMatrix4(horse.matrixWorld);
+    _pmxV.set(back + Math.random() * (mid - back), 0.25 + Math.random() * 1.75, (Math.random() - 0.5) * 0.9).applyMatrix4(horse.matrixWorld);
     pos.set([_pmxV.x, _pmxV.y, _pmxV.z], i * 3);
     _pmxW.set(Math.random() - 0.5, Math.random() * 0.8, Math.random() - 0.5).normalize().multiplyScalar(1.2 + Math.random() * 1.6);
     F.vel.set([_pmxW.x, _pmxW.y, _pmxW.z], i * 3);
@@ -3075,6 +3092,25 @@ function pmxPoofTick(dt) {
   F.P.material.size = 0.7 + 0.8 * F.t;
   if (F.t >= PMX_POOF) { F.t = -1; F.P.material.opacity = 0; }
 }
+// Rear and land camera: an offset laid over the game camera (taken back off first each frame, so the follow camera
+// underneath carries on as normal and it ends exactly where it would have been). In close beside his chest and head,
+// a little ahead of him, so his back half is out of the picture while it changes.
+const _pmxH = new V3(), _pmxS = new V3(), _pmxF = new V3(), _pmxC = new V3();
+function pmxCamSide() {   // the side the camera is on already
+  horse.updateMatrixWorld(true); _pmxS.set(0, 0, 1).transformDirection(horse.matrixWorld);
+  PMX.cam.side = Math.sign(_pmxS.dot(_pmxC.subVectors(camera.position, horse.position))) || 1;
+}
+function pmxCam() {
+  const C = PMX.cam;
+  camera.position.sub(C.dP); controls.target.sub(C.dT); C.dP.set(0, 0, 0); C.dT.set(0, 0, 0);
+  if (C.w <= 0) return;
+  const w = sstep(0, 1, C.w);
+  B.neck1.getWorldPosition(_pmxH).lerp(B.head.getWorldPosition(_pmxC), 0.5);   // between his withers and head, wherever the rear takes them
+  _pmxS.set(0, 0, 1).transformDirection(horse.matrixWorld).multiplyScalar(C.side); _pmxF.set(1, 0, 0).transformDirection(horse.matrixWorld); _pmxF.y = 0; _pmxF.normalize();
+  _pmxC.copy(_pmxH).addScaledVector(_pmxS, 2.3).addScaledVector(_pmxF, 1.0); _pmxC.y = Math.max(0.5, _pmxH.y - 0.25);
+  C.dT.subVectors(_pmxH, controls.target).multiplyScalar(w); C.dP.subVectors(_pmxC, camera.position).multiplyScalar(w);
+  camera.position.add(C.dP); controls.target.add(C.dT); camera.lookAt(controls.target);
+}
 function pmxStart(style) {
   if (PMX.style || CART.on) return;
   const on = !PM.on; PMX.dir = on ? 1 : -1; PMX.t = 0; PMX.swapped = false; PMX.rearSeen = false;
@@ -3084,7 +3120,7 @@ function pmxStart(style) {
     PMX.style = 'wipe'; PMX.measure = true; PMX.off = on ? 1e3 : 0; pmxRing();   // measured on its first frame, once the back head is placed
   } else if (style === 'poof') { PMX.style = 'poof'; pmxPoof(); }
   else if (style === 'rear') {
-    if (AVAIL.rear()) { PMX.style = 'rear'; rearUp(); }
+    if (AVAIL.rear()) { PMX.style = 'rear'; rearUp(); pmxCamSide(); }
     else { pmSet(on); toast.show('Giddy up! isn\'t available here - swapped straight away'); setTimeout(() => toast.hide(), 1400); }
   }
   refreshAvail();
@@ -3094,9 +3130,10 @@ function pmxEnd() {
     if (PMX.dir < 0 && PM.on) pmSet(false);
     PMX.off = 0; if (PMX.ring) PMX.ring.material.opacity = 0;
     if (PM.built) { PM.bones.scapL.scale.setScalar(1); PM.bones.scapR.scale.setScalar(1); }
+    if (PMX.extras) for (const E of PMX.extras) if (E.v0 !== undefined) { E.o.visible = E.v0; E.v0 = undefined; }
     if (PM.on) { for (const m of PM.tailMeshes) m.visible = false; for (const k of PM.hide) k.visible = false; pmPlanes(false); }
   }
-  PMX.style = ''; refreshAvail();
+  PMX.cam.w = 0; PMX.style = ''; refreshAvail();
 }
 // the cut moved PMX.off back from the waist: his side keeps what's in front of it, the back head's side what's behind
 function pmxPlanes() {
@@ -3105,11 +3142,14 @@ function pmxPlanes() {
 }
 function pmxUpdate(dt) {
   pmxPoofTick(dt);
+  pmxCam();
   if (!PMX.style) return;
   PMX.t += dt;
   if (PMX.style === 'wipe') {
     if (!PM.on) { PMX.dir = -1; pmxEnd(); return; }   // turned off some other way mid-wipe
-    if (PMX.measure) { PMX.measure = false; pmxMeasure(); PMX.t = dt; }
+    if (PMX.measure) { PMX.measure = false; pmxNeck(1); pmxMeasure(); PMX.t = dt; PMX.nw = 1; }
+    else { PMX.nw = sstep(PMX.sh - 0.1, PMX.sh + 0.3, PMX.off); pmxNeck(PMX.nw); }   // stays stretched out until the ring is past its base, then lifts
+    pmxExtras();
     const k = sstep(0, 1, Math.min(1, PMX.t / PMX_WIPE));
     PMX.off = PMX.offMax * (PMX.dir > 0 ? 1 - k : k);
     pmPlanes(false);
@@ -3124,10 +3164,12 @@ function pmxUpdate(dt) {
   } else if (PMX.style === 'poof') {
     if (!PMX.swapped && PMX.t >= PMX_POOF_SWAP) { PMX.swapped = true; pmSet(PMX.dir > 0); }
     if (PMX.t >= PMX_POOF) pmxEnd();
-  } else if (PMX.style === 'rear') {   // swap as his front comes back down, just before the hooves land
+  } else if (PMX.style === 'rear') {   // swap as his front comes back down, just before the hooves land, with the camera in close on his front
+    const C = PMX.cam;
     if (state.rearR > 0.5) PMX.rearSeen = true;
-    if (!PMX.swapped && ((PMX.rearSeen && state.rearR < 0.12) || PMX.t > 6)) { PMX.swapped = true; pmSet(PMX.dir > 0); }
-    if (PMX.swapped && ((state.rear < 0 && !state.pendingRear) || PMX.t > 7)) pmxEnd();
+    if (!PMX.swapped && ((PMX.rearSeen && state.rearR < 0.12 && C.w > 0.98) || PMX.t > 6)) { PMX.swapped = true; C.swapT = PMX.t; pmSet(PMX.dir > 0); }
+    C.w = PMX.swapped && PMX.t > C.swapT + PMX_CAM_HOLD ? Math.max(0, C.w - dt / PMX_CAM_OUT) : Math.min(1, C.w + dt / PMX_CAM_IN);
+    if (PMX.swapped && C.w <= 0 && ((state.rear < 0 && !state.pendingRear) || PMX.t > 8)) pmxEnd();
   }
 }
 for (const [id, s] of [['pmxWipe', 'wipe'], ['pmxPoof', 'poof'], ['pmxRear', 'rear']])

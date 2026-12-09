@@ -27,14 +27,20 @@ const page = process.argv[2] || 'pushmi-pullyu';
         ok(X.style === 'wipe' && h.PM.on, 'wipe running, pushmi on');
         step(0.05); const off0 = X.off;
         ok(off0 > X.sh && off0 > X.hip, `cut starts behind the back head's shoulders (${off0.toFixed(2)} m back; shoulders ${X.sh.toFixed(2)}, hips ${X.hip.toFixed(2)})`);
+        ok(X.nw === 1, 'back head\'s neck stretched out level at the start');
         ok(h.PM.bones.scapL.scale.x < 0.01 && h.PM.tailMeshes.every(m => m.visible), 'at the start (scap ' + h.PM.bones.scapL.scale.x.toFixed(3) + ', tail ' + h.PM.tailMeshes.map(m => m.visible) + '): back forelegs not grown yet, his tail still there');
         step(0.5); ok(X.off < off0 && X.ring.material.opacity > 0.3, `mid-way: cut at ${X.off.toFixed(2)} m, ring showing`);
       }
-      step(id === 'pmxRear' ? 7 : 1.3);
+      if (id === 'pmxRear') { // camera swings in beside his front, then back exactly
+        let near = 9, wmax = 0, swappedClose = false;
+        for (let i = 0; i < 7 * 60; i++) { step(1 / 60); wmax = Math.max(wmax, X.cam.w); if (X.swapped && !swappedClose) swappedClose = X.cam.w > 0.98; }
+        ok(wmax > 0.98 && swappedClose, `camera swung in fully (max ${wmax.toFixed(2)}) and the swap happened while in close`);
+        ok(X.cam.w === 0 && X.cam.dP.length() === 0 && X.cam.dT.length() === 0, 'camera offset gone after');
+      } else step(1.3);
       ok(!X.style && h.PM.on, `${id}: on, transition finished`);
       ok(h.PM.bones.scapL.scale.x === 1 && h.PM.tailMeshes.every(m => !m.visible), `${id}: back forelegs full size, tail hidden`);
       step(0.3); ok(press(id), `${id} available (on)`);
-      step(id === 'pmxRear' ? 7 : 1.4);
+      step(id === 'pmxRear' ? 8 : 1.4);
       ok(!X.style && !h.PM.on, `${id}: off, transition finished`);
       ok(h.PM.tailMeshes.every(m => m.visible), `${id}: tail back`);
       ok(sane(), `${id}: no NaN`);
