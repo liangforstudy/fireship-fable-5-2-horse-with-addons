@@ -699,9 +699,9 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
      seed and planting parts likely after the rewrite (the rider needs hands-on items).
    - Mouth parts (user, 2026-12-09): jaw, teeth, tongue and maw are planned later. They hang off the head bone so they
      shrink with the head (close the jaw before shrinking to the nose). Not a blocker for P6.
-   - See-through feature (user, 2026-12-09, a feature, not a joke): the inside is one continuous tube from maw to maw,
-     so with both mouths open you see straight through him. It lengthens with body sections and shortens with the P6
-     shrink (same "how much body is there" value). No dark back walls in the throats.
+   - See-through feature (user, 2026-12-09, a feature, not a joke): there is no tube at normal length. During the P6
+     shrink, once he is short enough that the insides of the two maws touch each other, they join into one opening
+     and you can see straight through him (both mouths open). Until they touch, each maw is closed off inside as usual.
 - **After the rewrite:** separation at the split; types per end (T9); multi-headed ends (below).
 
 **More answers (user, 2026-12-09, before P1):**
