@@ -1289,3 +1289,18 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - Tests: pushmi1.js 12 s (long checks added), pmjog2.js (new) ~60 s, showhidden1.js 39 s - all passed.
 - Camera info (floating i button, and Copy camera info) shows the pushmi-pullyu's waist value, sections and head-to-head
   length while it's on (user, 2026-12-09), so a length can be read off and picked. Checked by hand in headless Chrome.
+
+## Pushmi-pullyu P1b step 2b - back half faces the back head (pushmi-pullyu.html 1.8.8-Pushmi, 2026-12-09)
+- Two halves, each counted from its own head: front half ceil(n/2) sections, back half the rest; types run B F B ...
+  away from each head (sectionType with the pushmi-pullyu on).
+- Back-half pairs face the back head: each leg chain is mirrored front to back about its own top joint (shoulder blade
+  / hip), so the body tube, skin and joins are untouched; their replayed stride is read backwards (replayHind), so the
+  planted hooves stay put while the body walks away from that head (planted share at walk / trot about the same as the
+  front half's). In One skin the mirrored leg meshes get a mirrored mesh frame so their faces aren't inside out.
+- Tried first and dropped: mirroring the whole section (the one skin's pieces aren't symmetric about the section, so a
+  band opened between the halves).
+- Known: in Pieces mode the back-half legs look inside out (the section mesh there is barrel + legs in one); rearing
+  (Giddy up!) still poses back-half pairs facing front (P4).
+- Hot spots: sectionType, layoutLong, replayHind.
+- Tests: pushmi1.js 14 s, showhidden1.js 36 s, frontleg1.js on pushmi-pullyu.html 45 s (pushmi off: long horse
+  unchanged) - all passed.

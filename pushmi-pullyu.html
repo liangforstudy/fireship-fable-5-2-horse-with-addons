@@ -2914,12 +2914,13 @@ function pmSet(on) {
   for (const m of PM.tailMeshes) m.visible = !on;
   for (const k of PM.hide) k.visible = !on;
   for (const L of PM.legs) L.init = false;
+  if (on && LONG.n > 0) layoutLong();
   if (!on && LONG.n > 0) { layoutLong(); const PE = SKIN.pieces && SKIN.pieces[LONG.n + 1]; if (PE) PE.lod = -1; }   // his hindquarters' joins / skin piece back
   const b = document.getElementById('pmBtn'); b.classList.toggle('on', on); b.textContent = on ? 'Pushmi-pullyu: on' : 'Pushmi-pullyu';
   const o = document.getElementById('longOrder'); if (o) o.textContent = on ? 'F ⇄ F' : longOrder(LONG.n).split('').join(' ');
   refreshAvail();
 }
-const _pmA = new V3(), _pmB = new V3(), _pmT = new V3(), _pmS = new V3(1, 1, 1), _pmQ = new THREE.Quaternion();
+const _pmV = new V3(), _pmA = new V3(), _pmB = new V3(), _pmT = new V3(), _pmS = new V3(1, 1, 1), _pmQ = new THREE.Quaternion();
 // the waist cut, from where his body is right now. Run each frame before drawing too: replay (Dev > Replay) puts back
 // recorded poses without simulating, so the planes must come from the replayed horse, not the live one.
 function pmPlanes(upd = true) {
@@ -3022,6 +3023,9 @@ const SEC_TOP = 1.52;          // height of the even topline through the section
 const LEG_BONES = ['scap', 'hum', 'rad', 'can', 'pas'], HIND_BONES = ['fem', 'tib', 'hcan', 'hpas', 'hhoof'];
 // type of added pair i (0 = right behind his forelegs) when n pairs are added
 function sectionType(i, n) {
+  if (PM.on) {   // 1.8.8-Pushmi: two halves, each counted from its own head (B F B ... from each end); the front half gets the odd one
+    const k = Math.ceil(n / 2); return (i < k ? i : n - 1 - i) % 2 === 0 ? 'B' : 'F';
+  }
   const startF = (n % 2 === 1) && LONG.odd === 'FFB';
   return (i % 2 === 0) === startF ? 'F' : 'B';
 }
@@ -3218,6 +3222,13 @@ function makeSection() {
 function layoutLong() {
   LONG.sections.forEach((S, i) => {
     S.type = sectionType(i, LONG.n);
+    S.F.rev = S.B.rev = PM.on && i >= Math.ceil(LONG.n / 2);   // 1.8.8-Pushmi: back half - legs face the back head (replayHind)
+    for (const K of [S.F, S.B]) {
+      if (!K.rev) for (const b of [K.bones[1], K.bones[K === S.F ? 7 : 5]]) b.scale.x = 1;
+      // mirrored legs turn their faces inside out; a mirrored mesh frame flips the face culling back (skinned 'attached'
+      // meshes cancel their own matrix, so only the culling changes). One skin: the section meshes are just the legs.
+      for (const m of K.meshes) m.scale.x = K.rev && SKIN.on ? -1 : 1;
+    }
     S.F.group.visible = i < LONG.n && S.type === 'F'; S.B.group.visible = i < LONG.n && S.type === 'B';
   });
   layoutPitch();
@@ -4418,7 +4429,8 @@ function replayHind(S, delay, seq = 1, front = false) {   // front: a front-type
   // his live pose; the bin after it still held the pose from one stride ago (from the old gait after a gait change:
   // 60-74 deg pops at canter / gallop -> trot -> walk).
   const h = LONG.lastH ?? frac(state.phase) * NBIN, lb = Math.floor(h), back = Math.max(0, delay) * NBIN;
-  const ahead = back <= h - lb, x = h - back, xf = Math.floor(x);
+  const rev = !!(S && S.rev);   // 1.8.8-Pushmi: a back-half pair plays his stride backwards (it walks backwards, facing the back head)
+  const ahead = !rev && back <= h - lb, x = rev ? back - h : h - back, xf = Math.floor(x);
   const i0 = ahead ? lb % NBIN : ((xf % NBIN) + NBIN) % NBIN, i1 = (i0 + 1) % NBIN;
   const u = ahead ? (h - lb > 1e-6 ? (x - lb) / (h - lb) : 1) : x - xf;
   const A = LONG.table[i0], C = ahead ? null : LONG.table[i1];
@@ -4453,6 +4465,10 @@ function replayHind(S, delay, seq = 1, front = false) {   // front: a front-type
     pb.lerp(pc, u); if (seq < 1) pb.lerp(LONG.squareP[j], 1 - seq); if (LONG.settleS > 0) pb.lerp(LONG.squareP[j], LONG.settleS);
     const r = REST['scap' + 'LR'[j]]; S.bones[1 + 6 * j].position.set(r[0], r[1], r[2]).add(pb);
   }
+  // 1.8.8-Pushmi: a back-half pair faces the back head - each leg mirrored front to back about its own top joint (the
+  // body tube isn't touched, so the skin and joins stay as they are), and its stride is read backwards (above) so its
+  // planted hooves stay put while the body walks away from its head
+  if (rev) for (const b of front ? [1, 7] : [1, 5]) { const q = S.bones[b].quaternion; q.set(q.x, -q.y, -q.z, q.w); S.bones[b].scale.x = -1; }
 }
 const _rpb = new V3(), _rpc = new V3();
 // 1.7.11-Gait: how high his withers (front = true) or his croup stood above standing (poseTrunk's offF / offH) when a
