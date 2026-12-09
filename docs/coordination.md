@@ -21,6 +21,7 @@ Roles are still given by the user. This page is the suggested split; an agent st
 Watch: agents 1 and 3 both touch `brainUpdate` and the path code - name those hot spots in every commit.
 
 ## Merge order
+2026-12-09 (user approved): pushmi-seal.html -> pushmi-backing.html -> pushmi-pullyu.html -> main 1.8.9 (three-way each; main had not changed since the pushmi fork, so 1.8.9 = the merged pushmi page). horse-texture.html is ON HOLD (user), not merged.
 Wind (5) first, since it starts first. Then 3 -> 2 -> 1 (4's saddle bugs wait for the rewrite) (smallest first, the big path change last). After all
 of them: record the M0 golden baseline from the main page and fork `multi-horse.html`.
 2026-12-04: agent 2 merged first, as 1.7.11 (user's approval), ahead of 3. Agents 3 and 1: rebase your fork onto

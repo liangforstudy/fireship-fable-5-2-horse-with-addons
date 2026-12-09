@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Horse - pushmi-pullyu backing steps</title>
+<title>Horse - pushmi-pullyu seal crawl</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%90%8E%3C/text%3E%3C/svg%3E">
 <style>
   :root { color-scheme: dark; }
@@ -438,7 +438,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.8-Backing (= pushmi-pullyu.html 1.8.8-Pushmi)</div>
+  <div id="ver">Version 1.8.9-Backing (= main 1.8.9)</div>
 </div>
 
 <script type="module">
@@ -1716,13 +1716,13 @@ function poseTrunk() {
   const sway = a * Math.sin(TAU * state.phase) * (state.v < 2.5 ? 0.012 : 0.004);
   B.body.position.set(hx - (c * rx - s * ry), hy - (s * rx + c * ry) + WAVE.lift, sway + Math.sin(state.time * 0.4) * 0.004 * (1 - a));
   B.body.rotation.set(-state.omega * state.v * 0.012 + a * 0.012 * Math.sin(TAU * state.phase + 1), a * 0.014 * Math.sin(TAU * state.phase), pitch);
-  PM.T_s = 0; PM.T_th = 0; PM.T_yw = 0; PM.T_dx = 0;
-  if (PM.on && !LONG.n && r <= 0 && (PM.sink > 1e-5 || Math.abs(PM.th) > 1e-6 || Math.abs(PM.yw || 0) > 1e-6 || Math.abs(PM.dx || 0) > 1e-6)) {   // P6 step 2: sunk / tipped about the waist (legs going up); his legs are solved after this
-    PM.T_s = PM.sink; PM.T_th = PM.th; PM.T_yw = PM.yw || 0; PM.T_dx = PM.dx || 0; PM.T_W = PM.W;
-    B.body.updateMatrix(); pmTiltM(_ptM).multiply(B.body.matrix).decompose(B.body.position, B.body.quaternion, _ptS);
+  PM.T_s = 0; PM.T_th = 0; PM.T_yw = 0; PM.T_dx = 0; PM.T_a = 0;
+  if (PM.on && !LONG.n && r <= 0 && (PM.sink > 1e-5 || Math.abs(PM.th) > 1e-6 || Math.abs(PM.yw || 0) > 1e-6 || Math.abs(PM.dx || 0) > 1e-6 || Math.abs(PM.arch || 0) > 1e-6)) {   // P6 step 2: sunk / tipped about the waist (legs going up); his legs are solved after this
+    PM.T_s = PM.sink; PM.T_th = PM.th; PM.T_yw = PM.yw || 0; PM.T_dx = PM.dx || 0; PM.T_W = PM.W; PM.T_a = PM.arch || 0;
+    B.body.updateMatrix(); pmTiltM(_ptM).multiply(pmArchM(_ptM2)).multiply(B.body.matrix).decompose(B.body.position, B.body.quaternion, _ptS);   // 1.8.8-Seal: + the seal arch (his half only; the clone copies it)
   }
 }
-const _ptM = new THREE.Matrix4(), _ptS = new V3();
+const _ptM = new THREE.Matrix4(), _ptM2 = new THREE.Matrix4(), _ptS = new V3();
 function solveAllLegs() {
   let oF = 0, oH = 0;
   const a = state.act, gi = G.knee / 100, wFK = Math.max(sstep(0.02, 0.3, state.rearR), CORNER.foldF), bodyPitch = state.pitch + B.chest.rotation.z;
@@ -2956,7 +2956,7 @@ function pmSet(on) {
   if (on && CART.on) return;
   if (on && !PM.built) pmBuild();
   PM.on = on; if (!PM.built) return;
-  if (!on) { PM_SMOOTH.uW.value = 1e3; PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); B.humL.scale.setScalar(1); B.humR.scale.setScalar(1); B.hoofL.scale.setScalar(1); B.hoofR.scale.setScalar(1); PM.K = PM.W = Math.min(PM.W, PM.Wmax); PM.sink = PM.th = PM.yw = PM.crawl = PM.memeC = PM.memeH = PM.dx = PM.pX = 0; PM_SMOOTH.uRound.value = 0; if (PM.uA) { PM.uA.uPmLegIn.value = 0; PM.uB.uPmLegIn.value = 0; PM.uA.uPmMeme.value = 0; PM.uB.uPmMeme.value = 0; PM.uA.uPmTint.value = 0; PM.uB.uPmTint.value = 0; PM.uA.uPmShr.value = 1; PM.uB.uPmShr.value = 1; PM.uA.uPmSlide.value = 0; PM.uB.uPmSlide.value = 0; } PM.shH = PM.shC = 1; }
+  if (!on) { PM_SMOOTH.uW.value = 1e3; PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); B.humL.scale.setScalar(1); B.humR.scale.setScalar(1); B.hoofL.scale.setScalar(1); B.hoofR.scale.setScalar(1); PM.K = PM.W = Math.min(PM.W, PM.Wmax); PM.sink = PM.th = PM.yw = PM.arch = PM.sm = PM.crawl = PM.memeC = PM.memeH = PM.dx = PM.pX = 0; PM_SMOOTH.uRound.value = 0; if (PM.uA) { PM.uA.uPmLegIn.value = 0; PM.uB.uPmLegIn.value = 0; PM.uA.uPmMeme.value = 0; PM.uB.uPmMeme.value = 0; PM.uA.uPmTint.value = 0; PM.uB.uPmTint.value = 0; PM.uA.uPmShr.value = 1; PM.uB.uPmShr.value = 1; PM.uA.uPmSlide.value = 0; PM.uB.uPmSlide.value = 0; } PM.shH = PM.shC = 1; }
   PM.root.visible = on;
   if (!on) { PM.riderBack = false; pmTack(); if (PM.kicked) { PM.kicked = false; pmTackBack(); } }
   for (const m of PM.tailMeshes) m.visible = !on;
@@ -3501,16 +3501,50 @@ function pmLegsIn() {
   PM.sink = (dC + dH) / 2; PM.th = Math.asin(clamp((dC - dH) / (2 * lev), -1, 1));
   // (user, 2026-12-09: with no legs he still galloped) - legless he wiggles forward like a fat earthworm / seal: slow,
   // a hump that runs along him (one end lifts, then the other), the belly lifting a little, a side-to-side sway
-  PM.crawl = sstep(0.75, 1, e2); PM.yw = 0;
-  if (PM.crawl > 0) {
-    const v = Math.abs(state.v); PM.cph = ((PM.cph || 0) + dt_pm * (0.6 + 3.2 * Math.min(v / PM_CRAWL_V, 1.2))) % TAU;
-    const m = PM.crawl * Math.min(1, 0.15 + v / PM_CRAWL_V), ph = PM.cph;
-    PM.th += m * 0.07 * Math.sin(ph); PM.sink -= m * 0.05 * Math.max(0, Math.sin(ph * 2)); PM.yw = m * 0.06 * Math.sin(ph + 1.2);
-    PM.neckBob = m * Math.sin(ph - 0.6);   // (user) the leading neck heaves up and down like a seal's
-  } else PM.neckBob = 0;
+  PM.crawl = sstep(0.75, 1, e2); PM.yw = 0; PM.arch = 0; PM.sealL = PM.sealR = 0;
+  if (PM.crawl > 0) pmSeal(); else { PM.neckBob = 0; PM.sm = 0; }
   // (user, 2026-12-09: on two legs he runs like an ostrich) - a springy up-down bounce each step, body kept level
   const ost = meme * clamp((Math.abs(state.v) - 0.3) / 2, 0, 1);
   if (ost > 0) PM.sink += ost * 0.045 * (0.5 - 0.5 * Math.cos(TAU * 2 * state.phase));
+}
+// 1.8.8-Seal (user, 2026-12-09: "how a seal moves his entire body on land", not a walk) - legless he galumphs like a
+// seal: one cycle = the leading end rears up and lunges forward (his body surges), lands on the chest, then his middle
+// humps up and drags the back end in under it (the front stays put), then the next lunge. Forward motion comes in those
+// two pushes instead of a steady glide (PM.dx gets the surge, the root still moves at state.v on average). The halves
+// arch about the waist as mirror images (PM.arch, applied to his body in poseTrunk; the clone copies it mirrored), and
+// he is lifted so the lowest end stays on the ground. Bones: leading / trailing chest + neck (pmSealBones).
+const PM_SEAL_D = 0.4;   // waist -> where the belly touches the ground at each end (m), for the lift
+const pmWin = (p, a, b) => (p <= a || p >= b) ? 0 : 0.5 - 0.5 * Math.cos(TAU * (p - a) / (b - a));
+function pmSeal() {
+  const v = Math.abs(state.v);
+  if (state.v > 0.01) PM.sdir = 1; else if (state.v < -0.01) PM.sdir = -1; PM.sdir ||= 1;
+  PM.sm = damp(PM.sm || 0, PM.crawl * sstep(0.02, 0.1, v), 3, dt_pm);
+  PM.sv = damp(PM.sv || 0, v, 3, dt_pm);
+  const rate = 0.3 + 0.75 * Math.min(PM.sv / PM_CRAWL_V, 1.2);   // galumphs a second: about one at full crawl speed (a seal's pace); eased speed, so the surge below can't spike as he stops
+  PM.cph = frac((PM.cph || 0) + dt_pm * rate);
+  const m = PM.sm, p = PM.cph, dir = PM.sdir;
+  const L = pmWin(p, 0, 0.42), D = pmWin(p, 0.36, 0.58), A = pmWin(p, 0.45, 0.95), R = pmWin(p, 0.6, 0.93);
+  const th = dir * m * (0.17 * L - 0.04 * D - 0.09 * R), arch = m * 0.24 * A;
+  PM.th += th; PM.arch = arch;
+  PM.sink -= PM_SEAL_D * Math.sin(arch + Math.abs(th)) + m * 0.025 * L;   // the lowest end stays on the ground; a little heave on the lunge
+  const f = 0.75 * sstep(0.05, 0.42, p) + 0.25 * sstep(0.55, 0.9, p);   // 3/4 of the way in the lunge, the rest as the back end comes in
+  PM.dx += dir * m * (PM.sv / rate) * (f - p);
+  PM.yw = m * 0.025 * Math.sin(TAU * p);
+  // (user, 2026-12-09: the leading neck was too violent) a gentle lift on the lunge, only a slight dip on landing, eased so it can't whip
+  PM.sealNL = damp(PM.sealNL || 0, m * (0.55 * L - 0.2 * D), 5, dt_pm); PM.sealNR = m * (0.5 * R + 0.35 * L);   // the trailing head is held up off the ground
+  PM.sealCL = m * 0.09 * L; PM.sealCR = m * 0.1 * R;
+  PM.neckBob = 0;
+}
+function pmSealBones() {
+  if (!PM.sm || PM.sm < 1e-4) return;
+  const lead = PM.sdir < 0 ? PM.bones : B, tr = PM.sdir < 0 ? B : PM.bones;
+  lead.chest.rotation.z += PM.sealCL; tr.chest.rotation.z += PM.sealCR;
+  lead.neck1.rotation.z += 0.16 * PM.sealNL; lead.neck2.rotation.z -= 0.03 * PM.sealNL; lead.head.rotation.z -= 0.11 * PM.sealNL;   // head kept nearly level
+  tr.neck1.rotation.z += 0.2 * PM.sealNR; tr.head.rotation.z -= 0.08 * PM.sealNR;
+}
+const _ptA = new THREE.Matrix4(), _ptA2 = new THREE.Matrix4();
+function pmArchM(m) {   // his half bent about the waist, far end down (the clone gets the mirror image through its copy)
+  return m.makeTranslation(PM.T_W, 1.30, 0).multiply(_ptA.makeRotationZ(-(PM.T_a || 0))).multiply(_ptA2.makeTranslation(-PM.T_W, -1.30, 0));
 }
 function pmTiltM(m) {   // the sink / tip as one matrix in horse space: about the waist (T_W, 1.30), down by T_s
   return m.makeTranslation(PM.T_W + PM.T_dx, 1.30 - PM.T_s, 0).multiply(_ptR.makeRotationZ(PM.T_th)).multiply(_ptR3.makeRotationY(PM.T_yw || 0)).multiply(_ptR2.makeTranslation(-PM.T_W, -1.30, 0));
@@ -3593,8 +3627,9 @@ function pmUpdate(dt) {
   if (LONG.hipsMoved) { PM.bones.hips.position.copy(HIPS_REST); PM.bones.hips.quaternion.identity(); }
   for (const L of PM.legs) L.bones[0].position.copy(L.restPos);   // its shoulder blades back home before its legs are solved (the copy gave it his, slid by his own legs' reach)
   pmLook(dt);
+  pmSealBones();   // 1.8.8-Seal: leading / trailing chest + neck, after the clone copied his pose
   if (PM.neckBob) { B.neck1.rotation.z += 0.16 * PM.neckBob; B.neck2.rotation.z -= 0.08 * PM.neckBob; B.head.rotation.z -= 0.06 * PM.neckBob; }   // his (leading) neck only, after the clone copied his pose
-  if (rw <= 0 && !LONG.n && (PM.T_s > 1e-5 || Math.abs(PM.T_th) > 1e-6 || Math.abs(PM.T_yw) > 1e-6 || Math.abs(PM.T_dx) > 1e-6)) {   // P6 step 2: the clone's body gets the same sink / tip, in its own (turned round) frame: P^-1 T P T^-1
+  if (rw <= 0 && !LONG.n && (PM.T_s > 1e-5 || Math.abs(PM.T_th) > 1e-6 || Math.abs(PM.T_yw) > 1e-6 || Math.abs(PM.T_dx) > 1e-6 || Math.abs(PM.T_a) > 1e-6)) {   // P6 step 2: the clone's body gets the same sink / tip, in its own (turned round) frame: P^-1 T P T^-1
     const T = pmTiltM(_pmM), P = _pmR.makeRotationY(Math.PI).setPosition(2 * PM.W, 0, 0), Pi = _pmR2.copy(P).invert(), b = PM.bones.body;
     b.updateMatrix(); _pmM3.copy(T).invert().premultiply(P).premultiply(T).premultiply(Pi).multiply(b.matrix); _pmM3.decompose(b.position, b.quaternion, _pmS2);
   }
