@@ -1387,4 +1387,15 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
     = a clean 3-way merge of pushmi-pullyu.html (base 2aa3be3), also after the backing agent's 9b78c8b.
   - Tests: pmtrans1.js (neck and camera checks added) pushmi-pullyu 36 s / pushmi-backing 36 s, showhidden1.js
     pushmi-pullyu 55 s / pushmi-backing 52 s - all passed. Side-view Wipe frames and the Rear camera checked by eye.
+- Third pass (user, 2026-12-09 19:32), made on pushmi-pullyu.html and 3-way merged into pushmi-backing.html
+  (base = pushmi-pullyu.html before the change; no conflicts):
+  - **Rear and land camera:** keeps where the camera sits from its target when the rear starts and puts it back there
+    exactly (it had come back higher and further away).
+  - **Poof, second design:** the puffs start on his back at the waist and stream back along the back half and up the
+    back head's neck to its head, growing as they go (150 puffs, each its own fade); the swap happens once the stream
+    reaches the neck (0.42 s). Open: his hind legs and tail still vanish at the swap without a puff over them.
+  - **Wipe, 1 head -> 2 heads:** the back head's neck lifts slowly (1.3 s, smootherstep) once the ring is past its
+    base, and the wipe waits for it; 2 -> 1 unchanged (user: fine).
+  - Tests: pmtrans1.js (camera-back and smooth-neck checks added) pushmi-pullyu 45 s / pushmi-backing 46 s,
+    showhidden1.js 54 s / 52 s - all passed. Poof stream checked by eye from the side.
 - **Pushmi-pullyu seal crawl** (pushmi-seal.html, 1.8.8-Seal, user 2026-12-09): legless he moves like a seal on land instead of the old even wiggle - lunge (leading end + chest + neck rear up, body surges forward), lands on the chest, middle humps up (both halves arch about the waist as mirror images, PM.arch / pmArchM) and drags the back end in; lifted so the lowest end stays on the ground; about one galumph a second at full crawl. Test pmseal1.js (~50 s), pmcrawl1.js (~22 s).

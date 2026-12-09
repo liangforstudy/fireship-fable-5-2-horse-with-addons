@@ -31,16 +31,21 @@ const page = process.argv[2] || 'pushmi-pullyu';
         ok(h.PM.bones.scapL.scale.x < 0.01 && h.PM.tailMeshes.every(m => m.visible), 'at the start (scap ' + h.PM.bones.scapL.scale.x.toFixed(3) + ', tail ' + h.PM.tailMeshes.map(m => m.visible) + '): back forelegs not grown yet, his tail still there');
         step(0.5); ok(X.off < off0 && X.ring.material.opacity > 0.3, `mid-way: cut at ${X.off.toFixed(2)} m, ring showing`);
       }
-      if (id === 'pmxRear') { // camera swings in beside his front, then back exactly
-        let near = 9, wmax = 0, swappedClose = false;
+      if (id === 'pmxRear') { // camera swings in beside his front, then back to where it was (from what it looks at)
+        const off0 = h.camera.position.clone().sub(h.controls.target); let near = 9, wmax = 0, swappedClose = false;
         for (let i = 0; i < 7 * 60; i++) { step(1 / 60); wmax = Math.max(wmax, X.cam.w); if (X.swapped && !swappedClose) swappedClose = X.cam.w > 0.98; }
         ok(wmax > 0.98 && swappedClose, `camera swung in fully (max ${wmax.toFixed(2)}) and the swap happened while in close`);
-        ok(X.cam.w === 0 && X.cam.dP.length() === 0 && X.cam.dT.length() === 0, 'camera offset gone after');
-      } else step(1.3);
+        step(1 / 60); const d = h.camera.position.clone().sub(h.controls.target).sub(off0).length();
+        ok(X.cam.w === 0 && !X.cam.active && d < 1e-6, `camera back where it was (${d.toExponential(1)} m off)`);
+      } else if (id === 'pmxWipe') { // on: the neck lifts slowly after the ring, and the wipe waits for it
+        let prev = X.nw, maxStep = 0;
+        for (let i = 0; i < 3 * 60 && X.style; i++) { step(1 / 60); if (X.style) { maxStep = Math.max(maxStep, Math.abs(X.nw - prev)); prev = X.nw; } }
+        ok(maxStep < 0.04, `neck lifts smoothly (biggest change in one frame ${maxStep.toFixed(3)}, under 0.04)`);
+      } else step(1.5);
       ok(!X.style && h.PM.on, `${id}: on, transition finished`);
       ok(h.PM.bones.scapL.scale.x === 1 && h.PM.tailMeshes.every(m => !m.visible), `${id}: back forelegs full size, tail hidden`);
       step(0.3); ok(press(id), `${id} available (on)`);
-      step(id === 'pmxRear' ? 8 : 1.4);
+      step(id === 'pmxRear' ? 8 : 1.6);
       ok(!X.style && !h.PM.on, `${id}: off, transition finished`);
       ok(h.PM.tailMeshes.every(m => m.visible), `${id}: tail back`);
       ok(sane(), `${id}: no NaN`);
