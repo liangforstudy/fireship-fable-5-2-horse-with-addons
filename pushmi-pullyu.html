@@ -2932,6 +2932,29 @@ function pmPlanes(upd = true) {
   const d0 = PM.nW.dot(PM.pW), ov = 0.012;   // the halves overlap by 2.4 cm so the waist never opens a crack when he bends
   PM.plane.set(PM.nW, -(d0 - ov)); PM.planeB.set(_pmT.copy(PM.nW).negate(), d0 + ov);
 }
+// the back head looks at the cursor too (user, 2026-12-09: both heads follow the mouse). The pose copied from him has
+// his look in it, turned the wrong way for this head; swap his look for its own (same factors as poseSecondary)
+function pmLook(dt) {
+  let ty = 0, tp = 0;
+  if (state.time - pointerTime < 5 && state.rearR < 0.05) {
+    raycaster.setFromCamera(pointer, camera);
+    PM.list[0].parent.updateMatrixWorld(true); PM.bones.head.getWorldPosition(_t);
+    lookTarget.copy(raycaster.ray.direction).multiplyScalar(Math.max(2, camera.position.distanceTo(_t) * 0.85)).add(raycaster.ray.origin);
+    PM.root.worldToLocal(lookTarget); PM.root.worldToLocal(_t); lookTarget.sub(_t);
+    const k = 1 - 0.75 * sstep(1, 8, state.v);
+    let yaw = Math.atan2(-lookTarget.z, lookTarget.x);
+    if (Math.abs(yaw) > 1.25) { const side = PM.lookSide || Math.sign(yaw); if (Math.sign(yaw) !== side && Math.abs(yaw) > Math.PI - 0.6) yaw = side * Math.PI; }
+    PM.lookSide = Math.abs(yaw) > 0.3 ? Math.sign(yaw) : PM.lookSide;
+    ty = clamp(yaw, -1.25, 1.25) * k;
+    tp = clamp(Math.atan2(lookTarget.y, Math.hypot(lookTarget.x, lookTarget.z)) + 0.1, -0.5, 0.42) * k;
+  }
+  PM.ly = damp(PM.ly || 0, ty, 4, dt); PM.lp = damp(PM.lp || 0, tp, 4, dt);
+  const dy = PM.ly - state.lookYaw, dp = PM.lp - state.lookPitch, b = PM.bones;
+  b.neck1.rotation.y += dy * 0.22; b.neck1.rotation.z += dp * 0.3;
+  b.neck2.rotation.y += dy * 0.24; b.neck2.rotation.z += dp * 0.25;
+  b.neck3.rotation.y += dy * 0.24; b.neck3.rotation.z += dp * 0.2;
+  b.head.rotation.x += dy * 0.12; b.head.rotation.y += dy * 0.3; b.head.rotation.z += dp * 0.25;
+}
 function pmUpdate(dt) {
   if (!PM.on) return;
   if (PM.jog) {   // right = apart. Short: the waist moves. Past the stretch end (or with sections): a section snaps in / out
@@ -2959,7 +2982,8 @@ function pmUpdate(dt) {
   for (const n of ['femL', 'femR']) B[n].scale.setScalar(0.001);   // his hind legs fold away to the hip (behind the cut), so a swinging hoof can't poke through the waist
   B.femL.updateMatrixWorld(true); B.femR.updateMatrixWorld(true);
   for (let i = 0; i < boneList.length; i++) { const a = boneList[i], c = PM.list[i]; c.position.copy(a.position); c.quaternion.copy(a.quaternion); c.scale.copy(a.scale); }
-  if (LONG.hipsMoved) { PM.bones.hips.position.copy(HIPS_REST); PM.bones.hips.quaternion.identity(); }   // his are at the end of the line; the clone's stay home (behind its cut)
+  if (LONG.hipsMoved) { PM.bones.hips.position.copy(HIPS_REST); PM.bones.hips.quaternion.identity(); }
+  pmLook(dt);   // his are at the end of the line; the clone's stay home (behind its cut)
   if (LONG.n > 0) {   // his own back end is the clone now: the hindquarters' joins / skin piece go
     for (const j of [LONG.joinBplain, LONG.joinBbelly, LONG.joinBtuck]) if (j) j.visible = false;
     const PE = SKIN.on && SKIN.built && SKIN.pieces[LONG.n + 1]; if (PE) for (const m of PE.meshes || []) m.visible = false;

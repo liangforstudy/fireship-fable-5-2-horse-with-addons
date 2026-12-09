@@ -1304,3 +1304,6 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - Hot spots: sectionType, layoutLong, replayHind.
 - Tests: pushmi1.js 14 s, showhidden1.js 36 s, frontleg1.js on pushmi-pullyu.html 45 s (pushmi off: long horse
   unchanged) - all passed.
+- Fix (user, 2026-12-09): both heads look at the mouse. The back head copied his look (turned the wrong way for it);
+  pmLook swaps it for its own, worked out from its own frame with the same factors as poseSecondary. Checked with
+  pmlook1.js (new, by eye: cursor left / right, both heads turn to it); pushmi1.js passed.
