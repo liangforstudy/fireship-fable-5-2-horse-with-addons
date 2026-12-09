@@ -1670,7 +1670,7 @@ function updateLegStates(dt, moving) {
         if (mt && mt.stance && frac(state.phase - mt.off) < pmin) L.sw = 0.999; }
       if (L.sw >= 1) { L.stance = true; L.sw = 0; L.u = 0; L.off = frac(state.phase); L.p = 0;
         homeWorld(L, L.lock, 0, state.v * G.duty * G.T * 0.5);
-        hoofSound(0.25 + 0.75 * clamp(state.v / 9, 0, 1) * L.stepScale + (moving ? 0 : -0.1)); }
+        if (!(PM.on && (!L.front || (L.shr ?? 1) < 0.5))) hoofSound(0.25 + 0.75 * clamp(state.v / 9, 0, 1) * L.stepScale + (moving ? 0 : -0.1)); }   // (user: on two legs, 2 beats, not doubled) pushmi: his hidden hind legs and a folded pair are silent
     }
     if (!L.stance) allDown = false;
   }
@@ -3229,7 +3229,7 @@ function pmShrLeg(L) {   // the leg below the shoulder joint scaled down, and th
 }
 const _slV = new V3(), _slQ = new THREE.Quaternion();
 let dt_pm = 1 / 60;
-const PM_LAG = 0.1, PM_CRAWL_V = 0.28, PM_MEME = 1.0, PM_HOOF_X = 0.6, PM_SLIDE = 1.0;   // (user: both halves a mirror image from the side) hooves right under the waist; the leg's top slides that far toward it   // legless wiggle, m/s at most
+const PM_LAG = 0.25, PM_CRAWL_V = 0.28, PM_MEME = 1.0, PM_HOOF_X = 0.6, PM_SLIDE = 1.0;   // (user: both halves a mirror image from the side) hooves right under the waist; the leg's top slides that far toward it   // legless wiggle, m/s at most
 function pmLegsIn() {
   const s = PM.shrink, e1 = sstep(0.2, 0.3, s), e2 = sstep(0.31, 0.4, s);
   const eC = PM.first === 'front' ? e2 : e1, eH = PM.first === 'front' ? e1 : e2;
@@ -3416,7 +3416,7 @@ function pmUpdate(dt) {
       const want = p < D_;
       if (L.stance && !want) { L.stance = false; L.p0.copy(L.lock); }
       if (!L.stance) {
-        if (want) { L.stance = true; L.lock.y = 0; hoofSound(0.25 + 0.75 * clamp(Math.abs(state.v) / 9, 0, 1)); }   // its hooves are heard too
+        if (want) { L.stance = true; L.lock.y = 0; if (L.shr > 0.5) hoofSound(0.25 + 0.75 * clamp(Math.abs(state.v) / 9, 0, 1)); }   // its hooves are heard too (not when folded up)
         else {
           const sw = (p - D_) / (1 - D_), e = sw * sw * (3 - 2 * sw), left = (1 - sw) * (1 - D_) * T_;
           // landing half a stance's body travel ahead of home; with Short steps the planted hoof also slides along by
@@ -3452,7 +3452,7 @@ function pmUpdate(dt) {
         L.sw = Math.min(1, L.sw + dt / 0.38); const sw = L.sw, e = sw * sw * (3 - 2 * sw);
         L.lock.lerpVectors(L.p0, home, e); L.lock.y = 0.06 * Math.sin(Math.PI * sw);
         kappa = 40 * D2R * Math.sin(Math.PI * sw);
-        if (sw >= 1) { L.stance = true; L.lock.y = 0; }
+        if (sw >= 1) { L.stance = true; L.lock.y = 0; if (L.shr > 0.5) hoofSound(0.2); }   // stepping in place (turning on the spot) is heard too
       }
     }
     if (L.stance && state.rearR > 0) { kappa += 38 * D2R * state.rearR; thPas += 14 * D2R * state.rearR; }   // P4: braced under the load (user: they bend)
