@@ -3220,7 +3220,11 @@ function pmLegsIn() {
   // (user, 2026-12-09) growing back: the skin takes the leg's colour first, then the leg pushes out, then the hoof grows
   // (shrinking: the same backwards). Per pair, e 1 = all in: e 1 -> 0.88 colour, 0.88 -> 0 leg, hoof over the leg's last 40%
   const legS = e => 1 - 0.999 * clamp(e / 0.88, 0, 1), tint = e => (1 - sstep(0.9, 1, e)) * sstep(0.45, 0.75, e);
-  PM.shC = legS(eC); PM.shH = legS(eH); PM.hfC = sstep(0.6, 1, PM.shC); PM.hfH = sstep(0.6, 1, PM.shH);
+  PM.shC = legS(eC); PM.shH = legS(eH); const ds = s - (PM.sPrev ?? s); PM.sPrev = s; if (Math.abs(ds) > 1e-6) PM.sDir = Math.sign(ds);
+  // (user) shrinking: the hoof keeps its size and is sucked up into the body with the leg (1 / leg scale undoes the
+  // leg's scale on it); growing: the hoof grows last
+  const hoof = sh => PM.sDir > 0 ? Math.min(1 / Math.max(sh, 0.001), 60) * sstep(0.0, 0.03, sh) : sstep(0.6, 1, sh);
+  PM.hfC = hoof(PM.shC); PM.hfH = hoof(PM.shH);
   if (PM.uA) { PM.uA.uPmTint.value = tint(eH); PM.uB.uPmTint.value = tint(eC); }
   // (user, 2026-12-09: like the two-legged horse meme) the standing pair walks in under the middle of him, as if two legs
   // hold up his whole body; he rounds out meanwhile, then the last pair goes up
