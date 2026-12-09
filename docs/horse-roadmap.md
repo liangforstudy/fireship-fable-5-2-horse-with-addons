@@ -703,6 +703,10 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
    - Giddy up! (user, 2026-12-09): once one end's legs have gone up into the body (2 legs left, or fewer), he can't
      Giddy up! anymore - grey the button through the Show hidden buttons system (an AVAIL rule on the leg count) with a
      data-why hint; cancel a rear already running when the legs start going up.
+   - Two horse types / colours per half (user, 2026-12-09, with T9 types per end): the join smoothing (PM_SMOOTH) must
+     then ease both halves to one shared middle outline (e.g. the average of the two) instead of each to its own, or
+     the join steps. Colour where the halves meet: a library of transition patterns (straight split, soft fade,
+     zigzag, spots, stripes...) drawn in the coat shader from the distance to the cut.
    - Mouth parts (user, 2026-12-09): jaw, teeth, tongue and maw are planned later. They hang off the head bone so they
      shrink with the head (close the jaw before shrinking to the nose). Not a blocker for P6.
    - See-through feature (user, 2026-12-09, a feature, not a joke): there is no tube at normal length. During the P6
