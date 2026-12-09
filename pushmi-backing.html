@@ -1703,9 +1703,9 @@ function poseTrunk() {
   const sway = a * Math.sin(TAU * state.phase) * (state.v < 2.5 ? 0.012 : 0.004);
   B.body.position.set(hx - (c * rx - s * ry), hy - (s * rx + c * ry) + WAVE.lift, sway + Math.sin(state.time * 0.4) * 0.004 * (1 - a));
   B.body.rotation.set(-state.omega * state.v * 0.012 + a * 0.012 * Math.sin(TAU * state.phase + 1), a * 0.014 * Math.sin(TAU * state.phase), pitch);
-  PM.T_s = 0; PM.T_th = 0;
-  if (PM.on && !LONG.n && r <= 0 && (PM.sink > 1e-5 || Math.abs(PM.th) > 1e-6)) {   // P6 step 2: sunk / tipped about the waist (legs going up); his legs are solved after this
-    PM.T_s = PM.sink; PM.T_th = PM.th; PM.T_W = PM.W;
+  PM.T_s = 0; PM.T_th = 0; PM.T_yw = 0;
+  if (PM.on && !LONG.n && r <= 0 && (PM.sink > 1e-5 || Math.abs(PM.th) > 1e-6 || Math.abs(PM.yw || 0) > 1e-6)) {   // P6 step 2: sunk / tipped about the waist (legs going up); his legs are solved after this
+    PM.T_s = PM.sink; PM.T_th = PM.th; PM.T_yw = PM.yw || 0; PM.T_W = PM.W;
     B.body.updateMatrix(); pmTiltM(_ptM).multiply(B.body.matrix).decompose(B.body.position, B.body.quaternion, _ptS);
   }
 }
@@ -2942,7 +2942,7 @@ function pmSet(on) {
   if (on && CART.on) return;
   if (on && !PM.built) pmBuild();
   PM.on = on; if (!PM.built) return;
-  if (!on) { PM_SMOOTH.uW.value = 1e3; PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); B.humL.scale.setScalar(1); B.humR.scale.setScalar(1); PM.K = PM.W = Math.min(PM.W, PM.Wmax); PM.sink = PM.th = 0; PM.shH = PM.shC = 1; }
+  if (!on) { PM_SMOOTH.uW.value = 1e3; PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); B.humL.scale.setScalar(1); B.humR.scale.setScalar(1); PM.K = PM.W = Math.min(PM.W, PM.Wmax); PM.sink = PM.th = PM.yw = PM.crawl = 0; PM.shH = PM.shC = 1; }
   PM.root.visible = on;
   if (!on) { PM.riderBack = false; pmTack(); if (PM.kicked) { PM.kicked = false; pmTackBack(); } }
   for (const m of PM.tailMeshes) m.visible = !on;
@@ -3071,7 +3071,10 @@ function pmSmoothProfile(at, legW) {   // top, belly, half width of his trunk ev
     if (n) { D[o] = r / n; D[o + 1] = g / n; D[o + 2] = b / n; } else { D[o] = D[o + 1] = D[o + 2] = 0.5; }
     D[o + 3] = 1;
   }
-  const tx = new THREE.DataTexture(D, N, NA, THREE.RGBAFormat, THREE.FloatType);
+  // (user's iPhone shots, 2026-12-09: a black band at the join) iOS can't filter float textures (no OES_texture_float_linear),
+  // so a FloatType map sampled black there - half floats can be filtered everywhere
+  const H = new Uint16Array(D.length); for (let i = 0; i < D.length; i++) H[i] = THREE.DataUtils.toHalfFloat(D[i]);
+  const tx = new THREE.DataTexture(H, N, NA, THREE.RGBAFormat, THREE.HalfFloatType);
   tx.minFilter = tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true; PM_SMOOTH.uCol2.value = tx;
   PM_SMOOTH.built = true;
 }
@@ -3165,6 +3168,8 @@ const PM_KICK_W = 0.15;   // P6: waist past this = too short for the saddle (shr
 // the hoof stays on the ground, until the chest rests on the ground (PM_LEGIN_D), then the rest goes up into the body.
 // The first pair goes up with the body level (he balances / runs on the other two); the second pair sinks him.
 const PM_QLEN = 0.7, PM_LEGIN_L = 1.17, PM_LEGIN_D = 0.76, PM_TILT = 14 * Math.PI / 180, PM_SHOULDER_X = 0.68;
+let dt_pm = 1 / 60;
+const PM_CRAWL_V = 0.9;   // legless wiggle, m/s at most
 function pmLegsIn() {
   const s = PM.shrink, e1 = sstep(0.2, 0.33, s), e2 = sstep(0.27, 0.4, s);
   const eC = PM.first === 'front' ? e2 : e1, eH = PM.first === 'front' ? e1 : e2;
@@ -3174,11 +3179,19 @@ function pmLegsIn() {
   let dC = Math.min(PM_LEGIN_D, e2 * PM_LEGIN_L), dH = dC;
   const lev = Math.max(0.2, PM_SHOULDER_X - PM.W);
   PM.sink = (dC + dH) / 2; PM.th = Math.asin(clamp((dC - dH) / (2 * lev), -1, 1));
+  // (user, 2026-12-09: with no legs he still galloped) - legless he wiggles forward like a fat earthworm / seal: slow,
+  // a hump that runs along him (one end lifts, then the other), the belly lifting a little, a side-to-side sway
+  PM.crawl = sstep(0.75, 1, e2); PM.yw = 0;
+  if (PM.crawl > 0) {
+    const v = Math.abs(state.v); PM.cph = ((PM.cph || 0) + dt_pm * (0.6 + 3.2 * Math.min(v / PM_CRAWL_V, 1.2))) % TAU;
+    const m = PM.crawl * Math.min(1, 0.15 + v / PM_CRAWL_V), ph = PM.cph;
+    PM.th += m * 0.07 * Math.sin(ph); PM.sink -= m * 0.05 * Math.max(0, Math.sin(ph * 2)); PM.yw = m * 0.06 * Math.sin(ph + 1.2);
+  }
 }
 function pmTiltM(m) {   // the sink / tip as one matrix in horse space: about the waist (T_W, 1.30), down by T_s
-  return m.makeTranslation(PM.T_W, 1.30 - PM.T_s, 0).multiply(_ptR.makeRotationZ(PM.T_th)).multiply(_ptR2.makeTranslation(-PM.T_W, -1.30, 0));
+  return m.makeTranslation(PM.T_W, 1.30 - PM.T_s, 0).multiply(_ptR.makeRotationZ(PM.T_th)).multiply(_ptR3.makeRotationY(PM.T_yw || 0)).multiply(_ptR2.makeTranslation(-PM.T_W, -1.30, 0));
 }
-const _ptR = new THREE.Matrix4(), _ptR2 = new THREE.Matrix4();
+const _ptR3 = new THREE.Matrix4(), _ptR = new THREE.Matrix4(), _ptR2 = new THREE.Matrix4();
 function pmTackOff() { if (RF.mode !== 'seated') rfSnapSeat(); RF.pendingOff = false; if (FEED.t >= 0) endFeed(); state.ridden = false; tackBtn.textContent = '+ Add rider'; tackBtn.classList.remove('on'); setTack(false); }
 function pmTackBack() { state.ridden = true; tackBtn.textContent = 'Delete rider'; tackBtn.classList.add('on'); setTack(true); }
 function pmTack() {   // the saddle (and rider) on the end he got on: his own body, or the clone's after an odd number of lead switches
@@ -3217,7 +3230,7 @@ function pmUpdate(dt) {
   if (!PM.kicked && PM.W > PM_KICK_W && riderAdded && state.ridden) { PM.kicked = true; pmTackOff(); }
   else if (PM.kicked && PM.W < PM_KICK_W - 0.03) { PM.kicked = false; pmTackBack(); }
   PM.fxW0 = W0; pmSpring(dt);
-  pmLegsIn();
+  dt_pm = dt; pmLegsIn();
   // its frame. Short: his, turned round about the waist. With body sections: at the end of the line where his
   // hindquarters were, facing away along the path, its cut (J_CUT) on the end of the line
   if (LONG.n > 0) {
@@ -3254,7 +3267,7 @@ function pmUpdate(dt) {
   for (let i = 0; i < boneList.length; i++) { const a = boneList[i], c = PM.list[i]; c.position.copy(a.position); c.quaternion.copy(a.quaternion); c.scale.copy(a.scale); }
   if (LONG.hipsMoved) { PM.bones.hips.position.copy(HIPS_REST); PM.bones.hips.quaternion.identity(); }
   pmLook(dt);
-  if (rw <= 0 && !LONG.n && (PM.T_s > 1e-5 || Math.abs(PM.T_th) > 1e-6)) {   // P6 step 2: the clone's body gets the same sink / tip, in its own (turned round) frame: P^-1 T P T^-1
+  if (rw <= 0 && !LONG.n && (PM.T_s > 1e-5 || Math.abs(PM.T_th) > 1e-6 || Math.abs(PM.T_yw) > 1e-6)) {   // P6 step 2: the clone's body gets the same sink / tip, in its own (turned round) frame: P^-1 T P T^-1
     const T = pmTiltM(_pmM), P = _pmR.makeRotationY(Math.PI).setPosition(2 * PM.W, 0, 0), Pi = _pmR2.copy(P).invert(), b = PM.bones.body;
     b.updateMatrix(); _pmM3.copy(T).invert().premultiply(P).premultiply(T).premultiply(Pi).multiply(b.matrix); _pmM3.decompose(b.position, b.quaternion, _pmS2);
   }
@@ -5378,7 +5391,8 @@ function updateHorse(dt) {
   const cornerCmd = CORNER.H ? cornerUpdate(dt) : null;   // 1.7.10-Long: cornered by his own body (wall-following)
   const target = (state.rear >= 0 || state.pendingRear) ? 0 : CORNER.R ? -BACKV : CORNER.H ? CORNER.H.v : Math.min(GAITS[state.gait].v, CORNER.fenceV ?? 99, CORNER.hump && CORNER.slow ? GAITS[1].v : 99), v0 = state.v;   // hump: walk while his body crosses itself
   const acc = (target > state.v ? 1.3 + state.v * 0.4 : 2.4 + state.v * 0.55) * (slowing() ? 2.3 : 1);
-  state.v = state.v < target ? Math.min(target, state.v + acc * dt) : Math.max(target, state.v - acc * dt);
+  const tgtC = PM.on && PM.crawl > 0 ? Math.sign(target) * Math.min(Math.abs(target), lerp(Math.abs(target), PM_CRAWL_V, PM.crawl)) : target;   // P6: legless = a slow wiggle
+  state.v = state.v < tgtC ? Math.min(tgtC, state.v + acc * dt) : Math.max(tgtC, state.v - acc * dt);
   state.accel = damp(state.accel, (state.v - v0) / dt, 6, dt);
   // The FRONT steers (headF); the body (yaw = hips->withers line) follows. bend = headF - yaw.
   const mv = sstep(0.1, 1.0, state.v);                       // 0 standing .. 1 moving
