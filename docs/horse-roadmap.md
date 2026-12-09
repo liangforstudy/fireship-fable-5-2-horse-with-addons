@@ -678,9 +678,8 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
 4b. **Backing steps** (user, 2026-12-09, fork pushmi-backing.html): the back half's feet looked off going backwards (it
    played the front legs' forward step backwards: big knee fold dragging low). First pass: low, fairly straight-legged
    sweep with the bend in the fetlock, toe down first, roll back over the heel to push off, diagonal pairs at walk and
-   trot; Backing steps toggle to compare. Open: shorter steps (needs its own cadence, or planted hooves slide); what
-   the back half does at canter / gallop (horses can't canter backwards): stiff-legged bounce, scrambling short steps,
-   or dragged with hooves skidding - user to pick.
+   trot; Backing steps toggle to compare. Short steps switch done (own clock). Open: canter / gallop - even a quick
+   scramble can't keep up (it skids 7-17 m/s); user to pick (see horse-done.md).
 5. **P5 - The joke button.** "Let the rider decide!": the rider switches heads every frame so the lead flickers
    like z-fighting (user's earlier idea).
 6. **P6 - Shrinking him down to a seed (user, 2026-12-09).** The two halves can be pulled closer than they are now

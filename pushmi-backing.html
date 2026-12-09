@@ -303,8 +303,8 @@ document.addEventListener('pointerdown', e => {
     <p class="hint">A head at both ends. His back half is a second front facing the other way and walks backwards behind him.</p>
     <p class="hint" data-why="pmOk">Not with the cart hitched (for now).</p>
     <div class="row" data-when="pmOn"><div id="pmJog" class="jog" role="slider" aria-label="Squeeze or stretch" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="jogEnd">◀ closer</span><i></i><span class="jogEnd">apart ▶</span></div></div>
-    <div class="row" data-when="pmOn"><button id="pmBack" class="pill on">Backing steps</button></div>
-    <p class="hint" data-when="pmOn">Backing steps (on): the back half steps like a horse backing up - low, fairly straight legs, toe down first, rolling back over the heel, diagonal pairs at walk and trot. Off: the old steps (the front legs' forward step played backwards), to compare.</p>
+    <div class="row" data-when="pmOn"><button id="pmBack" class="pill on">Backing steps</button><button id="pmShort" class="pill on" data-when="pmBack">Short steps</button></div>
+    <p class="hint" data-when="pmOn">Backing steps (on): the back half steps like a horse backing up - low, fairly straight legs, toe down first, rolling back over the heel, diagonal pairs at walk and trot. Off: the old steps (the front legs' forward step played backwards), to compare. Short steps: shorter, quicker backing steps on their own beat; at canter and gallop a quick braced scramble (a horse can't canter backwards) - the planted hooves get dragged a little when he goes faster than it can step.</p>
     <p class="hint" data-when="pmOn">180 (or R): the other head takes the lead and he sets off its way. A rider stays on the end he got on (riding backwards when it trails).</p>
     <p class="hint" data-when="pmOn">Squeeze / stretch: hold the knob and push it left to pull the two halves together, right to stretch them apart - the further from the middle, the faster. Stretched all the way, a body section with a pair of legs snaps in (and out again when you squeeze). Let go and it springs back to the middle; he stays as he is.</p>
   </section>
@@ -472,7 +472,8 @@ const AVAIL = {
   brain: () => BRAIN.on,                                               // First step
   noPm: () => !PM.on,                                                 // 1.8.8-Pushmi: body sections / cart wait for P1b (long pushmi-pullyu, waist hitch)
   pmOk: () => !CART.on,
-  pmOn: () => PM.on,                                                  // Squeeze / stretch                               // Pushmi-pullyu (P1a: short only, no cart)
+  pmOn: () => PM.on,
+  pmBack: () => PM.on && PM.backing,                                  // Short steps (backing steps only)                                                  // Squeeze / stretch                               // Pushmi-pullyu (P1a: short only, no cart)
   longHorse: () => LONG.n > 0,                                        // Flank tuck, Body (need body sections)
   oneSkin: () => LONG.n > 0 && SKIN.on,                                // Relief (One skin only)
   camFade: () => CAMF.mode === 'fade' || CAMF.mode === 'both',         // fade options
@@ -2873,7 +2874,7 @@ function camTarget(out) {   // the camera follows whoever you steer; switching e
 // frame (head, neck, chest...), then its forelegs get their own IK and footfalls: they take the hind legs' beats
 // and walk backwards (planted hooves stay put in the world). Lead switching, steering modes, Giddy up!, sections
 // and the waist hitch are later phases (docs/horse-roadmap.md, "Pushmi-pullyu").
-const PM = { on: false, built: false, backing: true, jog: 0, W: 0.0, acc: 0, endIn: 0.35, Wmin: -0.42, Wmax: 0.06, root: null, bones: {}, list: [], legs: [], hide: [], tailMeshes: [], M: new THREE.Matrix4(),
+const PM = { on: false, built: false, backing: true, short: true, ph: 0, shT: 1, shD: 0.6, shSlide: 0, jog: 0, W: 0.0, acc: 0, endIn: 0.35, Wmin: -0.42, Wmax: 0.06, root: null, bones: {}, list: [], legs: [], hide: [], tailMeshes: [], M: new THREE.Matrix4(),
   plane: new THREE.Plane(), planeB: new THREE.Plane(), nW: new V3(), pW: new V3(), q: new THREE.Quaternion(), qi: new THREE.Quaternion(), noClip: new THREE.Plane(new V3(0, 1, 0), 1e6) };
 function pmBuild() {
   const root = new THREE.Group(); root.matrixAutoUpdate = false; scene.add(root); PM.root = root;
@@ -3106,6 +3107,13 @@ function pmUpdate(dt) {
   // footfalls: the hind legs' beats; hooves planted in the world, carried along the way he travels while swinging
   const a = state.act, gi = G.knee / 100, moving = !state.idle, dir = Math.sign(state.v) || 1;
   const tx = Math.cos(state.yaw) * dir, tz = -Math.sin(state.yaw) * dir;
+  if (PM.backing && PM.short) {   // the back pair's own clock for Short steps
+    const v = Math.abs(state.v), fast = state.gait >= 3;
+    const L0 = Math.min(SHORT_K * v * G.T, SHORT_MAX);
+    PM.shT = v > 0.05 ? clamp(L0 / v, SHORT_TMIN, G.T) : G.T; PM.shD = fast ? 0.5 : G.duty;
+    PM.shSlide = Math.max(0, v * PM.shT - L0) / (PM.shD * PM.shT);
+    if (!state.idle) PM.ph = frac((PM.ph || 0) + dt / PM.shT);
+  }
   for (const L of PM.legs) {
     // (user, 2026-12-09: squeezed, the two ends' legs pass each other - from the side they cross, from the front the back
     // pair clearly goes round the outside of his front pair, like a horse's hind hoof landing outside its front one)
@@ -3115,16 +3123,23 @@ function pmUpdate(dt) {
     // 1.8.8-Backing: a real horse backing up moves in diagonal pairs (at a walk too) - each back-pair leg steps with his
     // front leg on the other side of the body; at canter / gallop it keeps the hind beats
     const bk = PM.backing, slot = bk && state.gait <= 2 ? (L.slot === 2 ? 1 : 0) : L.slot;
-    const p = frac(state.phase - G.off[slot]);
+    // Short steps (switch): the back pair keeps its own clock (PM.ph, set above the loop) - steps SHORT_K as long and so
+    // quicker; at canter / gallop a quick braced diagonal scramble (a horse can't canter backwards), steps capped at
+    // SHORT_MAX and no faster than SHORT_TMIN a stride, so past that the planted hooves get dragged a little (slide)
+    const sh = bk && PM.short, T_ = sh ? PM.shT : G.T, D_ = sh ? PM.shD : G.duty;
+    const p = sh ? frac(PM.ph - (L.slot === 2 ? 0 : 0.5)) : frac(state.phase - G.off[slot]);
     let psi = 0, thPas = 0, kappa = 0;
     if (moving) {
-      const want = p < G.duty;
+      const want = p < D_;
       if (L.stance && !want) { L.stance = false; L.p0.copy(L.lock); }
       if (!L.stance) {
         if (want) { L.stance = true; L.lock.y = 0; }
         else {
-          const sw = (p - G.duty) / (1 - G.duty), e = sw * sw * (3 - 2 * sw), left = (1 - sw) * (1 - G.duty) * G.T;
-          const lead = Math.abs(state.v) * (left + G.duty * G.T * 0.5);
+          const sw = (p - D_) / (1 - D_), e = sw * sw * (3 - 2 * sw), left = (1 - sw) * (1 - D_) * T_;
+          // landing half a stance's body travel ahead of home; with Short steps the planted hoof also slides along by
+          // whatever the step can't cover, so it lands only half of what is left of the stance ahead
+          const vv = Math.abs(state.v), rel = sh ? Math.max(0.12, vv * D_ * T_ - PM.shSlide * D_ * T_) : vv * D_ * T_;
+          const lead = vv * left + rel * 0.5;
           _pmB.set(home.x + tx * lead, 0, home.z + tz * lead);
           if (bk) {   // 1.8.8-Backing (user's shots, 2026-12-09: the folded forward-walking leg dragged low and looked off).
             // Backing step: the hoof lifts little and sweeps back with the leg fairly straight - the bend is in the
@@ -3143,8 +3158,9 @@ function pmUpdate(dt) {
       }
       if (L.stance) {
         thPas = G.load * a * 0.6 * D2R;
+        if (sh && PM.shSlide > 0) { L.lock.x += tx * PM.shSlide * dt; L.lock.z += tz * PM.shSlide * dt; }   // dragged a little (scramble)
         if (bk) {   // stance: toe first -> heel down -> rolls back over the heel at the end (toe up, psi > 0) to push off backwards
-          const u = p / G.duty; psi = a * keys([[0, -14], [0.18, 0], [0.75, 0], [1, 14]], u) * D2R;
+          const u = p / D_; psi = a * keys([[0, -14], [0.18, 0], [0.75, 0], [1, 14]], u) * D2R;
         }
       }
     } else {      // standing: a planted hoof that ends up far from under him steps back under him
@@ -5554,6 +5570,7 @@ document.getElementById('reliefB').addEventListener('click', e => { SKIN.relief 
 }
 document.getElementById('oddB').addEventListener('click', e => { LONG.odd = LONG.odd === 'FBB' ? 'FFB' : 'FBB'; e.currentTarget.textContent = LONG.odd.split('').join(' '); layoutLong(); });
 for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => changeLong(d));
+document.getElementById('pmShort').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.short = !PM.short; e.currentTarget.classList.toggle('on', PM.short); });
 document.getElementById('pmBack').addEventListener('click', e => { if (!canUse(e.currentTarget.parentElement)) return; PM.backing = !PM.backing; e.currentTarget.classList.toggle('on', PM.backing); });
 document.getElementById('pmBtn').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; pmSet(!PM.on); });
 // Hair: tail springs toggle + sliders (greyed out while springs are off, since they do nothing then)
@@ -5742,7 +5759,8 @@ canvas.addEventListener('pointerup', e => {
 // middle, the body stays as it is. Later: past the stretch end a leg pair snaps in (long pushmi-pullyu), past the
 // squeeze end the legs go into the body (P6, down to a seed).
 const PM_CROUCH = 0.16;
-const PM_WIDE = 0.11;    // squeezed short: the back pair's hooves this much further out than his (m)  // P4: how far both halves sink while one rears (m)
+const PM_WIDE = 0.11;
+const SHORT_K = 0.6, SHORT_MAX = 0.85, SHORT_TMIN = 0.32;   // Short steps: step length share, longest step (m), quickest stride (s)    // squeezed short: the back pair's hooves this much further out than his (m)  // P4: how far both halves sink while one rears (m)
 const PM_RATE = 0.35;   // waist movement at full push, m/s
 const PM_SNAP = 2.5;    // body sections a second at full push
 { const j = document.getElementById('pmJog'), knob = j.querySelector('i'); let id = -1;

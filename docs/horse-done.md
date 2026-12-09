@@ -1354,3 +1354,9 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   each back-half leg steps with his front leg on the other side (diagonal pairs, like backing up); canter / gallop keep
   the hind beats. Backing steps button (Pushmi-pullyu section) switches to the old steps to compare.
 - Checked by eye: canter frames old vs new (bk.js grids) - the folded knee dragging low is gone.
+- Short steps (switch, on by default, user 2026-12-09): the back pair keeps its own clock - steps 0.6 as long (at most
+  0.85 m) and so quicker, diagonal pairs; at canter / gallop a quick braced scramble (strides no quicker than 0.32 s),
+  and whatever the steps can't cover is dragged (planted hooves slide). Measured (stepped, 4 s): walk 0.85 m steps, no
+  slide; trot 1.1 m, slide 1.8 m/s; canter 6.7 m/s and gallop 16.7 m/s of slide - i.e. at canter / gallop it is mostly
+  skidding, there is no backwards gait that keeps up. Hoof stays within 0.3 m of under him (0.9 at gallop).
+  Tests: showhidden1.js on pushmi-backing.html 39 s passed; pmback1.js frames by eye.
