@@ -658,7 +658,10 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
 1. **P1 - Second front, standing and walking forward.** P1a (short 1 + 1) DONE 2026-12-09, see horse-done.md.
    Still open, **P1b - long pushmi-pullyu** - **Claude has this role (user, 2026-12-09 11:48)**, in pushmi-pullyu.html. Steps 2a + 2b DONE (horse-done.md: back head at the end of the line,
    back-half pairs facing it). Still open: the small topline step where the back head meets the last section, back-half
-   legs inside out in Pieces mode; then the cart hitched at the waist (on / off, default off).
+   legs inside out in Pieces mode. **Cart: SHELVED (user, 2026-12-09)** - open questions
+   for later: where it sits when hitched at the waist (beside him like a side-car, under his belly between the halves'
+   legs, dragged sideways on a rope, or riding on his back), what it does when the lead switches (P2), whether the
+   on / off button stays default off. Until then the cart stays unavailable with the pushmi-pullyu on.
    Growing / shrinking: the **Squeeze / stretch jog** in the Pushmi-pullyu drawer section (user, 2026-12-09 - not a drag
    in the view, which clashed with tapping him for Giddy up!). Held off the middle it squeezes / stretches at a speed
    set by how far; let go and it springs back to the middle. Today it moves the waist (-0.42 .. +0.06). With P1b:
