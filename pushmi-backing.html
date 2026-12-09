@@ -306,8 +306,8 @@ document.addEventListener('pointerdown', e => {
     <div class="row" data-when="pmOn"><button id="pmBack" class="pill on">Backing steps</button><button id="pmShort" class="pill" data-when="pmBack">Short steps</button></div>
     <p class="hint" data-when="pmOn">Backing steps (on): the back half steps like a horse backing up - low, fairly straight legs, toe down first, rolling back over the heel, diagonal pairs at walk and trot. Off: the old steps (the front legs' forward step played backwards), to compare. Short steps (off by default): shorter, quicker backing steps on their own beat; at canter and gallop a quick braced scramble (a horse can't canter backwards) - the planted hooves get dragged a little when he goes faster than it can step.</p>
     <div class="row" data-when="pmOn"><button id="pmDecide" class="pill" data-when="pmDecide">Let the rider decide!</button></div>
-    <p class="hint" data-when="pmOn">Let the rider decide!: with four legs the rider can't make up his mind which end is the front - he hops between the two heads every frame, so the lead flickers like z-fighting.</p>
-    <p class="hint" data-when="pmOn" data-why="pmDecide">Let the rider decide!: needs a rider, and only works with four legs. With six or more legs the joke is defeated: he's definitely on a side!</p>
+    <p class="hint" data-when="pmOn">Let the rider decide!: with four legs and the horse standing still, the rider can't make up his mind which end is the front - he hops between the two heads every frame, so the lead flickers like z-fighting.</p>
+    <p class="hint" data-when="pmOn" data-why="pmDecide">Let the rider decide!: needs a rider, four legs and a horse standing still. With six or more legs the joke is defeated: he's definitely on a side! Once he moves it's defeated too: whichever head he walks toward is clearly the front.</p>
     <p class="hint" data-when="pmOn">180 (or R): the other head takes the lead and he sets off its way. A rider stays on the end he got on (riding backwards when it trails).</p>
     <p class="hint" data-when="pmOn">Squeeze / stretch: hold the knob and push it left to pull the two halves together, right to stretch them apart - the further from the middle, the faster. Stretched all the way, a body section with a pair of legs snaps in (and out again when you squeeze). Let go and it springs back to the middle; he stays as he is.</p>
   </section>
@@ -476,7 +476,7 @@ const AVAIL = {
   noPm: () => !PM.on,                                                 // 1.8.8-Pushmi: body sections / cart wait for P1b (long pushmi-pullyu, waist hitch)
   pmOk: () => !CART.on,
   pmOn: () => PM.on,
-  pmDecide: () => PM.on && riderAdded && LONG.n === 0,                // P5 joke: four legs only (six = he's definitely on a side)
+  pmDecide: () => PM.on && riderAdded && LONG.n === 0 && Math.abs(state.v) < 0.05,   // P5 joke: four legs, standing (six = on a side; moving = he's picked a front)
   pmBack: () => PM.on && PM.backing,                                  // Short steps (backing steps only)                                                  // Squeeze / stretch                               // Pushmi-pullyu (P1a: short only, no cart)
   longHorse: () => LONG.n > 0,                                        // Flank tuck, Body (need body sections)
   oneSkin: () => LONG.n > 0 && SKIN.on,                                // Relief (One skin only)
@@ -3046,7 +3046,7 @@ function pmTack() {   // the saddle (and rider) on the end he got on: his own bo
 function pmUpdate(dt) {
   if (!PM.on) return;
   if (PM.decide) {   // P5 joke (user): four legs only - six or more and he's definitely on a side
-    if (LONG.n > 0 || longBusy || !riderAdded || !PM.built) { PM.decide = false; const b = document.getElementById('pmDecide'); if (b) b.classList.remove('on'); }
+    if (LONG.n > 0 || longBusy || !riderAdded || !PM.built || Math.abs(state.v) >= 0.05) { PM.decide = false; const b = document.getElementById('pmDecide'); if (b) b.classList.remove('on'); }
     else { PM.riderBack = !PM.riderBack; pmTack(); }
   }
   if (PM.jog) {   // right = apart. Short: the waist moves. Past the stretch end (or with sections): a section snaps in / out
