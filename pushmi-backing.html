@@ -3033,8 +3033,8 @@ vec3 pmColour(vec3 col, vec3 p, float legW) {   // near the cut: the painted col
 uniform float uPmRound, uPmLegIn, uPmMeme, uPmTint;
 uniform vec3 uPmLegCol;
 float pmTw() {   // how far this vertex goes over to the smooth shoulder outline (P6)
-  float sx = smoothstep(0.15, 0.32, position.x) * (1.0 - smoothstep(0.78, 0.95, position.x)) * (1.0 - smoothstep(1.45, 1.6, position.y));
-  return max(uPmLegIn * max(sx, smoothstep(0.3, 0.5, aLegW)), uPmMeme * sx * (1.0 - smoothstep(0.55, 0.75, aLegW)));
+  float xe = mix(0.8, 1.05, 1.0 - smoothstep(0.85, 1.2, position.y)); float sx = smoothstep(0.15, 0.32, position.x) * (1.0 - smoothstep(xe, xe + 0.25, position.x)) * (1.0 - smoothstep(1.25, 1.55, position.y));   // (user: from the front it was half done) all of the chest front
+  return max(uPmLegIn * max(sx, smoothstep(0.3, 0.5, aLegW)), uPmMeme * sx * (1.0 - smoothstep(0.85, 0.95, aLegW)));   // standing pair: its skin and upper leg go in, only the lower leg comes out of the belly
 }
 vec3 pmTuckN(vec3 p) {   // the outline's normal there
   vec3 P = pmProf(p.x); P.x = min(P.x, 1.5); P.y = max(P.y, 0.8);
@@ -3120,9 +3120,15 @@ function pmSmoothProfile(at, legW) {   // top, belly, half width of his trunk ev
 // up there (bent normals, darker troughs). Growing: stretched skin - smoother, a touch lighter and glossier, faint lines
 // along the stretch. Nothing at rest. pmFold() = (folds, stretch, phase, -)
 const PM_FOLD_GLSL = `
-uniform float uPmFx, uPmT;
+uniform float uPmFx, uPmT, uPmLegFx;
 vec3 pmSide() { vec3 a = uPmClip.xyz; return normalize(vec3(-a.z, 0.0, a.x) + 1e-4); }
 vec4 pmFold() {
+  if (vLegW > 0.5) {   // P6 (user): while a pair goes up / comes out, the ripple and stretch run along its legs instead
+    if (abs(uPmLegFx) < 0.002) return vec4(0.0);
+    float ph = vPmW.y * 55.0 - uPmT * 9.0 * sign(uPmLegFx) + 0.6 * sin(dot(vPmW, pmSide()) * 11.0);
+    float irr = 0.6 + 0.4 * sin(vPmW.y * 19.0 + floor(ph / 6.2832) * 1.7);
+    return vec4(clamp(uPmLegFx, 0.0, 1.5) * irr, clamp(-uPmLegFx, 0.0, 1.5), ph, 0.0);
+  }
   float d = dot(uPmClip.xyz, vPmW) + uPmClip.w;
   if (d > 0.42 || d < -0.05 || vLegW > 0.5 || abs(uPmFx) < 0.002) return vec4(0.0);
   float near = 1.0 - smoothstep(0.02, 0.42, max(d, 0.0)), k = near * (1.0 - 2.0 * vLegW);
@@ -3131,9 +3137,9 @@ vec4 pmFold() {
   return vec4(clamp(uPmFx, 0.0, 1.5) * k * irr, clamp(-uPmFx, 0.0, 1.5) * k, ph, 0.0);
 }`;
 function pmClipPatch(mat, u) {
-  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound, uPmLegIn: { value: 0 }, uPmMeme: { value: 0 }, uPmTint: { value: 0 } };
+  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound, uPmLegIn: { value: 0 }, uPmMeme: { value: 0 }, uPmTint: { value: 0 }, uPmLegFx: { value: 0 } };
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmTint = u.uPmTint; sh.uniforms.uPmLegCol = PM_SMOOTH.uLegCol; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2;
+  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmTint = u.uPmTint; sh.uniforms.uPmLegFx = u.uPmLegFx; sh.uniforms.uPmLegCol = PM_SMOOTH.uLegCol; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2;
     // the coat's hair grain comes from the rest position, which the clone mirrors about the cut, so the grain reflected
     // there. The clone's grain now carries on from his (his frame continued past the cut: x -> 2W - x, z -> -z)
     if (sh.vertexShader.includes('vRest = position;')) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  if (uPmSide > 0.5 && uPmW < 100.0) vRest = vec3(2.0 * uPmW - vRest.x, vRest.y, -vRest.z);');
@@ -3196,7 +3202,7 @@ function pmFlip() {
   state.idle = false;
 }
 function pmSpring(dt) {
-  const r = LONG.n > 0 || dt <= 0 ? 0 : clamp((PM.K - PM.fxW0) / dt / PM_RATE, -1.5, 1.5), K = 70, C = 2 * 0.35 * Math.sqrt(K);
+  const r = LONG.n > 0 || dt <= 0 ? 0 : clamp((PM.W - PM.Wprev) / dt / PM_RATE, -1.5, 1.5), K = 70, C = 2 * 0.35 * Math.sqrt(K);
   PM.fxV = (PM.fxV || 0) + (K * (r - (PM.fx || 0)) - C * (PM.fxV || 0)) * dt; PM.fx = (PM.fx || 0) + PM.fxV * dt;
   if (Math.abs(PM.fx) < 1e-4 && Math.abs(PM.fxV) < 1e-3) { PM.fx = 0; PM.fxV = 0; }
   PM_SMOOTH.uFx.value = PM.fx; PM_SMOOTH.uT.value = state.time;
@@ -3226,6 +3232,13 @@ function pmLegsIn() {
   const hoof = sh => PM.sDir > 0 ? Math.min(1 / Math.max(sh, 0.001), 60) * sstep(0.0, 0.03, sh) : sstep(0.6, 1, sh);
   PM.hfC = hoof(PM.shC); PM.hfH = hoof(PM.shH);
   if (PM.uA) { PM.uA.uPmTint.value = tint(eH); PM.uB.uPmTint.value = tint(eC); }
+  {   // leg ripple: how fast each pair is going in (+) / coming out (-), eased
+    const rH = clamp(((PM.shHp ?? PM.shH) - PM.shH) / Math.max(dt_pm, 1e-3), -1.5, 1.5), rC = clamp(((PM.shCp ?? PM.shC) - PM.shC) / Math.max(dt_pm, 1e-3), -1.5, 1.5);
+    PM.shHp = PM.shH; PM.shCp = PM.shC;
+    PM.lfxH = damp(PM.lfxH || 0, rH, 6, dt_pm); PM.lfxC = damp(PM.lfxC || 0, rC, 6, dt_pm);
+    if (Math.abs(PM.lfxH) < 1e-3) PM.lfxH = 0; if (Math.abs(PM.lfxC) < 1e-3) PM.lfxC = 0;
+    if (PM.uA) { PM.uA.uPmLegFx.value = PM.lfxH; PM.uB.uPmLegFx.value = PM.lfxC; }
+  }
   // (user, 2026-12-09: like the two-legged horse meme) the standing pair walks in under the middle of him, as if two legs
   // hold up his whole body; he rounds out meanwhile, then the last pair goes up
   const meme = PM_MEME * e1;   // (user: going back to the four-legged spot as the last pair went up felt wrong) kept to the end
@@ -3272,7 +3285,7 @@ function pmUpdate(dt) {
   // how fast the waist moves goes through an underdamped spring (PM.fx: + shrinking, - growing) for the skin shading,
   // so the folds / stretch build up, overshoot and wobble out when he stops
   if (Math.abs(Math.min(PM.K, PM.Wmax) - PM.W) > 1e-6 || LONG.n) PM.K = PM.W;   // W set elsewhere (sections): the knob follows
-  const W0 = PM.K;
+  const W0 = PM.K; PM.Wprev = PM.W;
   PM.jogE = damp(PM.jogE || 0, PM.jog, 6, dt);
   if (!PM.jog && !(LONG.n > 0 || longBusy) && Math.abs(PM.jogE) > 1e-3) { PM.K = clamp(PM.K - PM.jogE * PM_RATE * dt, PM.Wmin, PM.Wmax + PM_QLEN); PM.W = Math.min(PM.K, PM.Wmax); }   // easing out after letting go
   if (PM.decide) {   // P5 joke (user): four legs only - six or more and he's definitely on a side
