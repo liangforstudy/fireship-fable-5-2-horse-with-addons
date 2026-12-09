@@ -707,6 +707,19 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
      then ease both halves to one shared middle outline (e.g. the average of the two) instead of each to its own, or
      the join steps. Colour where the halves meet: a library of transition patterns (straight split, soft fade,
      zigzag, spots, stripes...) drawn in the coat shader from the distance to the cut.
+   - Growing / shrinking must feel alive, not robotic (user, 2026-12-09) - as if the skin and the cells under it are
+     merging and compressing. Plan:
+     - Driven by how fast he is changing (rate of PM.shrink / the waist, signed), not by how far: still = calm skin.
+       The rate goes through a spring, so the effects build up, overshoot a little and settle when the squeeze stops.
+     - Speed eases in and out (no constant-speed slide), with small uneven pulses like muscles working.
+     - Shrinking: the skin folds - fold waves (crease bands round the body) that roll toward the cut and bunch up
+       there; fake shading in the coat shader (bent normals + darker troughs, lighter crests), deeper the faster he
+       shrinks, then they smooth out once he stops.
+     - Growing: the skin stretches and is under tension - smoother and tighter, a stretched sheen, faint lines along
+       the stretch, the waist thins a touch (the skin lags behind the growth, then catches up).
+     - When it stops: a soft jiggle / wobble that dies out.
+     - All dynamic in the coat shader (uniforms: rate, spring value, time) around the join, so it costs nothing at
+       rest. Same system later for the legs going up (folds at the shoulders) and the neck / seed stages.
    - Mouth parts (user, 2026-12-09): jaw, teeth, tongue and maw are planned later. They hang off the head bone so they
      shrink with the head (close the jaw before shrinking to the nose). Not a blocker for P6.
    - See-through feature (user, 2026-12-09, a feature, not a joke): there is no tube at normal length. During the P6
