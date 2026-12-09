@@ -1375,3 +1375,4 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   markup block. The same patch is in both pushmi forks, byte for byte.
 - Tests: pmtrans1.js (new) on pushmi-pullyu.html 28 s and pushmi-backing.html 27 s, pushmi1.js 14 s, showhidden1.js
   on pushmi-pullyu.html 45 s and pushmi-backing.html 43 s - all passed. Mid-Wipe screenshots checked by eye.
+- **Pushmi-pullyu seal crawl** (pushmi-seal.html, 1.8.8-Seal, user 2026-12-09): legless he moves like a seal on land instead of the old even wiggle - lunge (leading end + chest + neck rear up, body surges forward), lands on the chest, middle humps up (both halves arch about the waist as mirror images, PM.arch / pmArchM) and drags the back end in; lifted so the lowest end stays on the ground; about one galumph a second at full crawl. Test pmseal1.js (~50 s), pmcrawl1.js (~22 s).

@@ -218,3 +218,7 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
 - pushmi1.js - pushmi-pullyu.html P1a: toggle on / off, the back front stands mirrored behind him, its planted hooves slip
   no more than his own front hooves at walk / trot / canter / gallop, it steps, no NaN, back on all fours after Stand,
   sections / cart unavailable while on and it unavailable with a section. ~18 s.
+
+## Pushmi seal crawl (pushmi-seal.html, stepped copy saved as seal.html)
+- pmseal1.js - legless seal galumph: phase / tip / arch / sink / surge per frame, side views /tmp/seal0..11.png; stopping
+  (slip < 1 cm a frame, arch back to 0), backing up flips the leading end, Pushmi off resets. ~50 s.
