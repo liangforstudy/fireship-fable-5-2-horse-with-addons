@@ -1595,6 +1595,9 @@ function homeWorld(L, out, tAhead = 0, lead = 0) {
   if (L.front) {   // front hooves are placed in the chest's frame: rotated about the withers by part of the bend
     const b = (state.bend + state.bendRate * tAhead) * FRONT_SHARE, cb = Math.cos(b), sb = Math.sin(b), dx = lx - WX;
     lx = WX + cb * dx + sb * lz; lz = -sb * dx + cb * lz;
+    // P6 (user, 2026-12-09): squeezed past the old closest point, his front hooves tuck in underneath him, in between
+    // the back pair's legs (which go round the outside)
+    if (PM.on && !LONG.n && PM.W > PM.Wsq) lz -= Math.sign(L.home.z) * PM_NARROW * sstep(PM.Wsq, PM.Wmax, PM.W);
   }
   // standing turns: the outside leg crosses over in front of the inside one, the inside leg steps out
   const ce = state.cross[L.front ? 0 : 1], si = state.crossIn[L.front ? 0 : 1];
@@ -5779,7 +5782,7 @@ canvas.addEventListener('pointerup', e => {
 // middle, the body stays as it is. Later: past the stretch end a leg pair snaps in (long pushmi-pullyu), past the
 // squeeze end the legs go into the body (P6, down to a seed).
 const PM_CROUCH = 0.16;
-const PM_WIDE = 0.11;
+const PM_WIDE = 0.11, PM_NARROW = 0.08;   // back pair out / his front hooves in (P6 squeeze)
 const SHORT_K = 0.6, SHORT_MAX = 0.85, SHORT_TMIN = 0.32;   // Short steps: step length share, longest step (m), quickest stride (s)    // squeezed short: the back pair's hooves this much further out than his (m)  // P4: how far both halves sink while one rears (m)
 const PM_RATE = 0.35;   // waist movement at full push, m/s
 const PM_SNAP = 2.5;    // body sections a second at full push
