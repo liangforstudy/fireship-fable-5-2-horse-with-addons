@@ -3163,16 +3163,16 @@ const PM_KICK_W = 0.15;   // P6: waist past this = too short for the saddle (shr
 // P6 step 2 (user, 2026-12-09): legs up into the body, one end's pair, then the other's (PM.first: 'back' = the clone's
 // end first, 'front' = his). Each pair: below the shoulder joint the leg scales down (L.shr) while that end sinks so
 // the hoof stays on the ground, until the chest rests on the ground (PM_LEGIN_D), then the rest goes up into the body.
-// One end down and the other still up tips the body, at most PM_TILT; the rest of the difference = the standing pair
-// bends (its IK goal stays on the ground).
+// The first pair goes up with the body level (he balances / runs on the other two); the second pair sinks him.
 const PM_QLEN = 0.7, PM_LEGIN_L = 1.17, PM_LEGIN_D = 0.76, PM_TILT = 14 * Math.PI / 180, PM_SHOULDER_X = 0.68;
 function pmLegsIn() {
   const s = PM.shrink, e1 = sstep(0.2, 0.33, s), e2 = sstep(0.27, 0.4, s);
   const eC = PM.first === 'front' ? e2 : e1, eH = PM.first === 'front' ? e1 : e2;
   PM.shC = 1 - 0.999 * eC; PM.shH = 1 - 0.999 * eH;
-  let dC = Math.min(PM_LEGIN_D, eC * PM_LEGIN_L), dH = Math.min(PM_LEGIN_D, eH * PM_LEGIN_L);
-  const lev = Math.max(0.2, PM_SHOULDER_X - PM.W), mx = 2 * lev * Math.sin(PM_TILT);
-  if (dC - dH > mx) dH = dC - mx; else if (dH - dC > mx) dC = dH - mx;
+  // (user, 2026-12-09: he can still run on 2 legs) - the first pair just goes up, the body stays level on the other
+  // pair; only the second pair lowers him, both ends together, until he lies on the ground
+  let dC = Math.min(PM_LEGIN_D, e2 * PM_LEGIN_L), dH = dC;
+  const lev = Math.max(0.2, PM_SHOULDER_X - PM.W);
   PM.sink = (dC + dH) / 2; PM.th = Math.asin(clamp((dC - dH) / (2 * lev), -1, 1));
 }
 function pmTiltM(m) {   // the sink / tip as one matrix in horse space: about the waist (T_W, 1.30), down by T_s
