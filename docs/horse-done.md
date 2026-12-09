@@ -1229,3 +1229,11 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 
 ## Loading screen text size (straight on main, 2026-12-08)
 - Title auto-fit capped at 30 px (was 64 px, too big on PC; 50 px first, then 30 px at the user's request); title letter spacing back to the original .08em. iPhone size unchanged by the cap. Checked with Playwright screenshots (PC 1864x920: 30 px; iPhone 390 wide: 12.9 px).
+
+## Crossing and leg fixes (straight on main, 2026-12-09)
+- Leg-pair guard: partner legs (both fronts / both hinds) never land on the same beat; the second hoof waits until it is ~0.1 stride behind (no floaty bound).
+- Gallop away after crossing: the side-wall check ignores stretches of his body running across his line, so the stretch under his back no longer holds him at a walk.
+- Stacks of 3+: each layer resting sinks onto the rested layer under it (hop `depth`), instead of standing upright on air.
+- Figure 8: before deciding there's no way round, he looks wider (±1.6 rad) for a way he can brake into, instead of going across.
+- Several bodies in the way: stretches up to 2.6 m apart count as one jump (was 2.2 m, so 2.2-2.6 m gaps were neither a single jump nor room to land); widest jump 7 m (was 4.5).
+- Tests: crossdown1 30 s, crossmore1 128 s, corner1 (10 sections) 32 s, trans1 10 s - all passed.
