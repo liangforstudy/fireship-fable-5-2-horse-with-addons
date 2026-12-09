@@ -602,6 +602,7 @@ function benchCam(aspect) {   // the camera to draw this frame with (single view
   BENCH.lastT.lerpVectors(tw.tgt, BENCH.tgt[v], k); BENCH.curOrb = { ...o }; return d;
 }
 function drawView() {
+  pmPlanes();   // 1.8.8-Pushmi: the waist cut follows the horse as drawn (also a replayed frame)
   if (!BENCH.on) { renderer.render(scene, camera); BENCH.last = camera; return; }
   const W = viewEl.clientWidth || innerWidth, H = viewEl.clientHeight || innerHeight;
   if (BENCH.view !== 'split') {
@@ -2902,15 +2903,22 @@ function pmSet(on) {
   refreshAvail();
 }
 const _pmA = new V3(), _pmB = new V3(), _pmT = new V3();
+// the waist cut, from where his body is right now. Run each frame before drawing too: replay (Dev > Replay) puts back
+// recorded poses without simulating, so the planes must come from the replayed horse, not the live one.
+function pmPlanes(upd = true) {
+  if (!PM.on) return;
+  if (upd) horse.updateMatrixWorld();
+  PM.nW.set(1, 0, 0).transformDirection(horse.matrixWorld); PM.pW.set(PM.W, 0, 0).applyMatrix4(horse.matrixWorld);
+  const d0 = PM.nW.dot(PM.pW), ov = 0.012;   // the halves overlap by 2.4 cm so the waist never opens a crack when he bends
+  PM.plane.set(PM.nW, -(d0 - ov)); PM.planeB.set(_pmT.copy(PM.nW).negate(), d0 + ov);
+}
 function pmUpdate(dt) {
   if (!PM.on) return;
   // its frame: his, turned round about the waist
   PM.M.makeRotationY(Math.PI).setPosition(2 * PM.W, 0, 0);
   PM.root.matrix.multiplyMatrices(horse.matrixWorld, PM.M); PM.root.matrixWorld.copy(PM.root.matrix);
   PM.root.matrixWorld.decompose(_pmA, PM.q, _pmB); PM.qi.copy(PM.q).invert();
-  PM.nW.set(1, 0, 0).transformDirection(horse.matrixWorld); PM.pW.set(PM.W, 0, 0).applyMatrix4(horse.matrixWorld);
-  const d0 = PM.nW.dot(PM.pW), ov = 0.012;   // the halves overlap by 2.4 cm so the waist never opens a crack when he bends
-  PM.plane.set(PM.nW, -(d0 - ov)); PM.planeB.set(_pmT.copy(PM.nW).negate(), d0 + ov);
+  pmPlanes(false);
   for (const n of ['femL', 'femR']) B[n].scale.setScalar(0.001);   // his hind legs fold away to the hip (behind the cut), so a swinging hoof can't poke through the waist
   B.femL.updateMatrixWorld(true); B.femR.updateMatrixWorld(true);
   for (let i = 0; i < boneList.length; i++) { const a = boneList[i], c = PM.list[i]; c.position.copy(a.position); c.quaternion.copy(a.quaternion); c.scale.copy(a.scale); }

@@ -1258,3 +1258,5 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - Hot spots: drawer UI (Long horse section: button + hints, data-when on the section buttons and the cart), the end of
   updateHorse (pmUpdate), solveLeg / applyLeg signatures (default = his own frame, no change for him).
 - Tests: pushmi1.js (new) 18 s, showhidden1.js on pushmi-pullyu.html 51 s - all passed.
+- Fix (user's screenshot, 2026-12-09): in Dev > Replay the back half vanished (only its head, mane and hooves showed) -
+  the waist cut was still taken from the live horse. pmPlanes() now runs in drawView, from the horse as drawn.
