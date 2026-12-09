@@ -1547,7 +1547,7 @@ const _pS = new V3(), _gS = new V3(), _p = new V3(), _g = new V3(), _t = new V3(
 /* Solve one leg toward a hoof target `g` (horse space, bottom-centre of the hoof).
    psi = hoof pitch, thPas = pastern angle, kappa = knee fold (front). Returns how far the leg over-reaches. */
 function solveLeg(L, g, psi, thPas, kappa, swing, F = horse) {   // F: the frame g is in (1.8.8-Pushmi: the back head's front)
-  if (L.shr !== undefined && L.shr < 0.999) {   // P6 step 2: the leg below the shoulder joint is scaled by L.shr - aim the full-size chain at the goal pulled out by 1 / shr
+  if (L.shr !== undefined && Math.abs(L.shr - 1) > 0.001) {   // P6 step 2: the leg below the shoulder joint is scaled by L.shr - aim the full-size chain at the goal pulled out by 1 / shr
     _pS.setFromMatrixPosition(L.bones[1].matrixWorld); F.worldToLocal(_pS); g = _gS.copy(g).sub(_pS).divideScalar(L.shr).add(_pS);
   }
   if (L.slide) { if (g !== _gS) g = _gS.copy(g); g.x += L.slide; }   // P6: the leg below the shoulder joint is moved L.slide toward the waist (pmShrLeg) - solve the unmoved chain for the goal moved back
@@ -1742,7 +1742,8 @@ function solveAllLegs() {
       L.gNow.copy(_g); horse.worldToLocal(_g);
     }
     L.glideW = 1; if (L.front) { L.shr = PM.on && !LONG.n ? PM.shH : 1; L.hf = PM.on && !LONG.n ? PM.hfH ?? 1 : 1; }
-    const over = solveLeg(L, _g, psi, thPas, kappa, swing);
+    let over = solveLeg(L, _g, psi, thPas, kappa, swing);
+    if (L.front && L.shr < 0.999) { over = 0; L.glideW = 0; }   // P6: a pair going up into the body isn't meant to reach the ground (its 'over-reach' was sinking his whole body)
     if (L.front && wFK > 0) {                          // rearing: forelegs fold up and paw
       const paw = Math.sin(state.time * 7 + (L.s > 0 ? 0 : 2.2)) * state.rearR;
       for (let i = 0; i < 6; i++) {
@@ -2941,7 +2942,7 @@ function pmBuild() {
     const L = makeLeg(i, true, s), x = s > 0 ? 'R' : 'L';
     L.bones = ['scap', 'hum', 'rad', 'can', 'pas', 'hoof'].map(n => PM.bones[n + x]); L.restPos = L.bones[0].position.clone();
     L.slot = s > 0 ? 2 : 3;   // its right legs are on his left: they take the hind left / right beats
-    L.lock = new V3(); L.p0 = new V3(); L.stance = true; L.sw = 0; L.init = false; PM.legs.push(L);
+    L.lock = new V3(); L.p0 = new V3(); L.stance = true; L.sw = 0; L.init = false; L.F = root; PM.legs.push(L);
   }
   PM.built = true;
 }
@@ -3220,11 +3221,15 @@ function pmShrLeg(L) {   // the leg below the shoulder joint scaled down, and th
   b.scale.setScalar(L.shr);
   // P6 (user's Shape view shots: shoulder bulges) the shoulder blade stays home; only the leg from the shoulder joint down
   // moves L.slide toward the waist (body -x, turned into the shoulder blade's own frame)
-  b.position.copy(L.hp0); if (L.slide) b.position.add(_slV.set(-L.slide, 0, 0).applyQuaternion(_slQ.copy(L.bones[0].quaternion).invert())); L.bones[5].scale.setScalar(Math.max(0.001, L.hf ?? 1));   // the hoof grows last   // (drawing the joint up too smeared the dark leg colour over his chest - left out)
+  b.position.copy(L.hp0);
+  if (L.slide) {   // along the same frame the goal was moved in (his: the horse, the clone: its root), into the shoulder blade's frame
+    const F = L.F || horse; F.getWorldQuaternion(_slQ); _slV.set(-L.slide, 0, 0).applyQuaternion(_slQ);
+    L.bones[0].getWorldQuaternion(_slQ); b.position.add(_slV.applyQuaternion(_slQ.invert()));
+  } L.bones[5].scale.setScalar(Math.max(0.001, L.hf ?? 1));   // the hoof grows last   // (drawing the joint up too smeared the dark leg colour over his chest - left out)
 }
 const _slV = new V3(), _slQ = new THREE.Quaternion();
 let dt_pm = 1 / 60;
-const PM_CRAWL_V = 0.28, PM_MEME = 1.0, PM_HOOF_X = 0.6, PM_SLIDE = 1.0;   // (user: both halves a mirror image from the side) hooves right under the waist; the leg's top slides that far toward it   // legless wiggle, m/s at most
+const PM_LAG = 0.1, PM_CRAWL_V = 0.28, PM_MEME = 1.0, PM_HOOF_X = 0.6, PM_SLIDE = 1.0;   // (user: both halves a mirror image from the side) hooves right under the waist; the leg's top slides that far toward it   // legless wiggle, m/s at most
 function pmLegsIn() {
   const s = PM.shrink, e1 = sstep(0.2, 0.3, s), e2 = sstep(0.31, 0.4, s);
   const eC = PM.first === 'front' ? e2 : e1, eH = PM.first === 'front' ? e1 : e2;
@@ -3356,6 +3361,7 @@ function pmUpdate(dt) {
   B.femL.updateMatrixWorld(true); B.femR.updateMatrixWorld(true);
   for (let i = 0; i < boneList.length; i++) { const a = boneList[i], c = PM.list[i]; c.position.copy(a.position); c.quaternion.copy(a.quaternion); c.scale.copy(a.scale); }
   if (LONG.hipsMoved) { PM.bones.hips.position.copy(HIPS_REST); PM.bones.hips.quaternion.identity(); }
+  for (const L of PM.legs) L.bones[0].position.copy(L.restPos);   // its shoulder blades back home before its legs are solved (the copy gave it his, slid by his own legs' reach)
   pmLook(dt);
   if (PM.neckBob) { B.neck1.rotation.z += 0.16 * PM.neckBob; B.neck2.rotation.z -= 0.08 * PM.neckBob; B.head.rotation.z -= 0.06 * PM.neckBob; }   // his (leading) neck only, after the clone copied his pose
   if (rw <= 0 && !LONG.n && (PM.T_s > 1e-5 || Math.abs(PM.T_th) > 1e-6 || Math.abs(PM.T_yw) > 1e-6 || Math.abs(PM.T_dx) > 1e-6)) {   // P6 step 2: the clone's body gets the same sink / tip, in its own (turned round) frame: P^-1 T P T^-1
@@ -3404,13 +3410,13 @@ function pmUpdate(dt) {
     // quicker; at canter / gallop a quick braced diagonal scramble (a horse can't canter backwards), steps capped at
     // SHORT_MAX and no faster than SHORT_TMIN a stride, so past that the planted hooves get dragged a little (slide)
     const sh = bk && PM.short, T_ = sh ? PM.shT : G.T, D_ = sh ? PM.shD : G.duty;
-    const p = sh ? frac(PM.ph - (L.slot === 2 ? 0 : 0.5)) : frac(state.phase - G.off[slot]);
+    const p = sh ? frac(PM.ph - (L.slot === 2 ? 0 : 0.5)) : frac(state.phase - G.off[slot] - (bk && state.gait <= 2 ? PM_LAG : 0));   // (user: walk sounded wrong, both ends planting at once) a backing diagonal lands a little after his front hoof
     let psi = 0, thPas = 0, kappa = 0;
     if (moving) {
       const want = p < D_;
       if (L.stance && !want) { L.stance = false; L.p0.copy(L.lock); }
       if (!L.stance) {
-        if (want) { L.stance = true; L.lock.y = 0; }
+        if (want) { L.stance = true; L.lock.y = 0; hoofSound(0.25 + 0.75 * clamp(Math.abs(state.v) / 9, 0, 1)); }   // its hooves are heard too
         else {
           const sw = (p - D_) / (1 - D_), e = sw * sw * (3 - 2 * sw), left = (1 - sw) * (1 - D_) * T_;
           // landing half a stance's body travel ahead of home; with Short steps the planted hoof also slides along by
@@ -3452,7 +3458,8 @@ function pmUpdate(dt) {
     if (L.stance && state.rearR > 0) { kappa += 38 * D2R * state.rearR; thPas += 14 * D2R * state.rearR; }   // P4: braced under the load (user: they bend)
     _pmA.copy(L.lock); PM.root.worldToLocal(_pmA);
     L.shr = PM.shC; L.hf = PM.hfC;
-    solveLeg(L, _pmA, psi, thPas, kappa, !L.stance, PM.root);
+    const ovr = solveLeg(L, _pmA, psi, thPas, kappa, !L.stance, PM.root);
+    if (ovr > 0 && L.slide > 0 && L.stance) { L.shr = Math.min(1.12, 1 + ovr / 1.1); solveLeg(L, _pmA, psi, thPas, kappa, false, PM.root); }   // P6: slid to the middle it can fall a few cm short - the leg stretches a touch
     applyLeg(L, PM.qi); pmShrLeg(L);
   }
   PM.list[0].parent.updateMatrixWorld(true);
