@@ -3031,10 +3031,20 @@ vec3 pmColour(vec3 col, vec3 p, float legW) {   // near the cut: the painted col
   return mix(col, sm, near);
 }
 uniform float uPmRound, uPmLegIn, uPmMeme;
-vec3 pmTuck(vec3 p) {   // P6 (user's shot, 2026-12-09): a folded-up leg's leftovers (shoulder points sticking out) go under the trunk's skin
-  vec3 P = pmProf(p.x); P.y = max(P.y, 0.8);   // the belly line, not the elbows' bulge below it
+float pmTw() {   // how far this vertex goes over to the smooth shoulder outline (P6)
+  float sx = smoothstep(0.15, 0.32, position.x) * (1.0 - smoothstep(0.78, 0.95, position.x)) * (1.0 - smoothstep(1.45, 1.6, position.y));
+  return max(uPmLegIn * max(sx, smoothstep(0.3, 0.5, aLegW)), uPmMeme * sx * (1.0 - smoothstep(0.55, 0.75, aLegW)));
+}
+vec3 pmTuckN(vec3 p) {   // the outline's normal there
+  vec3 P = pmProf(p.x); P.x = min(P.x, 1.5); P.y = max(P.y, 0.8);
   float c = 0.5 * (P.x + P.y), ry = max(0.5 * (P.x - P.y), 0.05), rz = max(P.z, 0.05);
-  vec2 d = vec2((p.y - c) / ry, p.z / rz); float l = length(d); if (l > 0.82) d *= 0.82 / l;
+  return normalize(vec3(0.0, (p.y - c) / (ry * ry), p.z / (rz * rz)) + 1e-5);
+}
+vec3 pmTuck(vec3 p, float lw) {   // P6: a smooth trunk outline round the shoulders - skin goes onto it, leg parts well inside it
+  vec3 P = pmProf(p.x); P.x = min(P.x, 1.5); P.y = max(P.y, 0.8);   // the back line (not the neck rising above it), the belly line (not the elbows)
+  float c = 0.5 * (P.x + P.y), ry = max(0.5 * (P.x - P.y), 0.05), rz = max(P.z, 0.05);
+  vec2 d = vec2((p.y - c) / ry, p.z / rz); float l = max(length(d), 1e-4);
+  d *= mix(1.0, 0.5, smoothstep(0.3, 0.6, lw)) / l;
   return vec3(p.x, c + d.x * ry, d.y * rz);
 }
 vec3 pmRound(vec3 p, float legW) {   // P6 (user, 2026-12-09): his trunk gets rounder as the first pair goes up, before the last pair does
@@ -3124,7 +3134,8 @@ function pmClipPatch(mat, u) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLegW;\nvarying float vLegW;\nvarying vec3 vPmW;\n' + PM_SMOOTH.glsl)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  { float pu = (position.x - uPmW) / PM_SD; if (pu < 1.0 && pu > -1.0 && aLegW < 0.5) { objectNormal.x *= mix(1.0, clamp(pu, 0.0, 1.0), 1.0 - 2.0 * aLegW); objectNormal = normalize(objectNormal); } }')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = pmSmooth(transformed, aLegW);\n#ifdef USE_SKINNING\n  vec3 pmRest = pmRound(transformed, aLegW); transformed = pmRest;   // the body only (ears / eyes share the coat but sit in their bone\'s own space)\n#endif')
-      .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n#ifdef USE_SKINNING\n  if ((uPmLegIn > 0.0 || uPmMeme > 0.0) && position.x > 0.15 && (aLegW > 0.005 || position.y < 1.0)) {   // folded pair: its leg / shoulder vertices ride the chest bone, tucked inside the trunk\n    vec4 pc = bindMatrixInverse * getBoneMatrix(' + boneIndex.chest.toFixed(1) + ') * bindMatrix * vec4(pmRound(pmTuck(pmRest), 0.0), 1.0);\n    float tw = max(uPmLegIn * smoothstep(0.005, 0.3, aLegW), uPmMeme * smoothstep(0.005, 0.12, aLegW) * (1.0 - smoothstep(0.3, 0.55, aLegW)));   // folded pair: all of it; standing pair slid to the middle: only its shoulder skin stays home\n    tw = max(tw, uPmLegIn * (1.0 - smoothstep(0.82, 1.0, position.y)) * smoothstep(0.25, 0.35, position.x));   // + the elbow bulge of the trunk skin\n    transformed = mix(transformed, pc.xyz, tw);\n  }\n#endif')
+      .replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\n#ifdef USE_SKINNING\n  if ((uPmLegIn > 0.0 || uPmMeme > 0.0) && position.x > 0.15) { float tn = pmTw(); if (tn > 0.0) objectNormal = normalize(mix(objectNormal, (bindMatrixInverse * getBoneMatrix(' + boneIndex.chest.toFixed(1) + ') * bindMatrix * vec4(pmTuckN(position), 0.0)).xyz, tn)); }\n#endif')
+      .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n#ifdef USE_SKINNING\n  if ((uPmLegIn > 0.0 || uPmMeme > 0.0) && position.x > 0.15) {   // folded pair: its leg / shoulder vertices ride the chest bone, tucked inside the trunk\n    vec4 pc = bindMatrixInverse * getBoneMatrix(' + boneIndex.chest.toFixed(1) + ') * bindMatrix * vec4(pmRound(pmTuck(pmRest, aLegW), 0.0), 1.0);\n    float tw = pmTw();   // folded pair: legs in + skin smoothed; standing pair: only its skin smoothed\n    transformed = mix(transformed, pc.xyz, tw);\n  }\n#endif')
       .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\n  vColor.rgb = pmColour(vColor.rgb, position, aLegW);\n#endif')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvLegW = aLegW; vPmW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip;\nvarying float vLegW;\nvarying vec3 vPmW;\n' + PM_FOLD_GLSL)
@@ -3203,7 +3214,7 @@ function pmLegsIn() {
   PM.shC = 1 - 0.999 * eC; PM.shH = 1 - 0.999 * eH;
   // (user, 2026-12-09: like the two-legged horse meme) the standing pair walks in under the middle of him, as if two legs
   // hold up his whole body; he rounds out meanwhile, then the last pair goes up
-  const meme = PM_MEME * e1 * (1 - sstep(0.4, 0.9, e2));
+  const meme = PM_MEME * e1;   // (user: going back to the four-legged spot as the last pair went up felt wrong) kept to the end
   PM.memeC = PM.first === 'front' ? meme : 0; PM.memeH = PM.first === 'front' ? 0 : meme;
   const sl = Math.max(0, PM_SHOULDER_X - PM.W) * PM_SLIDE;   // (user's mockup, 2026-12-09: straight legs down from the middle of the belly) the whole leg slides to the waist
   for (const L of legs) if (L.front) L.slide = sl * PM.memeH; for (const L of PM.legs) L.slide = sl * PM.memeC;
@@ -5436,7 +5447,8 @@ function updateHorse(dt) {
   const cornerCmd = CORNER.H ? cornerUpdate(dt) : null;   // 1.7.10-Long: cornered by his own body (wall-following)
   const target = (state.rear >= 0 || state.pendingRear) ? 0 : CORNER.R ? -BACKV : CORNER.H ? CORNER.H.v : Math.min(GAITS[state.gait].v, CORNER.fenceV ?? 99, CORNER.hump && CORNER.slow ? GAITS[1].v : 99), v0 = state.v;   // hump: walk while his body crosses itself
   const acc = (target > state.v ? 1.3 + state.v * 0.4 : 2.4 + state.v * 0.55) * (slowing() ? 2.3 : 1);
-  const tgtC = PM.on && PM.crawl > 0 ? Math.sign(target) * Math.min(Math.abs(target), lerp(Math.abs(target), PM_CRAWL_V, PM.crawl)) : target;   // P6: legless = a slow wiggle
+  const e2v = PM.on && !LONG.n ? sstep(0.31, 0.4, PM.shrink) : 0, vCap = PM_CRAWL_V + 12 * (1 - e2v) * (1 - e2v);   // (user: 40 km/h on stubs is impossible) slower as the last pair shortens
+  const tgtC = e2v > 0 ? Math.sign(target) * Math.min(Math.abs(target), vCap) : target;   // P6: legless = a slow wiggle
   state.v = state.v < tgtC ? Math.min(tgtC, state.v + acc * dt) : Math.max(tgtC, state.v - acc * dt);
   state.accel = damp(state.accel, (state.v - v0) / dt, 6, dt);
   // The FRONT steers (headF); the body (yaw = hips->withers line) follows. bend = headF - yaw.
@@ -5481,7 +5493,7 @@ function updateHorse(dt) {
   state.bend = state.headF - state.yaw; state.bendRate = (state.bend - b0) / dt;
   state.omega = yawRate;
   // standing turns pivot about the hips (Back pivots) or the withers (Front first): move the root so that point stays put
-  const pf = state.pivotFront && state.spookT < 0, px = (1 - mv) * (pf ? WX : HX);
+  const pf = state.pivotFront && state.spookT < 0, pmP = PM.on && !LONG.n && Math.max(PM.memeH || 0, PM.memeC || 0) > 0.3, px = (1 - mv) * (pmP ? PM.W + (PM.dx || 0) : pf ? WX : HX);   // P6: on two legs (or none) he spins on the spot about his waist
   // how fast each end is moving sideways (body frame) decides how much its legs cross
   const latF = yawRate * (WX - px) + state.bendRate * FRONT_SHARE * 0.6, latH = yawRate * (HX - px);
   for (const [k, lat] of [[0, latF], [1, latH]]) {
