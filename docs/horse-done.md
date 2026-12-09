@@ -1260,3 +1260,10 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - Tests: pushmi1.js (new) 18 s, showhidden1.js on pushmi-pullyu.html 51 s - all passed.
 - Fix (user's screenshot, 2026-12-09): in Dev > Replay the back half vanished (only its head, mane and hooves showed) -
   the waist cut was still taken from the live horse. pmPlanes() now runs in drawView, from the horse as drawn.
+
+## Pushmi-pullyu P1b step 1 - drag to squeeze / stretch (pushmi-pullyu.html 1.8.8-Pushmi, 2026-12-09)
+- Drag the back head (head, neck or chest) toward him to pull the halves closer, away to stretch them: the waist PM.W
+  moves between -0.42 and +0.06 (was fixed at -0.26). The camera doesn't orbit while dragging; a second touch is
+  ignored. The back front's hooves step back under it as the waist moves.
+- Hot spots: canvas pointer handlers (capture listeners on the view, before OrbitControls / the bench ones).
+- Tests: pushmi1.js passed; drag checked by hand in headless Chrome (mouse drag both ways, camera unmoved).

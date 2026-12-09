@@ -290,7 +290,7 @@ document.addEventListener('pointerdown', e => {
     <h2>Long horse</h2>
     <div class="row"><span>Body sections</span><button id="lm10" data-when="noPm">−10</button><button id="lm1" data-when="noPm">−</button><b id="longN">0</b><button id="lp1" data-when="noPm">+</button><button id="lp10" data-when="noPm">+10</button></div>
     <div class="row"><button id="pmBtn" class="pill" data-when="pmOk">Pushmi-pullyu</button></div>
-    <p class="hint">Pushmi-pullyu: a head at both ends. His back half is a second front facing the other way and walks backwards behind him.</p>
+    <p class="hint">Pushmi-pullyu: a head at both ends. His back half is a second front facing the other way and walks backwards behind him. Drag the back head toward him to squeeze the two halves together, away to stretch them apart.</p>
     <p class="hint" data-why="pmOk">Pushmi-pullyu (for now): only without body sections and without the cart.</p>
     <p class="hint" data-why="noPm">Body sections with the pushmi-pullyu come next (grow / shrink each end).</p>
     <div class="row"><span>Legs</span><b id="longOrder">F B</b></div>
@@ -2859,7 +2859,7 @@ function camTarget(out) {   // the camera follows whoever you steer; switching e
 // frame (head, neck, chest...), then its forelegs get their own IK and footfalls: they take the hind legs' beats
 // and walk backwards (planted hooves stay put in the world). Lead switching, steering modes, Giddy up!, sections
 // and the waist hitch are later phases (docs/horse-roadmap.md, "Pushmi-pullyu").
-const PM = { on: false, built: false, W: -0.26, root: null, bones: {}, list: [], legs: [], hide: [], tailMeshes: [], M: new THREE.Matrix4(),
+const PM = { on: false, built: false, W: -0.26, Wmin: -0.42, Wmax: 0.06, root: null, bones: {}, list: [], legs: [], hide: [], tailMeshes: [], M: new THREE.Matrix4(),
   plane: new THREE.Plane(), planeB: new THREE.Plane(), nW: new V3(), pW: new V3(), q: new THREE.Quaternion(), qi: new THREE.Quaternion(), noClip: new THREE.Plane(new V3(0, 1, 0), 1e6) };
 function pmBuild() {
   const root = new THREE.Group(); root.matrixAutoUpdate = false; scene.add(root); PM.root = root;
@@ -5513,6 +5513,42 @@ canvas.addEventListener('pointerup', e => {
   if (!downAt) return; const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); downAt = null;
   if (moved < 6) { setPointer(e); if (overHorse()) rearUp(); }
 });
+// 1.8.8-Pushmi: drag the back head (or its chest) toward his front to pull the two halves closer, away to stretch them
+// apart. P1b step 1: the waist moves smoothly between PM.Wmin and PM.Wmax. Next: stretched past the far end a leg pair
+// snaps in (long pushmi-pullyu), squeezed past the near end the legs go into the body (P6, down to a seed).
+const PMD = { id: -1, off: 0, y: 0, plane: new THREE.Plane(), hit: new V3(), was: true };
+function pmPick() {
+  if (!PM.on || !PM.built) return null;
+  raycaster.setFromCamera(pointer, camera);
+  for (const [n, rad] of [['head', 0.3], ['neck', 0.32], ['chest', 0.42]]) {
+    PM.bones[n].getWorldPosition(_t);
+    if (raycaster.ray.distanceSqToPoint(_t) < rad * rad) return n;
+  }
+  return null;
+}
+function pmDragX(e) {   // where the pointer is along his body (horse space x), on a level plane at the grab height
+  setPointer(e); raycaster.setFromCamera(pointer, camera);
+  if (!raycaster.ray.intersectPlane(PMD.plane, PMD.hit)) return null;
+  return horse.worldToLocal(PMD.hit).x;
+}
+viewEl.addEventListener('pointerdown', e => {
+  if (PMD.id >= 0) { e.stopPropagation(); return; }   // a stray extra touch while dragging him: ignored
+  if (e.target !== canvas) return;
+  setPointer(e); const n = pmPick(); if (!n) return;
+  e.stopPropagation(); e.preventDefault(); initAudio();
+  PM.bones[n].getWorldPosition(_t); PMD.plane.set(YA, -_t.y);
+  const xc = PM.root.worldToLocal(_t.clone()).x, xh = pmDragX(e); if (xh === null) return;
+  PMD.xc = xc; PMD.off = PM.W - (xh + xc) / 2; PMD.id = e.pointerId; PMD.was = controls.enabled; controls.enabled = false;
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  canvas.style.cursor = 'grabbing';
+}, true);
+viewEl.addEventListener('pointermove', e => {
+  if (e.pointerId !== PMD.id) return; e.stopPropagation();
+  const xh = pmDragX(e); if (xh === null) return;
+  PM.W = clamp((xh + PMD.xc) / 2 + PMD.off, PM.Wmin, PM.Wmax);
+}, true);
+const pmDragEnd = e => { if (e.pointerId !== PMD.id) return; e.stopPropagation(); PMD.id = -1; controls.enabled = PMD.was; canvas.style.cursor = ''; downAt = null; };
+viewEl.addEventListener('pointerup', pmDragEnd, true); viewEl.addEventListener('pointercancel', pmDragEnd, true);
 // size from the viewer, and draw straight away: setSize clears the canvas, so without this it blinks on every resize
 function resizeView() {
   const w = viewEl.clientWidth || innerWidth, h = viewEl.clientHeight || innerHeight;

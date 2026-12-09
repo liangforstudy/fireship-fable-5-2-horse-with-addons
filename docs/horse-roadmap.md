@@ -656,8 +656,10 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
 
 **Phases (each pushed live in the fork so the user can try it):**
 1. **P1 - Second front, standing and walking forward.** P1a (short 1 + 1) DONE 2026-12-09, see horse-done.md.
-   Still open, **P1b - long pushmi-pullyu**: body sections with the pushmi-pullyu, each end's own grow / shrink-by-N
-   buttons (uneven halves), back-half section pairs facing backwards and walking in reverse stride; One skin with a
+   Still open, **P1b - long pushmi-pullyu**: body sections with the pushmi-pullyu, grown / shrunk by dragging an end
+   (user's pick 2026-12-09, option 2: no buttons; past the stretch limit a whole leg pair snaps on or off; smooth leg
+   growth comes later with the long horse) - step 1 DONE (drag the back head to squeeze / stretch the waist, see
+   horse-done.md), back-half section pairs facing backwards and walking in reverse stride; One skin with a
    mirrored segment at the split; then the cart hitched at the waist (on / off, default off). While P1a only: body
    sections and the cart are unavailable with the pushmi-pullyu on (and it is unavailable with them).
 2. **P2 - Lead switch (Direction of travel).** Going back hands the lead to the back head: the path flips, the back
@@ -686,8 +688,8 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
 - **Rider:** he gets on at either end and sticks to that end until he gets off (he doesn't swap when the lead
   switches; riding the trailing end backwards is fine).
 - **Cart:** hitched at the waist, with an on / off button. **Default off**, because it's funny.
-- **Growing the ends:** no single Split slider. Each end gets its own buttons: grow this end by N / shrink this end
-  by N (pairs). Uneven halves come from that. These buttons get replaced by a gesture once limb growing is added.
+- **Growing the ends:** no single Split slider. ~~Grow / shrink-by-N buttons per end~~ - changed 2026-12-09 (user,
+  option 2): drag an end instead; a whole leg pair snaps on / off past the stretch limit (smooth growth later).
 - Old notes: this used to wait for the rewrite (asked 2026-12-04) because a mirrored front glued on now could be
   thrown away; the fork accepts that some P1-P4 code is redone in the rewrite.
 
