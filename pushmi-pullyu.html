@@ -303,6 +303,7 @@ document.addEventListener('pointerdown', e => {
     <p class="hint">A head at both ends. His back half is a second front facing the other way and walks backwards behind him.</p>
     <p class="hint" data-why="pmOk">Not with the cart hitched (for now).</p>
     <div class="row" data-when="pmOn"><div id="pmJog" class="jog" role="slider" aria-label="Squeeze or stretch" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="jogEnd">◀ closer</span><i></i><span class="jogEnd">apart ▶</span></div></div>
+    <p class="hint" data-when="pmOn">180 (or R): the other head takes the lead and he sets off its way. A rider stays on the end he got on (riding backwards when it trails).</p>
     <p class="hint" data-when="pmOn">Squeeze / stretch: hold the knob and push it left to pull the two halves together, right to stretch them apart - the further from the middle, the faster. Stretched all the way, a body section with a pair of legs snaps in (and out again when you squeeze). Let go and it springs back to the middle; he stays as he is.</p>
   </section>
   <section id="perf">
@@ -2911,6 +2912,7 @@ function pmSet(on) {
   PM.on = on; if (!PM.built) return;
   if (!on) { PM.plane.copy(PM.noClip); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); }
   PM.root.visible = on;
+  if (!on) { PM.riderBack = false; pmTack(); }
   for (const m of PM.tailMeshes) m.visible = !on;
   for (const k of PM.hide) k.visible = !on;
   for (const L of PM.legs) L.init = false;
@@ -2964,6 +2966,43 @@ function pmRevMat() {
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - 1\.0/, '1.0')); };
   m.customProgramCacheKey = () => k0() + '|pmrev';
   return (PM.revMat = m);
+}
+// P2 - lead switch (user, 2026-12-09: 180 flips the lead; the rider stays on his end and rides backwards). The two
+// ends swap roles: he (the simulated horse) jumps to where the back head is, turned round, and the clone takes his old
+// end - the picture is the same, only which head leads changes. Hooves stay where they are (planted spots swapped
+// between the two front pairs), the stride restarts from a stand and he sets off toward the new leading head. With
+// body sections the path is turned round too, so the line now trails behind the new leader.
+function pmFlip() {
+  if (!PM.built || longBusy) return;
+  cancelTurn(); if (CORNER.H) endCorner('cancel');
+  horse.updateMatrixWorld(true); PM.root.updateMatrixWorld(true);
+  const long = LONG.n > 0;
+  let pathNew = null;
+  if (long) {   // the line from the back head's cut to his, as the new path (newest = the new cut point first)
+    const sE = LONG.sAt[LONG.n] + brainSlack(LONG.n + 1) - PM.endIn, pts = [];
+    for (let q = sE; q >= 0; q -= 0.05) { pathAt(q, _pmA); pts.push([_pmA.x, _pmA.z, 0]); }
+    pathAt(0, _pmA); pts.push([_pmA.x, _pmA.z, 0]); pathNew = pts;
+  }
+  // his new frame = the clone's
+  PM.root.matrixWorld.decompose(_pmA, _pmQ, _pmB);
+  _pmV.set(1, 0, 0).applyQuaternion(_pmQ); const yaw = Math.atan2(-_pmV.z, _pmV.x);
+  const front = legs.filter(l => l.front), mine = front.map(l => ({ lock: l.lock.clone() })), its = PM.legs.map(l => l.lock.clone());
+  state.x = _pmA.x - Math.cos(yaw) * CORNER.offF; state.z = _pmA.z + Math.sin(yaw) * CORNER.offF;
+  state.yaw = yaw; state.headF = yaw; state.turnTo = null; state.omega = 0; state.omegaF = 0; state.bend = 0; state.bendRate = 0;
+  state.v = 0; state.skid = 0; state.sliding = null;
+  // hooves: his left / right front legs take the clone's planted spots (its R leg = PM.legs[0], L = PM.legs[1])
+  for (const L of front) { const src = L.s > 0 ? its[0] : its[1]; L.lock.copy(src); L.lock.y = 0; L.stance = true; L.sw = 0; L.p0.copy(L.lock); }
+  PM.legs.forEach((L, j) => { L.lock.copy(mine[j === 0 ? front.findIndex(l => l.s > 0) : front.findIndex(l => l.s < 0)].lock); L.lock.y = 0; L.stance = true; L.sw = 0; L.init = true; });
+  for (const L of legs) if (!L.front) { homeWorld(L, L.lock); L.stance = true; L.sw = 0; }
+  if (long) { LONG.path.length = 0; for (const p of pathNew) LONG.path.push(p); BRAIN.t0 = state.time; }
+  // the rider keeps his end: his saddle goes with whichever body is that end now
+  PM.riderBack = !PM.riderBack; pmTack();
+  state.idle = false;
+}
+function pmTack() {   // the saddle (and rider) on the end he got on: his own body, or the clone's after an odd number of lead switches
+  if (typeof tack === 'undefined' || !tack) return;
+  const want = PM.on && PM.riderBack && PM.built ? PM.bones.body : B.body;
+  if (tack.parent !== want) want.add(tack);
 }
 function pmUpdate(dt) {
   if (!PM.on) return;
@@ -5298,6 +5337,7 @@ const Q = Math.PI / 2, turnBtns = { '1': 'tL', '-1': 'tR', '2': 'tU', '3': 'tK' 
 // otherwise the nearest main direction that way).
 function turnBy(dir) {          // 1 = left 90, -1 = right 90, 2 = turn around
   if (state.rear >= 0 || state.pendingRear) return;
+  if (dir === 2 && PM.on) { pmFlip(); return; }   // 1.8.8-Pushmi P2 (user): 180 hands the lead to the other head
   if (state.turnTo !== null && state.turnDir === dir && state.spookT < 0) { cancelTurn(); return; }   // press the lit button again to call the turn off
   if (CORNER.H) { const same = state.turnDir === dir; endCorner('cancel'); if (same) return; }   // 1.7.10-Long
   if (dir === 2 && cornerWanted()) { startCorner(false); return; }

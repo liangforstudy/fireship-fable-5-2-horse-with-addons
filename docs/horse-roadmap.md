@@ -669,9 +669,8 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
    past the stretch end a whole leg pair snaps on (and off when squeezing back); smooth leg growth comes later with
    the long horse. Past the squeeze end: P6 (legs into the body, down to a seed). Until P1b: body sections and the
    cart are unavailable with the pushmi-pullyu on (and it is unavailable with them).
-2. **P2 - Lead switch (Direction of travel).** Going back hands the lead to the back head: the path flips, the back
-   head's half walks forwards, the other half backwards. Smooth hand-over at a stand and at a walk first, then
-   trot / canter / gallop. Tests: switch at each gait, body length unchanged, no sliding feet at the hand-over.
+2. **P2 - Lead switch:** DONE 2026-12-09 (horse-done.md). 180 flips the lead (user's pick); rider rides backwards.
+   Open: reins cross the body when the rider's end trails; smoother hand-over at speed (now a restart from a stand).
 3. **P3 - One head steers + gaits.** The second steering mode and a picker for it; full gaits for both leads;
    180 / Spook / Cornered with either head leading.
 4. **P4 - Giddy up!** The leading half rears, the other half crouches as the load.

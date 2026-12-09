@@ -1319,3 +1319,15 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   is the unmirrored section's).
 - Ears: left as they are (user) - both heads' ears follow the front head.
 - Tests: pushmi1.js 12 s, frontleg1.js on pushmi-pullyu.html (pushmi off) passed, showhidden1.js 35 s.
+
+## Pushmi-pullyu P2 - switching the lead (pushmi-pullyu.html 1.8.8-Pushmi, 2026-12-09)
+- User's picks: 180 flips the lead (with the pushmi-pullyu on, 180 / R / a spook at speed hand the lead to the other
+  head instead of turning round); the rider stays on the end he got on and rides backwards when it trails.
+- pmFlip: he (the simulated horse) takes the back head's frame and the clone his old end - same picture, heads stay
+  put (under 5 cm at the switch). Planted hoof spots swap between the two front pairs, he restarts from a stand and
+  sets off toward the new leading head at the same gait. With sections the path is rebuilt from the back head's cut to
+  his old one, so the line trails the new leader. The saddle / rider move to whichever body is his end (pmTack).
+- Known: the reins still run to his simulated head (the leading one) - with the rider on the trailing end they cross
+  the whole body. "One head steers" (the second steering mode) is P3.
+- Hot spots: turnBy (one line), tack parent.
+- Tests: pushmi1.js 12 s (P2 checks added), pmrider1.js (new, by eye), showhidden1.js.

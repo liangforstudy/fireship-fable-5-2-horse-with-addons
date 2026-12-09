@@ -44,6 +44,16 @@ const { chromium } = require(PW);
       ok(R.pm.swings >= 4 && R.pm.lifts > 0.12, `gait ${g}: back front steps (${R.pm.swings} lift-offs, hoof up to ${R.pm.lifts.toFixed(2)} m)`);
       ok(R.pm.slip <= R.own.slip * 1.1 + 0.002, `gait ${g}: planted hooves slip ${(R.pm.slip * 100).toFixed(2)} cm/frame max (his own front: ${(R.own.slip * 100).toFixed(2)})`);
     }
+    // P2: 180 hands the lead to the other head - picture unchanged at the switch, then he walks the other way
+    { document.querySelector('[data-g="1"]').click(); step(200);
+      const hs = () => [wp(h.B.head), wp(h.PM.bones.head)], [a0, b0] = hs(), y0 = h.state.yaw;
+      document.getElementById('tU').click(); step(1); const [a1, b1] = hs();
+      const jump = Math.max(a0.distanceTo(b1), b0.distanceTo(a1));
+      ok(jump < 0.15, `180 flips the lead: heads stay put at the switch (moved ${(jump * 100).toFixed(1)} cm, < 15)`);
+      step(200); const dot = Math.cos(h.state.yaw - y0);
+      ok(dot < -0.95 && h.state.v > 1, `...and he walks off toward the other head (heading dot ${dot.toFixed(2)}, v ${h.state.v.toFixed(2)})`);
+      ok(h.PM.riderBack === true, 'the saddle stays on its end (now the back one)');
+      document.getElementById('tU').click(); step(30); }
     document.querySelector('[data-g="0"]').click(); step(240);
     ok(h.PM.legs.every(l => l.stance), 'stands on all four again after Stand');
     document.getElementById('pmBtn').click(); step(5); h.refreshAvail();
