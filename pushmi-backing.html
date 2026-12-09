@@ -2956,7 +2956,7 @@ function pmSet(on) {
   if (on && CART.on) return;
   if (on && !PM.built) pmBuild();
   PM.on = on; if (!PM.built) return;
-  if (!on) { PM_SMOOTH.uW.value = 1e3; PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); B.humL.scale.setScalar(1); B.humR.scale.setScalar(1); B.hoofL.scale.setScalar(1); B.hoofR.scale.setScalar(1); PM.K = PM.W = Math.min(PM.W, PM.Wmax); PM.sink = PM.th = PM.yw = PM.crawl = PM.memeC = PM.memeH = PM.dx = PM.pX = 0; PM_SMOOTH.uRound.value = 0; if (PM.uA) { PM.uA.uPmLegIn.value = 0; PM.uB.uPmLegIn.value = 0; PM.uA.uPmMeme.value = 0; PM.uB.uPmMeme.value = 0; PM.uA.uPmTint.value = 0; PM.uB.uPmTint.value = 0; } PM.shH = PM.shC = 1; }
+  if (!on) { PM_SMOOTH.uW.value = 1e3; PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); B.humL.scale.setScalar(1); B.humR.scale.setScalar(1); B.hoofL.scale.setScalar(1); B.hoofR.scale.setScalar(1); PM.K = PM.W = Math.min(PM.W, PM.Wmax); PM.sink = PM.th = PM.yw = PM.crawl = PM.memeC = PM.memeH = PM.dx = PM.pX = 0; PM_SMOOTH.uRound.value = 0; if (PM.uA) { PM.uA.uPmLegIn.value = 0; PM.uB.uPmLegIn.value = 0; PM.uA.uPmMeme.value = 0; PM.uB.uPmMeme.value = 0; PM.uA.uPmTint.value = 0; PM.uB.uPmTint.value = 0; PM.uA.uPmShr.value = 1; PM.uB.uPmShr.value = 1; PM.uA.uPmSlide.value = 0; PM.uB.uPmSlide.value = 0; } PM.shH = PM.shC = 1; }
   PM.root.visible = on;
   if (!on) { PM.riderBack = false; pmTack(); if (PM.kicked) { PM.kicked = false; pmTackBack(); } }
   for (const m of PM.tailMeshes) m.visible = !on;
@@ -3159,12 +3159,21 @@ vec3 pmColour(vec3 col, vec3 p, float legW) {   // near the cut: the painted col
   vec3 sm = texture2D(uPmCol2, vec2((fx + 0.5) / ${PM_SMOOTH.N.toFixed(1)}, (fa) / ${PM_SMOOTH.NA.toFixed(1)})).rgb;
   return mix(col, sm, near);
 }
-uniform float uPmRound, uPmLegIn, uPmMeme, uPmTint;
-uniform vec3 uPmLegCol;
+uniform float uPmRound, uPmLegIn, uPmMeme, uPmTint, uPmShr, uPmSlide;
 float pmTw() {   // how far this vertex goes over to the smooth shoulder outline (P6)
   float xe = mix(0.8, 1.05, 1.0 - smoothstep(0.85, 1.2, position.y)); float sx = smoothstep(0.15, 0.32, position.x) * (1.0 - smoothstep(xe, xe + 0.25, position.x)) * (1.0 - smoothstep(1.25, 1.55, position.y));   // (user: from the front it was half done) all of the chest front
-  return max(uPmLegIn * max(sx, smoothstep(0.3, 0.5, aLegW)), uPmMeme * sx * (1.0 - smoothstep(0.85, 0.95, aLegW)));   // standing pair: its skin and upper leg go in, only the lower leg comes out of the belly
+  return max(uPmLegIn * max(sx, smoothstep(0.3, 0.5, aLegW)), uPmMeme * sx * max(1.0 - smoothstep(0.85, 0.95, aLegW), smoothstep(0.84, 0.94, position.y)));   // 1.8.8-Backing (user's shots: the 'tongue'): the standing pair's elbow (rest y 0.92) goes in with the rest, only the forearm down comes out of the belly   // standing pair: its skin and upper leg go in, only the lower leg comes out of the belly
 }
+// 1.8.8-Backing (user's shots, 2026-12-09: dark streaks on his side while the legs go in): shadows are drawn from the
+// body's far (back) faces, so leg parts hidden inside the trunk still shadowed the skin above them. 1 = this leg vertex is
+// up inside the body now (a pair shrinks about its shoulder joint, rest y 1.17: it is inside above y = 1.17 - 0.29 / scale),
+// or tucked; the shadow pass leaves it out
+float pmHide() {
+  if (aLegW < 0.12 || position.x < 0.15 || uPmW > 100.0) return 0.0;
+  float thr = (uPmShr < 0.999 || uPmMeme > 0.0 || uPmLegIn > 0.0) ? 1.17 - 0.29 / max(uPmShr, 0.01) : 9.0;
+  return max(smoothstep(0.5, 0.7, aLegW) * step(thr, position.y), step(0.04, pmTw() * smoothstep(0.12, 0.4, aLegW)));   // legs up inside him, and anything the tuck pulled in
+}
+uniform vec3 uPmLegCol;
 // 1.8.8-Backing (user's Shape view shots, 2026-12-09: dents round the tucked shoulders, the chest / neck base sticking out
 // like a narrow pillar; "the body should be like, round"): the outline used to take its width from his trunk with the
 // shoulders left out (they carry leg weight), so in front of the girth it was only ~30 cm wide, clamped to that from x 0.8
@@ -3200,7 +3209,7 @@ vec3 pmTuck(vec3 p, float lw) {   // P6: a round trunk outline round the shoulde
   vec3 sk = vec3(p.x <= PM_TK_XB ? p.x : PM_TK_XB + qs.x * PM_TK_A, c + qs.y * ry, qs.z * rz);
   if (lg <= 0.0) return sk;
   vec2 d = q.yz / max(length(q.yz), 1e-4) * 0.45;   // leg parts: as before, sideways only, well inside the outline
-  return mix(sk, vec3(p.x, c + d.x * ry, d.y * rz), lg);
+  return mix(sk, vec3(p.x - uPmSlide * smoothstep(0.5, 0.8, lw), c + d.x * ry, d.y * rz), lg);   // (1.8.8-Backing: and slid toward the waist with the standing pair's leg, so the stretch from a tucked elbow to its forearm stays inside - it was the 'tongue')
 }
 vec3 pmRound(vec3 p, float legW) {   // P6 (user, 2026-12-09): his trunk gets rounder as the first pair goes up, before the last pair does
   if (uPmRound <= 0.0 || legW >= 0.5 || uPmW > 100.0) return p;
@@ -3297,24 +3306,24 @@ vec4 pmFold() {
   return vec4(clamp(uPmFx, 0.0, 1.5) * k * irr, clamp(-uPmFx, 0.0, 1.5) * k, ph, 0.0);
 }`;
 function pmClipPatch(mat, u) {
-  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound, uPmLegIn: { value: 0 }, uPmMeme: { value: 0 }, uPmTint: { value: 0 }, uPmLegFx: { value: 0 } };
+  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound, uPmLegIn: { value: 0 }, uPmMeme: { value: 0 }, uPmTint: { value: 0 }, uPmLegFx: { value: 0 }, uPmShr: { value: 1 }, uPmSlide: { value: 0 } };
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmTk = PM_SMOOTH.TK.u; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmTint = u.uPmTint; sh.uniforms.uPmLegFx = u.uPmLegFx; sh.uniforms.uPmLegCol = PM_SMOOTH.uLegCol; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2;
+  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmTk = PM_SMOOTH.TK.u; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmTint = u.uPmTint; sh.uniforms.uPmShr = u.uPmShr; sh.uniforms.uPmSlide = u.uPmSlide; sh.uniforms.uPmLegFx = u.uPmLegFx; sh.uniforms.uPmLegCol = PM_SMOOTH.uLegCol; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2;
     // the coat's hair grain comes from the rest position, which the clone mirrors about the cut, so the grain reflected
     // there. The clone's grain now carries on from his (his frame continued past the cut: x -> 2W - x, z -> -z)
     if (sh.vertexShader.includes('vRest = position;')) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  if (uPmSide > 0.5 && uPmW < 100.0) vRest = vec3(2.0 * uPmW - vRest.x, vRest.y, -vRest.z);');
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLegW;\nvarying float vLegW;\nvarying vec3 vPmW;\n' + PM_SMOOTH.glsl)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLegW;\nvarying float vLegW, vPmHide;\nvarying vec3 vPmW;\n' + PM_SMOOTH.glsl)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  { float pu = (position.x - uPmW) / PM_SD; if (pu < 1.0 && pu > -1.0 && aLegW < 0.5) { objectNormal.x *= mix(1.0, clamp(pu, 0.0, 1.0), 1.0 - 2.0 * aLegW); objectNormal = normalize(objectNormal); } }')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = pmSmooth(transformed, aLegW);\n#ifdef USE_SKINNING\n  vec3 pmRest = pmRound(transformed, aLegW); transformed = pmRest;   // the body only (ears / eyes share the coat but sit in their bone\'s own space)\n#endif')
       .replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\n#ifdef USE_SKINNING\n  if ((uPmLegIn > 0.0 || uPmMeme > 0.0) && position.x > 0.15) { float tn = pmTw() * pmTuckNW(position, aLegW); if (tn > 0.0) objectNormal = normalize(mix(objectNormal, (bindMatrixInverse * getBoneMatrix(' + boneIndex.chest.toFixed(1) + ') * bindMatrix * vec4(pmTuckN(position), 0.0)).xyz, tn)); }\n#endif')
       .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n#ifdef USE_SKINNING\n  if ((uPmLegIn > 0.0 || uPmMeme > 0.0) && position.x > 0.15) {   // folded pair: its leg / shoulder vertices ride the chest bone, tucked inside the trunk\n    vec4 pc = bindMatrixInverse * getBoneMatrix(' + boneIndex.chest.toFixed(1) + ') * bindMatrix * vec4(pmRound(pmTuck(pmRest, aLegW), 0.0), 1.0);\n    float tw = pmTw();   // folded pair: legs in + skin smoothed; standing pair: only its skin smoothed\n    transformed = mix(transformed, pc.xyz, tw);\n  }\n#endif')
       .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\n  vColor.rgb = pmColour(vColor.rgb, position, aLegW);\n  if (uPmTint > 0.0) { float dz = abs(position.z) - 0.16, dxx = position.x - 0.53; vec3 P = pmProf(position.x);   // P6: the leg colour shows on the skin where the leg will come out\n    float spot = (1.0 - smoothstep(0.06, 0.2, length(vec2(dxx, dz)))) * (1.0 - smoothstep(0.5 * (P.x + P.y), P.x, position.y));\n    vColor.rgb = mix(vColor.rgb, uPmLegCol, uPmTint * spot); }\n#endif')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvLegW = aLegW; vPmW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip;\nvarying float vLegW;\nvarying vec3 vPmW;\n' + PM_FOLD_GLSL)
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvLegW = aLegW; vPmW = (modelMatrix * vec4(transformed, 1.0)).xyz; vPmHide = pmHide();');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip;\nvarying float vLegW, vPmHide;\nvarying vec3 vPmW;\n' + PM_FOLD_GLSL)
       .replace('#include <color_fragment>', '#include <color_fragment>\n  { vec4 pf = pmFold(); diffuseColor.rgb *= (1.0 - pf.x * 0.2 * pow(0.5 + 0.5 * sin(pf.z), 3.0)) * (1.0 + 0.05 * pf.y)\n      * (1.0 - pf.y * 0.07 * smoothstep(0.55, 1.0, sin(dot(vPmW, pmSide()) * 150.0 + vPmW.y * 150.0))); }')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  { vec4 pf = pmFold(); roughnessFactor *= 1.0 - 0.35 * pf.y + 0.1 * pf.x; }')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  { vec4 pf = pmFold(); if (pf.x > 0.0) normal = normalize(normal + normalize((viewMatrix * vec4(uPmClip.xyz, 0.0)).xyz) * pf.x * 0.6 * cos(pf.z)); }')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vLegW < 0.5 && dot(uPmClip.xyz, vPmW) + uPmClip.w < 0.0) discard;'); };
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vLegW < 0.5 && dot(uPmClip.xyz, vPmW) + uPmClip.w < 0.0) discard;' + (mat.isMeshDepthMaterial ? '\n  if (vPmHide > 0.05) discard;   // shadow pass: leg parts up inside his body cast nothing' : '')); };
   mat.customProgramCacheKey = () => (k0 ? k0.call(mat) : '') + '|pmclip';
   mat.needsUpdate = true;
   return u;
@@ -3403,7 +3412,7 @@ function pmLegsIn() {
   PM.hzC = hz(PM.hzC, PM.shC); PM.hzH = hz(PM.hzH, PM.shH);
   const hb = (z, sh) => Math.min(z / Math.max(sh, 0.001), 1000) * sstep(0.0, 0.03, sh);
   PM.hfC = hb(PM.hzC, PM.shC); PM.hfH = hb(PM.hzH, PM.shH);
-  if (PM.uA) { PM.uA.uPmTint.value = tint(eH); PM.uB.uPmTint.value = tint(eC); }
+  if (PM.uA) { PM.uA.uPmTint.value = tint(eH); PM.uB.uPmTint.value = tint(eC); PM.uA.uPmShr.value = PM.shH; PM.uB.uPmShr.value = PM.shC; }
   {   // leg ripple: how fast each pair is going in (+) / coming out (-), eased
     const rH = clamp(((PM.shHp ?? PM.shH) - PM.shH) / Math.max(dt_pm, 1e-3), -1.5, 1.5), rC = clamp(((PM.shCp ?? PM.shC) - PM.shC) / Math.max(dt_pm, 1e-3), -1.5, 1.5);
     PM.shHp = PM.shH; PM.shCp = PM.shC;
@@ -3417,6 +3426,7 @@ function pmLegsIn() {
   PM.memeC = PM.first === 'front' ? meme : 0; PM.memeH = PM.first === 'front' ? 0 : meme;
   const sl = Math.max(0, PM_SHOULDER_X - PM.W) * PM_SLIDE;   // (user's mockup, 2026-12-09: straight legs down from the middle of the belly) the whole leg slides to the waist
   for (const L of legs) if (L.front) L.slide = sl * PM.memeH; for (const L of PM.legs) L.slide = sl * PM.memeC;
+  if (PM.uA) { PM.uA.uPmSlide.value = sl * PM.memeH; PM.uB.uPmSlide.value = sl * PM.memeC; }
   PM_SMOOTH.uRound.value = e1;
   // (user, 2026-12-09: it felt unbalanced) the hooves stay where they are and his whole body glides along over them
   // until the waist is right above the standing pair (their legs, slid to the waist, then come straight down)
