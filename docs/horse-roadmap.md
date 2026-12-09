@@ -668,6 +668,18 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
 4. **P4 - Giddy up!** The leading half rears, the other half crouches as the load.
 5. **P5 - The joke button.** "Let the rider decide!": the rider switches heads every frame so the lead flickers
    like z-fighting (user's earlier idea).
+6. **P6 - Shrinking him down to a seed (user, 2026-12-09).** The two halves can be pulled closer than they are now
+   (today the waist sits at PM.W, a fixed gap). Keep pulling and:
+   - one end's legs shrink back up into the body, then the other end's legs too;
+   - the body becomes a neck joining the two heads (a head at each end of one neck);
+   - it keeps shrinking until only a nose is left: a small seed.
+   - The rider can hold the seed, water it and plant it; it grows back again.
+   - The player controls the shrinking and growing with a gesture. This goes with the long horse growing plan (the
+     grow / shrink-by-N buttons get replaced by a gesture once limb growing is added), so build both on the same
+     gesture and the same "how much body is there" value.
+   - Needs: a body length that can go below one leg pair (legs retracting into the trunk, then the trunk thinning
+     into a neck), the seed as a held / dropped / planted object, a watering action for the rider. After P1b; the
+     seed and planting parts likely after the rewrite (the rider needs hands-on items).
 - **After the rewrite:** separation at the split; types per end (T9); multi-headed ends (below).
 
 **More answers (user, 2026-12-09, before P1):**
