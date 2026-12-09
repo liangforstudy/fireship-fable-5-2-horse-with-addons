@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   for (const mobile of [false, true]) {
     const ctx = await b.newContext(mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 } });
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
-    await p.goto(url); await p.waitForTimeout(4000);
+    await p.goto(url); await p.waitForFunction(() => document.getElementById('loader')?.classList.contains('done'), null, { timeout: 180000 }); await p.waitForTimeout(1500);   // loaded (the loading screen covers the drawer until then)
     const r = await p.evaluate(() => {
       const us = s => { const e = document.querySelector(s); return e ? getComputedStyle(e).webkitUserSelect || getComputedStyle(e).userSelect : 'missing'; };
       // fire a real selectstart on a text node and see if it's cancelled

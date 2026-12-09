@@ -16,7 +16,7 @@
      dragging and fast taps can't start a selection); everything else (hints, version number, readouts) can be
      selected and copied as normal. Keep NOSEL in the script in step with this rule. */
   * { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-  #view, #toast, #split, button, label, select, input[type=range], input[type=checkbox], input[type=radio] {
+  #view, #toast, #loader, #split, button, label, select, input[type=range], input[type=checkbox], input[type=radio] {
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
@@ -171,8 +171,9 @@
   .jog i { position: absolute; top: 4px; left: 50%; width: 56px; height: 36px; margin-left: -28px; border-radius: 18px; background: #e8e8ea; box-shadow: 0 1px 4px rgba(0,0,0,.4); transition: transform .25s cubic-bezier(.32,.72,0,1); pointer-events: none; }
   .jog.dragging { cursor: grabbing; } .jog.dragging i { transition: none; background: #0a84ff; }
   #loader { position: fixed; inset: 0; display: grid; place-items: center; background: #b7c9d9; color: #1c2630;
-    font-size: 15px; letter-spacing: .08em; transition: opacity .6s; z-index: 20; text-align: center; }
-  #loader.done { opacity: 0; pointer-events: none; }
+    font-size: 15px; letter-spacing: .08em; transition: opacity .6s, visibility 0s; z-index: 20; text-align: center; }
+  /* done: fades out, then visibility hidden (user, 2026-12-10: its invisible text could be long-pressed / selected through the view) */
+  #loader.done { opacity: 0; pointer-events: none; visibility: hidden; -webkit-user-select: none; user-select: none; transition: opacity .6s, visibility 0s .6s; }
   #loader > div { width: 73.2%; white-space: nowrap; letter-spacing: .08em; line-height: 1.2; overflow-wrap: break-word; }
   #loader small { display: block; white-space: normal; font-size: .8em; opacity: .6; margin-top: .5em; letter-spacing: .02em; }
 </style>
@@ -345,7 +346,7 @@ document.addEventListener('pointerdown', e => {
     <div class="devSub">
     <h3>Pushmi transitions</h3>
     <div class="row"><span>Turn on / off</span><button id="pmxWipe" data-when="pmxWipe">Wipe</button><button id="pmxPoof" data-when="pmxOk">Poof</button><button id="pmxRear" data-when="pmxOk">Rear and land</button></div>
-    <p class="hint">Pushmi transitions (quick test versions): each button turns the pushmi-pullyu on, or off if it's already on. Wipe: a glowing ring slides from where the back head will be up to the waist - behind it the back head and its forelegs grow in, in front of it his hindquarters, hind legs and tail are still there (off: the ring slides back out and his hindquarters come back). Short pushmi-pullyu only for now. Poof: a white cloud hides the swap. Rear and land: he rears (Giddy up!) and the swap happens as his front comes back down; where Giddy up! isn't available it just swaps.</p>
+    <p class="hint">Pushmi transitions (quick test versions): each button turns the pushmi-pullyu on, or off if it's already on, and becomes the transition the Pushmi-pullyu button uses (marked; Wipe by default; with body sections, where Wipe can't run yet, it uses Poof). Wipe: a glowing ring slides from where the back head will be up to the waist - behind it the back head and its forelegs grow in, in front of it his hindquarters, hind legs and tail are still there (off: the ring slides back out and his hindquarters come back). Short pushmi-pullyu only for now. Poof: a white cloud hides the swap. Rear and land: he rears (Giddy up!) and the swap happens as his front comes back down; where Giddy up! isn't available it just swaps.</p>
     <p class="hint" data-why="pmxWipe">Wipe: needs no body sections and no cart, and no transition already running.</p>
     </div>
     <div class="devSub">
@@ -438,7 +439,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.9</div>
+  <div id="ver">Version 1.8.10</div>
 </div>
 
 <script type="module">
@@ -499,6 +500,17 @@ const ruleOk = r => { const f = AVAIL[r]; if (!f) { console.warn('Show hidden: u
 // screen - the drawer scrolls by however much the layout above it moved, instead of the page jumping.
 const PRESS = { el: null, t: -1e9 };
 document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest('#panel button, #panel input'); if (el) { PRESS.el = el; PRESS.t = performance.now(); } }, true);
+function placeAnchor() {
+  const pn = document.getElementById('panel'); if (!pn) return null;
+  const R = pn.getBoundingClientRect(); if (R.height < 1) return null;
+  const onScreen = el => { if (!el || !el.isConnected || !pn.contains(el) || el.classList.contains('na') || !el.offsetParent) return false;
+    const r = el.getBoundingClientRect(); return r.height > 0 && r.bottom > R.top && r.top < R.bottom; };
+  if (onScreen(PRESS.el)) return PRESS.el;
+  if (pn.scrollTop < 1) return null;   // at the very top: stay at the top
+  for (const el of pn.querySelectorAll('h2, h3, .row, .slide, p')) {
+    const r = el.getBoundingClientRect(); if (r.top >= R.top && r.top < R.bottom && el.offsetParent && !el.closest('.na')) return el; }
+  return null;
+}
 function keepPlace(el, change) {
   const panel = document.getElementById('panel'), top0 = el && el.isConnected && el.offsetParent ? el.getBoundingClientRect().top : null;
   const changed = change();
@@ -507,8 +519,9 @@ function keepPlace(el, change) {
 function refreshAvail() {
   if (!availReady) return;
   availEls ||= [...document.querySelectorAll('[data-when],[data-why],[data-grey]')];
-  const anchor = performance.now() - PRESS.t < 2000 ? PRESS.el : null;   // only right after a press
-  keepPlace(anchor, () => refreshAvailNow());
+  // the pressed control if it's still on screen, else whatever is at the top of the drawer (user, 2026-12-10: the drawer
+  // jumped when a Pushmi transition swapped him a second or more after the press)
+  keepPlace(placeAnchor(), () => refreshAvailNow());
 }
 function refreshAvailNow() {
   let changed = false;
@@ -530,11 +543,14 @@ const canUse = el => { if (typeof el === 'string') el = document.getElementById(
   let lastEnd = 0;
   document.addEventListener('touchend', e => {
     const now = e.timeStamp, quick = now - lastEnd < 300; lastEnd = now;
-    if (quick && e.touches.length === 0 && e.changedTouches.length === 1 && !e.target.closest(CTRL)) e.preventDefault();
+    if (quick && e.touches.length === 0 && e.changedTouches.length === 1 && !e.target.closest(CTRL)) { e.preventDefault(); drawerTop(e); lastEnd = 0; }
   }, { passive: false });
-  document.addEventListener('dblclick', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('dblclick', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); if (!e.target.closest(CTRL)) drawerTop(e); }, { passive: false });
+  // double tap on the drawer, anywhere but a control (headings, hints, empty space): jump back to its top (user, 2026-12-10)
+  function drawerTop(e) { const pn = document.getElementById('panel'); if (!pn || !pn.contains(e.target) || getSelection().toString()) return;
+    getSelection().removeAllRanges(); pn.scrollTo({ top: 0, behavior: 'smooth' }); }
   // no long-press menu or selection over the game view and the controls; text elsewhere selects and copies normally
-  const NOSEL = '#view, #toast, #split, button, label, select, input[type=range], input[type=checkbox], input[type=radio]';
+  const NOSEL = '#view, #toast, #loader, #split, button, label, select, input[type=range], input[type=checkbox], input[type=radio]';
   const noSel = e => { const el = e.target.nodeType === 1 ? e.target : e.target.parentElement; return !!(el && el.closest(NOSEL)); };
   document.addEventListener('contextmenu', e => { if (noSel(e)) e.preventDefault(); });
   document.addEventListener('selectstart', e => { if (noSel(e)) e.preventDefault(); });
@@ -3192,9 +3208,21 @@ function pmxUpdate(dt) {
     if (PMX.swapped && C.w <= 0 && ((state.rear < 0 && !state.pendingRear) || PMX.t > 8)) pmxEnd();
   }
 }
-for (const [id, s] of [['pmxWipe', 'wipe'], ['pmxPoof', 'poof'], ['pmxRear', 'rear']])
-  document.getElementById(id).addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio(); pmxStart(s); });
-window.pmx = { PMX, start: pmxStart, update: pmxUpdate };
+// The Pushmi-pullyu button uses a transition too (user, 2026-12-10): Wipe (the ring) by default; pressing Wipe / Poof /
+// Rear and land here makes that one the button's transition (marked on). Where it can't run (Wipe with body sections)
+// it falls back to Poof, then to an instant swap.
+const PMX_IDS = { wipe: 'pmxWipe', poof: 'pmxPoof', rear: 'pmxRear' };
+PMX.def = 'wipe';
+function pmxSetDef(s) { PMX.def = s; for (const k in PMX_IDS) document.getElementById(PMX_IDS[k]).classList.toggle('on', k === s); }
+function pmxToggle() {   // the Pushmi-pullyu button
+  if (PMX.style) return;
+  const s = PMX.def === 'wipe' && !AVAIL.pmxWipe() ? 'poof' : PMX.def;
+  if (AVAIL.pmxOk()) pmxStart(s); else pmSet(!PM.on);
+}
+for (const [s, id] of Object.entries(PMX_IDS))
+  document.getElementById(id).addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio(); pmxSetDef(s); pmxStart(s); });
+pmxSetDef('wipe');
+window.pmx = { PMX, start: pmxStart, update: pmxUpdate, toggle: pmxToggle, setDef: pmxSetDef };
 // ===== end of Pushmi-pullyu transitions =====
 // the waist cut in a material's shader: drop the trunk on the far side of the plane (uPmClip: xyz normal, w constant,
 // world space), keep anything that is mostly leg. u: share the uniform of another material (depth for shadows)
@@ -6126,7 +6154,7 @@ document.getElementById('pmDecide').addEventListener('click', e => { if (!canUse
 document.getElementById('pmFirst').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.first = PM.first === 'back' ? 'front' : 'back'; e.currentTarget.textContent = 'Legs up first: ' + PM.first; e.currentTarget.classList.toggle('on', PM.first === 'front'); });
 document.getElementById('pmShort').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.short = !PM.short; e.currentTarget.classList.toggle('on', PM.short); });
 document.getElementById('pmBack').addEventListener('click', e => { if (!canUse(e.currentTarget.parentElement)) return; PM.backing = !PM.backing; e.currentTarget.classList.toggle('on', PM.backing); });
-document.getElementById('pmBtn').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; pmSet(!PM.on); });
+document.getElementById('pmBtn').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio(); pmxToggle(); });   // with a transition (Dev > Pushmi transitions; Wipe by default)
 // Hair: tail springs toggle + sliders (greyed out while springs are off, since they do nothing then)
 document.getElementById('tailSpr').addEventListener('click', e => { HAIR.on = !HAIR.on; e.currentTarget.classList.toggle('on', HAIR.on);
   refreshAvail(); });

@@ -6,6 +6,15 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
 
 ## Main page versions (horse-main.html)
 
+- Version 1.8.10 (2026-12-10, user asked on main): the Pushmi-pullyu button turns him on / off with a transition -
+  Wipe (the ring) by default; pressing Wipe / Poof / Rear and land in Dev > Pushmi transitions makes that one the
+  button's transition (marked on; not remembered over a reload). With body sections, where Wipe can't run yet, the
+  button uses Poof. Double tap on the drawer (headings, hints, empty space - not a control) jumps it back to the top.
+  Fixes: the drawer no longer jumps when a transition swaps him after the press (Keep place now holds the pressed
+  control while it is on screen, else whatever is at the top of the drawer, instead of only for 2 s after a press);
+  the loading screen is fully hidden once loading is done (its invisible text could be selected through the view).
+  Tests: pmbtn1.js (new) 118 s, pmtrans1.js 32 s, showhidden1.js 37 s, drawer.js 108 s, sel1.js 75 s (now waits for
+  loading to finish - before, its drag landed on the loading screen).
 - On main after 1.8.8 (2026-12-08, user asked on main; version number not changed): opening scene - gallop, trot, 5 s
   later walk, then stand, with the camera going once round him (INTRO) once he has come to a standstill (2026-12-08; it used to circle while he galloped). It opens on a low side-on shot (azimuth 21.6 deg, elevation 1.1 deg, 7.37 m); without the tap the camera stays at the default. The player can take over at any time: driving
   the horse ends it, moving the camera ends only the orbit. It only plays if the screen is tapped
