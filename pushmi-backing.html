@@ -3190,7 +3190,7 @@ function pmShrLeg(L) {   // the leg below the shoulder joint scaled down, and th
   b.scale.setScalar(L.shr);   // (drawing the joint up too smeared the dark leg colour over his chest - left out)
 }
 let dt_pm = 1 / 60;
-const PM_CRAWL_V = 0.28, PM_MEME = 1.0, PM_SLIDE = 0.15;   // (user: both halves a mirror image from the side) hooves right under the waist; the leg's top slides that far toward it   // legless wiggle, m/s at most
+const PM_CRAWL_V = 0.28, PM_MEME = 1.0, PM_SLIDE = 1.0;   // (user: both halves a mirror image from the side) hooves right under the waist; the leg's top slides that far toward it   // legless wiggle, m/s at most
 function pmLegsIn() {
   const s = PM.shrink, e1 = sstep(0.2, 0.3, s), e2 = sstep(0.31, 0.4, s);
   const eC = PM.first === 'front' ? e2 : e1, eH = PM.first === 'front' ? e1 : e2;
@@ -3199,7 +3199,8 @@ function pmLegsIn() {
   // hold up his whole body; he rounds out meanwhile, then the last pair goes up
   const meme = PM_MEME * e1 * (1 - sstep(0.4, 0.9, e2));
   PM.memeC = PM.first === 'front' ? meme : 0; PM.memeH = PM.first === 'front' ? 0 : meme;
-  for (const L of legs) if (L.front) L.slide = PM_SLIDE * PM.memeH; for (const L of PM.legs) L.slide = PM_SLIDE * PM.memeC;
+  const sl = Math.max(0, PM_SHOULDER_X - PM.W) * PM_SLIDE;   // (user's mockup, 2026-12-09: straight legs down from the middle of the belly) the whole leg slides to the waist
+  for (const L of legs) if (L.front) L.slide = sl * PM.memeH; for (const L of PM.legs) L.slide = sl * PM.memeC;
   PM_SMOOTH.uRound.value = e1;
   if (PM.uA) { PM.uA.uPmLegIn.value = sstep(0.4, 1, eH); PM.uB.uPmLegIn.value = sstep(0.4, 1, eC); }
   // (user, 2026-12-09: he can still run on 2 legs) - the first pair just goes up, the body stays level on the other
