@@ -2996,10 +2996,10 @@ function legWeights(at) {   // per vertex: total skin weight on leg bones
 // a vertex at x takes the outline (top / belly / width, sampled from his own trunk, legs left out) at
 // xs = W + PM_SD * (0.5 + 0.5 u^2), u = (x - W) / PM_SD - so the two halves meet flat, with no crease. Rest space,
 // before skinning (both bodies share it; the clone is the same body turned round). uPmW = 1e3 turns it off.
-const PM_SMOOTH = { X0: -0.8, N: 161, uW: { value: 1e3 }, uProf: { value: [] }, built: false };
+const PM_SMOOTH = { X0: -0.8, N: 161, uW: { value: 1e3 }, uFx: { value: 0 }, uT: { value: 0 }, uProf: { value: [] }, built: false };
 PM_SMOOTH.glsl = `
 #define PM_SD 0.2
-uniform float uPmW;
+uniform float uPmW, uPmFx;
 uniform vec3 uPmProf[${PM_SMOOTH.N}];
 vec3 pmProf(float x) { float f = clamp((x - (${PM_SMOOTH.X0.toFixed(2)})) / 0.01, 0.0, ${(PM_SMOOTH.N - 1).toFixed(1)}); int i = int(floor(f)); int j = min(i + 1, ${PM_SMOOTH.N - 1}); return mix(uPmProf[i], uPmProf[j], f - float(i)); }
 vec3 pmSmooth(vec3 p, float legW) {
@@ -3008,7 +3008,9 @@ vec3 pmSmooth(vec3 p, float legW) {
   float uc = clamp(u, 0.0, 1.0), xs = uPmW + PM_SD * (0.5 + 0.5 * uc * uc), k = 1.0 - 2.0 * legW;
   vec3 P = pmProf(p.x), Q = pmProf(xs);
   float c0 = 0.5 * (P.x + P.y), r0 = max(0.5 * (P.x - P.y), 0.02), c1 = 0.5 * (Q.x + Q.y), r1 = 0.5 * (Q.x - Q.y);
-  vec3 o = p; o.y = c1 + (p.y - c0) * r1 / r0; o.z = p.z * Q.z / max(P.z, 0.02);
+  // living squeeze (P6): bunched up a touch while shrinking (uPmFx > 0), pulled thin while growing (< 0)
+  float sw = 1.0 + 0.045 * clamp(uPmFx, -1.5, 1.5) * (1.0 - smoothstep(0.0, 1.0, uc));
+  vec3 o = p; o.y = c1 + (p.y - c0) * r1 / r0 * sw; o.z = p.z * Q.z / max(P.z, 0.02) * sw;
   return mix(p, o, k);
 }`;
 for (let i = 0; i < PM_SMOOTH.N; i++) PM_SMOOTH.uProf.value.push(new V3(1.3, 1.0, 0.25));
@@ -3028,15 +3030,33 @@ function pmSmoothProfile(at, legW) {   // top, belly, half width of his trunk ev
   for (let i = 0; i < N; i++) PM_SMOOTH.uProf.value[i].set(T[i], Bt[i], Wd[i]);
   PM_SMOOTH.built = true;
 }
+// living squeeze (P6, user 2026-12-09): fake shading round the join, driven by the spring PM.fx (how fast he is
+// shrinking, + , or growing, -). Shrinking: fold waves - crease bands round the body rolling toward the cut and bunching
+// up there (bent normals, darker troughs). Growing: stretched skin - smoother, a touch lighter and glossier, faint lines
+// along the stretch. Nothing at rest. pmFold() = (folds, stretch, phase, -)
+const PM_FOLD_GLSL = `
+uniform float uPmFx, uPmT;
+vec3 pmSide() { vec3 a = uPmClip.xyz; return normalize(vec3(-a.z, 0.0, a.x) + 1e-4); }
+vec4 pmFold() {
+  float d = dot(uPmClip.xyz, vPmW) + uPmClip.w;
+  if (d > 0.42 || d < -0.05 || vLegW > 0.5 || abs(uPmFx) < 0.002) return vec4(0.0);
+  float near = 1.0 - smoothstep(0.02, 0.42, max(d, 0.0)), k = near * (1.0 - 2.0 * vLegW);
+  float ph = d * (40.0 + 60.0 * near) + uPmT * 7.0 + 0.6 * sin(dot(vPmW, pmSide()) * 9.0);
+  float irr = 0.55 + 0.45 * sin(dot(vPmW, pmSide()) * 23.0 + vPmW.y * 17.0 + floor(ph / 6.2832) * 1.7);   // folds die out and pick up round the body, like real skin
+  return vec4(clamp(uPmFx, 0.0, 1.5) * k * irr, clamp(-uPmFx, 0.0, 1.5) * k, ph, 0.0);
+}`;
 function pmClipPatch(mat, u) {
-  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf };
+  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT };
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf;
+  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmT = u.uPmT;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLegW;\nvarying float vLegW;\nvarying vec3 vPmW;\n' + PM_SMOOTH.glsl)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  { float pu = (position.x - uPmW) / PM_SD; if (pu < 1.0 && pu > -0.15 && aLegW < 0.5) { objectNormal.x *= mix(1.0, clamp(pu, 0.0, 1.0), 1.0 - 2.0 * aLegW); objectNormal = normalize(objectNormal); } }')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = pmSmooth(transformed, aLegW);')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvLegW = aLegW; vPmW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip;\nvarying float vLegW;\nvarying vec3 vPmW;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip;\nvarying float vLegW;\nvarying vec3 vPmW;\n' + PM_FOLD_GLSL)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n  { vec4 pf = pmFold(); diffuseColor.rgb *= (1.0 - pf.x * 0.2 * pow(0.5 + 0.5 * sin(pf.z), 3.0)) * (1.0 + 0.05 * pf.y)\n      * (1.0 - pf.y * 0.07 * smoothstep(0.55, 1.0, sin(dot(vPmW, pmSide()) * 150.0 + vPmW.y * 150.0))); }')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  { vec4 pf = pmFold(); roughnessFactor *= 1.0 - 0.35 * pf.y + 0.1 * pf.x; }')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  { vec4 pf = pmFold(); if (pf.x > 0.0) normal = normalize(normal + normalize((viewMatrix * vec4(uPmClip.xyz, 0.0)).xyz) * pf.x * 0.6 * cos(pf.z)); }')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vLegW < 0.5 && dot(uPmClip.xyz, vPmW) + uPmClip.w < 0.0) discard;'); };
   mat.customProgramCacheKey = () => (k0 ? k0.call(mat) : '') + '|pmclip';
   mat.needsUpdate = true;
@@ -3084,6 +3104,12 @@ function pmFlip() {
   PM.riderBack = !PM.riderBack; pmTack();
   state.idle = false;
 }
+function pmSpring(dt) {
+  const r = LONG.n > 0 || dt <= 0 ? 0 : clamp((PM.W - PM.fxW0) / dt / PM_RATE, -1.5, 1.5), K = 70, C = 2 * 0.35 * Math.sqrt(K);
+  PM.fxV = (PM.fxV || 0) + (K * (r - (PM.fx || 0)) - C * (PM.fxV || 0)) * dt; PM.fx = (PM.fx || 0) + PM.fxV * dt;
+  if (Math.abs(PM.fx) < 1e-4 && Math.abs(PM.fxV) < 1e-3) { PM.fx = 0; PM.fxV = 0; }
+  PM_SMOOTH.uFx.value = PM.fx; PM_SMOOTH.uT.value = state.time;
+}
 const PM_KICK_W = 0.15;   // P6: waist past this = too short for the saddle (shrink ~0.1)
 function pmTackOff() { if (RF.mode !== 'seated') rfSnapSeat(); RF.pendingOff = false; if (FEED.t >= 0) endFeed(); state.ridden = false; tackBtn.textContent = '+ Add rider'; tackBtn.classList.remove('on'); setTack(false); }
 function pmTackBack() { state.ridden = true; tackBtn.textContent = 'Delete rider'; tackBtn.classList.add('on'); setTack(true); }
@@ -3094,25 +3120,32 @@ function pmTack() {   // the saddle (and rider) on the end he got on: his own bo
 }
 function pmUpdate(dt) {
   if (!PM.on) return;
+  // living squeeze (P6): the knob eases in and out (no constant-speed slide), small uneven pulses like muscles working;
+  // how fast the waist moves goes through an underdamped spring (PM.fx: + shrinking, - growing) for the skin shading,
+  // so the folds / stretch build up, overshoot and wobble out when he stops
+  const W0 = PM.W;
+  PM.jogE = damp(PM.jogE || 0, PM.jog, 6, dt);
+  if (!PM.jog && !(LONG.n > 0 || longBusy) && Math.abs(PM.jogE) > 1e-3) PM.W = clamp(PM.W - PM.jogE * PM_RATE * dt, PM.Wmin, PM.Wmax);   // easing out after letting go
   if (PM.decide) {   // P5 joke (user): four legs only - six or more and he's definitely on a side
     if (LONG.n > 0 || longBusy || !riderAdded || !PM.built || Math.abs(state.v) >= 0.05) { PM.decide = false; const b = document.getElementById('pmDecide'); if (b) b.classList.remove('on'); }
     else { PM.riderBack = !PM.riderBack; pmTack(); }
   }
   if (PM.jog) {   // right = apart. Short: the waist moves. Past the stretch end (or with sections): a section snaps in / out
     const long = LONG.n > 0 || longBusy;
-    if (!long) PM.W = clamp(PM.W - PM.jog * PM_RATE * dt, PM.Wmin, PM.Wmax);
-    // P6 step 1 (user, 2026-12-09): squeeze on past the old closest point (Wsq) - the start of shrinking him to a seed.
-    // PM.shrink = the one "how much is gone" value for all of P6 (0 = whole, 1 = seed); step 1 is its first 0.2.
-    PM.shrink = LONG.n ? 0 : 0.2 * clamp((PM.W - PM.Wsq) / (PM.Wmax - PM.Wsq), 0, 1);
-    // (user, 2026-12-09) squeezed this short, the rider and saddle come off; they come back when he grows again
-    if (!PM.kicked && PM.W > PM_KICK_W && riderAdded && state.ridden) { PM.kicked = true; pmTackOff(); }
-    else if (PM.kicked && PM.W < PM_KICK_W - 0.03) { PM.kicked = false; pmTackBack(); }
+    if (!long) PM.W = clamp(PM.W - PM.jogE * (1 + 0.3 * Math.sin(state.time * 8.5) * Math.min(1, Math.abs(PM.jogE) * 3)) * PM_RATE * dt, PM.Wmin, PM.Wmax);
     if (long || (PM.jog > 0 && PM.W <= PM.Wmin + 1e-6)) {
       PM.acc += PM.jog * dt * PM_SNAP;
       if (PM.acc >= 1) { PM.acc = 0; changeLong(1); }
       else if (PM.acc <= -1) { PM.acc = 0; if (LONG.n <= 1 && !longBusy) PM.W = PM.Wmin; changeLong(-1); }
     } else PM.acc = 0;
   } else PM.acc = 0;
+  // P6 step 1 (user, 2026-12-09): squeeze on past the old closest point (Wsq) - the start of shrinking him to a seed.
+  // PM.shrink = the one "how much is gone" value for all of P6 (0 = whole, 1 = seed); step 1 is its first 0.2.
+  PM.shrink = LONG.n ? 0 : 0.2 * clamp((PM.W - PM.Wsq) / (PM.Wmax - PM.Wsq), 0, 1);
+  // (user, 2026-12-09) squeezed this short, the rider and saddle come off; they come back when he grows again
+  if (!PM.kicked && PM.W > PM_KICK_W && riderAdded && state.ridden) { PM.kicked = true; pmTackOff(); }
+  else if (PM.kicked && PM.W < PM_KICK_W - 0.03) { PM.kicked = false; pmTackBack(); }
+  PM.fxW0 = W0; pmSpring(dt);
   // its frame. Short: his, turned round about the waist. With body sections: at the end of the line where his
   // hindquarters were, facing away along the path, its cut (J_CUT) on the end of the line
   if (LONG.n > 0) {

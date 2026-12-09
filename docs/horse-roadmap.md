@@ -708,7 +708,9 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
      the join steps. Colour where the halves meet: a library of transition patterns (straight split, soft fade,
      zigzag, spots, stripes...) drawn in the coat shader from the distance to the cut.
    - Growing / shrinking must feel alive, not robotic (user, 2026-12-09) - as if the skin and the cells under it are
-     merging and compressing. Plan:
+     merging and compressing. First pass DONE in pushmi-backing.html (eased knob + pulses, spring PM.fx, fold waves /
+     stretch shading PM_FOLD_GLSL, bunch / thin in pmSmooth; join area only). Open: the soft jiggle is only the
+     spring's overshoot; tune on a phone. Plan:
      - Driven by how fast he is changing (rate of PM.shrink / the waist, signed), not by how far: still = calm skin.
        The rate goes through a spring, so the effects build up, overshoot a little and settle when the squeeze stops.
      - Speed eases in and out (no constant-speed slide), with small uneven pulses like muscles working.
