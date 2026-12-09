@@ -1603,6 +1603,7 @@ function homeWorld(L, out, tAhead = 0, lead = 0) {
     // P6 (user, 2026-12-09): squeezed past the old closest point, his front hooves tuck in underneath him, in between
     // the back pair's legs (which go round the outside)
     if (PM.on && !LONG.n && PM.W > PM.Wsq) lz -= Math.sign(L.home.z) * PM_NARROW * sstep(PM.Wsq, PM.Wmax, PM.W);
+    if (PM.on && !LONG.n && PM.memeH > 0) lx -= PM.memeH * (lx - PM.W);   // P6: the standing pair under the middle
   }
   // standing turns: the outside leg crosses over in front of the inside one, the inside leg steps out
   const ce = state.cross[L.front ? 0 : 1], si = state.crossIn[L.front ? 0 : 1];
@@ -2942,7 +2943,7 @@ function pmSet(on) {
   if (on && CART.on) return;
   if (on && !PM.built) pmBuild();
   PM.on = on; if (!PM.built) return;
-  if (!on) { PM_SMOOTH.uW.value = 1e3; PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); B.humL.scale.setScalar(1); B.humR.scale.setScalar(1); PM.K = PM.W = Math.min(PM.W, PM.Wmax); PM.sink = PM.th = PM.yw = PM.crawl = 0; PM.shH = PM.shC = 1; }
+  if (!on) { PM_SMOOTH.uW.value = 1e3; PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); B.humL.scale.setScalar(1); B.humR.scale.setScalar(1); PM.K = PM.W = Math.min(PM.W, PM.Wmax); PM.sink = PM.th = PM.yw = PM.crawl = PM.memeC = PM.memeH = 0; PM_SMOOTH.uRound.value = 0; PM.shH = PM.shC = 1; }
   PM.root.visible = on;
   if (!on) { PM.riderBack = false; pmTack(); if (PM.kicked) { PM.kicked = false; pmTackBack(); } }
   for (const m of PM.tailMeshes) m.visible = !on;
@@ -3007,7 +3008,7 @@ function legWeights(at) {   // per vertex: total skin weight on leg bones
 // a vertex at x takes the outline (top / belly / width, sampled from his own trunk, legs left out) at
 // xs = W + PM_SD * (0.5 + 0.5 u^2), u = (x - W) / PM_SD - so the two halves meet flat, with no crease. Rest space,
 // before skinning (both bodies share it; the clone is the same body turned round). uPmW = 1e3 turns it off.
-const PM_SMOOTH = { X0: -0.8, N: 161, uW: { value: 1e3 }, uFx: { value: 0 }, uT: { value: 0 }, uProf: { value: [] }, uCol2: { value: null }, NA: 24, built: false };
+const PM_SMOOTH = { X0: -0.8, N: 161, uW: { value: 1e3 }, uFx: { value: 0 }, uT: { value: 0 }, uProf: { value: [] }, uCol2: { value: null }, uRound: { value: 0 }, NA: 24, built: false };
 PM_SMOOTH.glsl = `
 #define PM_SD 0.2
 uniform float uPmW, uPmFx, uPmSide;
@@ -3023,6 +3024,15 @@ vec3 pmColour(vec3 col, vec3 p, float legW) {   // near the cut: the painted col
   float fx = (p.x - (${PM_SMOOTH.X0.toFixed(2)})) / 0.01, fa = (ang / 6.2831853 + 0.5) * ${PM_SMOOTH.NA.toFixed(1)};
   vec3 sm = texture2D(uPmCol2, vec2((fx + 0.5) / ${PM_SMOOTH.N.toFixed(1)}, (fa) / ${PM_SMOOTH.NA.toFixed(1)})).rgb;
   return mix(col, sm, near);
+}
+uniform float uPmRound;
+vec3 pmRound(vec3 p, float legW) {   // P6 (user, 2026-12-09): his trunk gets rounder as the first pair goes up, before the last pair does
+  if (uPmRound <= 0.0 || legW >= 0.5 || uPmW > 100.0) return p;
+  float w = (1.0 - smoothstep(0.5, 0.85, p.x)) * (1.0 - 2.0 * legW) * (1.0 - smoothstep(1.45, 1.6, p.y)) * uPmRound;   // the trunk, not the neck (its base reaches back over the withers, high up)
+  vec3 P = pmProf(p.x); float c = 0.5 * (P.x + P.y) - 0.04;
+  float dy = p.y - c; vec3 o = p;
+  o.y = c + dy * (1.0 + (dy < 0.0 ? 0.32 : 0.14) * w); o.z = p.z * (1.0 + 0.28 * w);
+  return o;
 }
 vec3 pmSmooth(vec3 p, float legW) {
   float u = (p.x - uPmW) / PM_SD;
@@ -3094,15 +3104,15 @@ vec4 pmFold() {
   return vec4(clamp(uPmFx, 0.0, 1.5) * k * irr, clamp(-uPmFx, 0.0, 1.5) * k, ph, 0.0);
 }`;
 function pmClipPatch(mat, u) {
-  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 } };
+  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound };
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2;
+  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2;
     // the coat's hair grain comes from the rest position, which the clone mirrors about the cut, so the grain reflected
     // there. The clone's grain now carries on from his (his frame continued past the cut: x -> 2W - x, z -> -z)
     if (sh.vertexShader.includes('vRest = position;')) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  if (uPmSide > 0.5 && uPmW < 100.0) vRest = vec3(2.0 * uPmW - vRest.x, vRest.y, -vRest.z);');
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLegW;\nvarying float vLegW;\nvarying vec3 vPmW;\n' + PM_SMOOTH.glsl)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  { float pu = (position.x - uPmW) / PM_SD; if (pu < 1.0 && pu > -1.0 && aLegW < 0.5) { objectNormal.x *= mix(1.0, clamp(pu, 0.0, 1.0), 1.0 - 2.0 * aLegW); objectNormal = normalize(objectNormal); } }')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = pmSmooth(transformed, aLegW);')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = pmSmooth(transformed, aLegW);\n#ifdef USE_SKINNING\n  transformed = pmRound(transformed, aLegW);   // the body only (ears / eyes share the coat but sit in their bone\'s own space)\n#endif')
       .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\n  vColor.rgb = pmColour(vColor.rgb, position, aLegW);\n#endif')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvLegW = aLegW; vPmW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip;\nvarying float vLegW;\nvarying vec3 vPmW;\n' + PM_FOLD_GLSL)
@@ -3169,11 +3179,16 @@ const PM_KICK_W = 0.15;   // P6: waist past this = too short for the saddle (shr
 // The first pair goes up with the body level (he balances / runs on the other two); the second pair sinks him.
 const PM_QLEN = 0.7, PM_LEGIN_L = 1.17, PM_LEGIN_D = 0.76, PM_TILT = 14 * Math.PI / 180, PM_SHOULDER_X = 0.68;
 let dt_pm = 1 / 60;
-const PM_CRAWL_V = 0.9;   // legless wiggle, m/s at most
+const PM_CRAWL_V = 0.9, PM_MEME = 0.85;   // legless wiggle, m/s at most
 function pmLegsIn() {
-  const s = PM.shrink, e1 = sstep(0.2, 0.33, s), e2 = sstep(0.27, 0.4, s);
+  const s = PM.shrink, e1 = sstep(0.2, 0.3, s), e2 = sstep(0.31, 0.4, s);
   const eC = PM.first === 'front' ? e2 : e1, eH = PM.first === 'front' ? e1 : e2;
   PM.shC = 1 - 0.999 * eC; PM.shH = 1 - 0.999 * eH;
+  // (user, 2026-12-09: like the two-legged horse meme) the standing pair walks in under the middle of him, as if two legs
+  // hold up his whole body; he rounds out meanwhile, then the last pair goes up
+  const meme = PM_MEME * e1 * (1 - sstep(0.4, 0.9, e2));
+  PM.memeC = PM.first === 'front' ? meme : 0; PM.memeH = PM.first === 'front' ? 0 : meme;
+  PM_SMOOTH.uRound.value = e1;
   // (user, 2026-12-09: he can still run on 2 legs) - the first pair just goes up, the body stays level on the other
   // pair; only the second pair lowers him, both ends together, until he lies on the ground
   let dC = Math.min(PM_LEGIN_D, e2 * PM_LEGIN_L), dH = dC;
@@ -3304,7 +3319,7 @@ function pmUpdate(dt) {
     // (user, 2026-12-09: squeezed, the two ends' legs pass each other - from the side they cross, from the front the back
     // pair clearly goes round the outside of his front pair, like a horse's hind hoof landing outside its front one)
     const wide = LONG.n ? 0 : PM_WIDE * sstep(-0.42, -0.05, PM.W);
-    const home = PM.root.localToWorld(_pmT.set(L.home.x, 0, L.home.z + Math.sign(L.home.z) * wide));
+    const home = PM.root.localToWorld(_pmT.set(L.home.x - (PM.memeC || 0) * (L.home.x - PM.W), 0, L.home.z + Math.sign(L.home.z) * wide));   // (P6: under the middle when it's the standing pair)
     if (!L.init) { L.lock.copy(home); L.stance = true; L.sw = 0; L.init = true; }
     // 1.8.8-Backing: a real horse backing up moves in diagonal pairs (at a walk too) - each back-pair leg steps with his
     // front leg on the other side of the body; at canter / gallop it keeps the hind beats
