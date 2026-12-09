@@ -656,12 +656,16 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
 
 **Phases (each pushed live in the fork so the user can try it):**
 1. **P1 - Second front, standing and walking forward.** P1a (short 1 + 1) DONE 2026-12-09, see horse-done.md.
-   Still open, **P1b - long pushmi-pullyu**: body sections with the pushmi-pullyu, grown / shrunk by dragging an end
-   (user's pick 2026-12-09, option 2: no buttons; past the stretch limit a whole leg pair snaps on or off; smooth leg
-   growth comes later with the long horse) - step 1 DONE (drag the back head to squeeze / stretch the waist, see
-   horse-done.md), back-half section pairs facing backwards and walking in reverse stride; One skin with a
-   mirrored segment at the split; then the cart hitched at the waist (on / off, default off). While P1a only: body
-   sections and the cart are unavailable with the pushmi-pullyu on (and it is unavailable with them).
+   Still open, **P1b - long pushmi-pullyu** - **given to agent 1 (user, 2026-12-09)**, in pushmi-pullyu.html: body
+   sections with the pushmi-pullyu, back-half section pairs turned round to face the back head (their replayed legs
+   read the stride backwards so planted hooves don't slide), the back head at the end of the line instead of his
+   hindquarters, the skin / joins at that end; then the cart hitched at the waist (on / off, default off).
+   Growing / shrinking: the **Squeeze / stretch jog** in the Pushmi-pullyu drawer section (user, 2026-12-09 - not a drag
+   in the view, which clashed with tapping him for Giddy up!). Held off the middle it squeezes / stretches at a speed
+   set by how far; let go and it springs back to the middle. Today it moves the waist (-0.42 .. +0.06). With P1b:
+   past the stretch end a whole leg pair snaps on (and off when squeezing back); smooth leg growth comes later with
+   the long horse. Past the squeeze end: P6 (legs into the body, down to a seed). Until P1b: body sections and the
+   cart are unavailable with the pushmi-pullyu on (and it is unavailable with them).
 2. **P2 - Lead switch (Direction of travel).** Going back hands the lead to the back head: the path flips, the back
    head's half walks forwards, the other half backwards. Smooth hand-over at a stand and at a walk first, then
    trot / canter / gallop. Tests: switch at each gait, body length unchanged, no sliding feet at the hand-over.
@@ -688,8 +692,8 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
 - **Rider:** he gets on at either end and sticks to that end until he gets off (he doesn't swap when the lead
   switches; riding the trailing end backwards is fine).
 - **Cart:** hitched at the waist, with an on / off button. **Default off**, because it's funny.
-- **Growing the ends:** no single Split slider. ~~Grow / shrink-by-N buttons per end~~ - changed 2026-12-09 (user,
-  option 2): drag an end instead; a whole leg pair snaps on / off past the stretch limit (smooth growth later).
+- **Growing the ends:** no single Split slider and no grow / shrink buttons (user, 2026-12-09): the Squeeze / stretch
+  jog; a whole leg pair snaps on / off past the stretch limit (smooth growth later).
 - Old notes: this used to wait for the rewrite (asked 2026-12-04) because a mirrored front glued on now could be
   thrown away; the fork accepts that some P1-P4 code is redone in the rewrite.
 

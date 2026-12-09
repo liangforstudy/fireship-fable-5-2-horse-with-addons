@@ -1267,3 +1267,8 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   ignored. The back front's hooves step back under it as the waist moves.
 - Hot spots: canvas pointer handlers (capture listeners on the view, before OrbitControls / the bench ones).
 - Tests: pushmi1.js passed; drag checked by hand in headless Chrome (mouse drag both ways, camera unmoved).
+- Changed the same day (user): the drag in the view clashed with tapping him for Giddy up!, so it's gone. Instead the
+  new **Pushmi-pullyu** drawer section (the button moved there from Long horse) has a **Squeeze / stretch jog**: a
+  spring-back knob, left = closer, right = apart, speed by how far from the middle (0.35 m/s of waist at full push),
+  back to the middle on release. Show hidden rule pmOn. Hot spots: drawer UI (new section, .jog CSS).
+  Tests: pmjog1.js (new) ~25 s, pushmi1.js 13 s, showhidden1.js on pushmi-pullyu.html 41 s - all passed.
