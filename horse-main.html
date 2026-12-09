@@ -1618,6 +1618,11 @@ function updateLegStates(dt, moving) {
       }
       if (!state.idle && state.skid < 0.3 && (legs[L.i ^ 1].over0 || 0) > 0) m = Math.max(m, 1.6);   // partner over-stretched: hurry this hoof down
       L.sw += dt * state.boost * m / ((1 - G.duty) * G.T);
+      // leg-pair guard (user, 2026-12-09): never land on the same beat as the partner (both fronts / both hinds
+      // swinging as one looks floaty). The second hoof waits until it is PAIR_MIN of a stride behind the first.
+      if (L.sw >= 1 && !state.idle && moving && state.skid < 0.3) { const mt = legs[L.i ^ 1];
+        const pmin = Math.min(0.1, 0.75 * Math.abs(wrapHalf(G.off[0] - G.off[1])));
+        if (mt && mt.stance && frac(state.phase - mt.off) < pmin) L.sw = 0.999; }
       if (L.sw >= 1) { L.stance = true; L.sw = 0; L.u = 0; L.off = frac(state.phase); L.p = 0;
         homeWorld(L, L.lock, 0, state.v * G.duty * G.T * 0.5);
         hoofSound(0.25 + 0.75 * clamp(state.v / 9, 0, 1) * L.stepScale + (moving ? 0 : -0.1)); }
@@ -3800,6 +3805,7 @@ function cornerFence(cmd, dt) {
   // 1. sides
   let dl = 1e9, dr = 1e9, pl = null, pr = null;
   for (const p of pts) { const ax = p.x - _ch.x, az = p.z - _ch.z, al = ax * fx + az * fz; if (al < -1.5 || al > 1.2) continue;
+    if (Math.abs(p.tx * fx + p.tz * fz) < 0.7) continue;   // (user, 2026-12-09) a stretch running ACROSS his line (one he just went over, under his back) is no side wall: it held him at a walk after crossing
     const lat = ax * lx + az * lz; if (lat > 0 && lat < dl) { dl = lat; pl = p; } else if (lat <= 0 && -lat < dr) { dr = -lat; pr = p; } }
   const target = pl && pr ? Math.min(CORNER.GAP, (dl + dr) / 2) : CORNER.GAP;
   CORNER.fence = Math.min(dl, dr) < 1e9 ? Math.min(dl, dr) : null; CORNER.target = target;
