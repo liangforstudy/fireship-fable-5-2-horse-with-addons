@@ -3458,15 +3458,16 @@ function pmSeal() {
   const f = 0.75 * sstep(0.05, 0.42, p) + 0.25 * sstep(0.55, 0.9, p);   // 3/4 of the way in the lunge, the rest as the back end comes in
   PM.dx += dir * m * (PM.sv / rate) * (f - p);
   PM.yw = m * 0.025 * Math.sin(TAU * p);
-  PM.sealNL = m * (L - 0.8 * D); PM.sealNR = m * (0.5 * R + 0.35 * L);   // leading neck up on the lunge, dips as he lands; the trailing head is held up off the ground
-  PM.sealCL = m * 0.14 * L; PM.sealCR = m * 0.1 * R;
+  // (user, 2026-12-09: the leading neck was too violent) a gentle lift on the lunge, only a slight dip on landing, eased so it can't whip
+  PM.sealNL = damp(PM.sealNL || 0, m * (0.55 * L - 0.2 * D), 5, dt_pm); PM.sealNR = m * (0.5 * R + 0.35 * L);   // the trailing head is held up off the ground
+  PM.sealCL = m * 0.09 * L; PM.sealCR = m * 0.1 * R;
   PM.neckBob = 0;
 }
 function pmSealBones() {
   if (!PM.sm || PM.sm < 1e-4) return;
   const lead = PM.sdir < 0 ? PM.bones : B, tr = PM.sdir < 0 ? B : PM.bones;
   lead.chest.rotation.z += PM.sealCL; tr.chest.rotation.z += PM.sealCR;
-  lead.neck1.rotation.z += 0.24 * PM.sealNL; lead.neck2.rotation.z -= 0.04 * PM.sealNL; lead.head.rotation.z -= 0.14 * PM.sealNL;
+  lead.neck1.rotation.z += 0.16 * PM.sealNL; lead.neck2.rotation.z -= 0.03 * PM.sealNL; lead.head.rotation.z -= 0.11 * PM.sealNL;   // head kept nearly level
   tr.neck1.rotation.z += 0.2 * PM.sealNR; tr.head.rotation.z -= 0.08 * PM.sealNR;
 }
 const _ptA = new THREE.Matrix4(), _ptA2 = new THREE.Matrix4();
