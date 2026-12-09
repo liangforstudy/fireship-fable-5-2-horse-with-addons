@@ -707,6 +707,38 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
      then ease both halves to one shared middle outline (e.g. the average of the two) instead of each to its own, or
      the join steps. Colour where the halves meet: a library of transition patterns (straight split, soft fade,
      zigzag, spots, stripes...) drawn in the coat shader from the distance to the cut.
+     **Join pattern design (user approved, 2026-12-09):**
+     - One mask on the body surface: `pmMask(d, a, h, seed)` -> 0 = front coat, 1 = back coat; colour =
+       mix(coatA, coatB, mask). d = distance along the body from the cut, a = angle around the trunk in the body's own
+       frame (0 spine, pi belly; works for flat / odd cross-sections), h = height. Both coats only inside the band
+       (|d| < width), so nothing extra away from the join. Pinned to the body: squeezes / stretches with the waist and
+       fold waves.
+     - Knobs: Width and Scale (as a share of trunk girth, so a Pomeranian and a giraffe look the same), Roughness,
+       Offset (moves the seam without moving the cut; "around legs" bends it round a leg pair), Seed + dice.
+       Knobs a pattern doesn't use are greyed via Show hidden with a data-why hint.
+     - Library: 1 Straight split; 2 Soft fade (default for same coat both ends = fix 4 for the faint line);
+       3 Saddle curve (further back on the topline, forward under the belly, by cos a); 4 Zigzag (teeth count, depth);
+       5 Wavy; 6 Torn / ragged (fbm); 7 Spots (Appaloosa blanket, Voronoi, denser near the cut; option both ways);
+       8 Splash / pinto patches; 9 Stripes (bands round the trunk, duty sliding across the zone; straight or follow
+       the body); 10 Brindle / roan (streaks along the hair grain); 11 Dither weld (= fix 2); 12 Belt (a third colour
+       over the seam, any edge above; Belted Galloway look).
+     - Hair: every strand reads the mask at its root, so a mane / crest along the back over the join carries the
+       pattern; tips fade a little toward the root colour. Hair lie flips at the cut (each half toward its head):
+       Parting / Whorl (default, a small cowlick tuft) / Crossed (strands overlap a few cm). Upright brush manes just
+       stand up. Dun dorsal stripe is a painter: runs through, or breaks with the pattern if the other half has none.
+     - Animal types: the mask blends coat material, not just colour - fur shell length down while the scale bump comes
+       in (fur -> scales), feathers later the same way, skin sheen mixed. Hard parts (tortoise shell, horns) ignore it;
+       a shell gets a hard rim (Belt, zero softness). Default pattern per type: zebra Stripes, Appaloosa / cheetah
+       Spots, Holstein / Paint Splash, reptiles Zigzag along the scale rows, same type both ends Soft fade. Long body
+       sections: every section join gets its own seam and pattern.
+     - Legs between / near the halves: Leg coat setting - Follow pattern (default; mask read where the leg leaves the
+       body, spots / stripes carry down the leg and fade toward the hoof) / Nearest half / Split (a leg on the seam
+       reads the mask per pixel, half and half). Socks, points and hoof colour follow the half that wins at the knee.
+       Growing a pair back (P6): uPmLegCol = the masked mix at the root, so the new leg matches the seam.
+     - P7: sweeping the mask threshold over time turns any pattern into a wipe (Spots wipe, Stripes wipe) for the
+       Transition picker. Two-coat data: coat B's painted colours via the existing uPmCol2 map.
+     - Build order: Soft fade, Straight split, Dither weld (also clean up the faint line now) -> Saddle curve, Zigzag,
+       Wavy, Ragged -> Spots, Stripes, Splash, Brindle -> Belt -> hair / legs / material blending with T9 types.
    - Growing / shrinking must feel alive, not robotic (user, 2026-12-09) - as if the skin and the cells under it are
      merging and compressing. First pass DONE in pushmi-backing.html (eased knob + pulses, spring PM.fx, fold waves /
      stretch shading PM_FOLD_GLSL, bunch / thin in pmSmooth; join area only). Open: the soft jiggle is only the
