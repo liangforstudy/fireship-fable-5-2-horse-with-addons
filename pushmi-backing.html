@@ -1740,7 +1740,7 @@ function solveAllLegs() {
       _g.y = lerp(L.p0.y, 0, e) + (L.front ? G.hF : G.hH) * Math.max(L.stepScale, 0.6 * ce) * (1 + (outside ? 0.5 * ce : 0)) * Math.sin(Math.PI * s) * (1 + 0.35 * Math.cos(Math.PI * s));
       L.gNow.copy(_g); horse.worldToLocal(_g);
     }
-    L.glideW = 1; if (L.front) L.shr = PM.on && !LONG.n ? PM.shH : 1;
+    L.glideW = 1; if (L.front) { L.shr = PM.on && !LONG.n ? PM.shH : 1; L.hf = PM.on && !LONG.n ? PM.hfH ?? 1 : 1; }
     const over = solveLeg(L, _g, psi, thPas, kappa, swing);
     if (L.front && wFK > 0) {                          // rearing: forelegs fold up and paw
       const paw = Math.sin(state.time * 7 + (L.s > 0 ? 0 : 2.2)) * state.rearR;
@@ -2948,7 +2948,7 @@ function pmSet(on) {
   if (on && CART.on) return;
   if (on && !PM.built) pmBuild();
   PM.on = on; if (!PM.built) return;
-  if (!on) { PM_SMOOTH.uW.value = 1e3; PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); B.humL.scale.setScalar(1); B.humR.scale.setScalar(1); PM.K = PM.W = Math.min(PM.W, PM.Wmax); PM.sink = PM.th = PM.yw = PM.crawl = PM.memeC = PM.memeH = PM.dx = PM.pX = 0; PM_SMOOTH.uRound.value = 0; if (PM.uA) { PM.uA.uPmLegIn.value = 0; PM.uB.uPmLegIn.value = 0; PM.uA.uPmMeme.value = 0; PM.uB.uPmMeme.value = 0; } PM.shH = PM.shC = 1; }
+  if (!on) { PM_SMOOTH.uW.value = 1e3; PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); B.humL.scale.setScalar(1); B.humR.scale.setScalar(1); B.hoofL.scale.setScalar(1); B.hoofR.scale.setScalar(1); PM.K = PM.W = Math.min(PM.W, PM.Wmax); PM.sink = PM.th = PM.yw = PM.crawl = PM.memeC = PM.memeH = PM.dx = PM.pX = 0; PM_SMOOTH.uRound.value = 0; if (PM.uA) { PM.uA.uPmLegIn.value = 0; PM.uB.uPmLegIn.value = 0; PM.uA.uPmMeme.value = 0; PM.uB.uPmMeme.value = 0; PM.uA.uPmTint.value = 0; PM.uB.uPmTint.value = 0; } PM.shH = PM.shC = 1; }
   PM.root.visible = on;
   if (!on) { PM.riderBack = false; pmTack(); if (PM.kicked) { PM.kicked = false; pmTackBack(); } }
   for (const m of PM.tailMeshes) m.visible = !on;
@@ -3013,7 +3013,7 @@ function legWeights(at) {   // per vertex: total skin weight on leg bones
 // a vertex at x takes the outline (top / belly / width, sampled from his own trunk, legs left out) at
 // xs = W + PM_SD * (0.5 + 0.5 u^2), u = (x - W) / PM_SD - so the two halves meet flat, with no crease. Rest space,
 // before skinning (both bodies share it; the clone is the same body turned round). uPmW = 1e3 turns it off.
-const PM_SMOOTH = { X0: -0.8, N: 161, uW: { value: 1e3 }, uFx: { value: 0 }, uT: { value: 0 }, uProf: { value: [] }, uCol2: { value: null }, uRound: { value: 0 }, NA: 24, built: false };
+const PM_SMOOTH = { X0: -0.8, N: 161, uW: { value: 1e3 }, uFx: { value: 0 }, uT: { value: 0 }, uProf: { value: [] }, uCol2: { value: null }, uRound: { value: 0 }, uLegCol: { value: new THREE.Color(0.06, 0.03, 0.015) }, NA: 24, built: false };
 PM_SMOOTH.glsl = `
 #define PM_SD 0.2
 uniform float uPmW, uPmFx, uPmSide;
@@ -3030,7 +3030,8 @@ vec3 pmColour(vec3 col, vec3 p, float legW) {   // near the cut: the painted col
   vec3 sm = texture2D(uPmCol2, vec2((fx + 0.5) / ${PM_SMOOTH.N.toFixed(1)}, (fa) / ${PM_SMOOTH.NA.toFixed(1)})).rgb;
   return mix(col, sm, near);
 }
-uniform float uPmRound, uPmLegIn, uPmMeme;
+uniform float uPmRound, uPmLegIn, uPmMeme, uPmTint;
+uniform vec3 uPmLegCol;
 float pmTw() {   // how far this vertex goes over to the smooth shoulder outline (P6)
   float sx = smoothstep(0.15, 0.32, position.x) * (1.0 - smoothstep(0.78, 0.95, position.x)) * (1.0 - smoothstep(1.45, 1.6, position.y));
   return max(uPmLegIn * max(sx, smoothstep(0.3, 0.5, aLegW)), uPmMeme * sx * (1.0 - smoothstep(0.55, 0.75, aLegW)));
@@ -3107,6 +3108,11 @@ function pmSmoothProfile(at, legW) {   // top, belly, half width of his trunk ev
   const H = new Uint16Array(D.length); for (let i = 0; i < D.length; i++) H[i] = THREE.DataUtils.toHalfFloat(D[i]);
   const tx = new THREE.DataTexture(H, N, NA, THREE.RGBAFormat, THREE.HalfFloatType);
   tx.minFilter = tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true; PM_SMOOTH.uCol2.value = tx;
+  {   // P6: his legs' own colour (lower legs), for the patch that shows on the skin before a leg comes out
+    let r = 0, g = 0, b = 0, n = 0;
+    if (CA) for (let v = 0; v < L.length; v++) if (L[v] > 0.9 && P[v * 3 + 1] > 0.3 && P[v * 3 + 1] < 0.8 && P[v * 3] > 0.2) { r += CA[v * cs]; g += CA[v * cs + 1]; b += CA[v * cs + 2]; n++; }
+    if (n) PM_SMOOTH.uLegCol.value.setRGB(r / n, g / n, b / n);
+  }
   PM_SMOOTH.built = true;
 }
 // living squeeze (P6, user 2026-12-09): fake shading round the join, driven by the spring PM.fx (how fast he is
@@ -3125,9 +3131,9 @@ vec4 pmFold() {
   return vec4(clamp(uPmFx, 0.0, 1.5) * k * irr, clamp(-uPmFx, 0.0, 1.5) * k, ph, 0.0);
 }`;
 function pmClipPatch(mat, u) {
-  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound, uPmLegIn: { value: 0 }, uPmMeme: { value: 0 } };
+  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound, uPmLegIn: { value: 0 }, uPmMeme: { value: 0 }, uPmTint: { value: 0 } };
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2;
+  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmTint = u.uPmTint; sh.uniforms.uPmLegCol = PM_SMOOTH.uLegCol; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2;
     // the coat's hair grain comes from the rest position, which the clone mirrors about the cut, so the grain reflected
     // there. The clone's grain now carries on from his (his frame continued past the cut: x -> 2W - x, z -> -z)
     if (sh.vertexShader.includes('vRest = position;')) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  if (uPmSide > 0.5 && uPmW < 100.0) vRest = vec3(2.0 * uPmW - vRest.x, vRest.y, -vRest.z);');
@@ -3136,7 +3142,7 @@ function pmClipPatch(mat, u) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = pmSmooth(transformed, aLegW);\n#ifdef USE_SKINNING\n  vec3 pmRest = pmRound(transformed, aLegW); transformed = pmRest;   // the body only (ears / eyes share the coat but sit in their bone\'s own space)\n#endif')
       .replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\n#ifdef USE_SKINNING\n  if ((uPmLegIn > 0.0 || uPmMeme > 0.0) && position.x > 0.15) { float tn = pmTw(); if (tn > 0.0) objectNormal = normalize(mix(objectNormal, (bindMatrixInverse * getBoneMatrix(' + boneIndex.chest.toFixed(1) + ') * bindMatrix * vec4(pmTuckN(position), 0.0)).xyz, tn)); }\n#endif')
       .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n#ifdef USE_SKINNING\n  if ((uPmLegIn > 0.0 || uPmMeme > 0.0) && position.x > 0.15) {   // folded pair: its leg / shoulder vertices ride the chest bone, tucked inside the trunk\n    vec4 pc = bindMatrixInverse * getBoneMatrix(' + boneIndex.chest.toFixed(1) + ') * bindMatrix * vec4(pmRound(pmTuck(pmRest, aLegW), 0.0), 1.0);\n    float tw = pmTw();   // folded pair: legs in + skin smoothed; standing pair: only its skin smoothed\n    transformed = mix(transformed, pc.xyz, tw);\n  }\n#endif')
-      .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\n  vColor.rgb = pmColour(vColor.rgb, position, aLegW);\n#endif')
+      .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\n  vColor.rgb = pmColour(vColor.rgb, position, aLegW);\n  if (uPmTint > 0.0) { float dz = abs(position.z) - 0.16, dxx = position.x - 0.53; vec3 P = pmProf(position.x);   // P6: the leg colour shows on the skin where the leg will come out\n    float spot = (1.0 - smoothstep(0.06, 0.2, length(vec2(dxx, dz)))) * (1.0 - smoothstep(0.5 * (P.x + P.y), P.x, position.y));\n    vColor.rgb = mix(vColor.rgb, uPmLegCol, uPmTint * spot); }\n#endif')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvLegW = aLegW; vPmW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip;\nvarying float vLegW;\nvarying vec3 vPmW;\n' + PM_FOLD_GLSL)
       .replace('#include <color_fragment>', '#include <color_fragment>\n  { vec4 pf = pmFold(); diffuseColor.rgb *= (1.0 - pf.x * 0.2 * pow(0.5 + 0.5 * sin(pf.z), 3.0)) * (1.0 + 0.05 * pf.y)\n      * (1.0 - pf.y * 0.07 * smoothstep(0.55, 1.0, sin(dot(vPmW, pmSide()) * 150.0 + vPmW.y * 150.0))); }')
@@ -3204,14 +3210,18 @@ const PM_QLEN = 0.7, PM_LEGIN_L = 1.17, PM_LEGIN_D = 0.76, PM_TILT = 14 * Math.P
 function pmShrLeg(L) {   // the leg below the shoulder joint scaled down, and the joint itself drawn up toward the shoulder blade's top
   // (inside the body), so the folded stub doesn't poke out of the lower chest
   const b = L.bones[1]; L.hp0 ||= b.position.clone();
-  b.scale.setScalar(L.shr);   // (drawing the joint up too smeared the dark leg colour over his chest - left out)
+  b.scale.setScalar(L.shr); L.bones[5].scale.setScalar(Math.max(0.001, L.hf ?? 1));   // the hoof grows last   // (drawing the joint up too smeared the dark leg colour over his chest - left out)
 }
 let dt_pm = 1 / 60;
 const PM_CRAWL_V = 0.28, PM_MEME = 1.0, PM_HOOF_X = 0.6, PM_SLIDE = 1.0;   // (user: both halves a mirror image from the side) hooves right under the waist; the leg's top slides that far toward it   // legless wiggle, m/s at most
 function pmLegsIn() {
   const s = PM.shrink, e1 = sstep(0.2, 0.3, s), e2 = sstep(0.31, 0.4, s);
   const eC = PM.first === 'front' ? e2 : e1, eH = PM.first === 'front' ? e1 : e2;
-  PM.shC = 1 - 0.999 * eC; PM.shH = 1 - 0.999 * eH;
+  // (user, 2026-12-09) growing back: the skin takes the leg's colour first, then the leg pushes out, then the hoof grows
+  // (shrinking: the same backwards). Per pair, e 1 = all in: e 1 -> 0.88 colour, 0.88 -> 0 leg, hoof over the leg's last 40%
+  const legS = e => 1 - 0.999 * clamp(e / 0.88, 0, 1), tint = e => (1 - sstep(0.9, 1, e)) * sstep(0.45, 0.75, e);
+  PM.shC = legS(eC); PM.shH = legS(eH); PM.hfC = sstep(0.6, 1, PM.shC); PM.hfH = sstep(0.6, 1, PM.shH);
+  if (PM.uA) { PM.uA.uPmTint.value = tint(eH); PM.uB.uPmTint.value = tint(eC); }
   // (user, 2026-12-09: like the two-legged horse meme) the standing pair walks in under the middle of him, as if two legs
   // hold up his whole body; he rounds out meanwhile, then the last pair goes up
   const meme = PM_MEME * e1;   // (user: going back to the four-legged spot as the last pair went up felt wrong) kept to the end
@@ -3416,7 +3426,7 @@ function pmUpdate(dt) {
     }
     if (L.stance && state.rearR > 0) { kappa += 38 * D2R * state.rearR; thPas += 14 * D2R * state.rearR; }   // P4: braced under the load (user: they bend)
     _pmA.copy(L.lock); PM.root.worldToLocal(_pmA);
-    L.shr = PM.shC;
+    L.shr = PM.shC; L.hf = PM.hfC;
     solveLeg(L, _pmA, psi, thPas, kappa, !L.stance, PM.root);
     applyLeg(L, PM.qi); pmShrLeg(L);
   }
