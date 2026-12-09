@@ -48,6 +48,10 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   drawer is touched (shrinks), what is in the drawer stays put, a drag moves the edge by as much as the finger. `node divider1.js [page]`. ~20 s.
 - crossmore1.js - harder crossings: gallop with Cross = Keep going, a 90-section ring, backing up after the stretch came
   down; clearance, height steps. `node crossmore1.js [page] [fast,ring,back]`. ~2 min 30 s.
+- crossangle1.js - Test scenes > Angle: Walk over himself at 30 / 45 / 60 / 90 / 120 / 150°; he goes over, comes down,
+  finishes. `node crossangle1.js [page] [sections] [angles]`. ~75 s.
+- scenes2.js - Test scenes Figure 8 (prints what Auto did in the middle), Stack 3 / Stack 4 (layers reached, Stand
+  pressed, top layer rests on the stack). `node scenes2.js [page] [sections] [eight,stack3,stack4]`. ~2 min.
 - handgrey1.js - Dev > Apple handover always shown, greyed while the basket is hidden. `node handgrey1.js [page]`. ~1 min.
 
 ## Rider (index.html; some need window.RU / window.RD exposed - see the sed lines inside the scripts)

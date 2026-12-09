@@ -252,9 +252,10 @@ document.addEventListener('pointerdown', e => {
     <h2>Horse</h2>
     <div class="row">
       <button id="wire" class="pill">X-ray</button>
+      <button id="shapeV" class="pill">Shape view</button>
       <button id="sound" class="pill on">Sound</button>
     </div>
-    <p class="hint">X-ray: shows the skeleton.</p>
+    <p class="hint">X-ray: shows the skeleton. Shape view: colours every surface by the way it faces (the rainbow look), with no coat texture - a dent or bump in the model shows as a colour change, a mark in the coat disappears. Everything keeps its pose and movement.</p>
   </section>
   <section>
     <h2>Rider</h2>
@@ -312,11 +313,12 @@ document.addEventListener('pointerdown', e => {
     </div>
     <div class="devSub">
     <h3>Test scenes</h3>
-    <div class="row"><span>Test scene</span><button id="scGallop">Gallop at himself</button><button id="scStuck">Stuck between halves</button><button id="bStart">Walk over himself</button><button id="bRepeat" class="pill on" data-when="crossScene">Repeat</button></div>
+    <div class="row"><span>Test scene</span><button id="scGallop">Gallop at himself</button><button id="scStuck">Stuck between halves</button><button id="scEight">Figure 8</button><button id="scStack3">Stack 3</button><button id="scStack4">Stack 4</button><button id="bStart">Walk over himself</button><button id="bRepeat" class="pill on" data-when="crossScene">Repeat</button></div>
     <div class="row" data-when="crossScene"><span>Across</span><button class="pill on" data-bm="both">Stoop + jump</button><button class="pill" data-bm="jump">Jump</button><button class="pill" data-bm="stoop">Stoop</button><button class="pill" data-bm="auto">Auto</button></div>
     <div class="row"><span>Stop</span><button class="pill on" data-scstop="none">Don't</button><button class="pill" data-scstop="near">Just before</button><button class="pill" data-scstop="over">Legs over</button><button class="pill" data-scstop="past">Legs past</button></div>
+    <div class="row"><span>Angle</span><button class="pill" data-scang="30">30°</button><button class="pill" data-scang="45">45°</button><button class="pill" data-scang="60">60°</button><button class="pill on" data-scang="90">90°</button><button class="pill" data-scang="120">120°</button><button class="pill" data-scang="150">150°</button></div>
     <div class="row"><span>Gap</span><button class="pill on" data-scgap="tight">Tight</button><button class="pill" data-scgap="narrow">Narrow</button><button class="pill" data-scgap="wide">Wide</button></div>
-    <p class="hint">Test scene (debug): lays his own body out round him, from where he stands, to try each Cornered option. If his body is too short it adds sections first (Gallop at himself: about 55 m, Stuck between halves: about 40 m). Gallop at himself: a stretch of his body lies across his way 10-25 m ahead and he sets off at a full gallop toward it. Stop: when Stand gets pressed for you - Don't, Just before (his chest 3 m from his body), Legs over (a front hoof over his body), Legs past (both front hooves landed beyond it). Stuck between halves: he stands between two parallel stretches of himself with a dead end ahead; then press 180, Spook, Walk or a gait. Gap: Tight (about 1 m between his bodies), Narrow (1.6 m), Wide (3.8 m).</p>
+    <p class="hint">Test scene (debug): lays his own body out round him, from where he stands, to try each Cornered option. If his body is too short it adds sections first (Gallop at himself: about 55 m, Stuck between halves: about 40 m). Gallop at himself: a stretch of his body lies across his way 10-25 m ahead and he sets off at a full gallop toward it. Stop: when Stand gets pressed for you - Don't, Just before (his chest 3 m from his body), Legs over (a front hoof over his body), Legs past (both front hooves landed beyond it). Stuck between halves: he stands between two parallel stretches of himself with a dead end ahead; then press 180, Spook, Walk or a gait. Figure 8: his body lies as a figure 8 behind him and he trots into its middle, where the other half of the 8 crosses his way (Cornered as set). Stack 3 / Stack 4: he trots round in a circle until 3 / 4 layers of his body lie on one spot, then Stand is pressed so he rests on top (sets Cornered to Jump, so he goes over instead of round). Angle (Gallop at himself, Walk over himself): the angle between his way and the stretch of body he crosses - 90° = straight across, below 90° it leans away from him, above 90° it leans back toward him. Gap: Tight (about 1 m between his bodies), Narrow (1.6 m), Wide (3.8 m).</p>
     </div>
     <div class="devSub">
     <h3>Camera</h3>
@@ -3916,7 +3918,7 @@ const _fpX = [];
 function planCross(kind, pts) {
   pts = selfAround(_ch.x, _ch.z, 14, _fpX);   // (look far enough to see where he lands, past the fence's own look-ahead)
   const h = state.headF, S = strandsAhead(pts, h); if (!S) return false;
-  if (S.para > (CORNER.H ? 0.85 : 0.75) || S.a2 - S.a1 > CROSS_MAXW || !S.land) return false;   // in a 180 he can't square up first: go across at a slant
+  if (S.para > (CORNER.H ? 0.85 : Math.abs(state.steer) < 0.1 && Math.abs(state.omega) < 0.15 ? 0.9 : 0.75) || S.a2 - S.a1 > CROSS_MAXW || !S.land) return false;   // in a 180 he can't square up first: go across at a slant; going straight he takes slants down to ~25° (user, 2026-12-09: Angle 30°), turning onto his body (a ring) still only to ~41°
   const cfg = ACROSS[kind] || ACROSS.auto, fx = Math.cos(h), fz = -Math.sin(h);
   const X = { kind, h, fx, fz, ox: _ch.x, oz: _ch.z, T0: Math.max(0.05, S.a1 - CROSS_PAD - CROSS_LJ), T1: S.a2 + CROSS_PAD + CROSS_LJ, H: cfg.H, t: 0, a1: S.a1, a2: S.a2 };
   X.R = Math.min(CROSS_LJ, (S.a1 - CROSS_PAD - X.T0) || CROSS_LJ);   // ramp up (shorter if he's already close)
@@ -4014,9 +4016,18 @@ const cornerWanted = () => LONG.n > 0 && CORNER.mode !== 'clip' && !CART.on;
 // ahead and he starts at a full gallop toward it (Stop: press Stand just before it, with his front legs over it, or with
 // them past it). Stuck between halves: he stands in a channel between two parallel stretches of himself, a dead end
 // ahead (Gap: how far apart they are). Nothing is saved; play on from there with any button.
-const SCENE = { stop: 'none', gap: 'tight', kind: null, D: 0, ox: 0, oz: 0, c: 1, s: 0, fired: true };
+// crossing at an angle (user, 2026-12-09): run beside himself at z = -2R, turn left by ang (radius 1.5) and run on in a
+// straight line that crosses his way (z = 0) at x = D. Lays the whole path (back from his front, U-turn, that run) and
+// returns its length from his front to the crossing point. Shallow angles: the U-turn starts further back.
+function sceneCrossLeg(seg, arc, R, D, ang, tail) {
+  const r = 1.5, p = ang * D2R, sn = Math.sin(p), cs = Math.cos(p), ez = -2 * R + r * (1 - cs), xc = D - r * sn + ez * cs / sn, x0 = Math.min(-2, xc - 1);
+  seg(0, 0, x0, 0); arc(x0, -R, R, Math.PI / 2, 1.5 * Math.PI); seg(x0, -2 * R, xc, -2 * R); arc(xc, -2 * R + r, r, -Math.PI / 2, -Math.PI / 2 + p);
+  const ex = xc + r * sn; seg(ex, ez, ex + cs * tail, ez + sn * tail);
+  return -x0 + Math.PI * R + (xc - x0) + r * p + -ez / sn;
+}
+const SCENE = { stop: 'none', gap: 'tight', ang: 90, kind: null, D: 0, ox: 0, oz: 0, c: 1, s: 0, fired: true };
 const SCENE_W = { tight: 0.78, narrow: 1.1, wide: 2.2 };   // the two stretches' centre lines at -W and +W
-const SCENE_MIN = { gallop: 55, stuck: 40 };   // m of body each scene needs (it adds sections first)
+const SCENE_MIN = { gallop: 55, stuck: 40, eight: 70, stack3: 95, stack4: 135 };   // m of body each scene needs (it adds sections first)
 const sceneLocal = (x, z) => (x - SCENE.ox) * SCENE.c - (z - SCENE.oz) * SCENE.s;   // metres along the scene's forward line
 function sceneStart(kind) {
   if (!LONG.n || CART.on || state.rear >= 0 || state.pendingRear) return;
@@ -4026,8 +4037,13 @@ function sceneStart(kind) {
   let hx = 0;
   if (kind === 'gallop') {   // back 2 m, U-turn (R 2.5) to run beside himself, then a quarter turn into a stretch straight across his way at x = D
     const R = 2.5, D = clamp((Lb - 35) / 2, 8, 25);   // (his body follows him: by the time he gets there that stretch is 2 D + ~16 m back along him, keep ~18 m of it beyond, so a body crosses under him, not his rump)
-    seg(0, 0, -2, 0); arc(-2, -R, R, Math.PI / 2, 1.5 * Math.PI); seg(-2, -2 * R, D - 1.5, -2 * R); arc(D - 1.5, -2 * R + 1.5, 1.5, -Math.PI / 2, 0); seg(D, -2 * R + 1.5, D, Lb);
+    sceneCrossLeg(seg, arc, R, D, SCENE.ang, Lb);
     SCENE.D = D;
+  } else if (kind === 'eight') {   // (user, 2026-12-09) figure 8: back from his front, the loop he just came round, then the stretch crossing his way 3 m ahead, the other loop
+    seg(0, 0, -1, 0); arc(-1, 3, 3, -Math.PI / 2, -1.5 * Math.PI); seg(-1, 6, 1, 6); arc(1, 4, 2, Math.PI / 2, 0); seg(3, 4, 3, -4); arc(1, -4, 2, 0, -Math.PI / 2); seg(1, -6, -Lb, -6);
+    SCENE.D = 3;
+  } else if (kind === 'stack3' || kind === 'stack4') {   // straight behind him; he trots round in a circle (sceneTick)
+    seg(0, 0, -Lb, 0); SCENE.D = 0;
   } else {                   // corner1.js's channel, him already well inside it, standing
     const W = SCENE_W[SCENE.gap], Ls = clamp((Lb - 8) / 4.8, 6, 25); hx = Ls - 2.5;   // (dead end ~3.2 Ls back along him, the far stretch runs on past his tail end)
     seg(hx, 0, -Ls * 0.6, 0); arc(-Ls * 0.6, -W / 2, W / 2, Math.PI / 2, 1.5 * Math.PI); seg(-Ls * 0.6, -W, Ls, -W); arc(Ls, 0, W, -Math.PI / 2, Math.PI / 2); seg(Ls, W, -3 * Ls, W);
@@ -4041,13 +4057,21 @@ function sceneStart(kind) {
   state.headF = state.yaw; state.bend = 0; state.omegaF = 0; state.turnTo = null; state.turnWait = false; state.turnResume = -1; state.spookT = -1; state.steer = 0; state.sliding = null;
   CORNER.H = CORNER.X = CORNER.R = CORNER.aim = CORNER.last = null; CORNER.clipT = 0; CORNER.stuck = 0; CORNER.fenceV = null; CORNER.hump = false;
   CORNER.liftJ = CORNER.liftJraw = CORNER.liftC = CORNER.liftF = CORNER.pitchF = CORNER.foldF = CORNER.restW = 0;
-  if (kind === 'gallop') { setGait(4); state.v = GAITS[4].v; } else { setGait(0); state.v = 0; }
-  sceneSay(kind === 'gallop' ? `Galloping at his body ${SCENE.D.toFixed(0)} m ahead` + (SCENE.stop === 'none' ? '' : ', Stop: ' + { near: 'just before it', over: 'legs over it', past: 'legs past it' }[SCENE.stop]) : 'Stuck between two halves of himself');
+  if (kind === 'gallop') { setGait(4); state.v = GAITS[4].v; } else if (kind === 'stuck') { setGait(0); state.v = 0; } else { setGait(2); SCENE.fired = false; }
+  if (kind.startsWith('stack')) { state.steer = 1; const cb = document.querySelector('[data-corner="jump"]'); if (cb) cb.click(); else CORNER.mode = 'jump'; }   // (Auto would go round, never over)
+  if (kind !== 'gallop' && kind !== 'stuck') { sceneSay(kind === 'eight' ? 'Figure 8: trotting into the middle of it' : `Circling until ${kind.slice(5)} layers lie on one spot`); return; }
+  sceneSay(kind === 'gallop' ? `Galloping at his body ${SCENE.D.toFixed(0)} m ahead at ${SCENE.ang}°` + (SCENE.stop === 'none' ? '' : ', Stop: ' + { near: 'just before it', over: 'legs over it', past: 'legs past it' }[SCENE.stop]) : 'Stuck between two halves of himself');
 }
 let sceneSayT = 0;
 function sceneSay(t) { toast.show(t, 1); clearTimeout(sceneSayT); sceneSayT = setTimeout(() => toast.hide(), 2200); }
 const _scH = new V3();
 function sceneTick() {   // Gallop at himself: press Stand at the picked moment, once
+  if (!SCENE.fired && SCENE.kind && SCENE.kind.startsWith('stack')) {   // Stack 3 / 4: keep circling until a hop that deep, landed, then Stand
+    let d = 0; for (const q of LONG.path) if (q.hop) d = Math.max(d, q.hop.depth || 1);
+    if (state.steer === 0 && !SCENE.stopT) { SCENE.fired = true; return; }   // (you steered: the scene lets go)
+    if (d >= +SCENE.kind.slice(5) - 1 && !CORNER.X) { SCENE.stopT = (SCENE.stopT || 0) + 1; if (SCENE.stopT > 40) { SCENE.fired = true; SCENE.stopT = 0; state.steer = 0; setGait(0, true); sceneSay(`${SCENE.kind.slice(5)} layers: Stand pressed`); } }
+    return;
+  }
   if (SCENE.fired || SCENE.kind !== 'gallop') return;
   const ahead = sceneLocal(state.x, state.z);
   if (ahead > SCENE.D + 15) { SCENE.fired = true; return; }   // (well past and it never fired: give up)
@@ -5152,8 +5176,9 @@ async function sceneGo2(kind) {
 }
 document.getElementById('scGallop').addEventListener('click', () => sceneGo('gallop'));
 document.getElementById('scStuck').addEventListener('click', () => sceneGo('stuck'));
+for (const [id, k] of [['scEight', 'eight'], ['scStack3', 'stack3'], ['scStack4', 'stack4']]) document.getElementById(id).addEventListener('click', () => sceneGo(k));
 document.getElementById('crossB').addEventListener('click', e => { CORNER.slow = !CORNER.slow; e.currentTarget.classList.toggle('on', CORNER.slow); e.currentTarget.textContent = CORNER.slow ? 'Slow down' : 'Keep going'; });
-for (const [attr, key] of [['scstop', 'stop'], ['scgap', 'gap']]) document.querySelectorAll(`[data-${attr}]`).forEach(b => b.addEventListener('click', () => { SCENE[key] = b.dataset[attr]; document.querySelectorAll(`[data-${attr}]`).forEach(x => x.classList.toggle('on', x === b)); }));
+for (const [attr, key] of [['scstop', 'stop'], ['scgap', 'gap'], ['scang', 'ang']]) document.querySelectorAll(`[data-${attr}]`).forEach(b => b.addEventListener('click', () => { SCENE[key] = key === 'ang' ? +b.dataset[attr] : b.dataset[attr]; document.querySelectorAll(`[data-${attr}]`).forEach(x => x.classList.toggle('on', x === b)); }));
 document.querySelectorAll('[data-corner]').forEach(b => b.addEventListener('click', () => { CORNER.mode = b.dataset.corner; document.querySelectorAll('[data-corner]').forEach(x => x.classList.toggle('on', x === b)); }));   // 1.7.10-Long
 document.getElementById('flankB').addEventListener('click', e => { LONG.flank = !LONG.flank; e.currentTarget.classList.toggle('on', LONG.flank); layoutLong(); });
 // 1.7-Skin: Body - One skin / Pieces
@@ -5290,6 +5315,19 @@ const hold = (id, dir) => { const el = document.getElementById(id);
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, () => { if (state.steer === dir) state.steer = 0; }); };
 hold('left', 1); hold('right', -1); hold('steerL', 1); hold('steerR', -1);   // 1.8.7: floating ◀ ▶ on the viewer too
 const wireBtn = document.getElementById('wire'), soundBtn = document.getElementById('sound');
+// Shape view (user, 2026-12-09: "is this a dent on the model or part of the texture?"): every lit material draws its own
+// surface direction (view-space normal from the mesh, before any normal / bump map) as colour. Done by patching the
+// shared shader chunks and recompiling, so skinning and every onBeforeCompile bend still apply (an overrideMaterial would lose them).
+{ const NB = THREE.ShaderChunk.normal_fragment_begin, DF = THREE.ShaderChunk.dithering_fragment; let on = false;
+  document.getElementById('shapeV').addEventListener('click', e => {
+    on = !on; e.currentTarget.classList.toggle('on', on);
+    THREE.ShaderChunk.normal_fragment_begin = on ? NB + '\n#define SHAPE_VIEW 1\nvec3 shapeN = normal;\n' : NB;
+    THREE.ShaderChunk.dithering_fragment = on ? DF + '\n#ifdef SHAPE_VIEW\ngl_FragColor = vec4(normalize(shapeN) * 0.5 + 0.5, 1.0);\n#endif\n' : DF;
+    scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) {   // (three caches programs by material settings, not shader text: add the switch to the key)
+      if (!m._shapeK) { const k0 = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => k0() + (THREE.ShaderChunk.dithering_fragment === DF ? '' : '|shape'); m._shapeK = true; }
+      m.needsUpdate = true; } });
+  });
+}
 let xray = false, boneLines = null;
 let xrayMat = null, xrayBusy = false;
 const toggleWire = async () => {
@@ -5555,8 +5593,7 @@ async function benchStart() {
     const Lb = LONG.sAt[LONG.n] + 1, R = 2.5, D = BENCH.D, L = [];
     const seg = (x0, z0, x1, z1) => { const d = Math.hypot(x1 - x0, z1 - z0), k = Math.max(1, Math.ceil(d / 0.05)); for (let i = L.length ? 1 : 0; i <= k; i++) L.push([x0 + (x1 - x0) * i / k, z0 + (z1 - z0) * i / k]); };
     const arc = (cx, cz, r, a0, a1) => { const k = Math.ceil(Math.abs(a1 - a0) * r / 0.05); for (let i = 1; i <= k; i++) { const a = a0 + (a1 - a0) * i / k; L.push([cx + r * Math.cos(a), cz + r * Math.sin(a)]); } };
-    seg(0, 0, -2, 0); arc(-2, -R, R, Math.PI / 2, 1.5 * Math.PI); seg(-2, -2 * R, D - 1.5, -2 * R); arc(D - 1.5, -2 * R + 1.5, 1.5, -Math.PI / 2, 0); seg(D, -2 * R + 1.5, D, Lb + 5);
-    const sC = 2 + Math.PI * R + (D - 1.5 + 2) + Math.PI / 2 * 1.5 + (2 * R - 1.5);   // path length from his back (J) to the crossing on the stretch underneath
+    const sC = sceneCrossLeg(seg, arc, R, D, SCENE.ang, Lb + 5);   // (Test scenes > Angle)   // path length from his back (J) to the crossing on the stretch underneath
     const c = Math.cos(state.yaw), s = Math.sin(state.yaw), ox = state.x - 0.35 * c, oz = state.z + 0.35 * s;
     Object.assign(BENCH, { on: true, ox, oz, c, s, cx: ox + D * c, cz: oz - D * s, sC, Lb, walk: 0, t: 0, frame: 0, phase: 'settle', crossed: false });
     LONG.path.length = 0;
@@ -5570,7 +5607,7 @@ async function benchStart() {
     setGait(0); state.v = 0;
     benchUI();
     if (BENCH.view !== 'free') controls.enabled = false;
-    benchSay(`Crossing: ${LONG.n} sections, his body ${D} m ahead`, 1600);
+    benchSay(`Crossing: ${LONG.n} sections, his body ${D} m ahead at ${SCENE.ang}°`, 1600);
   } finally { BENCH.busy = false; }
 }
 function benchTick(dt) {
@@ -5621,7 +5658,7 @@ function benchUI() {
 window.addEventListener('resize', benchUI);
 if (window.ResizeObserver) new ResizeObserver(benchUI).observe(viewEl);
 document.getElementById('bStart').addEventListener('click', () => benchStart());
-for (const id of ['scGallop', 'scStuck']) { const b = document.getElementById(id); if (b) b.addEventListener('click', () => { BENCH.phase = 'off'; benchSnap('free'); }); }   // main's own Test scenes: free camera, no Repeat
+for (const id of ['scGallop', 'scStuck', 'scEight', 'scStack3', 'scStack4']) { const b = document.getElementById(id); if (b) b.addEventListener('click', () => { BENCH.phase = 'off'; benchSnap('free'); }); }   // main's own Test scenes: free camera, no Repeat
 document.getElementById('bRepeat').addEventListener('click', () => { BENCH.repeat = !BENCH.repeat; benchUI(); });
 document.querySelectorAll('[data-bm]').forEach(b => b.addEventListener('click', () => { BENCH.move = b.dataset.bm; benchUI(); benchStart(); }));
 document.querySelectorAll('[data-bv]').forEach(b => b.addEventListener('click', () => benchSnap(b.dataset.bv)));
@@ -5813,7 +5850,7 @@ document.querySelectorAll('#panel .slide').forEach(row => {
 // No tick when the tap does nothing: an unavailable control, a reset already at default, a choice already picked.
 { const HAP_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   // choice pills: one of a group is on, pressing it again does nothing
-  const isChoice = b => b.matches('[data-hand],[data-corner],[data-scstop],[data-scgap],[data-g],[id^="camM_"],[id^="camS_"]');
+  const isChoice = b => b.matches('[data-hand],[data-corner],[data-scstop],[data-scgap],[data-scang],[data-g],[id^="camM_"],[id^="camS_"]');
   document.querySelectorAll('button').forEach(b => { if (isChoice(b)) b.classList.add('choice'); });
   const tapDoesNothing = b => b.disabled || b.classList.contains('na') || b.getAttribute('aria-disabled') === 'true' ||
     (b.classList.contains('rs') && !b.closest('.slide.changed')) || (b.classList.contains('choice') && b.classList.contains('on'));
@@ -5842,7 +5879,7 @@ document.querySelectorAll('#panel .slide').forEach(row => {
 
 // 1.8.7 (user, 2026-12-07): buttons that start a build pulse amber like 90 / 180 / Spook / Giddy up! / Give apple until it's
 // done - Test scenes while his body grows, + / - body sections. The pressed button pulses while its build runs, then fades out (setBusy).
-{ const WAIT = { scGallop: () => sceneWait === 'gallop', scStuck: () => sceneWait === 'stuck',
+{ const WAIT = { scGallop: () => sceneWait === 'gallop', scStuck: () => sceneWait === 'stuck', scEight: () => sceneWait === 'eight', scStack3: () => sceneWait === 'stack3', scStack4: () => sceneWait === 'stack4',
     lm10: () => longBusy, lm1: () => longBusy, lp1: () => longBusy, lp10: () => longBusy };
   // (on / off toggles - Add / Delete rider, Clothes, Anthro, Basket, Hitch cart, X-ray - don't pulse: their own
   // label or white "on" look already shows the press; user, 2026-12-07)
@@ -5854,7 +5891,7 @@ document.querySelectorAll('#panel .slide').forEach(row => {
       if (on) { setBusy(b, true); waiting.set(id, -1); }
       else if (t0 < 0 || now - t0 > 500) { setBusy(b, false); waiting.delete(id); } }
     // a scene can also be running from a key or a second press: follow its own flag
-    for (const id of ['scGallop', 'scStuck']) if (WAIT[id]() && !waiting.has(id)) waiting.set(id, -1);
+    for (const id of ['scGallop', 'scStuck', 'scEight', 'scStack3', 'scStack4']) if (WAIT[id]() && !waiting.has(id)) waiting.set(id, -1);
     requestAnimationFrame(tick); };
   requestAnimationFrame(tick); }
 </script>

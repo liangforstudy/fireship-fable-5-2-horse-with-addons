@@ -1237,3 +1237,10 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - Figure 8: before deciding there's no way round, he looks wider (±1.6 rad) for a way he can brake into, instead of going across.
 - Several bodies in the way: stretches up to 2.6 m apart count as one jump (was 2.2 m, so 2.2-2.6 m gaps were neither a single jump nor room to land); widest jump 7 m (was 4.5).
 - Tests: crossdown1 30 s, crossmore1 128 s, corner1 (10 sections) 32 s, trans1 10 s - all passed.
+
+## Test scenes: angles, figure 8, stacks; Shape view (straight on main, 2026-12-09)
+- Test scenes > Angle (30-150°) for Gallop at himself and Walk over himself; the stretch crosses his way at that angle.
+- Going straight he now takes crossings down to ~25° (was ~41°; refused 30° as a side wall); turning onto his body (a ring) keeps ~41° (0.9 there broke crossmore1's ring).
+- New scenes: Figure 8 (trots into the middle of an 8 of his body), Stack 3 / Stack 4 (circles at a trot with Cornered = Jump until 3 / 4 layers, then Stand).
+- Horse > Shape view: the rainbow normals view (surface direction as colour, no textures) to tell dents in the model from marks in the coat; patches the shared shader chunks so skinning and shader bends still apply.
+- Tests: crossangle1 75 s, scenes2 123 s (new), crossmore1 ring 81 s, crossdown1 26 s, corner1 n=10 34 s - all passed.
