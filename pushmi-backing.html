@@ -2913,6 +2913,7 @@ function pmBuild() {
   PM.mat = makeCoatMaterial();
   PM.legW = legWeights(SKIN.whole || bodyMesh.geometry.attributes);
   if (!SKIN.whole || bodyMesh.geometry.attributes.position === SKIN.whole.position) bodyMesh.geometry.setAttribute('aLegW', PM.legW);
+  pmSmoothProfile(SKIN.whole || bodyMesh.geometry.attributes, PM.legW);
   PM.uA = pmClipPatch(coatMat); PM.uB = pmClipPatch(PM.mat);
   bodyMesh.customDepthMaterial = pmDepth(PM.uA);
   PM.body.material = PM.mat; root.traverse(o => { if (o.material === coatMat) o.material = PM.mat; });
@@ -2930,7 +2931,7 @@ function pmSet(on) {
   if (on && CART.on) return;
   if (on && !PM.built) pmBuild();
   PM.on = on; if (!PM.built) return;
-  if (!on) { PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); }
+  if (!on) { PM_SMOOTH.uW.value = 1e3; PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); }
   PM.root.visible = on;
   if (!on) { PM.riderBack = false; pmTack(); if (PM.kicked) { PM.kicked = false; pmTackBack(); } }
   for (const m of PM.tailMeshes) m.visible = !on;
@@ -2952,6 +2953,7 @@ function pmPlanes(upd = true) {
   if (LONG.n > 0) {   // the end of the line: his side keeps what's in front of it, the clone what's behind
     PM.nW.set(Math.cos(LONG.end.yaw), 0, -Math.sin(LONG.end.yaw)); PM.pW.set(LONG.end.x, 0, LONG.end.z).addScaledVector(PM.nW, PM.endIn);
   } else { const a = PM.rA || 0; PM.nW.set(Math.cos(a), Math.sin(a), 0).transformDirection(horse.matrixWorld); PM.pW.set(PM.W, PM.hY ?? 1.3, 0).applyMatrix4(horse.matrixWorld); }   // (P4: tilted halfway while he rears)
+  PM_SMOOTH.uW.value = LONG.n > 0 || !PM.on ? 1e3 : PM.W;   // P6 ridge smoothing (short pushmi only)
   const d0 = PM.nW.dot(PM.pW), ov = 0.012;   // the halves overlap by 2.4 cm so the waist never opens a crack when he bends
   PM.plane.set(PM.nW, -(d0 - ov)); PM.planeB.set(_pmT.copy(PM.nW).negate(), d0 + ov);
   if (PM.uA) { PM.uA.uPmClip.value.set(PM.plane.normal.x, PM.plane.normal.y, PM.plane.normal.z, PM.plane.constant); PM.uB.uPmClip.value.set(PM.planeB.normal.x, PM.planeB.normal.y, PM.planeB.normal.z, PM.planeB.constant); }
@@ -2989,11 +2991,50 @@ function legWeights(at) {   // per vertex: total skin weight on leg bones
 }
 // the waist cut in a material's shader: drop the trunk on the far side of the plane (uPmClip: xyz normal, w constant,
 // world space), keep anything that is mostly leg. u: share the uniform of another material (depth for shadows)
+// P6 (user, 2026-12-09): squeezed, the two mirrored halves met in a ridge over the withers (both toplines rising into
+// the cut). Over the last PM_SD in front of the cut the trunk's cross-section is eased so its slope is zero at the cut:
+// a vertex at x takes the outline (top / belly / width, sampled from his own trunk, legs left out) at
+// xs = W + PM_SD * (0.5 + 0.5 u^2), u = (x - W) / PM_SD - so the two halves meet flat, with no crease. Rest space,
+// before skinning (both bodies share it; the clone is the same body turned round). uPmW = 1e3 turns it off.
+const PM_SMOOTH = { X0: -0.8, N: 161, uW: { value: 1e3 }, uProf: { value: [] }, built: false };
+PM_SMOOTH.glsl = `
+#define PM_SD 0.2
+uniform float uPmW;
+uniform vec3 uPmProf[${PM_SMOOTH.N}];
+vec3 pmProf(float x) { float f = clamp((x - (${PM_SMOOTH.X0.toFixed(2)})) / 0.01, 0.0, ${(PM_SMOOTH.N - 1).toFixed(1)}); int i = int(floor(f)); int j = min(i + 1, ${PM_SMOOTH.N - 1}); return mix(uPmProf[i], uPmProf[j], f - float(i)); }
+vec3 pmSmooth(vec3 p, float legW) {
+  float u = (p.x - uPmW) / PM_SD;
+  if (u >= 1.0 || u < -0.15 || legW >= 0.5) return p;
+  float uc = clamp(u, 0.0, 1.0), xs = uPmW + PM_SD * (0.5 + 0.5 * uc * uc), k = 1.0 - 2.0 * legW;
+  vec3 P = pmProf(p.x), Q = pmProf(xs);
+  float c0 = 0.5 * (P.x + P.y), r0 = max(0.5 * (P.x - P.y), 0.02), c1 = 0.5 * (Q.x + Q.y), r1 = 0.5 * (Q.x - Q.y);
+  vec3 o = p; o.y = c1 + (p.y - c0) * r1 / r0; o.z = p.z * Q.z / max(P.z, 0.02);
+  return mix(p, o, k);
+}`;
+for (let i = 0; i < PM_SMOOTH.N; i++) PM_SMOOTH.uProf.value.push(new V3(1.3, 1.0, 0.25));
+function pmSmoothProfile(at, legW) {   // top, belly, half width of his trunk every 1 cm along x (rest pose, legs left out)
+  const P = at.position.array, L = legW.array, N = PM_SMOOTH.N, top = new Float32Array(N).fill(-1e9), bot = new Float32Array(N).fill(1e9), wid = new Float32Array(N).fill(-1);
+  for (let v = 0; v < L.length; v++) {
+    if (L[v] > 0.05) continue;
+    const i = Math.round((P[v * 3] - PM_SMOOTH.X0) / 0.01); if (i < 0 || i >= N) continue;
+    const y = P[v * 3 + 1]; if (y < 0.6) continue;   // trunk only (no hooves / lower legs)
+    top[i] = Math.max(top[i], y); bot[i] = Math.min(bot[i], y); wid[i] = Math.max(wid[i], Math.abs(P[v * 3 + 2]));
+  }
+  for (let i = 0; i < N; i++) if (wid[i] < 0) {   // empty bins: take the nearest filled one
+    for (let d = 1; d < N; d++) { const j = [i - d, i + d].find(j => j >= 0 && j < N && wid[j] >= 0); if (j !== undefined) { top[i] = top[j]; bot[i] = bot[j]; wid[i] = wid[j]; break; } }
+  }
+  const sm = a => a.map((_, i) => { let t = 0, n = 0; for (let d = -2; d <= 2; d++) { const j = i + d; if (j >= 0 && j < N) { t += a[j]; n++; } } return t / n; });
+  const T = sm(top), Bt = sm(bot), Wd = sm(wid);
+  for (let i = 0; i < N; i++) PM_SMOOTH.uProf.value[i].set(T[i], Bt[i], Wd[i]);
+  PM_SMOOTH.built = true;
+}
 function pmClipPatch(mat, u) {
-  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) } };
+  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf };
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLegW;\nvarying float vLegW;\nvarying vec3 vPmW;')
+  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLegW;\nvarying float vLegW;\nvarying vec3 vPmW;\n' + PM_SMOOTH.glsl)
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  { float pu = (position.x - uPmW) / PM_SD; if (pu < 1.0 && pu > -0.15 && aLegW < 0.5) { objectNormal.x *= mix(1.0, clamp(pu, 0.0, 1.0), 1.0 - 2.0 * aLegW); objectNormal = normalize(objectNormal); } }')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = pmSmooth(transformed, aLegW);')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvLegW = aLegW; vPmW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip;\nvarying float vLegW;\nvarying vec3 vPmW;')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vLegW < 0.5 && dot(uPmClip.xyz, vPmW) + uPmClip.w < 0.0) discard;'); };

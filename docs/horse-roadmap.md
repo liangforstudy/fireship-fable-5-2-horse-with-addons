@@ -685,7 +685,7 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
    that skids (what is live now). Then merge pushmi-backing.html into pushmi-pullyu.html when the user approves.
 5. **P5 - The joke button.** First pass in pushmi-backing.html (2026-12-09): four legs only; with six+ legs greyed (user: "he is definitely on a side"). "Let the rider decide!": the rider switches heads every frame so the lead flickers
    like z-fighting (user's earlier idea).
-6. **P6 - Shrinking him down to a seed (user, 2026-12-09).** Step 1 DONE in pushmi-backing.html: squeeze goes on past the old closest point (waist 0.06 -> 0.25, cut stays behind the elbows); PM.shrink is the one 0..1 value for all of P6 (step 1 = 0-0.2). Known: from above the join makes a small ridge over the withers (the two mirrored slopes meet in a peak). The two halves can be pulled closer than they are now
+6. **P6 - Shrinking him down to a seed (user, 2026-12-09).** Step 1 DONE in pushmi-backing.html: squeeze goes on past the old closest point (waist 0.06 -> 0.25, cut stays behind the elbows); PM.shrink is the one 0..1 value for all of P6 (step 1 = 0-0.2). Ridge over the withers at the join smoothed (coat shader eases the trunk outline to a flat slope over the last 20 cm before the cut, PM_SMOOTH; short pushmi only). Front hooves tuck in between the back pair when squeezed (PM_NARROW). The two halves can be pulled closer than they are now
    (today the waist sits at PM.W, a fixed gap). Keep pulling and:
    - one end's legs shrink back up into the body, then the other end's legs too;
    - the body becomes a neck joining the two heads (a head at each end of one neck);
