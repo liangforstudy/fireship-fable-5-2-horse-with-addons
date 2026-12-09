@@ -2996,15 +2996,26 @@ function legWeights(at) {   // per vertex: total skin weight on leg bones
 // a vertex at x takes the outline (top / belly / width, sampled from his own trunk, legs left out) at
 // xs = W + PM_SD * (0.5 + 0.5 u^2), u = (x - W) / PM_SD - so the two halves meet flat, with no crease. Rest space,
 // before skinning (both bodies share it; the clone is the same body turned round). uPmW = 1e3 turns it off.
-const PM_SMOOTH = { X0: -0.8, N: 161, uW: { value: 1e3 }, uFx: { value: 0 }, uT: { value: 0 }, uProf: { value: [] }, built: false };
+const PM_SMOOTH = { X0: -0.8, N: 161, uW: { value: 1e3 }, uFx: { value: 0 }, uT: { value: 0 }, uProf: { value: [] }, uCol2: { value: null }, NA: 24, built: false };
 PM_SMOOTH.glsl = `
 #define PM_SD 0.2
 uniform float uPmW, uPmFx, uPmSide;
 uniform vec3 uPmProf[${PM_SMOOTH.N}];
+uniform sampler2D uPmCol2;
 vec3 pmProf(float x) { float f = clamp((x - (${PM_SMOOTH.X0.toFixed(2)})) / 0.01, 0.0, ${(PM_SMOOTH.N - 1).toFixed(1)}); int i = int(floor(f)); int j = min(i + 1, ${PM_SMOOTH.N - 1}); return mix(uPmProf[i], uPmProf[j], f - float(i)); }
+vec3 pmColour(vec3 col, vec3 p, float legW) {   // near the cut: the painted colour fades into its smoothed map
+  float u = (p.x - uPmW) / PM_SD;
+  if (u >= 1.0 || u < -1.0 || legW >= 0.5 || uPmW > 100.0) return col;
+  float near = (1.0 - smoothstep(0.07, 0.17, max(u, 0.0) * PM_SD)) * (1.0 - 2.0 * legW);   // full for the first 7 cm (the posed cut sits a few cm off the rest-pose W), gone by 17 cm
+  vec3 P = pmProf(p.x);
+  float ang = atan(p.z, p.y - 0.5 * (P.x + P.y));
+  float fx = (p.x - (${PM_SMOOTH.X0.toFixed(2)})) / 0.01, fa = (ang / 6.2831853 + 0.5) * ${PM_SMOOTH.NA.toFixed(1)};
+  vec3 sm = texture2D(uPmCol2, vec2((fx + 0.5) / ${PM_SMOOTH.N.toFixed(1)}, (fa) / ${PM_SMOOTH.NA.toFixed(1)})).rgb;
+  return mix(col, sm, near);
+}
 vec3 pmSmooth(vec3 p, float legW) {
   float u = (p.x - uPmW) / PM_SD;
-  if (u >= 1.0 || u < -0.15 || legW >= 0.5) return p;
+  if (u >= 1.0 || u < -1.0 || legW >= 0.5) return p;
   float uc = clamp(u, 0.0, 1.0), xs = uPmW + PM_SD * (0.5 + 0.5 * uc * uc), k = 1.0 - 2.0 * legW;
   vec3 P = pmProf(p.x), Q = pmProf(xs);
   float c0 = 0.5 * (P.x + P.y), r0 = max(0.5 * (P.x - P.y), 0.02), c1 = 0.5 * (Q.x + Q.y), r1 = 0.5 * (Q.x - Q.y);
@@ -3015,6 +3026,7 @@ vec3 pmSmooth(vec3 p, float legW) {
 }`;
 for (let i = 0; i < PM_SMOOTH.N; i++) PM_SMOOTH.uProf.value.push(new V3(1.3, 1.0, 0.25));
 function pmSmoothProfile(at, legW) {   // top, belly, half width of his trunk every 1 cm along x (rest pose, legs left out)
+  const CA = at.color ? at.color.array : null, cs = at.color ? at.color.itemSize : 3;
   const P = at.position.array, L = legW.array, N = PM_SMOOTH.N, top = new Float32Array(N).fill(-1e9), bot = new Float32Array(N).fill(1e9), wid = new Float32Array(N).fill(-1);
   for (let v = 0; v < L.length; v++) {
     if (L[v] > 0.05) continue;
@@ -3028,6 +3040,28 @@ function pmSmoothProfile(at, legW) {   // top, belly, half width of his trunk ev
   const sm = a => a.map((_, i) => { let t = 0, n = 0; for (let d = -2; d <= 2; d++) { const j = i + d; if (j >= 0 && j < N) { t += a[j]; n++; } } return t / n; });
   const T = sm(top), Bt = sm(bot), Wd = sm(wid);
   for (let i = 0; i < N; i++) PM_SMOOTH.uProf.value[i].set(T[i], Bt[i], Wd[i]);
+  // (user, 2026-12-09: a line down the middle of the join) the coat's painted colours mirror at the cut. Their smoothed
+  // version by x and by angle round the trunk (24 sectors, blurred 7 cm x 3 sectors): near the cut the painted detail
+  // fades into it, so nothing sharp meets its mirror image there
+  const NA = PM_SMOOTH.NA, sum = new Float32Array(N * NA * 3), cnt = new Float32Array(N * NA);
+  if (CA) for (let v = 0; v < L.length; v++) {
+    if (L[v] > 0.05) continue;
+    const i = Math.round((P[v * 3] - PM_SMOOTH.X0) / 0.01); if (i < 0 || i >= N) continue;
+    const y = P[v * 3 + 1]; if (y < 0.6) continue;
+    const a = Math.atan2(P[v * 3 + 2], y - 0.5 * (T[i] + Bt[i])), k = ((Math.floor((a / TAU + 0.5) * NA) % NA) + NA) % NA, q = i * NA + k;
+    for (let c = 0; c < 3; c++) sum[q * 3 + c] += CA[v * cs + c]; cnt[q]++;
+  }
+  const D = new Float32Array(N * NA * 4);
+  for (let i = 0; i < N; i++) for (let k = 0; k < NA; k++) {
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let R = 3; n === 0 && R <= 40; R *= 2)   // widen until it finds coat
+      for (let di = -R; di <= R; di++) for (let dk = -1; dk <= 1; dk++) { const ii = i + di; if (ii < 0 || ii >= N) continue; const q = ii * NA + (k + dk + NA) % NA; if (cnt[q]) { r += sum[q * 3]; g += sum[q * 3 + 1]; b += sum[q * 3 + 2]; n += cnt[q]; } }
+    const o = (k * N + i) * 4;
+    if (n) { D[o] = r / n; D[o + 1] = g / n; D[o + 2] = b / n; } else { D[o] = D[o + 1] = D[o + 2] = 0.5; }
+    D[o + 3] = 1;
+  }
+  const tx = new THREE.DataTexture(D, N, NA, THREE.RGBAFormat, THREE.FloatType);
+  tx.minFilter = tx.magFilter = THREE.LinearFilter; tx.needsUpdate = true; PM_SMOOTH.uCol2.value = tx;
   PM_SMOOTH.built = true;
 }
 // living squeeze (P6, user 2026-12-09): fake shading round the join, driven by the spring PM.fx (how fast he is
@@ -3048,13 +3082,14 @@ vec4 pmFold() {
 function pmClipPatch(mat, u) {
   u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 } };
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide;
+  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2;
     // the coat's hair grain comes from the rest position, which the clone mirrors about the cut, so the grain reflected
     // there. The clone's grain now carries on from his (his frame continued past the cut: x -> 2W - x, z -> -z)
     if (sh.vertexShader.includes('vRest = position;')) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  if (uPmSide > 0.5 && uPmW < 100.0) vRest = vec3(2.0 * uPmW - vRest.x, vRest.y, -vRest.z);');
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLegW;\nvarying float vLegW;\nvarying vec3 vPmW;\n' + PM_SMOOTH.glsl)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  { float pu = (position.x - uPmW) / PM_SD; if (pu < 1.0 && pu > -0.15 && aLegW < 0.5) { objectNormal.x *= mix(1.0, clamp(pu, 0.0, 1.0), 1.0 - 2.0 * aLegW); objectNormal = normalize(objectNormal); } }')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  { float pu = (position.x - uPmW) / PM_SD; if (pu < 1.0 && pu > -1.0 && aLegW < 0.5) { objectNormal.x *= mix(1.0, clamp(pu, 0.0, 1.0), 1.0 - 2.0 * aLegW); objectNormal = normalize(objectNormal); } }')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = pmSmooth(transformed, aLegW);')
+      .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\n  vColor.rgb = pmColour(vColor.rgb, position, aLegW);\n#endif')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvLegW = aLegW; vPmW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip;\nvarying float vLegW;\nvarying vec3 vPmW;\n' + PM_FOLD_GLSL)
       .replace('#include <color_fragment>', '#include <color_fragment>\n  { vec4 pf = pmFold(); diffuseColor.rgb *= (1.0 - pf.x * 0.2 * pow(0.5 + 0.5 * sin(pf.z), 3.0)) * (1.0 + 0.05 * pf.y)\n      * (1.0 - pf.y * 0.07 * smoothstep(0.55, 1.0, sin(dot(vPmW, pmSide()) * 150.0 + vPmW.y * 150.0))); }')
