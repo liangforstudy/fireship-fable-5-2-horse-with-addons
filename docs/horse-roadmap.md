@@ -742,6 +742,22 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
    - It is not a seed yet until the nostrils have disappeared too and he is small enough for the rider to put him
      onto his hoof hand (user).
 - **After the rewrite:** separation at the split; types per end (T9); multi-headed ends (below).
+7. **P7 - Transitions: how he turns into a pushmi-pullyu and back (user, 2026-12-09).** Quick dev versions DONE
+   (Wipe / Poof / Rear and land in Dev > Pushmi transitions, horse-done.md). Still open, in this order:
+   - **Pinch:** the waist squeezes in by itself (as if the jog went to "closer"), shudders at its thinnest, the back
+     half swaps there, then springs back out with an overshoot wobble. Reuses the Squeeze / stretch code.
+   - **Grow out (user's version, one horse, no second horse):** the rump swells forward into a chest and the croup
+     flattens into a withers line; the hind legs straighten into forelegs (hind bones blending into the foreleg
+     bones); the dock thickens and lengthens up into a neck and the head grows out of its end last (ears flick once);
+     **the tail hair becomes his mane** - the strands slide forward along the top of the growing neck and lie down,
+     the last few reaching the poll become the forelock (no new hair, the strands are re-rooted). Off = all of it in
+     reverse. Hardest part: the legs keeping him standing while their joints change.
+   - **Merge:** a second horse backs in (pushmi-backing steps) and joins rump to rump; off = they pull apart and one
+     walks away. User: spot on for the rewrite (needs two horses). A narrow version could come before it: standing
+     only, short pushmi-pullyu, no rider / cart, the second horse a temporary copy of the back head's body.
+   - Then: which one the Pushmi-pullyu button uses (a Transition picker in the Pushmi-pullyu section, remembered);
+     at canter / gallop fall back to Wipe or Poof; with body sections only the last piece changes.
+   - Dev versions, open: Wipe is short pushmi-pullyu only; with a rider on the back end, check each style.
 
 **More answers (user, 2026-12-09, before P1):**
 - **Rider:** he gets on at either end and sticks to that end until he gets off (he doesn't swap when the lead

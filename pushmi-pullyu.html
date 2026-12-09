@@ -336,6 +336,12 @@ document.addEventListener('pointerdown', e => {
     <p class="hint">Test scene (debug): lays his own body out round him, from where he stands, to try each Cornered option. If his body is too short it adds sections first (Gallop at himself: about 55 m, Stuck between halves: about 40 m). Gallop at himself: a stretch of his body lies across his way 10-25 m ahead and he sets off at a full gallop toward it. Stop: when Stand gets pressed for you - Don't, Just before (his chest 3 m from his body), Legs over (a front hoof over his body), Legs past (both front hooves landed beyond it). Stuck between halves: he stands between two parallel stretches of himself with a dead end ahead; then press 180, Spook, Walk or a gait. Figure 8: his body lies as a figure 8 behind him and he trots into its middle, where the other half of the 8 crosses his way (Cornered as set). Stack 3 / Stack 4: he trots round in a circle until 3 / 4 layers of his body lie on one spot, then Stand is pressed so he rests on top (sets Cornered to Jump, so he goes over instead of round). Angle (Gallop at himself, Walk over himself): the angle between his way and the stretch of body he crosses - 90° = straight across, below 90° it leans away from him, above 90° it leans back toward him. Gap: Tight (about 1 m between his bodies), Narrow (1.6 m), Wide (3.8 m).</p>
     </div>
     <div class="devSub">
+    <h3>Pushmi transitions</h3>
+    <div class="row"><span>Turn on / off</span><button id="pmxWipe" data-when="pmxWipe">Wipe</button><button id="pmxPoof" data-when="pmxOk">Poof</button><button id="pmxRear" data-when="pmxOk">Rear and land</button></div>
+    <p class="hint">Pushmi transitions (quick test versions): each button turns the pushmi-pullyu on, or off if it's already on. Wipe: a glowing ring slides from where the back head will be up to the waist - behind it the back head and its forelegs grow in, in front of it his hindquarters, hind legs and tail are still there (off: the ring slides back out and his hindquarters come back). Short pushmi-pullyu only for now. Poof: a white cloud hides the swap. Rear and land: he rears (Giddy up!) and the swap happens as his front comes back down; where Giddy up! isn't available it just swaps.</p>
+    <p class="hint" data-why="pmxWipe">Wipe: needs no body sections and no cart, and no transition already running.</p>
+    </div>
+    <div class="devSub">
     <h3>Camera</h3>
     <div class="row" data-when="crossScene"><span>Test camera</span><button class="pill on" data-bv="over">Side</button><button class="pill" data-bv="under">Low</button><button class="pill" data-bv="free">Free</button><button id="bReset">Reset views</button></div>
     <p class="hint" data-when="crossScene">Test camera (Walk over himself): Side looks at the crossing from the side of the horse going over (the stretch underneath runs toward you). Low sits low beside the stretch underneath, so you watch it pass under while his legs step over it. Free: the normal game camera. The first button of the player (Dev → Replay) (or numpad 1 / 3 / 0, like Blender) switches with a quick swing. Drag to swing a view round the crossing (up / down = higher / lower), pinch or scroll to move closer; each view keeps its angle until Reset views. While Side or Low shows, Info's camera text and Copy describe that camera.</p>
@@ -2943,6 +2949,7 @@ function pmPlanes(upd = true) {
   const d0 = PM.nW.dot(PM.pW), ov = 0.012;   // the halves overlap by 2.4 cm so the waist never opens a crack when he bends
   PM.plane.set(PM.nW, -(d0 - ov)); PM.planeB.set(_pmT.copy(PM.nW).negate(), d0 + ov);
   if (PM.uA) { PM.uA.uPmClip.value.set(PM.plane.normal.x, PM.plane.normal.y, PM.plane.normal.z, PM.plane.constant); PM.uB.uPmClip.value.set(PM.planeB.normal.x, PM.planeB.normal.y, PM.planeB.normal.z, PM.planeB.constant); }
+  pmxPlanes();   // Pushmi transitions: Wipe moves the cut
 }
 // the back head looks at the cursor too (user, 2026-12-09: both heads follow the mouse). The pose copied from him has
 // his look in it, turned the wrong way for this head; swap his look for its own (same factors as poseSecondary)
@@ -2975,6 +2982,125 @@ function legWeights(at) {   // per vertex: total skin weight on leg bones
   for (let v = 0; v < n; v++) { let w = 0; for (let j = 0; j < 4; j++) if (isLeg[si[v * 4 + j]]) w += sw[v * 4 + j]; out[v] = w; }
   return new THREE.BufferAttribute(out, 1);
 }
+// ===== Pushmi-pullyu transitions (Dev > Pushmi transitions, user 2026-12-09): Wipe / Poof / Rear and land =====
+// Quick test versions of the ways he turns into a pushmi-pullyu and back (Pinch, Grow out and Merge come later).
+// Kept in one block so the pushmi forks and horse-main rebase cleanly. Its only hooks outside: pmxPlanes() at the end
+// of pmPlanes, pmxUpdate(dt) in frame(), the Dev > Pushmi transitions markup. Its AVAIL rules are added here.
+var PMX = { style: '', dir: 0, t: 0, off: 0, offMax: 0, hip: 0, tail: 0, sh: 0, swapped: false, rearSeen: false, ring: null, poof: null };
+const PMX_WIPE = 1.1, PMX_POOF = 1.0, PMX_POOF_SWAP = 0.2;
+Object.assign(AVAIL, {
+  pmxOk: () => !CART.on && !PMX.style,
+  pmxWipe: () => !CART.on && !PMX.style && !LONG.n && !longBusy,   // Wipe: short pushmi-pullyu only for now
+});
+const _pmxV = new V3(), _pmxW = new V3(), _pmxZ = new V3(0, 0, 1);
+const pmxBehind = v => PM.nW.dot(_pmxW.subVectors(PM.pW, v));   // metres behind the waist cut, along his body
+function pmxMeasure() {   // where his hips, tail root, the back head's shoulders and its nose are, behind the waist
+  horse.updateMatrixWorld(true); PM.root.updateMatrixWorld(true); pmPlanes(false);
+  PMX.hip = pmxBehind(B.femL.getWorldPosition(_pmxV));
+  PMX.tail = PMX.hip + 0.22;
+  PMX.sh = pmxBehind(PM.bones.scapL.getWorldPosition(_pmxV));
+  const bx = new THREE.Box3().setFromObject(PM.body); let far = PMX.sh + 1;
+  for (let i = 0; i < 8; i++) far = Math.max(far, pmxBehind(_pmxV.set(i & 1 ? bx.max.x : bx.min.x, i & 2 ? bx.max.y : bx.min.y, i & 4 ? bx.max.z : bx.min.z)));
+  PMX.offMax = far + 0.1;
+}
+function pmxRing() {
+  if (!PMX.ring) {
+    PMX.ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 10, 64),
+      new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    PMX.ring.renderOrder = 5; PMX.ring.frustumCulled = false; scene.add(PMX.ring);
+  }
+  return PMX.ring;
+}
+function pmxPoofTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.45, 'rgba(240,240,240,.7)'); r.addColorStop(1, 'rgba(230,230,230,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+function pmxPoof() {   // a white cloud like a Minecraft mob poof, thick enough to hide the swap
+  const N = 90;
+  if (!PMX.poof) {
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    const P = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.9, map: pmxPoofTex(), transparent: true, depthWrite: false, color: 0xeeeeee, opacity: 0 }));
+    P.frustumCulled = false; P.renderOrder = 5; scene.add(P); PMX.poof = { P, vel: new Float32Array(N * 3), t: -1 };
+  }
+  const F = PMX.poof, pos = F.P.geometry.attributes.position.array, back = PM.on ? 2 * PM.W - 1.5 : -1.5;   // his length, and the back head's when it's there
+  horse.updateMatrixWorld(true);
+  for (let i = 0; i < N; i++) {
+    _pmxV.set(back + Math.random() * (1.5 - back), 0.35 + Math.random() * 1.5, (Math.random() - 0.5) * 0.9).applyMatrix4(horse.matrixWorld);
+    pos.set([_pmxV.x, _pmxV.y, _pmxV.z], i * 3);
+    _pmxW.set(Math.random() - 0.5, Math.random() * 0.8, Math.random() - 0.5).normalize().multiplyScalar(1.2 + Math.random() * 1.6);
+    F.vel.set([_pmxW.x, _pmxW.y, _pmxW.z], i * 3);
+  }
+  F.P.geometry.attributes.position.needsUpdate = true; F.t = 0;
+}
+function pmxPoofTick(dt) {
+  const F = PMX.poof; if (!F || F.t < 0) return;
+  F.t += dt; const pos = F.P.geometry.attributes.position.array, drag = Math.exp(-3 * dt);
+  for (let i = 0; i < pos.length; i++) { F.vel[i] *= drag; pos[i] += F.vel[i] * dt; }
+  F.P.geometry.attributes.position.needsUpdate = true;
+  F.P.material.opacity = 0.95 * sstep(0, 0.06, F.t) * (1 - sstep(0.3, PMX_POOF, F.t));
+  F.P.material.size = 0.7 + 0.8 * F.t;
+  if (F.t >= PMX_POOF) { F.t = -1; F.P.material.opacity = 0; }
+}
+function pmxStart(style) {
+  if (PMX.style || CART.on) return;
+  const on = !PM.on; PMX.dir = on ? 1 : -1; PMX.t = 0; PMX.swapped = false; PMX.rearSeen = false;
+  if (style === 'wipe') {
+    if (LONG.n || longBusy) return;
+    if (on) pmSet(true);
+    PMX.style = 'wipe'; PMX.measure = true; PMX.off = on ? 1e3 : 0; pmxRing();   // measured on its first frame, once the back head is placed
+  } else if (style === 'poof') { PMX.style = 'poof'; pmxPoof(); }
+  else if (style === 'rear') {
+    if (AVAIL.rear()) { PMX.style = 'rear'; rearUp(); }
+    else { pmSet(on); toast.show('Giddy up! isn\'t available here - swapped straight away'); setTimeout(() => toast.hide(), 1400); }
+  }
+  refreshAvail();
+}
+function pmxEnd() {
+  if (PMX.style === 'wipe') {
+    if (PMX.dir < 0 && PM.on) pmSet(false);
+    PMX.off = 0; if (PMX.ring) PMX.ring.material.opacity = 0;
+    if (PM.built) { PM.bones.scapL.scale.setScalar(1); PM.bones.scapR.scale.setScalar(1); }
+    if (PM.on) { for (const m of PM.tailMeshes) m.visible = false; for (const k of PM.hide) k.visible = false; pmPlanes(false); }
+  }
+  PMX.style = ''; refreshAvail();
+}
+// the cut moved PMX.off back from the waist: his side keeps what's in front of it, the back head's side what's behind
+function pmxPlanes() {
+  if (PMX.style !== 'wipe' || !PM.uA) return;
+  PM.uA.uPmClip.value.w = PM.plane.constant + PMX.off; PM.uB.uPmClip.value.w = PM.planeB.constant - PMX.off;
+}
+function pmxUpdate(dt) {
+  pmxPoofTick(dt);
+  if (!PMX.style) return;
+  PMX.t += dt;
+  if (PMX.style === 'wipe') {
+    if (!PM.on) { PMX.dir = -1; pmxEnd(); return; }   // turned off some other way mid-wipe
+    if (PMX.measure) { PMX.measure = false; pmxMeasure(); PMX.t = dt; }
+    const k = sstep(0, 1, Math.min(1, PMX.t / PMX_WIPE));
+    PMX.off = PMX.offMax * (PMX.dir > 0 ? 1 - k : k);
+    pmPlanes(false);
+    // his hind legs fold up as the ring passes his hips, the back head's forelegs grow down as it passes their shoulders
+    const hs = clamp((PMX.off - PMX.hip + 0.1) / 0.25, 0.001, 1); B.femL.scale.setScalar(hs); B.femR.scale.setScalar(hs);
+    for (const m of PM.hide) m.visible = hs > 0.5;
+    for (const m of PM.tailMeshes) m.visible = PMX.off > PMX.tail;
+    const cs = clamp((PMX.sh + 0.3 - PMX.off) / 0.3, 0.001, 1); PM.bones.scapL.scale.setScalar(cs); PM.bones.scapR.scale.setScalar(cs);   // (starts before his hind legs are gone, so he never stands on two)
+    const R = pmxRing(); R.position.copy(PM.pW).addScaledVector(PM.nW, -PMX.off); R.quaternion.setFromUnitVectors(_pmxZ, PM.nW);
+    R.scale.setScalar(0.62); R.material.opacity = 0.9 * Math.sin(Math.PI * k) ** 0.5;
+    if (PMX.t >= PMX_WIPE) pmxEnd();
+  } else if (PMX.style === 'poof') {
+    if (!PMX.swapped && PMX.t >= PMX_POOF_SWAP) { PMX.swapped = true; pmSet(PMX.dir > 0); }
+    if (PMX.t >= PMX_POOF) pmxEnd();
+  } else if (PMX.style === 'rear') {   // swap as his front comes back down, just before the hooves land
+    if (state.rearR > 0.5) PMX.rearSeen = true;
+    if (!PMX.swapped && ((PMX.rearSeen && state.rearR < 0.12) || PMX.t > 6)) { PMX.swapped = true; pmSet(PMX.dir > 0); }
+    if (PMX.swapped && ((state.rear < 0 && !state.pendingRear) || PMX.t > 7)) pmxEnd();
+  }
+}
+for (const [id, s] of [['pmxWipe', 'wipe'], ['pmxPoof', 'poof'], ['pmxRear', 'rear']])
+  document.getElementById(id).addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio(); pmxStart(s); });
+window.pmx = { PMX, start: pmxStart, update: pmxUpdate };
+// ===== end of Pushmi-pullyu transitions =====
 // the waist cut in a material's shader: drop the trunk on the far side of the plane (uPmClip: xyz normal, w constant,
 // world space), keep anything that is mostly leg. u: share the uniform of another material (depth for shadows)
 function pmClipPatch(mat, u) {
@@ -6112,6 +6238,7 @@ function frame(now) {
   const kmh = Math.round(state.v * 3.6);
   if (kmh !== shownKmh) { shownKmh = kmh; speedEl.textContent = kmh + ' km/h'; }
   if (dt > 0) { updateLong(dt); updateCart(dt); }
+  if (dt > 0) pmxUpdate(dt);   // Pushmi transitions (Dev)
   camClose(dt);
   recFrame(dt, rdt);   // Crossing recorder: keep this frame, or show a recorded one
   drawView();

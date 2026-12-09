@@ -1360,3 +1360,18 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   slide; trot 1.1 m, slide 1.8 m/s; canter 6.7 m/s and gallop 16.7 m/s of slide - i.e. at canter / gallop it is mostly
   skidding, there is no backwards gait that keeps up. Hoof stays within 0.3 m of under him (0.9 at gallop).
   Tests: showhidden1.js on pushmi-backing.html 39 s passed; pmback1.js frames by eye.
+
+## Pushmi-pullyu transitions, dev versions (pushmi-pullyu.html 1.8.8-Pushmi + pushmi-backing.html 1.8.8-Backing, 2026-12-09)
+- Dev > **Pushmi transitions**: three quick test buttons, each turns the pushmi-pullyu on (or off when it's on).
+  - **Wipe:** a glowing ring slides from where the back head's nose will be up to the waist (1.1 s). Behind it the
+    back head grows in (its forelegs grow down as the ring passes their shoulders, starting before his hind legs fold
+    away, so he never stands on two), in front of it his hindquarters, hind legs and tail are still there. It moves
+    the existing waist cut (pmxPlanes shifts the uPmClip planes). Off: the ring slides back out. Short pushmi-pullyu only.
+  - **Poof:** a white puff cloud (Minecraft mob poof) hides the swap.
+  - **Rear and land:** Giddy up!, and the swap happens as his front comes back down; swaps straight away where Giddy
+    up! isn't available.
+- Rebase-friendly (user): one self-contained block (`PMX`, before pmClipPatch) that adds its own AVAIL rules
+  (pmxOk, pmxWipe); the only hooks outside it are one line at the end of pmPlanes, one line in frame() and the Dev
+  markup block. The same patch is in both pushmi forks, byte for byte.
+- Tests: pmtrans1.js (new) on pushmi-pullyu.html 28 s and pushmi-backing.html 27 s, pushmi1.js 14 s, showhidden1.js
+  on pushmi-pullyu.html 45 s and pushmi-backing.html 43 s - all passed. Mid-Wipe screenshots checked by eye.

@@ -213,6 +213,8 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
 - ui1.js - 1.8.7 UI redesign: drawer and Dev order, Dev starts closed, Info overlay + camera info, floating ◀ ▶ steer, slider ↺ reset, iPhone haptic switches, and the amber pulse on a pressed Test scene / + while its build runs (toggles like Add rider / Hitch cart don't pulse).
 
 ## Pushmi-pullyu (stepped copy pm.html; /tmp/t server on :8765)
+- pmtrans1.js - Dev > Pushmi transitions: Wipe / Poof / Rear and land each turn it on and off and end cleanly, Wipe's cut
+  and ring mid-way. Stepped copy saved as /tmp/t/pushmi-pullyu.html (or pushmi-backing.html). `node pmtrans1.js [page]` ~30 s.
 - pushmi1.js - pushmi-pullyu.html P1a: toggle on / off, the back front stands mirrored behind him, its planted hooves slip
   no more than his own front hooves at walk / trot / canter / gallop, it steps, no NaN, back on all fours after Stand,
   sections / cart unavailable while on and it unavailable with a section. ~18 s.
