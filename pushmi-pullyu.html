@@ -2885,6 +2885,8 @@ function pmBuild() {
       if (m === bodyMesh) {   // its own geometry object: bodyMesh's attributes are swapped for the long body (cut / clip), the clone always keeps the whole horse
         g = new THREE.BufferGeometry(); for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(m.geometry.index);
         g.boundingSphere = m.geometry.boundingSphere; g.boundingBox = m.geometry.boundingBox;
+        if (SKIN.whole) { for (const k of ['position', 'normal', 'color', 'skinIndex', 'skinWeight', 'aCore']) g.setAttribute(k, SKIN.whole[k]); g.setIndex(SKIN.whole.index); }
+        g.setAttribute('aLegW', legWeights(g.attributes));
       }
       const c = new THREE.SkinnedMesh(g, m.material); c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.frustumCulled = false;
       c.userData.pm = true; root.add(c); c.bind(skel, m.bindMatrix);
@@ -2894,9 +2896,15 @@ function pmBuild() {
   for (const n of ['hhoofL', 'hhoofR']) { for (const k of PM.bones[n].children) if (!k.isBone) k.visible = false; for (const k of B[n].children) if (!k.isBone) PM.hide.push(k); }
   // clip the body on one plane: his own half keeps the front side, the clone (its own coat material, so the two
   // clip states never share a cached program state) keeps the other
-  PM.mat = makeCoatMaterial(); PM.mat.clippingPlanes = [PM.planeB]; PM.mat.clipShadows = true;
-  coatMat.clippingPlanes = [PM.plane]; coatMat.clipShadows = true; renderer.localClippingEnabled = true;
+  // (user, 2026-12-09: legs vanished when they swung past the waist) - the cut is our own discard in the coat shader that
+  // spares the legs (aLegW: how much a vertex belongs to a leg), not a clipping plane; the shadows get the same cut
+  PM.mat = makeCoatMaterial();
+  PM.legW = legWeights(SKIN.whole || bodyMesh.geometry.attributes);
+  if (!SKIN.whole || bodyMesh.geometry.attributes.position === SKIN.whole.position) bodyMesh.geometry.setAttribute('aLegW', PM.legW);
+  PM.uA = pmClipPatch(coatMat); PM.uB = pmClipPatch(PM.mat);
+  bodyMesh.customDepthMaterial = pmDepth(PM.uA);
   PM.body.material = PM.mat; root.traverse(o => { if (o.material === coatMat) o.material = PM.mat; });
+  PM.body.customDepthMaterial = pmDepth(PM.uB);
   // its forelegs: the same leg model as his own (makeLeg), on the clone's bones
   for (const [i, s] of [[0, 1], [1, -1]]) {
     const L = makeLeg(i, true, s), x = s > 0 ? 'R' : 'L';
@@ -2910,7 +2918,7 @@ function pmSet(on) {
   if (on && CART.on) return;
   if (on && !PM.built) pmBuild();
   PM.on = on; if (!PM.built) return;
-  if (!on) { PM.plane.copy(PM.noClip); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); }
+  if (!on) { PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); }
   PM.root.visible = on;
   if (!on) { PM.riderBack = false; pmTack(); }
   for (const m of PM.tailMeshes) m.visible = !on;
@@ -2923,7 +2931,7 @@ function pmSet(on) {
   const o = document.getElementById('longOrder'); if (o) o.textContent = on ? 'F ⇄ F' : longOrder(LONG.n).split('').join(' ');
   refreshAvail();
 }
-const _pmV = new V3(), _pmA = new V3(), _pmB = new V3(), _pmT = new V3(), _pmS = new V3(1, 1, 1), _pmQ = new THREE.Quaternion();
+const _pmM = new THREE.Matrix4(), _pmR = new THREE.Matrix4(), _pmR2 = new THREE.Matrix4(), _pmS2 = new V3(), _pmV = new V3(), _pmA = new V3(), _pmB = new V3(), _pmT = new V3(), _pmS = new V3(1, 1, 1), _pmQ = new THREE.Quaternion();
 // the waist cut, from where his body is right now. Run each frame before drawing too: replay (Dev > Replay) puts back
 // recorded poses without simulating, so the planes must come from the replayed horse, not the live one.
 function pmPlanes(upd = true) {
@@ -2931,9 +2939,10 @@ function pmPlanes(upd = true) {
   if (upd) horse.updateMatrixWorld();
   if (LONG.n > 0) {   // the end of the line: his side keeps what's in front of it, the clone what's behind
     PM.nW.set(Math.cos(LONG.end.yaw), 0, -Math.sin(LONG.end.yaw)); PM.pW.set(LONG.end.x, 0, LONG.end.z).addScaledVector(PM.nW, PM.endIn);
-  } else { PM.nW.set(1, 0, 0).transformDirection(horse.matrixWorld); PM.pW.set(PM.W, 0, 0).applyMatrix4(horse.matrixWorld); }
+  } else { const a = PM.rA || 0; PM.nW.set(Math.cos(a), Math.sin(a), 0).transformDirection(horse.matrixWorld); PM.pW.set(PM.W, PM.hY ?? 1.3, 0).applyMatrix4(horse.matrixWorld); }   // (P4: tilted halfway while he rears)
   const d0 = PM.nW.dot(PM.pW), ov = 0.012;   // the halves overlap by 2.4 cm so the waist never opens a crack when he bends
   PM.plane.set(PM.nW, -(d0 - ov)); PM.planeB.set(_pmT.copy(PM.nW).negate(), d0 + ov);
+  if (PM.uA) { PM.uA.uPmClip.value.set(PM.plane.normal.x, PM.plane.normal.y, PM.plane.normal.z, PM.plane.constant); PM.uB.uPmClip.value.set(PM.planeB.normal.x, PM.planeB.normal.y, PM.planeB.normal.z, PM.planeB.constant); }
 }
 // the back head looks at the cursor too (user, 2026-12-09: both heads follow the mouse). The pose copied from him has
 // his look in it, turned the wrong way for this head; swap his look for its own (same factors as poseSecondary)
@@ -2958,6 +2967,29 @@ function pmLook(dt) {
   b.neck3.rotation.y += dy * 0.24; b.neck3.rotation.z += dp * 0.2;
   b.head.rotation.x += dy * 0.12; b.head.rotation.y += dy * 0.3; b.head.rotation.z += dp * 0.25;
 }
+// front legs only: his hind legs are folded away behind the cut on both bodies and stay cut with the trunk
+const LEG_NAMES = new Set(['L', 'R'].flatMap(x => ['hum', 'rad', 'can', 'pas', 'hoof'].map(b => b + x)));
+function legWeights(at) {   // per vertex: total skin weight on leg bones
+  const si = at.skinIndex.array, sw = at.skinWeight.array, n = si.length / 4, out = new Float32Array(n);
+  const isLeg = boneList.map(b => LEG_NAMES.has(b.name));
+  for (let v = 0; v < n; v++) { let w = 0; for (let j = 0; j < 4; j++) if (isLeg[si[v * 4 + j]]) w += sw[v * 4 + j]; out[v] = w; }
+  return new THREE.BufferAttribute(out, 1);
+}
+// the waist cut in a material's shader: drop the trunk on the far side of the plane (uPmClip: xyz normal, w constant,
+// world space), keep anything that is mostly leg. u: share the uniform of another material (depth for shadows)
+function pmClipPatch(mat, u) {
+  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) } };
+  const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
+  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLegW;\nvarying float vLegW;\nvarying vec3 vPmW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvLegW = aLegW; vPmW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip;\nvarying float vLegW;\nvarying vec3 vPmW;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vLegW < 0.5 && dot(uPmClip.xyz, vPmW) + uPmClip.w < 0.0) discard;'); };
+  mat.customProgramCacheKey = () => (k0 ? k0.call(mat) : '') + '|pmclip';
+  mat.needsUpdate = true;
+  return u;
+}
+const pmDepth = u => { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); pmClipPatch(d, u); return d; };
 function pmRevMat() {
   if (PM.revMat) return PM.revMat;
   const m = makeCoatMaterial(), ob = m.onBeforeCompile, k0 = m.customProgramCacheKey;
@@ -3028,11 +3060,33 @@ function pmUpdate(dt) {
   PM.root.matrixWorld.copy(PM.root.matrix);
   PM.root.matrixWorld.decompose(_pmA, PM.q, _pmB); PM.qi.copy(PM.q).invert();
   pmPlanes(false);
+  // P4 - Giddy up! (user, 2026-12-09): the leading half rears, the other half takes the load and crouches. His body's
+  // rear pitch (poseTrunk / updateLong tip his whole body up about his hind legs, which aren't there now) goes into
+  // his chest instead, so his front tips up from the waist while the waist stays joined to the other half; both
+  // sink a little (PM_CROUCH) and the back half's legs bend under it (its legs' IK keeps the hooves planted).
+  const rw = state.rearR, rP = rw * (50 * D2R + 0.12);
+  if (rw <= 0 || !PM.snap) { PM.snap ||= { p: new V3(), q: new THREE.Quaternion() }; if (rw <= 0) { PM.snap.p.copy(B.body.position); PM.snap.q.copy(B.body.quaternion); } }
+  PM.rA = 0; PM.hY = 1.30 - PM_CROUCH * Math.max(rw, 0);
+  if (rw > 0 && !LONG.n) {   // short: the two halves hinge at the waist like a mitred pipe elbow - he tips up by rP about
+    // the waist's middle, the other half stays level, and both are cut on the plane halfway between (PM.rA = rP / 2),
+    // where their outlines are mirror images, so the joint stays closed
+    const w = sstep(0, 0.15, rw);
+    B.body.position.lerp(PM.snap.p, w); B.body.quaternion.slerp(PM.snap.q, w); B.body.position.y -= PM_CROUCH * rw;
+    PM.snapC ||= { p: new V3(), q: new THREE.Quaternion() }; PM.snapC.p.copy(B.body.position); PM.snapC.q.copy(B.body.quaternion);
+    B.body.updateMatrix(); _pmM.makeTranslation(PM.W, PM.hY, 0).multiply(_pmR.makeRotationZ(rP)).multiply(_pmR2.makeTranslation(-PM.W, -PM.hY, 0)).multiply(B.body.matrix);
+    _pmM.decompose(B.body.position, B.body.quaternion, _pmS2); PM.rA = rP / 2;
+    horse.updateMatrixWorld(true);
+  }
   for (const n of ['femL', 'femR']) B[n].scale.setScalar(0.001);   // his hind legs fold away to the hip (behind the cut), so a swinging hoof can't poke through the waist
   B.femL.updateMatrixWorld(true); B.femR.updateMatrixWorld(true);
   for (let i = 0; i < boneList.length; i++) { const a = boneList[i], c = PM.list[i]; c.position.copy(a.position); c.quaternion.copy(a.quaternion); c.scale.copy(a.scale); }
   if (LONG.hipsMoved) { PM.bones.hips.position.copy(HIPS_REST); PM.bones.hips.quaternion.identity(); }
-  pmLook(dt);   // his are at the end of the line; the clone's stay home (behind its cut)
+  pmLook(dt);
+  if (rw > 0) {   // the other half doesn't rear: its chest (short) / whole body (long, where his body is tipped) stays level, crouched
+    { const b = PM.bones; b.neck1.rotation.z += 0.3 * rw; b.neck2.rotation.z += 0.2 * rw; b.neck3.rotation.z += 0.1 * rw; b.head.rotation.z += 0.08 * rw; }   // nor does its neck tuck like his (poseSecondary's rear terms)
+    if (!LONG.n) { PM.bones.body.position.copy(PM.snapC.p); PM.bones.body.quaternion.copy(PM.snapC.q); }
+    else { const w = sstep(0, 0.15, rw); PM.bones.body.position.lerp(PM.snap.p, w); PM.bones.body.quaternion.slerp(PM.snap.q, w); }   // (long: no sinking - its cut stays on the end of the line; its knees still bend)
+  }   // his are at the end of the line; the clone's stay home (behind its cut)
   if (LONG.n > 0) {   // his own back end is the clone now: the hindquarters' joins (Pieces) go. One skin keeps its end
     // piece: it ends in his own outline at the cut, the same as the tube's front end - so the clone's cut sits exactly
     // there and meets it like his own front does (PM.endIn 0); Pieces has no such end, so the clone reaches into the
@@ -3080,6 +3134,7 @@ function pmUpdate(dt) {
         if (sw >= 1) { L.stance = true; L.lock.y = 0; }
       }
     }
+    if (L.stance && state.rearR > 0) { kappa += 38 * D2R * state.rearR; thPas += 14 * D2R * state.rearR; }   // P4: braced under the load (user: they bend)
     _pmA.copy(L.lock); PM.root.worldToLocal(_pmA);
     solveLeg(L, _pmA, psi, thPas, kappa, !L.stance, PM.root);
     applyLeg(L, PM.qi);
@@ -3537,6 +3592,7 @@ function setBodyVariant(v) {
   if (g.index === want.index && g.attributes.position === want.position) return;
   for (const n of ['position', 'normal', 'color', 'skinIndex', 'skinWeight', 'aCore']) g.setAttribute(n, want[n]);
   g.setIndex(want.index);
+  if (want === W && PM.legW) g.setAttribute('aLegW', PM.legW); else if (g.attributes.aLegW) g.deleteAttribute('aLegW');   // 1.8.8-Pushmi waist cut
 }
 // skin material: the coat, with the fine hair grain eased between neighbouring sections (aNx = offsets + mix)
 function makeSkinMaterial() { return makeCoatMaterial({ skin: true }); }
@@ -5662,6 +5718,7 @@ canvas.addEventListener('pointerup', e => {
 // with tapping him for Giddy up!). Held off the middle, the waist moves at a speed set by how far; let go = back to the
 // middle, the body stays as it is. Later: past the stretch end a leg pair snaps in (long pushmi-pullyu), past the
 // squeeze end the legs go into the body (P6, down to a seed).
+const PM_CROUCH = 0.16;  // P4: how far both halves sink while one rears (m)
 const PM_RATE = 0.35;   // waist movement at full push, m/s
 const PM_SNAP = 2.5;    // body sections a second at full push
 { const j = document.getElementById('pmJog'), knob = j.querySelector('i'); let id = -1;

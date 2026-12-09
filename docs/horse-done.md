@@ -1331,3 +1331,16 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   the whole body. "One head steers" (the second steering mode) is P3.
 - Hot spots: turnBy (one line), tack parent.
 - Tests: pushmi1.js 12 s (P2 checks added), pmrider1.js (new, by eye), showhidden1.js.
+
+## Pushmi-pullyu P4 - Giddy up! + legs no longer vanish at the waist (pushmi-pullyu.html 1.8.8-Pushmi, 2026-12-09)
+- Legs vanished when they swung past the waist into the other half (user): the waist cut is now a discard in the coat
+  shader (pmClipPatch, uniform uPmClip) that spares front-leg vertices (aLegW = skin weight on hum..hoof), not a
+  clipping plane; shadows get the same cut (customDepthMaterial). His hind legs stay cut with the trunk.
+- Giddy up! (user: the leading half rears, the other half takes the load and crouches). Short: the halves hinge at the
+  waist like a mitred pipe elbow - he tips up by the rear angle about the waist's middle, the other half stays level,
+  and both are cut on the plane halfway between, so the joint stays closed. Both sink PM_CROUCH (0.16 m). Long: his
+  line rears as before; the back head stays level at the end of the line (no sinking, so it stays joined). The back
+  head's neck doesn't tuck like his, and its planted legs bend under the load (user: they bend) - knee + fetlock.
+- Hot spots: coat material (shader patch, its own cache key), bodyMesh depth material, setBodyVariant (aLegW only on
+  the whole body).
+- Tests: pushmi1.js 13 s, showhidden1.js 39 s, frontleg1.js (pushmi off) passed; pmrear1.js (new, by eye).
