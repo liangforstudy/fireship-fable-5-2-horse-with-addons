@@ -702,6 +702,9 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
    - See-through feature (user, 2026-12-09, a feature, not a joke): there is no tube at normal length. During the P6
      shrink, once he is short enough that the insides of the two maws touch each other, they join into one opening
      and you can see straight through him (both mouths open). Until they touch, each maw is closed off inside as usual.
+   - Eyes (user, 2026-12-09): as the two heads squeeze together the eyes get closer until they merge into a weird
+     two-eyed creature (open: floating, or sitting on the ground - user hasn't picked). The eyes disappear when the
+     two noses get too close to each other, leaving the seed.
 - **After the rewrite:** separation at the split; types per end (T9); multi-headed ends (below).
 
 **More answers (user, 2026-12-09, before P1):**
