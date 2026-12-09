@@ -309,7 +309,7 @@ document.addEventListener('pointerdown', e => {
     <p class="hint" data-when="pmOn">Let the rider decide!: with four legs and the horse standing still, the rider can't make up his mind which end is the front - he hops between the two heads every frame, so the lead flickers like z-fighting.</p>
     <p class="hint" data-when="pmOn" data-why="pmDecide">Let the rider decide!: needs a rider, four legs and a horse standing still. With six or more legs the joke is defeated: he's definitely on a side! Once he moves it's defeated too: whichever head he walks toward is clearly the front.</p>
     <p class="hint" data-when="pmOn">180 (or R): the other head takes the lead and he sets off its way. A rider stays on the end he got on (riding backwards when it trails).</p>
-    <p class="hint" data-when="pmOn">Squeeze / stretch: hold the knob and push it left to pull the two halves together, right to stretch them apart - the further from the middle, the faster. Stretched all the way, a body section with a pair of legs snaps in (and out again when you squeeze). Let go and it springs back to the middle; he stays as he is.</p>
+    <p class="hint" data-when="pmOn">Squeeze / stretch: hold the knob and push it left to pull the two halves together (past the old closest point he keeps squeezing: the first step of shrinking him down to a seed), right to stretch them apart - the further from the middle, the faster. Stretched all the way, a body section with a pair of legs snaps in (and out again when you squeeze). Let go and it springs back to the middle; he stays as he is.</p>
   </section>
   <section id="perf">
     <h2>Info</h2>
@@ -2878,7 +2878,7 @@ function camTarget(out) {   // the camera follows whoever you steer; switching e
 // frame (head, neck, chest...), then its forelegs get their own IK and footfalls: they take the hind legs' beats
 // and walk backwards (planted hooves stay put in the world). Lead switching, steering modes, Giddy up!, sections
 // and the waist hitch are later phases (docs/horse-roadmap.md, "Pushmi-pullyu").
-const PM = { on: false, built: false, backing: true, short: false, decide: false, ph: 0, shT: 1, shD: 0.6, shSlide: 0, jog: 0, W: 0.0, acc: 0, endIn: 0.35, Wmin: -0.42, Wmax: 0.06, root: null, bones: {}, list: [], legs: [], hide: [], tailMeshes: [], M: new THREE.Matrix4(),
+const PM = { on: false, built: false, backing: true, short: false, decide: false, ph: 0, shT: 1, shD: 0.6, shSlide: 0, jog: 0, W: 0.0, acc: 0, endIn: 0.35, Wmin: -0.42, Wmax: 0.25, Wsq: 0.06, shrink: 0, root: null, bones: {}, list: [], legs: [], hide: [], tailMeshes: [], M: new THREE.Matrix4(),
   plane: new THREE.Plane(), planeB: new THREE.Plane(), nW: new V3(), pW: new V3(), q: new THREE.Quaternion(), qi: new THREE.Quaternion(), noClip: new THREE.Plane(new V3(0, 1, 0), 1e6) };
 function pmBuild() {
   const root = new THREE.Group(); root.matrixAutoUpdate = false; scene.add(root); PM.root = root;
@@ -3052,6 +3052,9 @@ function pmUpdate(dt) {
   if (PM.jog) {   // right = apart. Short: the waist moves. Past the stretch end (or with sections): a section snaps in / out
     const long = LONG.n > 0 || longBusy;
     if (!long) PM.W = clamp(PM.W - PM.jog * PM_RATE * dt, PM.Wmin, PM.Wmax);
+    // P6 step 1 (user, 2026-12-09): squeeze on past the old closest point (Wsq) - the start of shrinking him to a seed.
+    // PM.shrink = the one "how much is gone" value for all of P6 (0 = whole, 1 = seed); step 1 is its first 0.2.
+    PM.shrink = LONG.n ? 0 : 0.2 * clamp((PM.W - PM.Wsq) / (PM.Wmax - PM.Wsq), 0, 1);
     if (long || (PM.jog > 0 && PM.W <= PM.Wmin + 1e-6)) {
       PM.acc += PM.jog * dt * PM_SNAP;
       if (PM.acc >= 1) { PM.acc = 0; changeLong(1); }
@@ -6204,7 +6207,7 @@ setTimeout(() => {
 function pmInfo() {
   if (!PM.on || !PM.built) return '';
   const a = B.head.getWorldPosition(new THREE.Vector3()), b = PM.bones.head.getWorldPosition(new THREE.Vector3());
-  return `\npushmi-pullyu  waist ${PM.W.toFixed(2)}  sections ${LONG.n}\nhead to head ${a.distanceTo(b).toFixed(2)} m`;
+  return `\npushmi-pullyu  waist ${PM.W.toFixed(2)}  shrink ${PM.shrink.toFixed(2)}  sections ${LONG.n}\nhead to head ${a.distanceTo(b).toFixed(2)} m`;
 }
 function camInfo() { return camInfo0() + pmInfo(); }
 function camInfo0() {
