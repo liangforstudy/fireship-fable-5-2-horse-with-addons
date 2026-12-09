@@ -22,11 +22,10 @@ const { chromium } = require(PW);
     document.getElementById('pmBtn').click(); step(30); h.refreshAvail();
     ok(h.PM.on && h.PM.root.visible, 'turns on');
     ok(!h.canUse('lp1') && !h.canUse('cartBtn'), 'body sections and cart unavailable while on');
-    document.getElementById('lp1').click(); ok(h.LONG.n === 0, 'section + does nothing while on');
     // the back front's forelegs stand behind him, mirrored about the waist
     const mf = h.legs.filter(l => l.front).map(l => wp(l.bones[5])), pf = h.PM.legs.map(l => wp(l.bones[5]));
     const fwd = new V(Math.cos(h.state.yaw), 0, -Math.sin(h.state.yaw)), gap = mf[0].clone().sub(pf[0]).dot(fwd);
-    ok(gap > 1.2 && gap < 1.9, `back front stands ${gap.toFixed(2)} m behind his front legs (1.2-1.9)`);
+    ok(gap > 0.9 && gap < 1.9, `back front stands ${gap.toFixed(2)} m behind his front legs (0.9-1.9; default waist 0, user 2026-12-09)`);
     for (const g of [1, 2, 3, 4]) {
       document.querySelector('[data-g="' + g + '"]').click();
       const sets = { pm: h.PM.legs, own: h.legs.filter(l => l.front) }, R = {};
@@ -49,8 +48,18 @@ const { chromium } = require(PW);
     ok(h.PM.legs.every(l => l.stance), 'stands on all four again after Stand');
     document.getElementById('pmBtn').click(); step(5); h.refreshAvail();
     ok(!h.PM.on && !h.PM.root.visible && h.B.femL.scale.x === 1 && h.canUse('lp1') && h.canUse('cartBtn'), 'turns off: hind legs back, sections and cart available');
-    h.setLongCount(1); h.refreshAvail();
-    ok(h.LONG.n === 1 && !h.canUse('pmBtn'), `with a body section: Pushmi-pullyu unavailable (sections ${h.LONG.n})`);
+    // long pushmi-pullyu (P1b step 2a): with body sections the back front goes to the end of the line
+    h.setLongCount(3); h.refreshAvail(); ok(h.canUse('pmBtn'), 'Pushmi-pullyu available with body sections');
+    document.getElementById('pmBtn').click(); for (let i = 0; i < 60; i++) { h.upd(1 / 60); h.updLong(1 / 60); }
+    const E = h.LONG.end, cp = wp(h.PM.bones.chest), toEnd = Math.hypot(cp.x - E.x, cp.z - E.z);
+    ok(toEnd > 0.25 && toEnd < 1.3, `back front's chest ${toEnd.toFixed(2)} m past the end of the line (0.25-1.3)`);
+    document.querySelector('[data-g="2"]').click(); let nanL = false, slipL = 0; const pr = [null, null], wasL = [true, true];
+    for (let i = 0; i < 300; i++) { h.upd(1 / 60); h.updLong(1 / 60);
+      h.PM.legs.forEach((l, j) => { const hp = wp(l.bones[5]); if (!isFinite(hp.x + hp.y + hp.z)) nanL = true;
+        if (l.stance && wasL[j] && pr[j] && i > 120) slipL = Math.max(slipL, Math.hypot(hp.x - pr[j].x, hp.z - pr[j].z)); pr[j] = hp; wasL[j] = l.stance; }); }
+    ok(!nanL && slipL < 0.03, `3 sections, trot: back front no NaN, planted hooves slip ${(slipL * 100).toFixed(2)} cm/frame max (< 3)`);
+    document.getElementById('pmBtn').click(); for (let i = 0; i < 5; i++) { h.upd(1 / 60); h.updLong(1 / 60); }
+    ok(!h.PM.root.visible && h.B.femL.scale.x === 1, 'off again with sections: his hindquarters back');
     return out;
   });
   res.push((errs.length ? 'FAIL ' : 'PASS ') + 'no page errors ' + JSON.stringify(errs));

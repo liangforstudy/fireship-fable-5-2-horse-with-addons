@@ -294,16 +294,16 @@ document.addEventListener('pointerdown', e => {
   <section>
     <h2>Long horse</h2>
     <div class="row"><span>Body sections</span><button id="lm10" data-when="noPm">−10</button><button id="lm1" data-when="noPm">−</button><b id="longN">0</b><button id="lp1" data-when="noPm">+</button><button id="lp10" data-when="noPm">+10</button></div>
-    <p class="hint" data-why="noPm">Body sections with the pushmi-pullyu come later (long pushmi-pullyu).</p>
+    <p class="hint" data-why="noPm">With the pushmi-pullyu on, his length goes on Squeeze / stretch (in its own section below).</p>
     <div class="row"><span>Legs</span><b id="longOrder">F B</b></div>
   </section>
   <section>
     <h2>Pushmi-pullyu</h2>
     <div class="row"><button id="pmBtn" class="pill" data-when="pmOk">Pushmi-pullyu</button></div>
     <p class="hint">A head at both ends. His back half is a second front facing the other way and walks backwards behind him.</p>
-    <p class="hint" data-why="pmOk">Only without body sections and without the cart (for now).</p>
+    <p class="hint" data-why="pmOk">Not with the cart hitched (for now).</p>
     <div class="row" data-when="pmOn"><div id="pmJog" class="jog" role="slider" aria-label="Squeeze or stretch" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="jogEnd">◀ closer</span><i></i><span class="jogEnd">apart ▶</span></div></div>
-    <p class="hint" data-when="pmOn">Squeeze / stretch: hold the knob and push it left to pull the two halves together, right to stretch them apart - the further from the middle, the faster. Let go and it springs back to the middle; he stays as he is.</p>
+    <p class="hint" data-when="pmOn">Squeeze / stretch: hold the knob and push it left to pull the two halves together, right to stretch them apart - the further from the middle, the faster. Stretched all the way, a body section with a pair of legs snaps in (and out again when you squeeze). Let go and it springs back to the middle; he stays as he is.</p>
   </section>
   <section id="perf">
     <h2>Info</h2>
@@ -468,7 +468,7 @@ const AVAIL = {
   springs: () => HAIR.on,                                              // Hair sliders
   brain: () => BRAIN.on,                                               // First step
   noPm: () => !PM.on,                                                 // 1.8.8-Pushmi: body sections / cart wait for P1b (long pushmi-pullyu, waist hitch)
-  pmOk: () => LONG.n === 0 && !CART.on,
+  pmOk: () => !CART.on,
   pmOn: () => PM.on,                                                  // Squeeze / stretch                               // Pushmi-pullyu (P1a: short only, no cart)
   longHorse: () => LONG.n > 0,                                        // Flank tuck, Body (need body sections)
   oneSkin: () => LONG.n > 0 && SKIN.on,                                // Relief (One skin only)
@@ -2870,7 +2870,7 @@ function camTarget(out) {   // the camera follows whoever you steer; switching e
 // frame (head, neck, chest...), then its forelegs get their own IK and footfalls: they take the hind legs' beats
 // and walk backwards (planted hooves stay put in the world). Lead switching, steering modes, Giddy up!, sections
 // and the waist hitch are later phases (docs/horse-roadmap.md, "Pushmi-pullyu").
-const PM = { on: false, built: false, jog: 0, W: -0.26, Wmin: -0.42, Wmax: 0.06, root: null, bones: {}, list: [], legs: [], hide: [], tailMeshes: [], M: new THREE.Matrix4(),
+const PM = { on: false, built: false, jog: 0, W: 0.0, acc: 0, endIn: 0.35, Wmin: -0.42, Wmax: 0.06, root: null, bones: {}, list: [], legs: [], hide: [], tailMeshes: [], M: new THREE.Matrix4(),
   plane: new THREE.Plane(), planeB: new THREE.Plane(), nW: new V3(), pW: new V3(), q: new THREE.Quaternion(), qi: new THREE.Quaternion(), noClip: new THREE.Plane(new V3(0, 1, 0), 1e6) };
 function pmBuild() {
   const root = new THREE.Group(); root.matrixAutoUpdate = false; scene.add(root); PM.root = root;
@@ -2880,7 +2880,12 @@ function pmBuild() {
   const skel = new THREE.Skeleton(PM.list, skeleton.boneInverses);
   for (const m of horse.children) if (m.isSkinnedMesh) {
     if (m === bodyMesh || m.userData.mane) {
-      const c = new THREE.SkinnedMesh(m.geometry, m.material); c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.frustumCulled = false;
+      let g = m.geometry;
+      if (m === bodyMesh) {   // its own geometry object: bodyMesh's attributes are swapped for the long body (cut / clip), the clone always keeps the whole horse
+        g = new THREE.BufferGeometry(); for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(m.geometry.index);
+        g.boundingSphere = m.geometry.boundingSphere; g.boundingBox = m.geometry.boundingBox;
+      }
+      const c = new THREE.SkinnedMesh(g, m.material); c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.frustumCulled = false;
       c.userData.pm = true; root.add(c); c.bind(skel, m.bindMatrix);
       if (m === bodyMesh) PM.body = c;
     } else PM.tailMeshes.push(m);                                         // his tail: hidden while he is a pushmi-pullyu
@@ -2901,7 +2906,7 @@ function pmBuild() {
   PM.built = true;
 }
 function pmSet(on) {
-  if (on && (LONG.n > 0 || CART.on)) return;
+  if (on && CART.on) return;
   if (on && !PM.built) pmBuild();
   PM.on = on; if (!PM.built) return;
   if (!on) { PM.plane.copy(PM.noClip); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); }
@@ -2909,31 +2914,55 @@ function pmSet(on) {
   for (const m of PM.tailMeshes) m.visible = !on;
   for (const k of PM.hide) k.visible = !on;
   for (const L of PM.legs) L.init = false;
+  if (!on && LONG.n > 0) { layoutLong(); const PE = SKIN.pieces && SKIN.pieces[LONG.n + 1]; if (PE) PE.lod = -1; }   // his hindquarters' joins / skin piece back
   const b = document.getElementById('pmBtn'); b.classList.toggle('on', on); b.textContent = on ? 'Pushmi-pullyu: on' : 'Pushmi-pullyu';
   const o = document.getElementById('longOrder'); if (o) o.textContent = on ? 'F ⇄ F' : longOrder(LONG.n).split('').join(' ');
   refreshAvail();
 }
-const _pmA = new V3(), _pmB = new V3(), _pmT = new V3();
+const _pmA = new V3(), _pmB = new V3(), _pmT = new V3(), _pmS = new V3(1, 1, 1), _pmQ = new THREE.Quaternion();
 // the waist cut, from where his body is right now. Run each frame before drawing too: replay (Dev > Replay) puts back
 // recorded poses without simulating, so the planes must come from the replayed horse, not the live one.
 function pmPlanes(upd = true) {
   if (!PM.on) return;
   if (upd) horse.updateMatrixWorld();
-  PM.nW.set(1, 0, 0).transformDirection(horse.matrixWorld); PM.pW.set(PM.W, 0, 0).applyMatrix4(horse.matrixWorld);
+  if (LONG.n > 0) {   // the end of the line: his side keeps what's in front of it, the clone what's behind
+    PM.nW.set(Math.cos(LONG.end.yaw), 0, -Math.sin(LONG.end.yaw)); PM.pW.set(LONG.end.x, 0, LONG.end.z).addScaledVector(PM.nW, PM.endIn);
+  } else { PM.nW.set(1, 0, 0).transformDirection(horse.matrixWorld); PM.pW.set(PM.W, 0, 0).applyMatrix4(horse.matrixWorld); }
   const d0 = PM.nW.dot(PM.pW), ov = 0.012;   // the halves overlap by 2.4 cm so the waist never opens a crack when he bends
   PM.plane.set(PM.nW, -(d0 - ov)); PM.planeB.set(_pmT.copy(PM.nW).negate(), d0 + ov);
 }
 function pmUpdate(dt) {
   if (!PM.on) return;
-  if (PM.jog) PM.W = clamp(PM.W - PM.jog * PM_RATE * dt, PM.Wmin, PM.Wmax);   // right = apart (waist further back)
-  // its frame: his, turned round about the waist
-  PM.M.makeRotationY(Math.PI).setPosition(2 * PM.W, 0, 0);
-  PM.root.matrix.multiplyMatrices(horse.matrixWorld, PM.M); PM.root.matrixWorld.copy(PM.root.matrix);
+  if (PM.jog) {   // right = apart. Short: the waist moves. Past the stretch end (or with sections): a section snaps in / out
+    const long = LONG.n > 0 || longBusy;
+    if (!long) PM.W = clamp(PM.W - PM.jog * PM_RATE * dt, PM.Wmin, PM.Wmax);
+    if (long || (PM.jog > 0 && PM.W <= PM.Wmin + 1e-6)) {
+      PM.acc += PM.jog * dt * PM_SNAP;
+      if (PM.acc >= 1) { PM.acc = 0; changeLong(1); }
+      else if (PM.acc <= -1) { PM.acc = 0; if (LONG.n <= 1 && !longBusy) PM.W = PM.Wmin; changeLong(-1); }
+    } else PM.acc = 0;
+  } else PM.acc = 0;
+  // its frame. Short: his, turned round about the waist. With body sections: at the end of the line where his
+  // hindquarters were, facing away along the path, its cut (J_CUT) on the end of the line
+  if (LONG.n > 0) {
+    _pmQ.setFromAxisAngle(YA, LONG.end.yaw + Math.PI);
+    PM.root.matrix.compose(_pmB.set(LONG.end.x, LONG.end.y - J_Y, LONG.end.z), _pmQ, _pmS);
+    PM.M.makeTranslation(-J_CUT - PM.endIn, 0, 0); PM.root.matrix.multiply(PM.M);   // endIn: pushed into the last section (his hindquarters' join used to fill that gap)
+  } else {
+    PM.M.makeRotationY(Math.PI).setPosition(2 * PM.W, 0, 0);
+    PM.root.matrix.multiplyMatrices(horse.matrixWorld, PM.M);
+  }
+  PM.root.matrixWorld.copy(PM.root.matrix);
   PM.root.matrixWorld.decompose(_pmA, PM.q, _pmB); PM.qi.copy(PM.q).invert();
   pmPlanes(false);
   for (const n of ['femL', 'femR']) B[n].scale.setScalar(0.001);   // his hind legs fold away to the hip (behind the cut), so a swinging hoof can't poke through the waist
   B.femL.updateMatrixWorld(true); B.femR.updateMatrixWorld(true);
   for (let i = 0; i < boneList.length; i++) { const a = boneList[i], c = PM.list[i]; c.position.copy(a.position); c.quaternion.copy(a.quaternion); c.scale.copy(a.scale); }
+  if (LONG.hipsMoved) { PM.bones.hips.position.copy(HIPS_REST); PM.bones.hips.quaternion.identity(); }   // his are at the end of the line; the clone's stay home (behind its cut)
+  if (LONG.n > 0) {   // his own back end is the clone now: the hindquarters' joins / skin piece go
+    for (const j of [LONG.joinBplain, LONG.joinBbelly, LONG.joinBtuck]) if (j) j.visible = false;
+    const PE = SKIN.on && SKIN.built && SKIN.pieces[LONG.n + 1]; if (PE) for (const m of PE.meshes || []) m.visible = false;
+  }
   PM.list[0].parent.updateMatrixWorld(true);
   // footfalls: the hind legs' beats; hooves planted in the world, carried along the way he travels while swinging
   const a = state.act, gi = G.knee / 100, moving = !state.idle, dir = Math.sign(state.v) || 1;
@@ -3210,7 +3239,6 @@ function layoutLong() {
   const el = document.getElementById('longOrder'); if (el) el.textContent = LONG.n ? longOrder(LONG.n).split('').join(' ') : 'F B';
 }
 function setLongCount(n) {
-  if (PM.on && n > 0) return;   // 1.8.8-Pushmi: P1a is the short pushmi-pullyu only
   n = clamp(Math.round(n), 0, 200);
   if (n > 0 && !LONG.built) { const t0 = performance.now(); buildLongShapes(); console.log(`long sections built in ${Math.round(performance.now() - t0)} ms - tris per section F ${LONG.lods.F.map(l => l.tris).join(' / ')}, B ${LONG.lods.B.map(l => l.tris).join(' / ')}`); }
   while (LONG.sections.length < n) LONG.sections.push(makeSection());
@@ -4700,6 +4728,7 @@ function updateLong(dt) {
     const PE = SKIN.pieces[LONG.n + 1];
     if (PE) { const d = _cp.distanceTo(_pb.set(_pa.x, _jw.y, _pa.z)), lod = !LONG.lod ? 0 : d < 7 ? 0 : d < 16 ? 1 : 2; setPieceLod(PE, lod, LONG.farShadow || lod === 0); }
   }
+  pmUpdate(dt);   // 1.8.8-Pushmi: the back head goes where his hindquarters are now
 }
 
 /* ───────────────────────────── cart (two wheels, shafts, full of apples) ───────────────────────────── */
@@ -5089,7 +5118,7 @@ function updateHorse(dt) {
   if (oF > 0 || oH > 0) { poseTrunk(); horse.updateMatrixWorld(true); solveAllLegs(); }
   for (const u of hairU) { u.uTime.value = state.time; u.uWind.value = state.wind; u.uStrand.value = HAIR.on ? HAIR.strand : 0; u.uGust.value = HAIR.gust; }
   updateTack(dt);
-  pmUpdate(dt);   // 1.8.8-Pushmi
+  if (!LONG.n) pmUpdate(dt);   // 1.8.8-Pushmi (with body sections: at the end of updateLong, after his hindquarters are placed)
 }
 
 /* ───────────────────────────── sound ───────────────────────────── */
@@ -5253,7 +5282,6 @@ const pivotBtn = document.getElementById('pivot'), bendBtn = document.getElement
 pivotBtn.addEventListener('click', () => { state.pivotFront = !state.pivotFront; pivotBtn.textContent = state.pivotFront ? 'Front first' : 'Back pivots'; });
 let longBusy = false, longWant = null;   // longWant: the count asked for while the first build runs (1.7.11-Long: presses queue up)
 async function changeLong(d) {
-  if (PM.on) return;   // 1.8.8-Pushmi
   if (longBusy) {   // still growing the first sections: queue the press, apply it when the build is done
     longWant = clamp((longWant ?? LONG.n) + d, 0, 200); const el = document.getElementById('longN'); if (el) el.textContent = longWant; return;
   }
@@ -5530,6 +5558,7 @@ canvas.addEventListener('pointerup', e => {
 // middle, the body stays as it is. Later: past the stretch end a leg pair snaps in (long pushmi-pullyu), past the
 // squeeze end the legs go into the body (P6, down to a seed).
 const PM_RATE = 0.35;   // waist movement at full push, m/s
+const PM_SNAP = 2.5;    // body sections a second at full push
 { const j = document.getElementById('pmJog'), knob = j.querySelector('i'); let id = -1;
   const set = e => { const r = j.getBoundingClientRect(), half = (r.width - 56) / 2;
     const x = clamp(e.clientX - (r.left + r.width / 2), -half, half); PM.jog = half > 0 ? x / half : 0;

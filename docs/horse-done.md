@@ -1272,3 +1272,18 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   spring-back knob, left = closer, right = apart, speed by how far from the middle (0.35 m/s of waist at full push),
   back to the middle on release. Show hidden rule pmOn. Hot spots: drawer UI (new section, .jog CSS).
   Tests: pmjog1.js (new) ~25 s, pushmi1.js 13 s, showhidden1.js on pushmi-pullyu.html 41 s - all passed.
+
+## Pushmi-pullyu P1b step 2a - long pushmi-pullyu, first cut (pushmi-pullyu.html 1.8.8-Pushmi, 2026-12-09)
+- Default waist is now 0 (user's pick from the Squeeze / stretch, 2026-12-09 - the shorter body), was -0.26.
+- Body sections work with the pushmi-pullyu: the back front goes to the end of the line instead of his hindquarters
+  (placed from LONG.end facing away along the path, pushed 0.35 m into the last section, PM.endIn), clipped there; his
+  hindquarters' joins / end skin piece are hidden while it's on. The clone keeps its own copy of the whole body geometry
+  (his is swapped to the cut / clip variant with sections) and its hips stay home.
+- Squeeze / stretch past the stretch end snaps sections in (2.5 a second at full push, through changeLong with its
+  loading toast), squeezing takes them out, and at 0 sections carries on squeezing the waist. The section buttons stay
+  greyed while it's on (length is on the knob). Cart still not with it.
+- For now every section pair still faces his front head (step 2b turns the back half's pairs round), and there's a
+  small step in the topline where the back front meets the last section.
+- Hot spots: end of updateLong (pmUpdate call), updateHorse (pmUpdate only without sections), setLongCount / changeLong
+  (pushmi guards removed).
+- Tests: pushmi1.js 12 s (long checks added), pmjog2.js (new) ~60 s, showhidden1.js 39 s - all passed.

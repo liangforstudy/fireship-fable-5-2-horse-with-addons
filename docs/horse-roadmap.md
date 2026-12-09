@@ -656,8 +656,7 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
 
 **Phases (each pushed live in the fork so the user can try it):**
 1. **P1 - Second front, standing and walking forward.** P1a (short 1 + 1) DONE 2026-12-09, see horse-done.md.
-   Still open, **P1b - long pushmi-pullyu** - **given to agent 1 (user, 2026-12-09)**, in pushmi-pullyu.html: body
-   sections with the pushmi-pullyu, back-half section pairs turned round to face the back head (their replayed legs
+   Still open, **P1b - long pushmi-pullyu** - **Claude has this role (user, 2026-12-09 11:48)**, in pushmi-pullyu.html. Step 2a DONE (horse-done.md). Still open: back-half section pairs turned round to face the back head (their replayed legs
    read the stride backwards so planted hooves don't slide), the back head at the end of the line instead of his
    hindquarters, the skin / joins at that end; then the cart hitched at the waist (on / off, default off).
    Growing / shrinking: the **Squeeze / stretch jog** in the Pushmi-pullyu drawer section (user, 2026-12-09 - not a drag
