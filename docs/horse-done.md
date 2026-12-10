@@ -1504,3 +1504,11 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   pmreplay1 16 s, pmreplay2 14 s, pmreplay3 13 s, pmreplay4 69 s, crossing1 29 s, showhidden1 46 s, pmspread1 69 s,
   pmreg1 4 min 23 s - all passed. pushmi-pullyu.html (1.8.22-Pushmi, transition odds) is based on 1.8.17 and needs
   rebasing onto 1.8.18.
+- **Main 1.8.19: merge pushmi-pullyu.html 1.8.26-Pushmi** (2026-12-10, user approved). Three-way merge: base = main
+  1.8.18 (f72a251), ours = pushmi-pullyu.html, theirs = main (unchanged since 1.8.18) - no conflicts, so 1.8.19 = the
+  pushmi page with title "Horse". In it: Dev > Pushmi transitions odds bar graphs (1 -> 2, 2 -> 1; Random (odds) / Last
+  pressed); reins and bit rings follow the rider's head and redraw after lead flips (Let the rider decide!); ends rules
+  (rider faces the lead except PM_RIDE_BACK lead changes - so far 180; decide stopping picks the lead; pmEnd()); the
+  Ring / Camera / Magic / Pop buttons grey out instead of hiding (the drawer jumped; user expects it fixed, not yet
+  tried on the phone) and the drawer keep-place anchor never picks something that can hide. Tests on horse-main.html:
+  showhidden1 36 s, handgrey1 15 s, pmreplay1 10 s, err 12 s - all passed.
