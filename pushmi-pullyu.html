@@ -487,7 +487,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.23-Pushmi (= main 1.8.17 + transition odds + reins follow the rider)</div>
+  <div id="ver">Version 1.8.24-Pushmi (= main 1.8.17 + transition odds + reins follow the rider + decide picks the front + rider always faces the lead)</div>
 </div>
 
 <script type="module">
@@ -4129,8 +4129,8 @@ function pmFlip() {
   PM.legs.forEach((L, j) => { L.lock.copy(mine[j === 0 ? front.findIndex(l => l.s > 0) : front.findIndex(l => l.s < 0)].lock); L.lock.y = 0; L.stance = true; L.sw = 0; L.init = true; });
   for (const L of legs) if (!L.front) { homeWorld(L, L.lock); L.stance = true; L.sw = 0; }
   if (long) { LONG.path.length = 0; for (const p of pathNew) LONG.path.push(p); BRAIN.t0 = state.time; }
-  // the rider keeps his end: his saddle goes with whichever body is that end now
-  PM.riderBack = !PM.riderBack; pmTack();
+  // the rider always faces the leading end (user, 2026-12-10; before that he kept his end and rode backwards)
+  PM.riderBack = false; pmTack();
   state.idle = false;
   pmCamFlip(Math.hypot(state.x - horse.position.x, state.z - horse.position.z));   // (horse.position is still the old end here)
 }
@@ -4254,17 +4254,34 @@ function pmTiltM(m) {   // the sink / tip as one matrix in horse space: about th
 const _ptR3 = new THREE.Matrix4(), _ptR = new THREE.Matrix4(), _ptR2 = new THREE.Matrix4();
 function pmTackOff() { if (RF.mode !== 'seated') rfSnapSeat(); RF.pendingOff = false; if (FEED.t >= 0) endFeed(); state.ridden = false; tackBtn.textContent = '+ Add rider'; tackBtn.classList.remove('on'); setTack(false); }
 function pmTackBack() { state.ridden = true; tackBtn.textContent = 'Delete rider'; tackBtn.classList.add('on'); setTack(true); }
-function pmTack() {   // the saddle (and rider) on the end he got on: his own body, or the clone's after an odd number of lead switches
+// ===== Ends: the ONE place that says which end is which (user, 2026-12-10) =====
+// Rules: the leading end is always his own body (B.*: pmFlip moves him to the other end, the clone takes his old one);
+// the rider always faces the leading end (no riding backwards) - only Let the rider decide! puts him on the back end,
+// one frame at a time. Anything tied to an end (saddle, reins / bit rings, the apple's mouth, which legs go up first,
+// the camera) asks pmEnd() instead of using B.* or PM.bones.* directly. pmEnd('lead' | 'back' | 'rider').
+function pmEnd(which) {
+  const back = PM.on && PM.built && (which === 'back' || (which === 'rider' && PM.riderBack));
+  return back ? { back: true, body: PM.bones.body, head: PM.bones.head, root: PM.root } : { back: false, body: B.body, head: B.head, root: horse };
+}
+function pmTack() {   // the saddle (and rider) and the bit rings go on the rider's end (pmEnd('rider'))
   if (typeof tack === 'undefined' || !tack) return;
-  const want = PM.on && PM.riderBack && PM.built ? PM.bones.body : B.body;
-  if (tack.parent !== want) want.add(tack);
+  const E = pmEnd('rider');
+  if (tack.parent !== E.body) E.body.add(tack);
   // 1.8.23-Pushmi (user, 2026-12-10: the reins didn't flicker with him on Let the rider decide!): the bit rings (the
-  // reins' far ends) go on the head the rider faces - the clone's head is the same bone turned round, so same local spot
-  const head = want === B.body ? B.head : PM.bones.head;
-  for (const m of bitMk) if (m.parent !== head) head.add(m);
+  // reins' far ends) go on the head the rider faces - the clone's head is the same bone turned round, so the same local
+  // spot. The apple's mouth (FEED.mouth) stays on B.head = pmEnd('lead').head: the rider is always on the lead now, and
+  // the feeding neck IK bends his own neck bones (moving it to the clone for decide's one-frame flips would fight that)
+  for (const m of bitMk) if (m.parent !== E.head) E.head.add(m);
 }
 function pmReinsAfter() {   // the bits are on the back head when the rider sits that end; it's posed in pmUpdate, after updateTack drew the reins
   if (PM.reinsDirty || (PM.on && PM.riderBack)) { PM.reinsDirty = false; drawReins(); }
+}
+// 1.8.24-Pushmi (user, 2026-12-10): where the rider faces when he stops flickering is the way the horse faces - if he
+// stopped on the back head's end, that head takes the lead (pmFlip: he moves to that end, the rider stays put on it).
+function pmDecideStop() {
+  if (!PM.decide) return;
+  PM.decide = false; const b = document.getElementById('pmDecide'); if (b) b.classList.remove('on');
+  if (PM.riderBack && PM.on && PM.built && !longBusy) { const v = state.v, g = state.gait; pmFlip(); if (g > 0) state.v = v; }   // already walking off: keep his speed
 }
 function pmUpdate(dt) {
   if (!PM.on) return;
@@ -4276,7 +4293,7 @@ function pmUpdate(dt) {
   PM.jogE = damp(PM.jogE || 0, PM.jog, 6, dt);
   if (!PM.jog && !(LONG.n > 0 || longBusy) && Math.abs(PM.jogE) > 1e-3) { PM.K = clamp(PM.K - PM.jogE * PM_RATE * dt, PM.Wmin, PM.Wmax + PM_QLEN); PM.W = Math.min(PM.K, PM.Wmax); }   // easing out after letting go
   if (PM.decide) {   // P5 joke (user): four legs only - six or more and he's definitely on a side
-    if (LONG.n > 0 || longBusy || !riderAdded || !PM.built || Math.abs(state.v) >= 0.05) { PM.decide = false; const b = document.getElementById('pmDecide'); if (b) b.classList.remove('on'); }
+    if (LONG.n > 0 || longBusy || !riderAdded || !PM.built || Math.abs(state.v) >= 0.05) pmDecideStop();
     else { PM.riderBack = !PM.riderBack; pmTack(); PM.reinsDirty = true; }
   }
   if (PM.jog) {   // right = apart. Short: the waist moves. Past the stretch end (or with sections): a section snaps in / out
@@ -6833,7 +6850,7 @@ document.getElementById('reliefB').addEventListener('click', e => { SKIN.relief 
 }
 document.getElementById('oddB').addEventListener('click', e => { LONG.odd = LONG.odd === 'FBB' ? 'FFB' : 'FBB'; e.currentTarget.textContent = LONG.odd.split('').join(' '); layoutLong(); });
 for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => changeLong(d));
-document.getElementById('pmDecide').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.decide = !PM.decide; e.currentTarget.classList.toggle('on', PM.decide); });
+document.getElementById('pmDecide').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; if (PM.decide) pmDecideStop(); else { PM.decide = true; e.currentTarget.classList.add('on'); } });
 document.getElementById('pmFirst').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.first = PM.first === 'back' ? 'front' : 'back'; e.currentTarget.textContent = 'Legs up first: ' + PM.first; e.currentTarget.classList.toggle('on', PM.first === 'front'); });
 document.getElementById('pmShort').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.short = !PM.short; e.currentTarget.classList.toggle('on', PM.short); });
 document.getElementById('pmBack').addEventListener('click', e => { if (!canUse(e.currentTarget.parentElement)) return; PM.backing = !PM.backing; e.currentTarget.classList.toggle('on', PM.backing); });
