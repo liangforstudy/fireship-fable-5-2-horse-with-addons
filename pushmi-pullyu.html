@@ -489,7 +489,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.30-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs)</div>
+  <div id="ver">Version 1.8.31-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal)</div>
 </div>
 
 <script type="module">
@@ -3109,6 +3109,7 @@ function pmManeMat(src) {
       .replace('#include <project_vertex>', '#include <project_vertex>\n  vPmMW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip, uPmClip2;\nuniform float uPmAnd;\nvarying vec3 vPmMW;')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  { bool o1 = dot(uPmClip.xyz, vPmMW) + uPmClip.w < 0.0, o2 = dot(uPmClip2.xyz, vPmMW) + uPmClip2.w < 0.0; if (uPmAnd > 0.5 ? (o1 || o2) : (o1 && o2)) discard; }'); };
+  { const ob3 = mm.onBeforeCompile; mm.onBeforeCompile = (sh, r) => { ob3(sh, r); pmPortalPatch(sh, PM.uB, 'vPmMW'); }; }   // 1.8.31-Pushmi: Ring's portal
   mm.customProgramCacheKey = () => (k0 ? k0.call(src) : '') + '|pmmane';
   return mm;
 }
@@ -3328,6 +3329,16 @@ function pmxFrontLegs(w) {   // after the hinge: the back head's forelegs reach 
   }
   PM.list[0].parent.updateMatrixWorld(true);
 }
+const _pmxPc = new V3();
+function pmxPortal(R) {   // 1.8.31-Pushmi: the ring's portal - its centre on the cut plane, just inside the ring, shut when it fades out
+  if (!PM.uA) return;
+  const open = R && R.visible && R.material.opacity > 0.02, n = PMX.nT;
+  for (const U of [PM.uA, PM.uB]) {
+    if (!open) { U.uPmPortal.value.w = 0; continue; }
+    const d = n.dot(PMX.p0) - PMX.off, c = _pmxPc.copy(R.position); c.addScaledVector(n, d - n.dot(c));   // (the ring is lifted clear of the grass: back onto the plane)
+    U.uPmPortal.value.set(c.x, c.y, c.z, R.scale.x * 0.965); U.uPmPortalN.value.copy(n);
+  }
+}
 function pmxRing() {
   if (!PMX.ring) {
     PMX.ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 10, 64),
@@ -3459,6 +3470,7 @@ function pmxRingStart(on) {
   PMX.loin0 = { p: B.loin.position.clone(), rx: B.loin.rotation.x }; pmxRing();   // measured on its first frame, once the back head is placed
 }
 function pmxRingEnd() {
+  pmxPortal(null);
   PMX.ringOn = false; PMX.k = 0; PM.rA = 0;
   if (PMX.loin0) { B.loin.position.copy(PMX.loin0.p); B.loin.rotation.x = PMX.loin0.rx; PMX.loin0 = null; }
   if (PMX.dir < 0 && PM.on) pmSet(false);
@@ -3528,6 +3540,7 @@ function pmxRingUpdate(dt) {
     R.position.y = Math.max(R.position.y, 0.15 + r * g * Math.cos(k));   // never in the grass
     R.quaternion.setFromUnitVectors(_pmxZ, PMX.nT); R.scale.setScalar(r * g);
     R.material.opacity = 0.9 * (on ? st(T.grow) : st(T.show)) * (1 - st(T.fade));
+    pmxPortal(R);
     if (!PMX.thumped && t >= T.thump) { PMX.thumped = true; hoofSound(1); setTimeout(() => hoofSound(0.9), 70); }   // landing
     if (on ? t >= T.land[1] + 0.05 && PMX.up >= 1 : t >= T.end) pmxEnd();   // on: waits for the neck to finish lifting
 }
@@ -4215,6 +4228,7 @@ function pmSqPatch(sh, u) {
 function pmClipPatch(mat, u) {
   u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound, uPmLegIn: { value: 0 }, uPmMeme: { value: 0 }, uPmTint: { value: 0 }, uPmLegFx: { value: 0 }, uPmShr: { value: 1 }, uPmSlide: { value: 0 },
     uPmClip2: { value: new THREE.Vector4(0, 0, 0, -1) }, uPmAnd: { value: 0 }, uPmAll: { value: 0 },
+    uPmPortal: { value: new THREE.Vector4(0, 0, 0, 0) }, uPmPortalN: { value: new V3(1, 0, 0) },   // 1.8.31-Pushmi: Ring's portal (centre, radius 0 = shut; its plane's normal)
     uPmLegCut: { value: new THREE.Vector4(0, 1, 0, 0) }, uPmLegZone: { value: new THREE.Vector4(0, 0, 0, -1) }, uPmLegMode: { value: 0 },
     uSqC: { value: new V3() }, uSqD: { value: new V3(1, 0, 0) }, uSqU: { value: new V3(0, 1, 0) }, uSqP: { value: new THREE.Vector4(0.2, 0, 0, 0.4) } };   // squeeze band (default: thin 0 = no effect)   // Spread transition: a level cut down the legs (default: no effect)   // Ring transition: a second plane (default: no effect)
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
@@ -4234,10 +4248,30 @@ function pmClipPatch(mat, u) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  { vec4 pf = pmFold(); roughnessFactor *= 1.0 - 0.35 * pf.y + 0.1 * pf.x; }')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  { vec4 pf = pmFold(); if (pf.x > 0.0) normal = normalize(normal + normalize((viewMatrix * vec4(uPmClip.xyz, 0.0)).xyz) * pf.x * 0.6 * cos(pf.z)); }')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vLegW < 0.5 || uPmAll > 0.5) { bool o1 = dot(uPmClip.xyz, vPmW) + uPmClip.w < 0.0, o2 = dot(uPmClip2.xyz, vPmW) + uPmClip2.w < 0.0;   // Ring: and = drop outside either plane, else drop outside both\n    if (uPmAnd > 0.5 ? (o1 || o2) : (o1 && o2)) discard; }\n  if (vLegW >= 0.5 && uPmLegMode > 0.5 && dot(uPmLegZone.xyz, vPmW) + uPmLegZone.w > 0.0) { bool lo = dot(uPmLegCut.xyz, vPmW) + uPmLegCut.w < 0.0;   // Spread: legs behind the waist cut level - 1 keeps below, 2 above\n    if (uPmLegMode < 1.5 ? !lo : lo) discard; }' + (mat.isMeshDepthMaterial ? '\n  if (vPmHide > 0.05) discard;   // shadow pass: leg parts up inside his body cast nothing' : '')); };
-  { const ob2 = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { ob2(sh, r); pmSqPatch(sh, u); }; }
+  { const ob2 = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { ob2(sh, r); pmSqPatch(sh, u); if (!mat.isMeshDepthMaterial) pmPortalPatch(sh, u, 'vPmW'); }; }
   mat.customProgramCacheKey = () => (k0 ? k0.call(mat) : '') + '|pmclip';
   mat.needsUpdate = true;
   return u;
+}
+// 1.8.31-Pushmi (user, 2026-12-10): Ring as a portal. Seen THROUGH the ring (the camera on one side of the ring's
+// plane, the fragment on the other, and the line between them crossing the plane inside the ring), the ring plane's
+// test is flipped: you see the other side of the transition - from the new side, what he is about to become; from the
+// old side, where the old part is going. Per fragment in the coat / mane shaders, so it works paused (replay) and
+// playing, from any camera. Not in the shadow pass (that keeps the plain cut).
+const PM_PORTAL_GLSL = `uniform vec4 uPmPortal; uniform vec3 uPmPortalN;
+bool pmThru(vec3 p) {
+  if (uPmPortal.w <= 0.0) return false;
+  float sc = dot(uPmPortalN, cameraPosition - uPmPortal.xyz), sf = dot(uPmPortalN, p - uPmPortal.xyz);
+  if (sc * sf >= 0.0) return false;
+  vec3 x = cameraPosition + (p - cameraPosition) * (sc / (sc - sf));
+  return distance(x, uPmPortal.xyz) < uPmPortal.w;
+}
+`;
+function pmPortalPatch(sh, u, wp) {
+  sh.uniforms.uPmPortal = u.uPmPortal; sh.uniforms.uPmPortalN = u.uPmPortalN;
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PM_PORTAL_GLSL);
+  const o2 = 'o2 = dot(uPmClip2.xyz, ' + wp + ') + uPmClip2.w < 0.0;';
+  sh.fragmentShader = sh.fragmentShader.replace(o2, o2 + ' if (pmThru(' + wp + ')) o2 = !o2;');
 }
 const pmDepth = u => { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); pmClipPatch(d, u); return d; };
 function pmRevMat() {
@@ -7348,7 +7382,7 @@ function recList() {
 // Spread's leg cut, the waist squeeze / leg-in / neck squeeze shading and the squeeze band, on both bodies (his and the
 // back head's; the shadows and the mane share them). Kept per frame like hair / grass. Frames from before the second
 // horse was built get the values it was built with (REC.puDef: no cut, no shading).
-const REC_PU_ONE = ['uPmClip', 'uPmClip2', 'uPmAnd', 'uPmAll', 'uPmLegCut', 'uPmLegZone', 'uPmLegMode', 'uPmLegFx', 'uPmLegIn', 'uPmMeme', 'uPmTint', 'uPmShr', 'uPmSlide', 'uSqC', 'uSqD', 'uSqU', 'uSqP'];
+const REC_PU_ONE = ['uPmClip', 'uPmClip2', 'uPmPortal', 'uPmPortalN', 'uPmAnd', 'uPmAll', 'uPmLegCut', 'uPmLegZone', 'uPmLegMode', 'uPmLegFx', 'uPmLegIn', 'uPmMeme', 'uPmTint', 'uPmShr', 'uPmSlide', 'uSqC', 'uSqD', 'uSqU', 'uSqP'];
 function recPmU() {   // [uniform, ...] or [] before the second horse is built
   if (!PM.uA) return [];
   if (!REC.pmU || REC.pmU.a !== PM.uA) {

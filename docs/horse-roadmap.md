@@ -858,7 +858,11 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
    - Idea (user, 2026-12-10), Ring as a portal: close up, instead of the horse clipped at the ring, look THROUGH the ring
      and see what he is about to become (on) / where the old part is going (off), paused or playing. Still not canon,
      but the user wants the non-canon transitions as high quality as possible (they are fun). Likely way: draw the
-     before and after states, the second only inside the ring's disc (stencil). Not started.
+     before and after states, the second only inside the ring's disc (stencil). First pass DONE 1.8.31-Pushmi: per
+     fragment in the coat / mane shaders (pmThru: the line camera -> fragment crosses the ring's plane inside the ring ->
+     the ring plane's test flips), so it works paused (replay: uPmPortal / uPmPortalN are recorded) and playing, from
+     any camera; no second render. Open: the meshes that pop on / off by visibility as the ring passes (ears, eyes,
+     hooves, his tail) aren't portal-aware yet; the ring's own glow sits over the view.
    - **Replay support for transitions (user, 2026-12-10).** Ring and Pinch first, then all of them and any future one.
      Fork: `recorder.html` (user's name). All done but Phase 4 (horse-done.md); merged into main 1.8.18.
      - Phases 0-3 and 5 DONE in recorder.html (horse-done.md). Rule for every new transition (also in the page above
