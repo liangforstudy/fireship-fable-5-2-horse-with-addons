@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Horse - pushmi-pullyu seal crawl</title>
+<title>Horse - seal galumph</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%90%8E%3C/text%3E%3C/svg%3E">
 <style>
   :root { color-scheme: dark; }
@@ -16,7 +16,7 @@
      dragging and fast taps can't start a selection); everything else (hints, version number, readouts) can be
      selected and copied as normal. Keep NOSEL in the script in step with this rule. */
   * { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-  #view, #toast, #split, button, label, select, input[type=range], input[type=checkbox], input[type=radio] {
+  #view, #toast, #loader, #split, button, label, select, input[type=range], input[type=checkbox], input[type=radio] {
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
@@ -47,11 +47,28 @@
      grey, so the layout never moves (1.7, user: easier to debug). */
   .na { opacity: .35 !important; pointer-events: none !important; cursor: default; }
   .greyed > * { opacity: .35; pointer-events: none; }   /* data-grey: opted out of hiding */
+  button.greyed { opacity: .35; pointer-events: none; }   /* 1.8.26-Pushmi: data-grey straight on a button (Dev > Pushmi transitions) */
   body:not(.showAll) .na { display: none !important; }
   .hint { margin: 6px 0 0; font-size: 11px; line-height: 1.35; opacity: .55; }
   .slide { display: grid; grid-template-columns: 92px 1fr 40px; gap: 8px; align-items: center; margin-top: 6px; }
   .slide input { width: 100%; accent-color: #fff; }
   .slide output { text-align: right; font-variant-numeric: tabular-nums; }
+  /* 1.8.22-Pushmi: Dev > Pushmi transitions > odds bar graphs (drag a bar's height, or a handle between two bars) */
+  .pmOdds { margin-top: 10px; }
+  .pmOdds h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; opacity: .85; }
+  .pmOdds .bars { display: flex; align-items: stretch; height: 120px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .pmOdds .bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; cursor: ns-resize; min-width: 0; }
+  .pmOdds .bar b { display: block; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; margin-bottom: 2px; }
+  .pmOdds .bar i { display: block; background: rgba(255,255,255,.75); border-radius: 4px 4px 0 0; min-height: 2px; }
+  .pmOdds .bar.drag i { background: rgba(255,190,70,.95); }
+  .pmOdds .gap { width: 22px; flex: none; position: relative; cursor: ew-resize; }
+  .pmOdds .gap::before { content: ''; position: absolute; left: 10px; top: 8px; bottom: 0; width: 2px; background: rgba(255,255,255,.18); }
+  .pmOdds .gap span { position: absolute; left: 1px; right: 1px; bottom: 34px; height: 30px; border-radius: 8px; background: rgba(255,255,255,.22);
+    display: flex; align-items: center; justify-content: center; font-size: 11px; }
+  .pmOdds .gap.drag span { background: rgba(255,190,70,.9); color: #1b1305; }
+  .pmOdds .names { display: flex; border-top: 1px solid rgba(255,255,255,.3); }
+  .pmOdds .names span { flex: 1; text-align: center; font-size: 11px; padding-top: 3px; opacity: .8; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pmOdds .names em { width: 22px; flex: none; }
   /* background-loading toast */
   #toast { position: fixed; left: 50%; top: 12px; z-index: 8; min-width: 200px; max-width: calc(100vw - 32px); padding: 9px 14px 10px; border-radius: 12px;
     transform: translate(-50%, -160%); transition: transform .3s cubic-bezier(.32,.72,0,1); pointer-events: none; font-weight: 600; }
@@ -171,8 +188,9 @@
   .jog i { position: absolute; top: 4px; left: 50%; width: 56px; height: 36px; margin-left: -28px; border-radius: 18px; background: #e8e8ea; box-shadow: 0 1px 4px rgba(0,0,0,.4); transition: transform .25s cubic-bezier(.32,.72,0,1); pointer-events: none; }
   .jog.dragging { cursor: grabbing; } .jog.dragging i { transition: none; background: #0a84ff; }
   #loader { position: fixed; inset: 0; display: grid; place-items: center; background: #b7c9d9; color: #1c2630;
-    font-size: 15px; letter-spacing: .08em; transition: opacity .6s; z-index: 20; text-align: center; }
-  #loader.done { opacity: 0; pointer-events: none; }
+    font-size: 15px; letter-spacing: .08em; transition: opacity .6s, visibility 0s; z-index: 20; text-align: center; }
+  /* done: fades out, then visibility hidden (user, 2026-12-10: its invisible text could be long-pressed / selected through the view) */
+  #loader.done { opacity: 0; pointer-events: none; visibility: hidden; -webkit-user-select: none; user-select: none; transition: opacity .6s, visibility 0s .6s; }
   #loader > div { width: 73.2%; white-space: nowrap; letter-spacing: .08em; line-height: 1.2; overflow-wrap: break-word; }
   #loader small { display: block; white-space: normal; font-size: .8em; opacity: .6; margin-top: .5em; letter-spacing: .02em; }
 </style>
@@ -310,7 +328,7 @@ document.addEventListener('pointerdown', e => {
     <div class="row" data-when="pmOn"><button id="pmFirst" class="pill" data-when="pmShortBody">Legs up first: back</button></div>
     <p class="hint" data-when="pmOn">Let the rider decide!: with four legs and the horse standing still, the rider can't make up his mind which end is the front - he hops between the two heads every frame, so the lead flickers like z-fighting.</p>
     <p class="hint" data-when="pmOn" data-why="pmDecide">Let the rider decide!: needs a rider, four legs and a horse standing still. With six or more legs the joke is defeated: he's definitely on a side! Once he moves it's defeated too: whichever head he walks toward is clearly the front.</p>
-    <p class="hint" data-when="pmOn">180 (or R): the other head takes the lead and he sets off its way. A rider stays on the end he got on (riding backwards when it trails).</p>
+    <p class="hint" data-when="pmOn">180 (or R): the other head takes the lead and he sets off its way. A rider stays on the end he got on (riding backwards when it trails). The camera stays on the end it was on; with body sections it flies over to the new leading head (with more than 11 it cuts straight there).</p>
     <p class="hint" data-when="pmOn">Squeeze / stretch: hold the knob and push it left to pull the two halves together (past the old closest point he keeps squeezing: the first step of shrinking him down to a seed; keep going and his legs pull up into the body, one end's pair and then the other's - "Legs up first" picks which end), right to stretch them apart - the further from the middle, the faster. Stretched all the way, a body section with a pair of legs snaps in (and out again when you squeeze). Let go and it springs back to the middle; he stays as he is.</p>
   </section>
   <section id="perf">
@@ -330,8 +348,9 @@ document.addEventListener('pointerdown', e => {
     <h3>Replay</h3>
     <div id="bFrame"><button id="bViewV" data-when="testCam" title="Switch view (numpad 1 = side, 3 = low, 0 = free)">Side</button><button id="bPrevV" aria-label="Previous frame" title="Previous frame (, or left arrow while paused)">&#10073;&#9664;</button><button id="bPlayV" aria-label="Pause">&#10074;&#10074;</button><button id="bNextV" aria-label="Next frame" title="Next frame (. or right arrow while paused)">&#9654;&#10073;</button><span id="bTime">live</span><input id="bScrub" type="range" min="0" max="0" step="1" value="0" aria-label="Recorded frames"></div>
     <div class="row"><span>Speed</span><button class="pill" data-bs="0.25">¼×</button><button class="pill" data-bs="0.5">½×</button><button class="pill on" data-bs="1">1×</button></div>
+    <div class="row"><span>Puffs</span><button id="bPuffRec" class="pill on" title="Off: puffs aren't stored, the replay makes them again">Record puffs</button></div>
     <div class="slide"><label for="bRec">Record</label><input id="bRec" type="range" min="0" max="60" step="1" value="10"><output id="bRecV">10 s</output></div>
-    <p class="hint">Replay works in any scene and in normal play. ❙◀ / ▶❙: previous / next frame (also the , and . keys, or ← → while paused); ▶ / ❚❚: play or pause; the bar goes back through the recording. The first button (while Walk over himself runs) switches the test camera. Speed: slow motion. On past frames the game camera stays locked on him (no lag), so he holds still in the picture as you scrub. Record keeps the last seconds of what really happened while his legs are moving (standing still isn't kept, the bar shows "still"; that time is cut out of the replay), 30 frames a second of watching (every frame when you step), 0 = off, up to 60 s; the size is an estimate once full (a phone tab gets well under the phone's memory, keep it to about 150–250 MB). Play from a past frame runs the recording forward and he carries on live from the newest one. Sounds (hooves, skids, whinny) are recorded with their frames and heard again going forward. Nothing is made up: past frames are only replayed, he can't carry on from an earlier one. Views and X-ray work on a past frame; Body and Detail by distance show from the next live frame. A rebuilt body starts a new recording.</p>
+    <p class="hint">Replay works in any scene and in normal play. ❙◀ / ▶❙: previous / next frame (also the , and . keys, or ← → while paused); ▶ / ❚❚: play or pause; the bar goes back through the recording. The first button (while Walk over himself runs) switches the test camera. Speed: slow motion. On past frames the game camera stays locked on him (no lag), so he holds still in the picture as you scrub. Record keeps the last seconds of what really happened while his legs are moving (standing still isn't kept, the bar shows "still"; that time is cut out of the replay), 30 frames a second of watching (every frame when you step), 0 = off, up to 60 s; the size is an estimate once full (a phone tab gets well under the phone's memory, keep it to about 150–250 MB). Play from a past frame runs the recording forward and he carries on live from the newest one. Sounds (hooves, skids, whinny) are recorded with their frames and heard again going forward. Nothing is made up: past frames are only replayed, he can't carry on from an earlier one. Views and X-ray work on a past frame; Body and Detail by distance show from the next live frame. A rebuilt body starts a new recording; anything new in the scene (the second horse, the ring, the puffs) joins it, hidden in the frames from before it came. On a frame from a transition the bar also says which one was running and how far in it was. Record puffs (on): the transitions' puffs are stored with each frame, exactly as they were (about 10 KB a frame while Spread's puffs are out). Off: they aren't stored, the replay makes them again - Poof's exactly, Spread's run again from the start of the Spread over the recorded frames, the same puffs in the same order but 30 steps a second instead of every frame, so they sit a little differently.</p>
     </div>
     <div class="devSub">
     <h3>Test scenes</h3>
@@ -344,9 +363,41 @@ document.addEventListener('pointerdown', e => {
     </div>
     <div class="devSub">
     <h3>Pushmi transitions</h3>
-    <div class="row"><span>Turn on / off</span><button id="pmxWipe" data-when="pmxWipe">Wipe</button><button id="pmxPoof" data-when="pmxOk">Poof</button><button id="pmxRear" data-when="pmxOk">Rear and land</button></div>
-    <p class="hint">Pushmi transitions (quick test versions): each button turns the pushmi-pullyu on, or off if it's already on. Wipe: a glowing ring slides from where the back head will be up to the waist - behind it the back head and its forelegs grow in, in front of it his hindquarters, hind legs and tail are still there (off: the ring slides back out and his hindquarters come back). Short pushmi-pullyu only for now. Poof: a white cloud hides the swap. Rear and land: he rears (Giddy up!) and the swap happens as his front comes back down; where Giddy up! isn't available it just swaps.</p>
-    <p class="hint" data-why="pmxWipe">Wipe: needs no body sections and no cart, and no transition already running.</p>
+    <div class="row"><span>Turn on / off</span><button id="pmxWipe" data-grey="pmxWipe">Ring</button><button id="pmxRear" data-grey="pmxOk">Camera</button><button id="pmxSpread" data-grey="pmxSpread">Magic</button><button id="pmxPinch" data-grey="pmxPinch">Pop</button></div>
+    <div class="row"><span>Pushmi-pullyu button</span><button class="pill on" data-pmpick="odds">Random (odds)</button><button class="pill" data-pmpick="last">Last pressed</button></div>
+    <div class="pmOdds" id="pmOdds12"></div>
+    <div class="pmOdds" id="pmOdds21"></div>
+    <div class="row"><span>Odds</span><button id="pmOddsReset">Reset</button></div>
+    <p class="hint">Odds (pushmi-pullyu.html 1.8.22, user 2026-12-10): how often the Pushmi-pullyu button picks each transition, one graph for one head to two (1 → 2) and one for two heads to one (2 → 1). Drag a bar up or down to set it (the others share what's left, keeping their sizes to each other); drag a handle between two bars left or right to move odds between just those two (toward a bar takes from it). Always adds up to 100%. When you let go the bars sort themselves: most often on the left, least on the right. Reset: Camera 10%, Ring / Pop (Squeeze) / Magic share the other 90% (30% each). Remembered on this device. Where the picked one can't run (body sections: Ring, Magic and Pop / Squeeze) it uses the old Poof cloud, as before. Last pressed: the button uses the transition whose Dev button you pressed last (marked), as before.</p>
+    <div class="row"><span>Camera on 180</span><button class="pill on" data-pmcam="auto">Stay / fly / jump</button><button class="pill" data-pmcam="snap">Snap (old)</button></div>
+    <p class="hint">Camera on 180 (pushmi-pullyu.html, user 2026-12-10): what the camera does when the other head takes the lead. Stay / fly / jump: with no body sections it stays on the end it was on; with 1 to 11 sections it flies over to the new leading head (same angle, pulling back a little half way); with 12 or more it cuts straight to him. Snap (old): it jumps with him to the other end, as before, to compare.</p>
+    <div class="slide"><label for="pmxSpn">Magic puffs</label><input id="pmxSpn" type="range" min="150" max="3000" step="50" value="900"><output id="pmxSpnV">900</output></div>
+    <p class="hint">Pushmi transitions (quick test versions; renamed by the user 2026-12-10: Rear and land is now Camera, Spread is now Magic, and Pinch is Pop with one head (the back head pops out of the body) or Squeeze with two (it squeezes back in)): each button turns the pushmi-pullyu on, or off if it's already on, and (with Pushmi-pullyu button: Last pressed) becomes the transition the Pushmi-pullyu button uses (marked; Ring by default; with body sections, where Ring and Spread can't run yet, it uses the old Poof cloud). Ring: a glowing ring grows out from under the skin at his waist while he kicks back, then slides back along him - his hindquarters, hind legs and tail go into it and the back head's half comes out of it in the air, then lands on the back head's forelegs (thump) and the ring fades past its nose. Off: the back head rears up, a ring fades in past its nose and slides to the waist swallowing it, his hindquarters come back out of it and land, and the ring shrinks back under the skin. Short pushmi-pullyu only for now. Rear and land: he rears (Giddy up!) and the swap happens as his front comes back down; where Giddy up! isn't available it just swaps. Spread (pushmi-pullyu.html, replaces Poof): a simple wipe from his middle out - the cut starts at the waist and runs back along his body, splits where it reaches the legs and runs down each leg to the hoof, and carries on along the body to the tail / the back head's nose; on the waist side of the cut is the new body, beyond it the old one. A stream of white puffs rides every cut to hide it. Spread puffs: how many (more = thicker but slower on a phone; about 1,000 ran at 48-54 fps on the iPhone particle test). Short pushmi-pullyu only for now. Pinch (one to two from the tail root, pushmi-pinch-out.html merged 1.8.17): his tail root pinches (the tail shrinks into it, small pulses) while his waist squeezes in a little, shudders, then snaps - the back head appears with its neck squeezed short at the neck base, looking up, and its neck pushes out to full length with a little overshoot while its head comes down and the waist springs back. Off (user, 2026-12-10): the back head's neck squeezes shorter to 62% while it looks up, shudders there, then snaps - the back head is gone and his rump springs back out with a wobble while his tail pops back out of its root (the waist squeezes in just a little too). Short pushmi-pullyu only for now.</p>
+    <p class="hint" data-why="pmxPinch">Pop / Squeeze: needs no body sections and no cart, and no transition already running.</p>
+    <p class="hint" data-why="pmxSpread">Magic: needs no body sections and no cart, and no transition already running.</p>
+    <p class="hint" data-why="pmxWipe">Ring: needs no body sections and no cart, no Giddy up! running, and no transition already running.</p>
+    </div>
+    <div class="devSub">
+    <h3>Neck squeeze / stretch</h3>
+    <div class="row"><span>His neck</span><div id="nkJogA" class="jog" role="slider" aria-label="Squeeze or stretch his neck" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="jogEnd">◀ shorter</span><i></i><span class="jogEnd">longer ▶</span></div></div>
+    <div class="row" data-when="pmOn"><span>Back head's neck</span><div id="nkJogB" class="jog" role="slider" aria-label="Squeeze or stretch the back head's neck" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="jogEnd">◀ shorter</span><i></i><span class="jogEnd">longer ▶</span></div></div>
+    <div class="row"><span>Reset</span><button id="nkReset">Necks back to normal</button><output id="nkV">100% / 100%</output></div>
+    <p class="hint">Neck squeeze / stretch (test, pushmi-pullyu.html; user, 2026-12-10 - this is what Pinch will use on the back head's neck): hold a knob and push it left to squeeze that neck shorter (the head comes in toward his chest, the neck bunches up a little thicker), right to stretch it longer (a little thinner). The further you push, the faster. Like Squeeze / stretch for his body. The numbers are each neck's length (his / the back head's).</p>
+    <p class="hint" data-why="pmOn">Back head's neck: only while he's a pushmi-pullyu.</p>
+    </div>
+    <div class="devSub">
+    <h3>Squeeze band</h3>
+    <div class="slide"><label for="sqWhere">Where</label><input id="sqWhere" type="range" min="0" max="1" step="0.005" value="0.8"><output id="sqWhereV">0.80</output></div>
+    <div class="slide"><label for="sqWidth">Width</label><input id="sqWidth" type="range" min="0.04" max="0.6" step="0.01" value="0.18"><output id="sqWidthV">0.18 m</output></div>
+    <div class="slide"><label for="sqThin">Thin</label><input id="sqThin" type="range" min="0" max="0.95" step="0.01" value="0"><output id="sqThinV">0.00</output></div>
+    <div class="slide"><label for="sqFlat">Flatten</label><input id="sqFlat" type="range" min="0" max="1" step="0.01" value="0"><output id="sqFlatV">0.00</output></div>
+    <div class="row"><span>Animation</span><button id="sqPlay">Play</button><button id="sqLoop">Loop</button></div>
+    <div class="slide"><label for="sqIn">Squeeze in</label><input id="sqIn" type="range" min="0.1" max="2" step="0.05" value="0.7"><output id="sqInV">0.70 s</output></div>
+    <div class="slide"><label for="sqShT">Shudder time</label><input id="sqShT" type="range" min="0" max="1.5" step="0.05" value="0.35"><output id="sqShTV">0.35 s</output></div>
+    <div class="slide"><label for="sqSh">Shudder size</label><input id="sqSh" type="range" min="0" max="0.3" step="0.01" value="0.08"><output id="sqShV">0.08</output></div>
+    <div class="slide"><label for="sqWob">Wobble</label><input id="sqWob" type="range" min="0" max="1" step="0.05" value="0.5"><output id="sqWobV">0.50</output></div>
+    <div class="slide"><label for="sqTrav">Travel</label><input id="sqTrav" type="range" min="-0.3" max="0.3" step="0.01" value="0"><output id="sqTravV">0.00</output></div>
+    <p class="hint">Squeeze band (test, pushmi-pullyu.html): the base for Pinch and for shrinking him to a seed. It thins his body or a neck round its middle line. Where: along his middle line from the back end (0: his tail root, or the back head's nose when he's a pushmi-pullyu) to his head (1). Width: how long a stretch it squeezes (half of it each side, easing out). Thin: how much (0 = off). Flatten: squeezes side to side more than up and down, like a real neck. Parts further from the middle line than the body there (the chest round the base of the neck, the legs) are left alone. The mane and tail hair don't follow it yet. Short horse only (not on body sections). Animation: Play runs the pinch once with the settings above (Thin = how far it gets at its thinnest), Loop repeats it. Squeeze in: how long it takes to squeeze in, with small uneven pulses like muscles working. Shudder time / size: the shake at its thinnest (where Pinch will swap). Wobble: how much it springs back past normal - a little bulge - before it settles. Travel: how far the band moves along his middle line while it squeezes (+ toward his head, - toward the back end), for a swallowing look.</p>
     </div>
     <div class="devSub">
     <h3>Camera</h3>
@@ -438,7 +489,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.8-Seal (= pushmi-backing.html 1.8.8-Backing)</div>
+  <div id="ver">Version 1.8.19-Seal (= main 1.8.19)</div>
 </div>
 
 <script type="module">
@@ -463,6 +514,7 @@ const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
                             .na while it is true (nothing to explain). Can be combined with data-when.
      data-grey="rule rule"  opted out of hiding (user, 2026-12-07; only where the user asks: Dev > Apple handover): always
                             shown, greyed and unclickable unless ALL rules are true, whatever Show hidden buttons is.
+                            Also Dev > Pushmi transitions' Ring / Camera / Magic / Pop (user, 2026-12-10).
    Add a rule to AVAIL, tag the element, and call refreshAvail() after the state changes (it also runs a few times a
    second and after every click / key, so a forgotten call only delays it). Never hide or grey a control any other way.
    Keys follow their buttons: check canUse(button) before acting. */
@@ -499,6 +551,23 @@ const ruleOk = r => { const f = AVAIL[r]; if (!f) { console.warn('Show hidden: u
 // screen - the drawer scrolls by however much the layout above it moved, instead of the page jumping.
 const PRESS = { el: null, t: -1e9 };
 document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest('#panel button, #panel input'); if (el) { PRESS.el = el; PRESS.t = performance.now(); } }, true);
+function placeAnchor() {
+  const pn = document.getElementById('panel'); if (!pn) return null;
+  const R = pn.getBoundingClientRect(); if (R.height < 1) return null;
+  const onScreen = el => { if (!el || !el.isConnected || !pn.contains(el) || el.classList.contains('na') || !el.offsetParent) return false;
+    const r = el.getBoundingClientRect(); return r.height > 0 && r.bottom > R.top && r.top < R.bottom; };
+  // 1.8.26-Pushmi (user, 2026-12-10: the drawer still jumped sometimes after pressing a Dev transition button): the anchor
+  // must not be something the change itself can hide - the pressed Ring / Magic / Pop button hides while its transition
+  // runs, then nothing was left to measure and the drawer jumped. So anchor on the nearest thing round it that never
+  // hides (its row), and skip rows / hints that can hide when picking the top-of-drawer anchor.
+  const canHide = el => !!el.closest('[data-when],[data-why]');
+  const steady = el => { while (el && el !== pn && canHide(el)) el = el.parentElement; return el && el !== pn ? el : null; };
+  if (onScreen(PRESS.el)) { const s = steady(PRESS.el); if (onScreen(s)) return s; }
+  if (pn.scrollTop < 1) return null;   // at the very top: stay at the top
+  for (const el of pn.querySelectorAll('h2, h3, .row, .slide, p')) {
+    const r = el.getBoundingClientRect(); if (r.top >= R.top && r.top < R.bottom && el.offsetParent && !el.closest('.na') && !canHide(el)) return el; }
+  return null;
+}
 function keepPlace(el, change) {
   const panel = document.getElementById('panel'), top0 = el && el.isConnected && el.offsetParent ? el.getBoundingClientRect().top : null;
   const changed = change();
@@ -507,11 +576,13 @@ function keepPlace(el, change) {
 function refreshAvail() {
   if (!availReady) return;
   availEls ||= [...document.querySelectorAll('[data-when],[data-why],[data-grey]')];
-  const anchor = performance.now() - PRESS.t < 2000 ? PRESS.el : null;   // only right after a press
-  keepPlace(anchor, () => refreshAvailNow());
+  // the pressed control if it's still on screen, else whatever is at the top of the drawer (user, 2026-12-10: the drawer
+  // jumped when a Pushmi transition swapped him a second or more after the press)
+  keepPlace(placeAnchor(), () => refreshAvailNow());
 }
 function refreshAvailNow() {
   let changed = false;
+  { const b = document.getElementById('pmxPinch'), t = typeof PM !== 'undefined' && PM.on ? 'Squeeze' : 'Pop'; if (b && b.textContent !== t) b.textContent = t; }   // 1.8.21-Pushmi (user): Pop with one head, Squeeze with two
   for (const el of availEls) {
     if (el.dataset.grey) { const g = !el.dataset.grey.split(/\s+/).every(ruleOk); if (el.classList.contains('greyed') !== g) { el.classList.toggle('greyed', g); el.inert = g; el.setAttribute('aria-disabled', g); } continue; }
     const when = el.dataset.when ? el.dataset.when.split(/\s+/).every(ruleOk) : true;
@@ -521,7 +592,7 @@ function refreshAvailNow() {
   }
   return changed;
 }
-const canUse = el => { if (typeof el === 'string') el = document.getElementById(el); refreshAvail(); return !!el && !el.classList.contains('na'); };
+const canUse = el => { if (typeof el === 'string') el = document.getElementById(el); refreshAvail(); return !!el && !el.classList.contains('na') && !el.classList.contains('greyed'); };
 // iOS guard (1.7): older iOS can still zoom on a quick double tap over text / empty panel space, and a long press
 // brings up the magnifier. Second tap within 300 ms on anything that isn't a control: cancel it (controls keep
 // fast repeated taps, e.g. +10 +10). Long-press menus are blocked over the view and the controls only.
@@ -530,14 +601,85 @@ const canUse = el => { if (typeof el === 'string') el = document.getElementById(
   let lastEnd = 0;
   document.addEventListener('touchend', e => {
     const now = e.timeStamp, quick = now - lastEnd < 300; lastEnd = now;
-    if (quick && e.touches.length === 0 && e.changedTouches.length === 1 && !e.target.closest(CTRL)) e.preventDefault();
+    if (quick && e.touches.length === 0 && e.changedTouches.length === 1 && !e.target.closest(CTRL)) { e.preventDefault(); lastEnd = 0; }
   }, { passive: false });
   document.addEventListener('dblclick', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); }, { passive: false });
+  // double tap on the drawer's pill (the split handle): jump the drawer back to its top (user, 2026-12-10: was any text,
+  // which jumped while reading; the pill itself didn't). A tap = pointer down and up without dragging (< 8 px).
+  { const sp = document.getElementById('split'); let x0 = 0, y0 = 0, last = -1e9;
+    sp.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; }, true);
+    sp.addEventListener('pointerup', e => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 8) { last = -1e9; return; }
+      if (e.timeStamp - last < 350) { last = -1e9; const pn = document.getElementById('panel');   // after the drawer's resize (a tap on the pill opens it out, .42 s), which would cut a smooth scroll short
+        if (pn) setTimeout(() => pn.scrollTo({ top: 0, behavior: 'smooth' }), 450); }
+      else last = e.timeStamp; }, true); }
   // no long-press menu or selection over the game view and the controls; text elsewhere selects and copies normally
-  const NOSEL = '#view, #toast, #split, button, label, select, input[type=range], input[type=checkbox], input[type=radio]';
+  const NOSEL = '#view, #toast, #loader, #split, button, label, select, input[type=range], input[type=checkbox], input[type=radio]';
   const noSel = e => { const el = e.target.nodeType === 1 ? e.target : e.target.parentElement; return !!(el && el.closest(NOSEL)); };
   document.addEventListener('contextmenu', e => { if (noSel(e)) e.preventDefault(); });
   document.addEventListener('selectstart', e => { if (noSel(e)) e.preventDefault(); });
+  // A tap on the 3D view never reaches the drawer (user, 2026-12-10: tapping the scene tapped the menu text behind it).
+  // iOS can hit-test fixed panels out of step with what's drawn (after the page itself scrolls, e.g. overscroll past the
+  // drawer's end), so a touch that lands inside the view's box but targets the drawer is dropped, and the page itself is
+  // kept from scrolling.
+  {
+    const inView = (x, y) => { const v = document.getElementById('view'); if (!v) return false; const r = v.getBoundingClientRect();
+      return x >= r.left && x < r.right && y >= r.top && y < r.bottom; };
+    const stray = e => { const P = document.getElementById('panel'); if (!e.isTrusted || (e.type === 'click' || e.type === 'dblclick') && !e.detail) return false;   // a key press or a script's click has no real point
+      if (!P || !(e.target instanceof Node) || !P.contains(e.target)) return false;
+      const t = e.changedTouches ? e.changedTouches[0] : e; return !!t && inView(t.clientX, t.clientY); };
+    for (const type of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu'])
+      document.addEventListener(type, e => { if (!stray(e)) return; if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation();
+        if (type === 'touchstart' || type === 'pointerdown' || type === 'mousedown') getSelection().removeAllRanges(); }, { capture: true, passive: false });
+    addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0); }, { passive: true });   // body is overflow hidden: the page itself never scrolls
+  }
+  // A selection in the drawer stops at its visible edge (user, 2026-12-10): dragging it up / left over the 3D view
+  // used to scroll the drawer and select the text hidden behind the view. The drawer doesn't scroll while a selection
+  // is dragged outside it, and the selection's moving end is pulled back to the first / last text you can see.
+  {
+    const pn = () => document.getElementById('panel');
+    let selDrag = false, px = 0, py = 0, holdTop = null;
+    const outside = () => { const R = pn().getBoundingClientRect(); return px < R.left || px > R.right || py < R.top || py > R.bottom; };
+    document.addEventListener('pointerdown', e => { const P = pn(); selDrag = !!P && P.contains(e.target) && !noSel(e) && !e.target.closest('input, textarea');
+      px = e.clientX; py = e.clientY; holdTop = null; }, true);
+    document.addEventListener('pointermove', e => { px = e.clientX; py = e.clientY; if (selDrag && holdTop === null && outside()) holdTop = pn().scrollTop; }, true);
+    const up = () => { selDrag = false; holdTop = null; };
+    document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
+    addEventListener('scroll', e => { if (holdTop !== null && e.target === pn() && pn().scrollTop !== holdTop) pn().scrollTop = holdTop; }, true);
+    const seen = (n, R) => { const el = n.parentElement; if (!el || el.closest(NOSEL) || !el.offsetParent) return false;
+      const r = document.createRange(); r.selectNodeContents(n); const q = r.getBoundingClientRect();
+      return q.height > 0 && q.bottom > R.top && q.top < R.bottom; };
+    function edgeText(P, R, last) {   // the first (last) text node in the drawer that is on screen
+      const w = document.createTreeWalker(P, NodeFilter.SHOW_TEXT, { acceptNode: n => n.textContent.trim() ? 1 : 3 }); let hit = null;
+      for (let n; n = w.nextNode();) if (seen(n, R)) { hit = n; if (!last) break; }
+      return hit;
+    }
+    function edgeOffset(n, R, dir) {   // a text node partly on screen: the first (last) character that shows
+      const L = n.textContent.length, r = document.createRange(), vis = i => { r.setStart(n, i); r.setEnd(n, Math.min(L, i + 1));
+        const q = r.getClientRects()[0]; return q ? (dir < 0 ? q.bottom > R.top + 1 : q.top < R.bottom - 1) : dir < 0; };
+      let lo = 0, hi = L;   // dir < 0: smallest i that shows; dir > 0: largest
+      if (dir < 0) { while (lo < hi) { const m = (lo + hi) >> 1; if (vis(m)) hi = m; else lo = m + 1; } return lo; }
+      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (vis(m - 1)) lo = m; else hi = m - 1; } return lo;
+    }
+    document.addEventListener('selectionchange', () => {
+      const S = getSelection(), P = pn(); if (!P || !S.rangeCount || S.isCollapsed || !P.contains(S.anchorNode)) return;
+      const R = DOMRect.fromRect(P.getBoundingClientRect()), sp = document.getElementById('split').getBoundingClientRect();
+      if (sp.height && sp.left <= R.left + 1 && sp.right >= R.right - 1 && sp.bottom > R.top) { const b = R.bottom; R.y = sp.bottom; R.height = b - sp.bottom; }   // phone: the tall handle lies over its top
+      let dir = 0;   // -1: the moving end is above / before what you see, 1: below / after
+      if (!P.contains(S.focusNode)) dir = P.compareDocumentPosition(S.focusNode) & Node.DOCUMENT_POSITION_PRECEDING ? -1 : 1;
+      else { const r = document.createRange(); try { r.setStart(S.focusNode, S.focusOffset); } catch (_) { return; }
+        let q = r.getClientRects()[0]; if (!q) { const el = S.focusNode.nodeType === 1 ? S.focusNode : S.focusNode.parentElement; q = el && el.getBoundingClientRect(); }
+        if (!q || !q.height) return;
+        dir = q.bottom <= R.top + 1 ? -1 : q.top >= R.bottom - 1 ? 1 : 0; }
+      if (!dir) return;
+      // the spot just inside the drawer's edge, level with the finger / mouse; else the first / last text on screen
+      const x = Math.min(R.right - 8, Math.max(R.left + 8, px)), y = dir < 0 ? R.top + 6 : R.bottom - 6;
+      let c = document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null;
+      if (!c && document.caretPositionFromPoint) { const cp = document.caretPositionFromPoint(x, y); if (cp) { c = document.createRange(); c.setStart(cp.offsetNode, cp.offset); } }
+      if (c && (c.startContainer.nodeType !== 3 || !P.contains(c.startContainer) || c.startContainer.parentElement.closest(NOSEL))) c = null;
+      const n = c ? c.startContainer : edgeText(P, R, dir > 0); if (!n) return;
+      try { S.extend(n, c ? c.startOffset : edgeOffset(n, R, dir)); } catch (_) {}
+    });
+  }
 }
 // tail clumps: n spring chains of 3 nodes (1/3, 2/3, tip); offsets in the horse's frame, read by the hair shader
 const CLUMP = { n: 20, off: Array.from({ length: 60 }, () => new V3()), vel: Array.from({ length: 60 }, () => new V3()), wind: new V3(), k: [], g: [], dir: [], gp: [] };
@@ -631,7 +773,7 @@ function benchCam(aspect) {   // the camera to draw this frame with (single view
   BENCH.lastT.lerpVectors(tw.tgt, BENCH.tgt[v], k); BENCH.curOrb = { ...o }; return d;
 }
 function drawView() {
-  pmPlanes();   // 1.8.8-Pushmi: the waist cut follows the horse as drawn (also a replayed frame)
+  if (REC.pos < 0) pmPlanes();   // 1.8.8-Pushmi: the waist cut follows the horse as drawn. 1.8.16-Recorder: on a recorded frame the cuts are the recorded ones (recApply), nothing is recomputed
   if (!BENCH.on) { renderer.render(scene, camera); BENCH.last = camera; return; }
   const W = viewEl.clientWidth || innerWidth, H = viewEl.clientHeight || innerHeight;
   if (BENCH.view !== 'split') {
@@ -2535,6 +2677,14 @@ function updateTack(dt = 1 / 60) {
       FEED.fwd = damp(FEED.fwd || 0, clamp((FEED.fwd || 0) + need * 2.2, 0, 0.6), 5, dt); }
     if (FEED.apple) { if (FEED.apple.parent !== riderUp) riderUp.add(FEED.apple); FEED.apple.position.copy(FEED.hand); }
   }
+  drawReins();
+}
+// the reins: hands to the bit rings (seated), or looped to the pommel (rider off). Its own function (1.8.23-Pushmi) so
+// pmUpdate's lead flips (Let the rider decide!) can redraw them after moving the saddle and bits to the other end
+function drawReins() {
+  if (!tack || !tack.visible || !riderUp) return;
+  if (RF.mode !== 'seated') { rfReins(); return; }
+  tack.updateMatrixWorld(true);
   for (let i = 0; i < 2 && handMk.length; i++) {
     handMk[i].getWorldPosition(_h); bitMk[i].getWorldPosition(_b);
     const a = reins[i].geometry.attributes.position, sag = 0.04 * (1 - 0.5 * state.rein) + Math.max(0, 0.05 - ragdoll.y * 0.3) * (trotStyle === 3 ? 1 : 0) + (trotStyle === 2 ? 0.03 * Math.sin(TAU * 2 * state.phase) * sstep(2.4, 3, state.v) : 0);
@@ -2868,6 +3018,9 @@ function rfUpdate(dt) {
   if (RF.mode === 'foot') rfFoot(dt); else if (RF.mode === 'jump') rfJumpUpd(dt); else rfClip(dt);
   if (RF.ring) { const s = rfSpotWorld(_rv2), d = Math.hypot(s.x - RF.x, s.z - RF.z);
     RF.ring.visible = RF.mode === 'foot' && d < 6; RF.ring.material.opacity = 0.35 + 0.35 * (RF.auto ? 1 : 0.5 + 0.5 * Math.sin(state.time * 4)); }
+  rfReins();
+}
+function rfReins() {
   for (let i = 0; i < 2; i++) {    // reins rest on the neck, looped to the pommel
     tack.localToWorld(_h.copy(riderCtx.pommel[i])); bitMk[i].getWorldPosition(_b);
     const a = reins[i].geometry.attributes.position;
@@ -2895,8 +3048,40 @@ const camFoc = new V3(), camOff = new V3(), _camT = new V3(); let camKey = 'hors
 function camTarget(out) {   // the camera follows whoever you steer; switching eases across
   if (RF.ctrl === 'rider' && RF.mode === 'foot') { camKey = 'rider'; return out.set(RF.x, 0, RF.z); }
   if (RF.ctrl === 'rider' && RF.mode === 'jump') { camKey = 'rider'; return out.set(RF.jH.x, 0, RF.jH.z); }
+  if (PMC.back && !(PM.on && PM.built && LONG.n === 0)) PMC.back = false;   // off again / sections added: back to him (eased, camKey changes)
+  if (PMC.back) { camKey = 'horseB'; return out.setFromMatrixPosition(PM.root.matrixWorld); }   // Pushmi camera: still on the end it was on
   camKey = 'horse'; return out.copy(horse.position);
 }
+// Pushmi-pullyu camera on a lead switch (user, 2026-12-10): 180 used to move the camera with his root, which jumps to
+// the other end of his body - the camera snapped across. Now, by how long he is:
+//  - short (no body sections): it stays on the end it was on (PMC.back: it follows the clone's root, which is where his
+//    was a moment ago), so nothing moves at the switch;
+//  - 1 to PM_CAM_JUMP sections: it flies over to the new leading head, like a game switching to the next character - the
+//    point it looks at eases from where it was to him (tracking him, he sets off at once), same angle, pulling back a
+//    little half way so you see the body go by, 0.6 s + 0.04 s a metre, at most 1.5 s;
+//  - more: it cuts straight to the new leader, same angle and distance.
+// Dev > Pushmi transitions > Camera on 180: Snap (old) gives back the old way, to compare.
+const PM_CAM_JUMP = 11;
+const PMC = { mode: 'auto', back: false, fly: null, zs: 1 };   // zs: the pull-back scale on the camera's distance right now
+function pmCamFlip(gap) {   // from pmFlip, after the switch; gap = how far his root moved
+  if (PMC.mode === 'snap') { PMC.back = false; PMC.fly = null; return; }
+  if (LONG.n === 0) { PMC.back = !PMC.back; PMC.fly = null; return; }
+  PMC.back = false;
+  if (LONG.n > PM_CAM_JUMP) { PMC.fly = null; return; }
+  const d0 = camera.position.distanceTo(controls.target) / PMC.zs;
+  PMC.fly = { t: 0, T: clamp(0.6 + 0.04 * gap, 0.6, 1.5), from: camFoc.clone(), pull: clamp(0.35 * gap / Math.max(1, d0), 0, 1.2) };
+}
+function pmCamFly(dt) {   // main loop: the point the camera looks at, while it flies over
+  const F = PMC.fly; if (!F) return;
+  F.t += dt; const k = sstep(0, 1, F.t / F.T);
+  camFoc.lerpVectors(F.from, _camT, k); camOff.set(0, 0, 0);
+  if (F.t >= F.T) PMC.fly = null;
+}
+function pmCamZoom(z) {   // the pull-back: scale the camera's distance to z (a ratio, so the player's own zoom is kept)
+  if (Math.abs(z - PMC.zs) < 1e-6) return;
+  _t.subVectors(camera.position, controls.target).multiplyScalar(z / PMC.zs); camera.position.copy(controls.target).add(_t); PMC.zs = z;
+}
+function pmCamPull() { const F = PMC.fly; pmCamZoom(F ? 1 + F.pull * Math.sin(Math.PI * sstep(0, 1, F.t / F.T)) : 1); }
 
 /* long horse */
 
@@ -2910,6 +3095,19 @@ function camTarget(out) {   // the camera follows whoever you steer; switching e
 // and the waist hitch are later phases (docs/horse-roadmap.md, "Pushmi-pullyu").
 const PM = { on: false, built: false, backing: true, short: false, decide: false, kicked: false, ph: 0, shT: 1, shD: 0.6, shSlide: 0, jog: 0, W: 0.0, acc: 0, endIn: 0.35, Wmin: -0.42, Wmax: 0.25, Wsq: 0.06, shrink: 0, K: 0, Q: 0, first: 'back', shH: 1, shC: 1, sink: 0, th: 0, T_s: 0, T_th: 0, T_W: 0, root: null, bones: {}, list: [], legs: [], hide: [], tailMeshes: [], M: new THREE.Matrix4(),
   plane: new THREE.Plane(), planeB: new THREE.Plane(), nW: new V3(), pW: new V3(), q: new THREE.Quaternion(), qi: new THREE.Quaternion(), noClip: new THREE.Plane(new V3(0, 1, 0), 1e6) };
+// the back head's mane: its own copy of his mane's material (same hair uniforms) with the clone's cuts - the waist and,
+// during the Ring transition, the ring (user, 2026-12-10: the mane showed all at once past the ring)
+function pmManeMat(src) {
+  const mm = src.clone(), ob = src.onBeforeCompile, k0 = src.customProgramCacheKey;
+  mm.onBeforeCompile = (sh, r) => { if (ob) ob.call(src, sh, r);
+    const u = PM.uB; sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmClip2 = u.uPmClip2; sh.uniforms.uPmAnd = u.uPmAnd;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPmMW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n  vPmMW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip, uPmClip2;\nuniform float uPmAnd;\nvarying vec3 vPmMW;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  { bool o1 = dot(uPmClip.xyz, vPmMW) + uPmClip.w < 0.0, o2 = dot(uPmClip2.xyz, vPmMW) + uPmClip2.w < 0.0; if (uPmAnd > 0.5 ? (o1 || o2) : (o1 && o2)) discard; }'); };
+  mm.customProgramCacheKey = () => (k0 ? k0.call(src) : '') + '|pmmane';
+  return mm;
+}
 function pmBuild() {
   const root = new THREE.Group(); root.matrixAutoUpdate = false; scene.add(root); PM.root = root;
   const bRoot = B.body.clone(true); root.add(bRoot);                      // bones + the meshes on them (ears, eyes, hooves)
@@ -2925,7 +3123,7 @@ function pmBuild() {
         if (SKIN.whole) { for (const k of ['position', 'normal', 'color', 'skinIndex', 'skinWeight', 'aCore']) g.setAttribute(k, SKIN.whole[k]); g.setIndex(SKIN.whole.index); }
         g.setAttribute('aLegW', legWeights(g.attributes));
       }
-      const c = new THREE.SkinnedMesh(g, m.material); c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.frustumCulled = false;
+      const c = new THREE.SkinnedMesh(g, m === bodyMesh ? m.material : pmManeMat(m.material)); c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.frustumCulled = false;
       c.userData.pm = true; root.add(c); c.bind(skel, m.bindMatrix);
       if (m === bodyMesh) PM.body = c;
     } else PM.tailMeshes.push(m);                                         // his tail: hidden while he is a pushmi-pullyu
@@ -2950,13 +3148,15 @@ function pmBuild() {
     L.slot = s > 0 ? 2 : 3;   // its right legs are on his left: they take the hind left / right beats
     L.lock = new V3(); L.p0 = new V3(); L.stance = true; L.sw = 0; L.init = false; L.F = root; PM.legs.push(L);
   }
+  root.visible = false;   // shown by pmSet(true) only (user, 2026-12-10: never a frame of the second horse before its transition)
   PM.built = true;
+  recPmDefaults();   // 1.8.16-Recorder: what frames recorded before this get for its shader values
 }
 function pmSet(on) {
   if (on && CART.on) return;
   if (on && !PM.built) pmBuild();
   PM.on = on; if (!PM.built) return;
-  if (!on) { PM_SMOOTH.uW.value = 1e3; PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); B.humL.scale.setScalar(1); B.humR.scale.setScalar(1); B.hoofL.scale.setScalar(1); B.hoofR.scale.setScalar(1); PM.K = PM.W = Math.min(PM.W, PM.Wmax); PM.sink = PM.th = PM.yw = PM.arch = PM.sm = PM.crawl = PM.memeC = PM.memeH = PM.dx = PM.pX = 0; PM_SMOOTH.uRound.value = 0; if (PM.uA) { PM.uA.uPmLegIn.value = 0; PM.uB.uPmLegIn.value = 0; PM.uA.uPmMeme.value = 0; PM.uB.uPmMeme.value = 0; PM.uA.uPmTint.value = 0; PM.uB.uPmTint.value = 0; } PM.shH = PM.shC = 1; }
+  if (!on) { PM_SMOOTH.uW.value = 1e3; PM.plane.copy(PM.noClip); if (PM.uA) PM.uA.uPmClip.value.set(0, 1, 0, 1e6); B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); B.humL.scale.setScalar(1); B.humR.scale.setScalar(1); B.hoofL.scale.setScalar(1); B.hoofR.scale.setScalar(1); PM.K = PM.W = Math.min(PM.W, PM.Wmax); PM.sink = PM.th = PM.yw = PM.arch = PM.sm = PM.crawl = PM.memeC = PM.memeH = PM.dx = PM.pX = 0; PM_SMOOTH.uRound.value = 0; if (PM.uA) { PM.uA.uPmLegIn.value = 0; PM.uB.uPmLegIn.value = 0; PM.uA.uPmMeme.value = 0; PM.uB.uPmMeme.value = 0; PM.uA.uPmTint.value = 0; PM.uB.uPmTint.value = 0; PM.uA.uPmShr.value = 1; PM.uB.uPmShr.value = 1; PM.uA.uPmSlide.value = 0; PM.uB.uPmSlide.value = 0; } PM.shH = PM.shC = 1; }
   PM.root.visible = on;
   if (!on) { PM.riderBack = false; pmTack(); if (PM.kicked) { PM.kicked = false; pmTackBack(); } }
   for (const m of PM.tailMeshes) m.visible = !on;
@@ -2988,7 +3188,8 @@ function pmPlanes(upd = true) {
 // his look in it, turned the wrong way for this head; swap his look for its own (same factors as poseSecondary)
 function pmLook(dt) {
   let ty = 0, tp = 0;
-  if (state.time - pointerTime < 5 && state.rearR < 0.05) {
+  const absorbing = PMX.style === 'pinch' && PMX.pi && !PMX.pi.on;   // two to one (user, 2026-12-10): the head being absorbed stops following the mouse
+  if (state.time - pointerTime < 5 && state.rearR < 0.05 && !absorbing) {
     raycaster.setFromCamera(pointer, camera);
     PM.list[0].parent.updateMatrixWorld(true); PM.bones.head.getWorldPosition(_t);
     lookTarget.copy(raycaster.ray.direction).multiplyScalar(Math.max(2, camera.position.distanceTo(_t) * 0.85)).add(raycaster.ray.origin);
@@ -3000,7 +3201,7 @@ function pmLook(dt) {
     ty = clamp(yaw, -1.25, 1.25) * k;
     tp = clamp(Math.atan2(lookTarget.y, Math.hypot(lookTarget.x, lookTarget.z)) + 0.1, -0.5, 0.42) * k;
   }
-  PM.ly = damp(PM.ly || 0, ty, 4, dt); PM.lp = damp(PM.lp || 0, tp, 4, dt);
+  PM.ly = damp(PM.ly || 0, ty, absorbing ? 7 : 4, dt); PM.lp = damp(PM.lp || 0, tp, absorbing ? 7 : 4, dt);   // absorbing: eases to straight ahead a little quicker
   const dy = PM.ly - state.lookYaw, dp = PM.lp - state.lookPitch, b = PM.bones;
   b.neck1.rotation.y += dy * 0.22; b.neck1.rotation.z += dp * 0.3;
   b.neck2.rotation.y += dy * 0.24; b.neck2.rotation.z += dp * 0.25;
@@ -3019,120 +3220,793 @@ function legWeights(at) {   // per vertex: total skin weight on leg bones
 // Quick test versions of the ways he turns into a pushmi-pullyu and back (Pinch, Grow out and Merge come later).
 // Kept in one block so the pushmi forks and horse-main rebase cleanly. Its only hooks outside: pmxPlanes() at the end
 // of pmPlanes, pmxUpdate(dt) in frame(), the Dev > Pushmi transitions markup. Its AVAIL rules are added here.
-var PMX = { style: '', dir: 0, t: 0, off: 0, offMax: 0, hip: 0, tail: 0, sh: 0, swapped: false, rearSeen: false, ring: null, poof: null };
-const PMX_WIPE = 1.1, PMX_POOF = 1.0, PMX_POOF_SWAP = 0.2;
+var PMX = { style: '', dir: 0, t: 0, off: 0, offMax: 0, hip: 0, tail: 0, sh: 0, swapped: false, rearSeen: false, ring: null, poof: null, nw: 0,
+  k: 0, ringOn: false, thumped: false, hipY: 1.27, loin0: null, p0: new V3(), nL: new V3(1, 0, 0), nT: new V3(1, 0, 0), hinge: new V3(),
+  up: 0, cam: { w: 0, side: 1, active: false, off0: new V3(), dT: new V3(), swapT: -1 } };
+const PMX_NECK = [['neck1', -0.6], ['neck2', -0.25], ['neck3', -0.1], ['head', 1.7]];   // Wipe: the back head's neck stretched out level along his body so the ring passes round it
+const PMX_CAM_IN = 0.6, PMX_CAM_OUT = 0.9, PMX_CAM_HOLD = 0.25;   // Rear and land: camera swings in, waits after the swap, swings back
+// Ring (user, 2026-12-10). On: the ring grows out from under the skin at his waist while he kicks back (hind legs out
+// straight behind), slides back along him - his hindquarters, hind legs and tail go into it, the back head's half comes
+// out of it in the air - then the back half lands on the back head's forelegs (thump) and the ring fades past its nose.
+// Off: the back head rears up (Giddy up!), the ring fades in past its nose, slides to the waist swallowing it while his
+// hindquarters come back out reaching down, he lands (thump) and the ring shrinks back under the skin. The ring stays
+// square to his back (tilts with the hinge, user 2026-12-10), the back half hinges up about the waist; both bodies are cut on the ring's plane.
+const PMX_KICK = 28 * D2R, PMX_REARK = 38 * D2R;
+const PMX_ON = { grow: [0, 0.35], up: [0.05, 0.45], slide: [0.4, 1.5], fade: [1.4, 1.65], land: [1.45, 1.8], thump: 1.78 };
+const PMX_OFF = { rear: [0, 0.6], neck: [0.1, 0.7], show: [0.45, 0.75], slide: [0.75, 1.75], land: [1.75, 2.15], shrink: [1.75, 2.05], fade: [1.85, 2.1], thump: 2.13, end: 2.25 };
+const PMX_WIPE = 1.1, PMX_POOF = 1.25, PMX_POOF_SWAP = 0.42, PMX_NECK_UP = 1.3;   // NECK_UP: how long the back head takes to lift its neck after the ring (user: was too sudden)
 Object.assign(AVAIL, {
-  pmxOk: () => !CART.on && !PMX.style,
-  pmxWipe: () => !CART.on && !PMX.style && !LONG.n && !longBusy,   // Wipe: short pushmi-pullyu only for now
+  pmxOk: () => !CART.on && !PMX.style && !PMX.preparing,
+  pmxWipe: () => !CART.on && !PMX.style && !PMX.preparing && !LONG.n && !longBusy && state.rear < 0 && !state.pendingRear,
+  pmxSpread: () => !CART.on && !PMX.style && !PMX.preparing && !LONG.n && !longBusy,
+  pmxPinch: () => !CART.on && !PMX.style && !PMX.preparing && !LONG.n && !longBusy,   // Pinch: short pushmi-pullyu only for now   // Spread: short pushmi-pullyu only for now   // Ring: short pushmi-pullyu only for now
 });
 const _pmxV = new V3(), _pmxW = new V3(), _pmxZ = new V3(0, 0, 1);
-const pmxBehind = v => PM.nW.dot(_pmxW.subVectors(PM.pW, v));   // metres behind the waist cut, along his body
+const pmxBehind = v => PMX.nT.dot(_pmxW.subVectors(PMX.p0, v));   // metres behind the waist, along his back half (hinged up by k)
 function pmxMeasure() {   // where his hips, tail root, the back head's shoulders and its nose are, behind the waist
   horse.updateMatrixWorld(true); PM.root.updateMatrixWorld(true); pmPlanes(false);
   PMX.hip = pmxBehind(B.femL.getWorldPosition(_pmxV));
+  PMX.hipY = horse.worldToLocal(B.femL.getWorldPosition(_pmxV)).y;
   PMX.tail = PMX.hip + 0.22;
   PMX.sh = pmxBehind(PM.bones.scapL.getWorldPosition(_pmxV));
   const bx = new THREE.Box3().setFromObject(PM.body); let far = PMX.sh + 1;
   for (let i = 0; i < 8; i++) far = Math.max(far, pmxBehind(_pmxV.set(i & 1 ? bx.max.x : bx.min.x, i & 2 ? bx.max.y : bx.min.y, i & 4 ? bx.max.z : bx.min.z)));
+  far = Math.max(far, pmxBehind(PM.bones.head.getWorldPosition(_pmxV)) + 0.7);   // the stretched-out nose (the box is the unbent model)
   PMX.offMax = far + 0.1;
+}
+function pmxExtras() {   // the back head's mane, ears, eyes: not on the cut material, so shown when the ring reaches them
+  if (!PMX.extras) { PMX.extras = [];
+    PM.root.traverse(o => { if (!(o.isMesh || o.isPoints) || o === PM.body || /hoof/.test(o.parent && o.parent.name)) return;
+      const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+      PMX.extras.push({ o, head: !o.isSkinnedMesh && o.getWorldPosition(_pmxV).distanceTo(PM.bones.head.getWorldPosition(_pmxW)) < 0.45 }); }); }   // ears, eyes: with the head; the mane: with the neck
+  if (!PMX.hooves) { PMX.hooves = []; for (const n of ['hoofL', 'hoofR']) for (const k of PM.bones[n].children) if (!k.isBone) PMX.hooves.push({ o: k }); }
+  const dH = pmxBehind(PM.bones.head.getWorldPosition(_pmxV)) + 0.05, dN = pmxBehind(PM.bones.neck2.getWorldPosition(_pmxV));
+  for (const E of PMX.extras) { if (E.v0 === undefined) E.v0 = E.o.visible; E.o.visible = E.v0 && (E.o.isSkinnedMesh || PMX.off > (E.head ? dH : dN)); }   // the mane is cut by the ring itself (pmManeMat)
+  for (const E of PMX.hooves) { if (E.v0 === undefined) E.v0 = E.o.visible; E.o.visible = E.v0 && PMX.off > pmxBehind(E.o.getWorldPosition(_pmxV)); }
+  // his own hind hooves and tail: still there beyond the ring
+  for (const m of PM.hide) m.visible = PMX.off < pmxBehind(m.getWorldPosition(_pmxV));
+  for (const m of PM.tailMeshes) m.visible = PMX.off < PMX.tail;
+}
+function pmxNeck(w, force) {   // after pmUpdate copied his pose onto the back head
+  if (w <= 0 && !force) return;
+  for (const [n, a] of PMX_NECK) PM.bones[n].rotation.z += a * w;
+  PM.root.updateMatrixWorld(true);
+}
+// the back half (the back head's half and his hindquarters) hinged up by k about the waist: Hw = T(waist) R(side, -k) T(-waist)
+const _pmxHw = new THREE.Matrix4(), _pmxR = new THREE.Matrix4(), _pmxT = new THREE.Matrix4(), _pmxM = new THREE.Matrix4(), _pmxQ = new THREE.Quaternion(), _pmxSc = new V3(), _pmxA = new V3(), _pmxG = new V3();
+function pmxHinge(k) {
+  horse.updateMatrixWorld(true);
+  _pmxA.set(0, 0, 1).transformDirection(horse.matrixWorld);
+  _pmxHw.makeTranslation(PMX.hinge.x, PMX.hinge.y, PMX.hinge.z).multiply(_pmxR.makeRotationAxis(_pmxA, -k)).multiply(_pmxT.makeTranslation(-PMX.hinge.x, -PMX.hinge.y, -PMX.hinge.z));
+  // the back head's half
+  PM.root.matrix.premultiply(_pmxHw); PM.root.matrixWorld.copy(PM.root.matrix); PM.root.updateMatrixWorld(true);
+  // his hindquarters: the loin bone (hips, hind legs and tail hang off it) moved the same way in the world
+  const L = B.loin; L.position.copy(PMX.loin0.p); L.rotation.x = PMX.loin0.rx; L.updateMatrixWorld(true);
+  _pmxM.copy(_pmxHw).multiply(L.matrixWorld); _pmxM.premultiply(_pmxT.copy(L.parent.matrixWorld).invert());
+  _pmxM.decompose(L.position, L.quaternion, _pmxSc); L.updateMatrixWorld(true);
+}
+// his hind legs while they show: stretched straight out behind (the kick; also coming back out, off), blended back to standing
+function pmxHindLegs(w, kick) {
+  B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); horse.updateMatrixWorld(true);
+  for (const L of legs) { if (L.front) continue;
+    _pmxG.copy(L.lock); horse.worldToLocal(_pmxG); _pmxG.y = 0;   // where the hoof stands
+    if (w > 0.001) {
+      _pmxV.setFromMatrixPosition(L.bones[0].matrixWorld); horse.worldToLocal(_pmxV);   // the hip, hinged up
+      if (kick) { const th = -PMX.k, ox = -0.85, oy = -0.55, c = Math.cos(th), s = Math.sin(th);
+        _pmxW.set(_pmxV.x + ox * c - oy * s, _pmxV.y + ox * s + oy * c, _pmxG.z); }
+      else _pmxW.set(_pmxG.x, (_pmxV.y - PMX.hipY) * 0.85, _pmxG.z);   // lifted with the hip, legs nearly straight
+      _pmxG.lerp(_pmxW, w);
+    }
+    solveLeg(L, _pmxG, kick ? -60 * D2R * w : 0, kick ? -25 * D2R * w : 0, 0, w > 0.05); applyLeg(L);
+  }
+}
+const _pmxQi = new THREE.Quaternion(), _pmxP = new V3();
+function pmxFrontLegs(w) {   // after the hinge: the back head's forelegs reach forward along its body (knees a little bent)
+  if (w <= 0.001) return;
+  PM.root.matrixWorld.decompose(_pmxP, _pmxQi, _pmxSc); _pmxQi.invert();
+  for (const L of PM.legs) {
+    _pmxG.copy(L.lock); PM.root.worldToLocal(_pmxG);   // where it stands (its own frame, hinged up)
+    _pmxV.setFromMatrixPosition(L.bones[0].matrixWorld); PM.root.worldToLocal(_pmxV);   // its shoulder
+    _pmxW.set(_pmxV.x + 0.8, _pmxV.y - 0.75, _pmxG.z);   // forward (its +x is toward its own head) and down a little
+    _pmxG.lerp(_pmxW, w);
+    L.shr = PM.shC; L.hf = PM.hfC;
+    solveLeg(L, _pmxG, -35 * D2R * w, -10 * D2R * w, 25 * D2R * w, true, PM.root); applyLeg(L, _pmxQi); pmShrLeg(L);
+  }
+  PM.list[0].parent.updateMatrixWorld(true);
 }
 function pmxRing() {
   if (!PMX.ring) {
     PMX.ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 10, 64),
       new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
-    PMX.ring.renderOrder = 5; PMX.ring.frustumCulled = false; scene.add(PMX.ring);
+    PMX.ring.renderOrder = 5; PMX.ring.frustumCulled = false; PMX.ring.visible = false; scene.add(PMX.ring);
   }
   return PMX.ring;
 }
+// Poof (user, 2026-12-09, second design): the puffs start on his back at the waist and stream back along the back
+// half and up the back head's neck to its head, growing as they go; the swap happens once the stream reaches the head.
+// 1.8.16-Recorder (Dev > Replay > Record puffs off): the puffs' random numbers are repeatable - each puff draws from its
+// own stream (the run's seed + its number), so the replay can make the same puffs again instead of storing them.
+let _pmxRs = 1;
+function pmxRndAt(seed, k) { _pmxRs = (seed ^ Math.imul(k + 1, 0x9E3779B1)) >>> 0; pmxRnd(); }
+function pmxRnd() {   // mulberry32
+  let t = (_pmxRs = (_pmxRs + 0x6D2B79F5) >>> 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const pmxSeed = () => (Math.random() * 4294967296) >>> 0;
+const PMX_PN = 150, PMX_PATH = [[0, 1.42], [-0.25, 1.5], [-0.5, 1.56], [-0.75, 1.72], [-1.0, 1.9], [-1.28, 1.82]];   // x behind the waist, height (the back head's back and neck line)
 function pmxPoofTex() {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
   const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.45, 'rgba(240,240,240,.7)'); r.addColorStop(1, 'rgba(230,230,230,0)');
   g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
 }
-function pmxPoof() {   // a white cloud like a Minecraft mob poof, thick enough to hide the swap
-  const N = 90;
+function pmxPoofPool() {   // (1.8.16-Recorder: built on its own so "summoning the horse…" can build it ahead)
+  const N = PMX_PN;
   if (!PMX.poof) {
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
-    const P = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.9, map: pmxPoofTex(), transparent: true, depthWrite: false, color: 0xeeeeee, opacity: 0 }));
-    P.frustumCulled = false; P.renderOrder = 5; scene.add(P); PMX.poof = { P, vel: new Float32Array(N * 3), t: -1 };
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 4), 4));   // per-puff fade in the alpha
+    const P = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.5, map: pmxPoofTex(), transparent: true, depthWrite: false, vertexColors: true }));
+    P.frustumCulled = false; P.renderOrder = 5; scene.add(P);
+    PMX.poof = { P, b: new Float32Array(N), j: new Float32Array(N * 3), sp: new Float32Array(N), t: -1 };
   }
-  const F = PMX.poof, pos = F.P.geometry.attributes.position.array, back = PM.on ? 2 * PM.W - 1.5 : -1.5;   // his length, and the back head's when it's there
-  horse.updateMatrixWorld(true);
+}
+function pmxPoofSeed(D, seed) {   // each puff's birth time, jitter and speed from the run's seed
+  const N = PMX_PN; D.seed = seed;
   for (let i = 0; i < N; i++) {
-    _pmxV.set(back + Math.random() * (1.5 - back), 0.35 + Math.random() * 1.5, (Math.random() - 0.5) * 0.9).applyMatrix4(horse.matrixWorld);
-    pos.set([_pmxV.x, _pmxV.y, _pmxV.z], i * 3);
-    _pmxW.set(Math.random() - 0.5, Math.random() * 0.8, Math.random() - 0.5).normalize().multiplyScalar(1.2 + Math.random() * 1.6);
-    F.vel.set([_pmxW.x, _pmxW.y, _pmxW.z], i * 3);
+    pmxRndAt(seed, i);
+    D.b[i] = 0.4 * i / N + pmxRnd() * 0.03;   // born one after another over 0.4 s
+    D.j[i * 3] = pmxRnd() * 2 - 1; D.j[i * 3 + 1] = pmxRnd() * 2 - 1; D.j[i * 3 + 2] = pmxRnd() * 2 - 1;
+    D.sp[i] = 0.42 + pmxRnd() * 0.18;   // seconds to run from his back to the head
   }
-  F.P.geometry.attributes.position.needsUpdate = true; F.t = 0;
+  return D;
+}
+function pmxPoof() {
+  pmxPoofPool(); pmxPoofSeed(PMX.poof, pmxSeed()); PMX.poof.t = 0;
+}
+function pmxPath(u, out) {   // u 0..1 along PMX_PATH, in his frame (the back head sits mirrored about the waist PM.W)
+  const n = PMX_PATH.length - 1, f = clamp(u, 0, 1) * n, i = Math.min(n - 1, Math.floor(f)), k = f - i, a = PMX_PATH[i], c = PMX_PATH[i + 1];
+  return out.set(PM.W + a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k, 0);
 }
 function pmxPoofTick(dt) {
   const F = PMX.poof; if (!F || F.t < 0) return;
-  F.t += dt; const pos = F.P.geometry.attributes.position.array, drag = Math.exp(-3 * dt);
-  for (let i = 0; i < pos.length; i++) { F.vel[i] *= drag; pos[i] += F.vel[i] * dt; }
-  F.P.geometry.attributes.position.needsUpdate = true;
-  F.P.material.opacity = 0.95 * sstep(0, 0.06, F.t) * (1 - sstep(0.3, PMX_POOF, F.t));
-  F.P.material.size = 0.7 + 0.8 * F.t;
-  if (F.t >= PMX_POOF) { F.t = -1; F.P.material.opacity = 0; }
+  F.t += dt; pmxPoofDraw(F.P, F, F.t);
+  if (F.t >= PMX_POOF) { F.t = -1; F.P.geometry.attributes.color.array.fill(0); F.P.geometry.attributes.color.needsUpdate = true; }
+}
+function pmxPoofDraw(P, D, t) {   // the puffs at time t of a run (D: birth times, jitter, speeds) round him as he is now
+  const F = { P, b: D.b, j: D.j, sp: D.sp, t }; horse.updateMatrixWorld(true);
+  const pos = F.P.geometry.attributes.position.array, col = F.P.geometry.attributes.color.array;
+  for (let i = 0; i < PMX_PN; i++) {
+    const age = F.t - F.b[i], u = sstep(0, 1, age / F.sp[i]), r = 0.06 + 0.32 * u + 0.25 * Math.max(0, age - F.sp[i]);   // spreads as it goes, and a little more after
+    pmxPath(u, _pmxV); _pmxV.x += F.j[i * 3] * r; _pmxV.y += F.j[i * 3 + 1] * r * 0.8; _pmxV.z += F.j[i * 3 + 2] * r;
+    _pmxV.applyMatrix4(horse.matrixWorld); pos[i * 3] = _pmxV.x; pos[i * 3 + 1] = _pmxV.y; pos[i * 3 + 2] = _pmxV.z;
+    const a = age < 0 ? 0 : sstep(0, 0.07, age) * (1 - sstep(F.sp[i] + 0.15, F.sp[i] + 0.6, age));
+    col[i * 4] = col[i * 4 + 1] = col[i * 4 + 2] = 0.93; col[i * 4 + 3] = 0.95 * a;
+  }
+  F.P.geometry.attributes.position.needsUpdate = true; F.P.geometry.attributes.color.needsUpdate = true;
+  F.P.material.size = 0.42 + 0.25 * Math.min(1, F.t);
+}
+// Rear and land camera: where the camera sits from what it looks at is kept when the rear starts (user: it wasn't, so
+// it came back higher and further away), and it is put back there exactly. In between it swings in close beside his
+// chest and head, a little ahead of him, so his back half is out of the picture while it changes.
+const _pmxH = new V3(), _pmxS = new V3(), _pmxF = new V3(), _pmxC = new V3(), _pmxB = new V3();
+function pmxCamSide() {   // keep the camera's place, and the side it is on
+  const C = PMX.cam; C.off0.subVectors(camera.position, controls.target); C.dT.set(0, 0, 0); C.active = true;
+  horse.updateMatrixWorld(true); _pmxS.set(0, 0, 1).transformDirection(horse.matrixWorld);
+  C.side = Math.sign(_pmxS.dot(_pmxC.subVectors(camera.position, horse.position))) || 1;
+}
+function pmxCam() {
+  const C = PMX.cam; if (!C.active) return;
+  controls.target.sub(C.dT); C.dT.set(0, 0, 0);
+  const base = _pmxB.copy(controls.target).add(C.off0);   // where it was, from the target (which follows him as normal)
+  if (C.w <= 0) { camera.position.copy(base); camera.lookAt(controls.target); if (PMX.style !== 'rear') C.active = false; return; }
+  const w = sstep(0, 1, C.w);
+  B.neck1.getWorldPosition(_pmxH).lerp(B.head.getWorldPosition(_pmxC), 0.5);   // between his withers and head, wherever the rear takes them
+  _pmxS.set(0, 0, 1).transformDirection(horse.matrixWorld).multiplyScalar(C.side); _pmxF.set(1, 0, 0).transformDirection(horse.matrixWorld); _pmxF.y = 0; _pmxF.normalize();
+  _pmxC.copy(_pmxH).addScaledVector(_pmxS, 2.3).addScaledVector(_pmxF, 1.0); _pmxC.y = Math.max(0.5, _pmxH.y - 0.25);
+  C.dT.subVectors(_pmxH, controls.target).multiplyScalar(w); controls.target.add(C.dT);
+  camera.position.lerpVectors(base, _pmxC, w); camera.lookAt(controls.target);
+}
+// Transition buttons (user, 2026-12-10): the first time, the second horse is built and its shaders compiled behind an
+// "summoning the horse…" toast (like Growing body sections), hidden the whole time, then the transition plays. pmPrepare is
+// done once (PM.ready); pmSet(true) from anywhere else still builds on the spot as before.
+async function pmPrepare() {
+  toast.show('summoning the horse…', 0.05); await nextFrame();
+  if (!PM.built) pmBuild();
+  PM.root.visible = false;
+  // 1.8.16-Recorder: the transitions' own objects (the ring, Poof's and Spread's puffs) are built here too, hidden, so no
+  // object joins the scene in the middle of a transition (the replay recorder copes with that, but this way every
+  // frame of a transition has them)
+  pmxRing(); pmxPoofPool(); pmxSpPool();
+  toast.set(0.45); await nextFrame();
+  // his coat's program changed (the cut patch), and the clone's is new: compile both, and their shadows, off screen
+  const done = Promise.all([compileQuiet([PM.root]), compileQuiet([bodyMesh]), compileQuiet([PMX.ring, PMX.poof.P, PMX.sp.P])]);
+  await Promise.race([done, new Promise(r => setTimeout(r, 2500))]);   // never let a compile keep the toast up
+  toast.set(0.9); await nextFrame();
+  PM.ready = true; toast.hide();
 }
 function pmxStart(style) {
-  if (PMX.style || CART.on) return;
-  const on = !PM.on; PMX.dir = on ? 1 : -1; PMX.t = 0; PMX.swapped = false; PMX.rearSeen = false;
-  if (style === 'wipe') {
-    if (LONG.n || longBusy) return;
-    if (on) pmSet(true);
-    PMX.style = 'wipe'; PMX.measure = true; PMX.off = on ? 1e3 : 0; pmxRing();   // measured on its first frame, once the back head is placed
-  } else if (style === 'poof') { PMX.style = 'poof'; pmxPoof(); }
-  else if (style === 'rear') {
-    if (AVAIL.rear()) { PMX.style = 'rear'; rearUp(); }
-    else { pmSet(on); toast.show('Giddy up! isn\'t available here - swapped straight away'); setTimeout(() => toast.hide(), 1400); }
-  }
+  if (PMX.style || CART.on || PMX.preparing) return;
+  const T = PMX_T[style]; if (!T || !T.avail()) return;
+  if (!PM.ready && !PM.on) { PMX.preparing = true; refreshAvail();
+    pmPrepare().then(() => { PMX.preparing = false; pmxStart(style); }, () => { PMX.preparing = false; PM.ready = true; toast.hide(); pmxStart(style); }); return; }
+  const on = !PM.on; PMX.dir = on ? 1 : -1; PMX.t = 0; PMX.swapped = false; PMX.rearSeen = false; PMX.up = 0;
+  PMX.style = style;
+  if (T.start(on) === false) PMX.style = '';   // couldn't run (it swapped straight away or did nothing)
   refreshAvail();
 }
 function pmxEnd() {
-  if (PMX.style === 'wipe') {
-    if (PMX.dir < 0 && PM.on) pmSet(false);
-    PMX.off = 0; if (PMX.ring) PMX.ring.material.opacity = 0;
-    if (PM.built) { PM.bones.scapL.scale.setScalar(1); PM.bones.scapR.scale.setScalar(1); }
-    if (PM.on) { for (const m of PM.tailMeshes) m.visible = false; for (const k of PM.hide) k.visible = false; pmPlanes(false); }
-  }
-  PMX.style = ''; refreshAvail();
+  const T = PMX_T[PMX.style]; if (T && T.end) T.end();
+  PMX.cam.w = 0; PMX.style = ''; refreshAvail();
+  REC.pmxEnd = true;   // 1.8.16-Recorder: the recorder keeps the frame it ended in
 }
-// the cut moved PMX.off back from the waist: his side keeps what's in front of it, the back head's side what's behind
+function pmxRingStart(on) {
+  if (on) pmSet(true); else whinny();   // off: the back head rears up
+  PMX.measure = true; PMX.off = on ? 0 : 1e3; PMX.k = 0; PMX.thumped = false; PMX.ringOn = true;
+  PMX.loin0 = { p: B.loin.position.clone(), rx: B.loin.rotation.x }; pmxRing();   // measured on its first frame, once the back head is placed
+}
+function pmxRingEnd() {
+  PMX.ringOn = false; PMX.k = 0; PM.rA = 0;
+  if (PMX.loin0) { B.loin.position.copy(PMX.loin0.p); B.loin.rotation.x = PMX.loin0.rx; PMX.loin0 = null; }
+  if (PMX.dir < 0 && PM.on) pmSet(false);
+  PMX.off = 0; if (PMX.ring) { PMX.ring.material.opacity = 0; PMX.ring.visible = false; }
+  for (const E of [...(PMX.extras || []), ...(PMX.hooves || [])]) if (E.v0 !== undefined) { E.o.visible = E.v0; E.v0 = undefined; }
+  for (const m of PM.tailMeshes) m.visible = !PM.on; for (const k of PM.hide) k.visible = !PM.on;
+  if (PM.on) pmPlanes(false); else pmxPlanes();
+}
+function pmxRearStart(on) {
+  if (AVAIL.rear()) { rearUp(); pmxCamSide(); return; }
+  pmSet(on); toast.show('Giddy up! isn\'t available here - swapped straight away'); setTimeout(() => toast.hide(), 1400); return false;
+}
+function pmxSpStart(on) {
+  if (on) pmSet(true);
+  PMX.spOn = true; PMX.measure = true; PMX.off = 0; PMX.lp = 0; PMX.lt0 = -1; PMX.lh = PMX_SP.legTop; pmxSpPool();
+  PMX.sp.seed = PMX.spSeed = pmxSeed(); PMX.sp.k = 0; PMX.sp.acc = 0;   // 1.8.16-Recorder: a new run of repeatable puffs
+}
+// Ring: a second cut where the ring is, square to his hinged-up back (PMX.off behind the waist). His body keeps what's in front of the waist
+// and what's beyond the ring (his hindquarters not yet gone in / come out); the back head's keeps what's between the
+// waist and the ring. Legs are cut too, so they go into / come out of the ring.
 function pmxPlanes() {
-  if (PMX.style !== 'wipe' || !PM.uA) return;
-  PM.uA.uPmClip.value.w = PM.plane.constant + PMX.off; PM.uB.uPmClip.value.w = PM.planeB.constant - PMX.off;
+  if (!PM.uA) return;
+  if (PMX.spOn) { pmxSpPlanes(); return; }
+  PM.uA.uPmLegMode.value = PM.uB.uPmLegMode.value = 0;
+  const on = PMX.ringOn;
+  PM.uA.uPmAll.value = PM.uB.uPmAll.value = on ? 1 : 0;
+  if (!on) { PM.uA.uPmClip2.value.set(0, 0, 0, -1); PM.uB.uPmClip2.value.set(0, 0, 0, -1); PM.uA.uPmAnd.value = PM.uB.uPmAnd.value = 0; return; }
+  const n = PMX.nT, d = n.dot(PMX.p0) - PMX.off;   // the ring's plane, square to his hinged-up back: n.x = d (n points forward)
+  PM.uA.uPmClip2.value.set(-n.x, -n.y, -n.z, d); PM.uA.uPmAnd.value = 0;
+  PM.uB.uPmClip2.value.set(n.x, n.y, n.z, -d); PM.uB.uPmAnd.value = 1;
 }
 function pmxUpdate(dt) {
+  nkUpdate(dt);   // Dev > Neck squeeze / stretch
+  sqUpdate();   // Dev > Squeeze band
   pmxPoofTick(dt);
+  pmxSpTick(dt);
+  pmxCam();
   if (!PMX.style) return;
   PMX.t += dt;
-  if (PMX.style === 'wipe') {
-    if (!PM.on) { PMX.dir = -1; pmxEnd(); return; }   // turned off some other way mid-wipe
-    if (PMX.measure) { PMX.measure = false; pmxMeasure(); PMX.t = dt; }
-    const k = sstep(0, 1, Math.min(1, PMX.t / PMX_WIPE));
-    PMX.off = PMX.offMax * (PMX.dir > 0 ? 1 - k : k);
-    pmPlanes(false);
-    // his hind legs fold up as the ring passes his hips, the back head's forelegs grow down as it passes their shoulders
-    const hs = clamp((PMX.off - PMX.hip + 0.1) / 0.25, 0.001, 1); B.femL.scale.setScalar(hs); B.femR.scale.setScalar(hs);
-    for (const m of PM.hide) m.visible = hs > 0.5;
-    for (const m of PM.tailMeshes) m.visible = PMX.off > PMX.tail;
-    const cs = clamp((PMX.sh + 0.3 - PMX.off) / 0.3, 0.001, 1); PM.bones.scapL.scale.setScalar(cs); PM.bones.scapR.scale.setScalar(cs);   // (starts before his hind legs are gone, so he never stands on two)
-    const R = pmxRing(); R.position.copy(PM.pW).addScaledVector(PM.nW, -PMX.off); R.quaternion.setFromUnitVectors(_pmxZ, PM.nW);
-    R.scale.setScalar(0.62); R.material.opacity = 0.9 * Math.sin(Math.PI * k) ** 0.5;
-    if (PMX.t >= PMX_WIPE) pmxEnd();
-  } else if (PMX.style === 'poof') {
+  const T = PMX_T[PMX.style]; if (T && T.update) T.update(dt);
+}
+function pmxRingUpdate(dt) {
+    if (!PM.on) { PMX.dir = -1; pmxEnd(); return; }   // turned off some other way mid-way
+    const t = PMX.t, on = PMX.dir > 0, T = on ? PMX_ON : PMX_OFF, st = a => sstep(a[0], a[1], t);
+    PM.rA = 0; pmPlanes(false); PMX.p0.copy(PM.pW); PMX.hinge.copy(PM.pW);   // the waist, level, before anything moves this frame
+    PMX.nL.set(1, 0, 0).transformDirection(horse.matrixWorld); PMX.nL.y = 0; PMX.nL.normalize(); PMX.nT.copy(PMX.nL);
+    if (PMX.measure) { PMX.measure = false; pmxNeck(1, true); pmxMeasure(); if (!on) pmxNeck(-1, true); }
+    // the back head's neck: on - out of the ring stretched out level, lifts slowly once the ring is past its base;
+    // off - lowers level while it rears, before the ring comes
+    if (on) { if (PMX.off > PMX.sh + 0.3) PMX.up = Math.min(1, PMX.up + dt / PMX_NECK_UP);
+      const u = PMX.up; PMX.nw = 1 - u * u * u * (u * (u * 6 - 15) + 10); }   // smootherstep: no jerk at either end
+    else PMX.nw = st(T.neck);
+    pmxNeck(PMX.nw);
+    const kw = on ? st(T.up) * (1 - st(T.land)) : st(T.rear) * (1 - st(T.land));   // 0..1: kicked / reared
+    PMX.k = kw * (on ? PMX_KICK : PMX_REARK);
+    PMX.off = PMX.offMax * (on ? st(T.slide) : 1 - st(T.slide));
+    pmxHinge(PMX.k);
+    PMX.nT.copy(PMX.nL).applyAxisAngle(_pmxA, -PMX.k);   // (user, 2026-12-10: the ring tilts to sit square to his backbone)
+    PM.rA = -PMX.k / 2; pmPlanes(false);   // the waist cut mitred halfway, so the hinge stays closed
+    pmxHindLegs(kw, true);   // (user, 2026-12-10: coming out of the ring too, his hind legs are stretched out behind like the kick)
+    pmxFrontLegs(kw);        // the back head's forelegs folded forward along its body while it's up, so the ring passes them; they unfold to land
+    pmxExtras();
+    const R = pmxRing(), k = PMX.k, r = 0.62;
+    const g = on ? 0.08 + 0.92 * st(T.grow) : 1 - 0.92 * st(T.shrink);   // grows out from under the skin / shrinks back
+    // square to his back: on the hinged-up line PMX.off behind the waist, 0.22 m below the waist point (high on his back)
+    R.visible = true; R.position.copy(PMX.nL).multiplyScalar(-PMX.off); R.position.y = -0.22; R.position.applyAxisAngle(_pmxA, -k).add(PMX.p0);
+    R.position.y = Math.max(R.position.y, 0.15 + r * g * Math.cos(k));   // never in the grass
+    R.quaternion.setFromUnitVectors(_pmxZ, PMX.nT); R.scale.setScalar(r * g);
+    R.material.opacity = 0.9 * (on ? st(T.grow) : st(T.show)) * (1 - st(T.fade));
+    if (!PMX.thumped && t >= T.thump) { PMX.thumped = true; hoofSound(1); setTimeout(() => hoofSound(0.9), 70); }   // landing
+    if (on ? t >= T.land[1] + 0.05 && PMX.up >= 1 : t >= T.end) pmxEnd();   // on: waits for the neck to finish lifting
+}
+function pmxPoofUpdate(dt) {
     if (!PMX.swapped && PMX.t >= PMX_POOF_SWAP) { PMX.swapped = true; pmSet(PMX.dir > 0); }
     if (PMX.t >= PMX_POOF) pmxEnd();
-  } else if (PMX.style === 'rear') {   // swap as his front comes back down, just before the hooves land
+}
+function pmxRearUpdate(dt) {   // swap as his front comes back down, just before the hooves land, with the camera in close on his front
+    const C = PMX.cam;
     if (state.rearR > 0.5) PMX.rearSeen = true;
-    if (!PMX.swapped && ((PMX.rearSeen && state.rearR < 0.12) || PMX.t > 6)) { PMX.swapped = true; pmSet(PMX.dir > 0); }
-    if (PMX.swapped && ((state.rear < 0 && !state.pendingRear) || PMX.t > 7)) pmxEnd();
+    if (!PMX.swapped && ((PMX.rearSeen && state.rearR < 0.12 && C.w > 0.98) || PMX.t > 6)) { PMX.swapped = true; C.swapT = PMX.t; pmSet(PMX.dir > 0); }
+    C.w = PMX.swapped && PMX.t > C.swapT + PMX_CAM_HOLD ? Math.max(0, C.w - dt / PMX_CAM_OUT) : Math.min(1, C.w + dt / PMX_CAM_IN);
+    if (PMX.swapped && C.w <= 0 && ((state.rear < 0 && !state.pendingRear) || PMX.t > 8)) pmxEnd();
+}
+// Spread (user, 2026-12-10, pushmi-pullyu.html): a simple wipe from his middle out. The cut starts at the waist and runs
+// back along his body; once it reaches the legs it branches - a level cut runs down each leg (his hind legs and the back
+// head's forelegs) to the hoof - and the body cut carries on to the tail / the back head's nose. On the waist side of the
+// cuts is the new body, beyond them the old one (on: the back head's half replaces his hindquarters; off: the other way
+// round). A stream of puffs rides every cut edge to hide it. How many puffs: Dev > Pushmi transitions > Spread puffs.
+const PMX_SP = { body: 1.05, leg: 0.55, legTop: 1.3, life: 0.5, hoof: 0.06 };   // seconds; legTop: his-frame height the leg cut starts at
+PMX.spn = 900; PMX.spOn = false; PMX.lp = 0; PMX.lh = PMX_SP.legTop; PMX.lt0 = -1;
+const PMX_LEGS = [['femL', 'tibL', 'hcanL', 'hpasL', 'hhoofL'], ['femR', 'tibR', 'hcanR', 'hpasR', 'hhoofR']], PMX_FORE = [['humL', 'radL', 'canL', 'pasL', 'hoofL'], ['humR', 'radR', 'canR', 'pasR', 'hoofR']];
+const _pmxL = new V3(), _pmxL2 = new V3();
+function pmxSpPool() {
+  const N = PMX.spn;
+  if (PMX.sp && PMX.sp.n !== N) { scene.remove(PMX.sp.P); PMX.sp.P.geometry.dispose(); PMX.sp.P.material.dispose(); PMX.sp = null; }
+  if (!PMX.sp) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 4), 4));   // shade, fade in the alpha
+    geo.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(N), 1));
+    if (!PMX.spTex) PMX.spTex = pmxPoofTex();
+    const M = new THREE.PointsMaterial({ size: 0.5, map: PMX.spTex, transparent: true, depthWrite: false, vertexColors: true });
+    M.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aSize;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;'); };
+    const P = new THREE.Points(geo, M); P.frustumCulled = false; P.renderOrder = 5; scene.add(P);
+    PMX.sp = { P, n: N, v: new Float32Array(N * 3), age: new Float32Array(N).fill(9), life: new Float32Array(N).fill(1), sz: new Float32Array(N), next: 0, acc: 0, live: false, seed: 1, k: 0 };
   }
 }
-for (const [id, s] of [['pmxWipe', 'wipe'], ['pmxPoof', 'poof'], ['pmxRear', 'rear']])
-  document.getElementById(id).addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio(); pmxStart(s); });
-window.pmx = { PMX, start: pmxStart, update: pmxUpdate };
+function pmxSpEmit(x, y, z, ox, oy, oz) {   // one puff at (x, y, z) in his frame, drifting along (ox, oy, oz)
+  const S = PMX.sp, i = S.next; S.next = (i + 1) % S.n;   // (its random numbers: the stream pmxSpEmitFronts started for it)
+  _pmxL.set(x, y, z).applyMatrix4(horse.matrixWorld); S.P.geometry.attributes.position.array.set([_pmxL.x, _pmxL.y, _pmxL.z], i * 3);
+  _pmxL2.set(ox, oy, oz).transformDirection(horse.matrixWorld).multiplyScalar(0.12 + pmxRnd() * 0.25);
+  S.v.set([_pmxL2.x, _pmxL2.y + 0.12, _pmxL2.z], i * 3);
+  S.age[i] = 0; S.life[i] = PMX_SP.life * (0.7 + pmxRnd() * 0.6); S.sz[i] = 0.7 + pmxRnd() * 0.7;
+  const c = 0.88 + pmxRnd() * 0.1, col = S.P.geometry.attributes.color.array; col[i * 4] = Math.min(1, c + 0.02); col[i * 4 + 1] = c + 0.01; col[i * 4 + 2] = c;
+}
+function pmxSpChain(names, bones, h, out) {   // where a leg is (his frame x, z) at height h, along its bones
+  let px, py, pz;
+  for (let k = 0; k < names.length; k++) {
+    bones[names[k]].getWorldPosition(_pmxL); horse.worldToLocal(_pmxL);
+    if (k && _pmxL.y <= h) { const f = (py - h) / Math.max(1e-4, py - _pmxL.y); return out.set(px + (_pmxL.x - px) * f, h, pz + (_pmxL.z - pz) * f); }
+    px = _pmxL.x; py = _pmxL.y; pz = _pmxL.z;
+  }
+  return out.set(px, h, pz);
+}
+function pmxSpEmitFronts(dt) {   // puffs along the body cut and round each leg cut, so many a second that ~spn are alive
+  const S = PMX.sp, body = PMX.off > 0.01 && PMX.off < PMX.offMax - 0.01, legs = PMX.lp > 0 && PMX.lp < 1;
+  if (!body && !legs) return;
+  S.acc += dt * S.n / PMX_SP.life; let n = Math.floor(S.acc); S.acc -= n;
+  const d = PMX.off, X = PM.W - d;
+  // the body's cross-section where the cut is: his barrel / rump, rising into the back head's neck; the tail hangs below
+  const top = d < 0.45 ? 1.7 : Math.min(2.2, 1.7 + (d - 0.45) * 0.55), lo = d < 0.95 ? 0.9 : Math.min(top - 0.35, 0.9 + (d - 0.95) * 1.6);
+  const cy = (lo + top) / 2, ry = (top - lo) / 2 + 0.06, rz = d < 1.0 ? 0.36 : 0.22, tail = Math.abs(d - PMX.tail - 0.1) < 0.2;
+  const shareB = body ? (legs ? 0.4 : 1) : 0;
+  while (n-- > 0) {
+    pmxRndAt(S.seed, S.k++);   // 1.8.16-Recorder: this puff's own random numbers
+    if (pmxRnd() < shareB) {
+      if (tail && pmxRnd() < 0.25) { pmxSpEmit(X + (pmxRnd() - 0.5) * 0.15, 0.45 + pmxRnd() * 1.0, (pmxRnd() - 0.5) * 0.26, -1, 0, pmxRnd() - 0.5); continue; }
+      const a = pmxRnd() * Math.PI * 2, r = 1.1 * Math.sqrt(pmxRnd()), c = Math.cos(a), sn = Math.sin(a);   // the whole cross-section (a rim alone left a ring of smoke)
+      pmxSpEmit(X + (pmxRnd() - 0.5) * 0.12, cy + ry * r * sn, rz * r * c, -0.4, sn, c);
+    } else {
+      const q = Math.floor(pmxRnd() * 4), side = q & 1, fore = q > 1;
+      if (PMX.lh > 1.25) continue;   // still up inside his body
+      pmxSpChain(fore ? PMX_FORE[side] : PMX_LEGS[side], fore ? PM.bones : B, Math.max(0.03, PMX.lh), _pmxV);
+      const a = pmxRnd() * Math.PI * 2, r = 0.1 + pmxRnd() * 0.08, c = Math.cos(a), sn = Math.sin(a);
+      pmxSpEmit(_pmxV.x + c * r, _pmxV.y + (pmxRnd() - 0.5) * 0.08, _pmxV.z + sn * r, c, 0.2, sn);
+    }
+  }
+}
+function pmxSpTick(dt) {   // the puffs: drift, grow, fade (they keep going a moment after the transition ends)
+  const S = PMX.sp; if (!S || (!S.live && !PMX.spOn)) return;
+  if (PMX.spOn) pmxSpEmitFronts(dt);
+  const G = S.P.geometry, pos = G.attributes.position.array, col = G.attributes.color.array, siz = G.attributes.aSize.array, damp = Math.exp(-2.5 * dt);
+  let live = false;
+  for (let i = 0; i < S.n; i++) {
+    if (S.age[i] >= S.life[i]) { col[i * 4 + 3] = 0; continue; }
+    live = true; S.age[i] += dt; const u = Math.min(1, S.age[i] / S.life[i]), i3 = i * 3;
+    pos[i3] += S.v[i3] * dt; pos[i3 + 1] += S.v[i3 + 1] * dt; pos[i3 + 2] += S.v[i3 + 2] * dt;
+    S.v[i3] *= damp; S.v[i3 + 2] *= damp; S.v[i3 + 1] = S.v[i3 + 1] * damp + 0.25 * dt;   // slowing, rising a little
+    col[i * 4 + 3] = 0.95 * sstep(0, 0.08, u) * (1 - sstep(0.45, 1, u));
+    siz[i] = S.sz[i] * (0.55 + 0.9 * u);
+  }
+  S.live = live;
+  G.attributes.position.needsUpdate = true; G.attributes.color.needsUpdate = true; G.attributes.aSize.needsUpdate = true;
+}
+function pmxSpUpdate(dt) {
+  if (!PM.on) { PMX.dir = -1; pmxEnd(); return; }   // turned off some other way mid-way
+  const on = PMX.dir > 0, t = PMX.t;
+  pmPlanes(false); PMX.p0.copy(PM.pW); PMX.nL.set(1, 0, 0).transformDirection(horse.matrixWorld); PMX.nL.y = 0; PMX.nL.normalize();
+  if (PMX.measure) { PMX.measure = false; pmxMeasure(); pmxExtras();
+    PMX.offMax = Math.max(PMX.tail + 0.3, pmxBehind(PM.bones.head.getWorldPosition(_pmxV)) + 0.45);   // the tail's hair / the back head's nose
+    PMX.legAt = Math.min(PMX.sh, PMX.hip) - 0.08; }
+  PMX.off = PMX.offMax * sstep(0, 1, Math.min(1, t / PMX_SP.body));
+  if (PMX.lt0 < 0 && PMX.off >= PMX.legAt) PMX.lt0 = t;   // the cut has reached the legs: it branches down them
+  PMX.lp = PMX.lt0 < 0 ? 0 : Math.min(1, (t - PMX.lt0) / PMX_SP.leg);
+  PMX.lh = PMX_SP.legTop - (PMX_SP.legTop + 0.03) * (1 - (1 - PMX.lp) * (1 - PMX.lp));   // fast at the top, slowing to the hoof
+  // his hind legs out and standing under his hips (pmUpdate folds them away while he's a pushmi-pullyu, and their hoof
+  // locks are stale then); the cuts decide what shows
+  B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); horse.updateMatrixWorld(true);
+  for (const L of legs) { if (L.front) continue; _pmxV.setFromMatrixPosition(L.bones[0].matrixWorld); horse.worldToLocal(_pmxV);
+    _pmxG.set(_pmxV.x - 0.05, 0, _pmxV.z); solveLeg(L, _pmxG, 0, 0, 0, false); applyLeg(L); }
+  // what isn't on the cut material pops in / out as the cut passes it
+  const newSide = (dist) => on ? PMX.off > dist : PMX.off < dist, hoofNew = PMX.lh < PMX_SP.hoof;
+  for (const E of PMX.extras) { if (E.v0 === undefined) E.v0 = E.o.visible;
+    E.o.visible = E.v0 && (E.o.isSkinnedMesh || newSide(pmxBehind(PM.bones.head.getWorldPosition(_pmxV)) + 0.05)); }   // ears, eyes pop with the head; the mane is cut by the body cut itself (pmManeMat)
+  for (const E of PMX.hooves) { if (E.v0 === undefined) E.v0 = E.o.visible; E.o.visible = E.v0 && (on ? hoofNew : !hoofNew); }
+  for (const m of PM.hide) m.visible = on ? !hoofNew : hoofNew;
+  for (const m of PM.tailMeshes) m.visible = on ? PMX.off < PMX.tail : PMX.off > PMX.tail;
+  pmPlanes(false);   // -> pmxSpPlanes
+  if (PMX.off >= PMX.offMax - 1e-3 && PMX.lp >= 1) pmxEnd();
+}
+function pmxSpPlanes() {   // body: an upright cut PMX.off behind the waist; legs behind the waist: a level cut at PMX.lh
+  const A = PM.uA, Bu = PM.uB, n = PMX.nL, d = n.dot(PMX.p0) - PMX.off, on = PMX.dir > 0, legs = PMX.lt0 >= 0;
+  A.uPmAll.value = Bu.uPmAll.value = legs ? 0 : 1;   // until the cut reaches the legs they're cut like the body
+  if (on) { A.uPmClip2.value.set(-n.x, -n.y, -n.z, d); A.uPmAnd.value = 0; Bu.uPmClip2.value.set(n.x, n.y, n.z, -d); Bu.uPmAnd.value = 1; }   // his: front + beyond; the back head's: between
+  else { A.uPmClip.value.set(n.x, n.y, n.z, -d); A.uPmClip2.value.set(0, 0, 0, -1); A.uPmAnd.value = 0; Bu.uPmClip2.value.set(-n.x, -n.y, -n.z, d); Bu.uPmAnd.value = 1; }   // his: up to the cut; the back head's: beyond
+  const Y = _pmxL.set(0, PMX.lh, 0).applyMatrix4(horse.matrixWorld).y;
+  for (const U of [A, Bu]) { U.uPmLegCut.value.set(0, 1, 0, -Y); U.uPmLegZone.value.set(-n.x, -n.y, -n.z, n.dot(PMX.p0)); }
+  A.uPmLegMode.value = legs ? (on ? 1 : 2) : 0; Bu.uPmLegMode.value = legs ? (on ? 2 : 1) : 0;   // old keeps below the cut, new above
+}
+function pmxSpEnd() {
+  PMX.spOn = false; PM.uA.uPmLegMode.value = PM.uB.uPmLegMode.value = 0; PM.uA.uPmAll.value = PM.uB.uPmAll.value = 0;
+  if (PMX.dir < 0 && PM.on) pmSet(false);
+  for (const E of [...(PMX.extras || []), ...(PMX.hooves || [])]) if (E.v0 !== undefined) { E.o.visible = E.v0; E.v0 = undefined; }
+  for (const m of PM.tailMeshes) m.visible = !PM.on; for (const k of PM.hide) k.visible = !PM.on;
+  PMX.off = 0; PMX.lp = 0; PMX.lt0 = -1;
+  if (PM.on) pmPlanes(false); else pmxPlanes();
+}
+// Pinch (user, 2026-12-10, pushmi-pullyu.html): the waist squeezes in by itself as if the Squeeze / stretch knob went
+// to "closer", shudders at its shortest, the back half swaps there, then springs back out with an overshoot wobble.
+// As a horse there is no waist to move, so his hindquarters (the loin bone: hips, hind legs and tail hang off it) slide
+// forward instead and his trunk bunches up between. The swap is where his hind hooves stand where the back head's front
+// hooves will (back head's front hooves at 2W - 0.52, his hind ones at -0.7 + slide: W = (slide - 0.18) / 2).
+const PMX_PI = { sq: 0.7, shud: 0.32, swap: 0.95, out: 0.95, slide: 0.44, hump: 0.05 };   // seconds; slide (m) his hindquarters move at the shortest
+const pmxPinchW = sl => (sl - 0.18) / 2;   // the waist where the back head's front hooves meet his hind ones
+// Two to one (user, 2026-12-10): the pinch goes on the back head's NECK - it squeezes shorter to 62% while the back head
+// looks up (like in the Ring transition), shudders there, then snaps: the back head is gone and his rump and tail are
+// back, springing out with a wobble. The waist squeezes only a third as much as one to two, to soften the swap.
+// One to two in pushmi-pinch-out.html (Claude's suggestion, user asked to try it as a fork, 2026-12-10): the reverse of
+// two to one - his tail root pinches (the tail shrinks into the root, PMX_PIN.tail), the waist squeezes in a little,
+// shudder, snap: the back head appears with its neck squeezed short at the neck base, looking up (outShort), then the
+// neck pushes out to full length with an overshoot while the head comes down and the waist springs back.
+const PMX_PIN_OUT = { tail: 0.12, outShort: 0.35, grow: 1.15 };   // tail scale at the pinch; back head's neck at the snap; seconds to grow out
+const PMX_PIN = { neck: 0.62, waist: 0.045, look: [['neck1', 0.35], ['neck2', 0.15], ['head', 0.4]] };   // look: + raises the neck / tips the nose up
+function pmxPinchLook(w) {   // the back head looking up by w (after pmUpdate copied his pose onto it and nkUpdate its neck length)
+  if (w <= 0) return;
+  for (const [n, a] of PMX_PIN.look) PM.bones[n].rotation.z += a * w;
+  PM.list[0].parent.updateMatrixWorld(true);
+}
+function pmxPinchStart(on) {
+  const P = PMX.pi = { on, W0: Math.min(PM.W, PM.Wmax), l0: B.loin.position.clone(), sl: 0, swapped: false };
+  if (!on) { P.Wa = PM.W; P.nb0 = NK.b; } else P.nb0 = NK.b;
+}
+function pmxPinchLoin(sl) {   // his hindquarters slid forward by sl (m), the back humped up a little as it bunches
+  const P = PMX.pi; B.loin.position.copy(P.l0); B.loin.position.x += sl; B.loin.position.y += PMX_PI.hump * sl / PMX_PI.slide;
+  B.loin.updateMatrixWorld(true); horse.updateMatrixWorld(true);
+  for (const L of legs) { if (L.front) continue;   // his hind hooves slide in with them (shuffled in, not left behind)
+    _pmxG.copy(L.lock); horse.worldToLocal(_pmxG); _pmxG.y = 0; _pmxG.x += sl; solveLeg(L, _pmxG, 0, 0, 0, false); applyLeg(L); }
+}
+function pmxPinchWaist(W, dt) {   // the waist set here, with the living-squeeze skin shading (PM.fx) from how fast it moves
+  PM.Wprev = PM.W; PM.W = PM.K = W; if (dt > 0) pmSpring(dt);
+}
+function pmxPinchUpdate(dt) {
+  const P = PMX.pi, t = PMX.t, Wt = pmxPinchW(PMX_PI.slide);
+  const pulse = u => u + 0.04 * Math.sin(t * 8.5 * Math.PI * 2 / 3) * Math.sin(Math.PI * u);   // eases in and out, small uneven pulses
+  const shud = (t > PMX_PI.sq - 0.05 && t < PMX_PI.sq + PMX_PI.shud) ? 0.014 * Math.sin(t * Math.PI * 2 * 17) * Math.sin(Math.PI * clamp((t - PMX_PI.sq + 0.05) / (PMX_PI.shud + 0.05), 0, 1)) : 0;
+  const k = pulse(sstep(0, PMX_PI.sq, t));   // 0 -> 1: squeezing in
+  if (!P.swapped) {
+    if (P.on) { pmxPinchLoin(2 * PMX_PIN.waist * k + shud * 0.3);   // the waist in a little
+      B.tail0.scale.setScalar(Math.max(0.02, 1 - (1 - PMX_PIN_OUT.tail) * k + shud * 4)); B.tail0.updateMatrixWorld(true); }   // the tail root pinches: the tail shrinks into it
+    else { if (!PM.on) { pmxEnd(); return; }
+      pmxPinchWaist(P.Wa + PMX_PIN.waist * k + shud * 0.15, dt);
+      NK.b = P.nb0 + (PMX_PIN.neck - P.nb0) * k + shud * 2.5; nkUpdate(0);   // the neck squeezes in (and shudders)
+      pmxPinchLook(sstep(0, 1, k)); sqUpdate(); }   // looking up; the bunched neck's bulge follows
+    if (t >= PMX_PI.swap) {   // the swap, at the shortest
+      P.swapped = true; P.ts = t;
+      if (P.on) { B.loin.position.copy(P.l0); B.tail0.scale.setScalar(1); pmSet(true); pmxPinchWaist(P.W0 + PMX_PIN.waist, 0); NK.b = PMX_PIN_OUT.outShort; nkUpdate(0); pmxPinchLook(1); }   // the back head, its neck short at the neck base, looking up
+      else { pmSet(false); NK.b = P.nb0; pmxPinchLoin(2 * PMX_PIN.waist); B.tail0.scale.setScalar(0.03); B.tail0.updateMatrixWorld(true); }   // his rump comes back where the squeezed waist put it; the tail starts tiny
+    }
+  } else {   // springing back out: overshoot and wobble
+    const u = t - P.ts, w = Math.exp(-4.2 * u) * Math.cos(Math.PI * 2 * 1.9 * u) * (1 - sstep(PMX_PI.out - 0.15, PMX_PI.out, u));
+    if (P.on) { if (!PM.on) { pmxEnd(); return; }
+      pmxPinchWaist(P.W0 + PMX_PIN.waist * w, dt);
+      const g = 1 - Math.exp(-4 * u) * Math.cos(Math.PI * 2 * 1.4 * u);   // the neck pushes out: overshoots, settles
+      NK.b = PMX_PIN_OUT.outShort + (P.nb0 - PMX_PIN_OUT.outShort) * g; nkUpdate(0);
+      pmxPinchLook(1 - sstep(0, 0.8, u)); sqUpdate();   // the head comes down as the neck grows
+      if (u >= PMX_PIN_OUT.grow) pmxEnd(); return; }
+    else { pmxPinchLoin(2 * PMX_PIN.waist * w);
+      const pop = 1 - Math.exp(-6 * u) * Math.cos(Math.PI * 2 * 1.8 * u);   // the tail hair pops back out (user, 2026-12-10): quick, a little overshoot
+      B.tail0.scale.setScalar(Math.max(0.03, pop)); B.tail0.updateMatrixWorld(true); }
+    if (u >= PMX_PI.out) pmxEnd();
+  }
+}
+function pmxPinchEnd() {
+  const P = PMX.pi; if (!P) return;
+  B.loin.position.copy(P.l0); B.loin.updateMatrixWorld(true); B.tail0.scale.setScalar(1);
+  if (P.on) { NK.b = P.nb0; if (PM.on) PM.W = PM.K = P.W0; }
+  if (!P.on) { if (PM.on) pmSet(false); PM.W = PM.K = P.Wa; NK.b = P.nb0; }   // his length as a pushmi-pullyu is kept for next time
+  PMX.pi = null;
+}
+// Neck squeeze / stretch (user, 2026-12-10, pushmi-pullyu.html): the neck squeezed shorter along its length (head in
+// toward his chest) or stretched, like Squeeze / stretch for the body; what Pinch will use on the back head's neck.
+// The spacing of the neck bones after neck1 (neck2, neck3, head) is scaled from their rest places, so the skin and the
+// mane (skinned to them) follow; the bunched neck bulges a little (squeeze band shader, negative thin) with fold shading.
+const NK = { a: 1, b: 1, jA: 0, jB: 0, eA: 0, eB: 0, rest: null, MIN: 0.35, MAX: 1.45, RATE: 0.6 };
+const NK_BONES = ['neck2', 'neck3', 'head'];
+function nkUpdate(dt) {
+  if (!NK.rest) NK.rest = NK_BONES.map(n => B[n].position.clone());
+  NK.eA = damp(NK.eA, NK.jA, 6, dt); NK.eB = damp(NK.eB, NK.jB, 6, dt);
+  NK.a = clamp(NK.a + NK.eA * NK.RATE * dt, NK.MIN, NK.MAX);
+  if (PM.on && PM.built) NK.b = clamp(NK.b + NK.eB * NK.RATE * dt, NK.MIN, NK.MAX);
+  NK_BONES.forEach((n, i) => { B[n].position.copy(NK.rest[i]).multiplyScalar(NK.a); });
+  if (PM.on && PM.built) { NK_BONES.forEach((n, i) => { PM.bones[n].position.copy(NK.rest[i]).multiplyScalar(NK.b); }); PM.list[0].parent.updateMatrixWorld(true); }
+  horse.updateMatrixWorld(true);
+  const o = document.getElementById('nkV'); if (o) { const t = Math.round(NK.a * 100) + '% / ' + Math.round(NK.b * 100) + '%'; if (o.value !== t) o.value = t; }
+}
+function nkBand(U, mesh, bones) {   // the bunched / stretched neck's thickness, on that mesh's squeeze band
+  const f = bones === B ? NK.a : NK.b;
+  if (Math.abs(f - 1) < 1e-3) { U.uSqP.value.y = 0; return; }
+  bones.neck1.getWorldPosition(_sqA); bones.head.getWorldPosition(_sqB);
+  _sqC.lerpVectors(_sqA, _sqB, 0.5); _sqD.subVectors(_sqB, _sqA); const len = _sqD.length(); _sqD.normalize();
+  _sqM.copy(mesh.matrixWorld).invert();
+  U.uSqC.value.copy(_sqC).applyMatrix4(_sqM); U.uSqD.value.copy(_sqD).transformDirection(_sqM); U.uSqU.value.set(0, 1, 0).transformDirection(_sqM);
+  U.uSqP.value.set(len * 0.55, f < 1 ? -0.45 * (1 - f) : 0.3 * (f - 1), 0, 0.32);
+}
+for (const [id, k] of [['nkJogA', 'jA'], ['nkJogB', 'jB']]) {
+  const j = document.getElementById(id), knob = j.querySelector('i'); let pid = -1;
+  const set = e => { const r = j.getBoundingClientRect(), half = (r.width - 56) / 2;
+    const x = clamp(e.clientX - (r.left + r.width / 2), -half, half); NK[k] = half > 0 ? x / half : 0;
+    knob.style.transform = `translateX(${x}px)`; j.setAttribute('aria-valuenow', NK[k].toFixed(2)); };
+  const end = e => { if (e.pointerId !== pid) return; pid = -1; NK[k] = 0; knob.style.transform = ''; j.classList.remove('dragging'); j.setAttribute('aria-valuenow', '0'); };
+  j.addEventListener('pointerdown', e => { if (pid >= 0 || !canUse(j.parentElement)) return; pid = e.pointerId; j.setPointerCapture(pid); j.classList.add('dragging'); set(e); e.preventDefault(); });
+  j.addEventListener('pointermove', e => { if (e.pointerId === pid) set(e); });
+  j.addEventListener('pointerup', end); j.addEventListener('pointercancel', end); j.addEventListener('lostpointercapture', end);
+}
+document.getElementById('nkReset').addEventListener('click', () => { NK.a = NK.b = 1; });
+// Squeeze band (see pmSqPatch): Dev > Squeeze band. The band's place comes from a path through his spine and neck
+// bones (and the back head's when he's a pushmi-pullyu), each with roughly the body's radius there.
+const SQB = { where: 0.8, width: 0.18, thin: 0, flat: 0, on: false, tin: 0.7, sht: 0.35, sh: 0.08, wob: 0.5, trav: 0, play: -1, loop: false, t0: 0 };
+const _sqA = new V3(), _sqB = new V3(), _sqC = new V3(), _sqD = new V3(), _sqU = new V3(), _sqM = new THREE.Matrix4();
+function sqPath() {   // [[bone, radius], ...] from the back end to his head
+  const front = [[B.chest, 0.38], [B.neck1, 0.27], [B.neck2, 0.2], [B.neck3, 0.17], [B.head, 0.15]];
+  if (PM.on && PM.built && !LONG.n) { const P = PM.bones; return [[P.head, 0.15], [P.neck3, 0.17], [P.neck2, 0.2], [P.neck1, 0.27], [P.chest, 0.38], ...front]; }
+  return [[B.tail0, 0.24], [B.hips, 0.38], [B.loin, 0.38], [B.body, 0.4], ...front];
+}
+function sqAnim() {   // the pinch played on the band: [thin now, where offset]; null when not playing
+  if (SQB.play < 0) return null;
+  const t = (performance.now() - SQB.t0) / 1000, A = SQB.tin, S = SQB.sht, O = 1.1, T = A + S + O;
+  if (t >= T) { if (SQB.loop) { SQB.t0 = performance.now() + 400; return [0, 0]; } SQB.play = -1; SQB.rest = true; return null; }
+  if (t < 0) return [0, 0];
+  if (t < A) { const u = sstep(0, 1, t / A); return [SQB.thin * (u + 0.05 * Math.sin(t * 17.8) * Math.sin(Math.PI * u)), SQB.trav * u]; }
+  if (t < A + S) { const u = (t - A) / S; return [SQB.thin * (1 + SQB.sh * Math.sin((t - A) * Math.PI * 2 * 17) * Math.sin(Math.PI * u)), SQB.trav]; }
+  const u = t - A - S;   // springing back: overshoots into a bulge (negative thin) by Wobble, settles
+  const w = Math.exp(-4.2 * u) * Math.cos(Math.PI * 2 * 1.9 * u), sp = w >= 0 ? w : w * SQB.wob * 1.6;
+  return [SQB.thin * sp * (1 - sstep(O - 0.2, O, u)), SQB.trav * Math.max(0, w)];
+}
+function sqUpdate() {
+  const an = sqAnim(), thin = an ? an[0] : SQB.rest ? 0 : SQB.thin,   // after Play it rests at normal until a slider moves
+    where = clamp(SQB.where + (an ? an[1] : 0), 0, 1);
+  const on = (an ? SQB.thin > 0 : thin > 0) && !LONG.n;
+  if ((on || NK.a !== 1) && !PM.built) { pmBuild(); PM.root.visible = PM.on; }   // the shader patch comes with the pushmi-pullyu's build
+  if (!PM.uA) return;
+  if (!on) { SQB.on = false;   // test band off: each neck's squeeze / stretch thickness (or nothing)
+    if (PM.uA) { nkBand(PM.uA, bodyMesh, B); if (PM.on) nkBand(PM.uB, PM.body, PM.bones); else PM.uB.uSqP.value.y = 0; }
+    return; }
+  SQB.on = true; horse.updateMatrixWorld(true); if (PM.on) PM.root.updateMatrixWorld(true);
+  const path = sqPath(), pts = path.map(([b]) => b.getWorldPosition(new V3()));
+  let len = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const l = pts[i].distanceTo(pts[i - 1]); seg.push(l); len += l; }
+  let d = where * len, i = 0; while (i < seg.length - 1 && d > seg[i]) d -= seg[i++];
+  const f = seg[i] > 0 ? clamp(d / seg[i], 0, 1) : 0;
+  _sqC.lerpVectors(pts[i], pts[i + 1], f); _sqD.subVectors(pts[i + 1], pts[i]).normalize();
+  const rad = path[i][1] + (path[i + 1][1] - path[i][1]) * f;
+  for (const [U, mesh] of [[PM.uA, bodyMesh], [PM.uB, PM.body]]) {   // into each mesh's own space
+    _sqM.copy(mesh.matrixWorld).invert();
+    U.uSqC.value.copy(_sqC).applyMatrix4(_sqM); U.uSqD.value.copy(_sqD).transformDirection(_sqM); U.uSqU.value.set(0, 1, 0).transformDirection(_sqM);
+    U.uSqP.value.set(SQB.width / 2, thin, SQB.flat, rad * 1.3);
+  }
+}
+for (const [id, k, fmt] of [['sqIn', 'tin', v => v.toFixed(2) + ' s'], ['sqShT', 'sht', v => v.toFixed(2) + ' s'], ['sqSh', 'sh', v => v.toFixed(2)], ['sqWob', 'wob', v => v.toFixed(2)], ['sqTrav', 'trav', v => v.toFixed(2)], ['sqWhere', 'where', v => v.toFixed(2)], ['sqWidth', 'width', v => v.toFixed(2) + ' m'], ['sqThin', 'thin', v => v.toFixed(2)], ['sqFlat', 'flat', v => v.toFixed(2)]]) {
+  const r = document.getElementById(id), o = document.getElementById(id + 'V');
+  r.addEventListener('input', () => { SQB[k] = +r.value; o.value = fmt(SQB[k]); SQB.rest = false; });
+}
+document.getElementById('sqPlay').addEventListener('click', () => { SQB.loop = false; document.getElementById('sqLoop').classList.remove('on'); SQB.play = 1; SQB.t0 = performance.now(); });
+document.getElementById('sqLoop').addEventListener('click', e => { SQB.loop = !SQB.loop; e.currentTarget.classList.toggle('on', SQB.loop); if (SQB.loop) { SQB.play = 1; SQB.t0 = performance.now(); } });
+// ===== The transitions registry (user, 2026-12-10: same idea later for the horse types' transitions) =====
+// One entry per transition: its name, Dev button (none = fallback only), when it can run, and its start(on) / update(dt)
+// / end() - start may return false when it couldn't run (then nothing is running). pmxStart / pmxUpdate / pmxEnd and the
+// Pushmi-pullyu button only go through this table, so a new transition = a new entry (+ its button in the markup and,
+// if it needs one, its AVAIL rule). Order = button order. fallback: what the Pushmi-pullyu button uses where it can't run.
+// 1.8.16-Recorder (replay Phase 3): a Points cloud's puffs kept for a frame. Only the ones showing (alpha > 0), so a
+// 60 s recording stays small: index, position in mm from where he stands (Int16, +-32 m), fade / shade / size as bytes,
+// the material's size. The back-to-live frame (ex) keeps full copies so coming back is exact. undefined = none showing.
+function recPts(P, ex) {
+  const G = P.geometry, pos = G.attributes.position.array, col = G.attributes.color.array, sz = G.attributes.aSize && G.attributes.aSize.array, n = col.length / 4;
+  if (ex) return { ex: true, pos: pos.slice(), col: col.slice(), sz: sz && sz.slice(), m: P.material.size };
+  let c = 0; for (let i = 0; i < n; i++) if (col[i * 4 + 3] > 0.002) c++;
+  if (!c) return undefined;
+  const o = { i: new Uint16Array(c), p: new Int16Array(c * 3), a: new Uint8Array(c * 2), s: sz ? new Uint8Array(c) : null, m: P.material.size, x: horse.position.x, y: horse.position.y, z: horse.position.z };
+  const q = v => Math.max(-32767, Math.min(32767, Math.round(v * 1000)));
+  for (let i = 0, k = 0; i < n; i++) { if (col[i * 4 + 3] <= 0.002) continue;
+    o.i[k] = i; o.p[k * 3] = q(pos[i * 3] - o.x); o.p[k * 3 + 1] = q(pos[i * 3 + 1] - o.y); o.p[k * 3 + 2] = q(pos[i * 3 + 2] - o.z);
+    o.a[k * 2] = Math.round(col[i * 4 + 3] * 255); o.a[k * 2 + 1] = Math.round(col[i * 4 + 2] * 255); if (sz) o.s[k] = Math.min(255, Math.round(sz[i] * 80)); k++; }
+  return o;
+}
+function showPts(P, d) {
+  const G = P.geometry, pos = G.attributes.position.array, col = G.attributes.color.array, sz = G.attributes.aSize && G.attributes.aSize.array;
+  if (d && d.ex) { pos.set(d.pos); col.set(d.col); if (sz && d.sz) sz.set(d.sz); P.material.size = d.m; }
+  else {
+    for (let i = 3; i < col.length; i += 4) col[i] = 0;
+    if (d) { P.material.size = d.m;
+      for (let k = 0; k < d.i.length; k++) { const i = d.i[k];
+        pos[i * 3] = d.x + d.p[k * 3] / 1000; pos[i * 3 + 1] = d.y + d.p[k * 3 + 1] / 1000; pos[i * 3 + 2] = d.z + d.p[k * 3 + 2] / 1000;
+        col[i * 4] = Math.min(1, d.a[k * 2 + 1] / 255 + 0.02 * !!sz); col[i * 4 + 1] = d.a[k * 2 + 1] / 255 + 0.01 * !!sz; col[i * 4 + 2] = d.a[k * 2 + 1] / 255; col[i * 4 + 3] = d.a[k * 2] / 255;
+        if (sz) sz[i] = d.s[k] / 80; } }
+  }
+  G.attributes.position.needsUpdate = true; G.attributes.color.needsUpdate = true; if (sz) G.attributes.aSize.needsUpdate = true;
+}
+// Record puffs off: Poof is drawn again from its seed and time (exact); Spread's puffs are run again from the start of
+// its run over the recorded frames up to the one shown (each recorded frame's pose and transition state, the same
+// puffs in the same order; 30 frames a second instead of every frame, so they sit a little differently). Stepping
+// forward carries on from the last one worked out.
+function poofRegen(d) {
+  const F = PMX.poof; let D = REC.poofD;
+  if (!D || D.seed !== d.s) D = REC.poofD = pmxPoofSeed({ b: new Float32Array(PMX_PN), j: new Float32Array(PMX_PN * 3), sp: new Float32Array(PMX_PN) }, d.s);
+  pmxPoofDraw(F.P, D, d.t);
+}
+function spRegen(seed) {
+  const live = PMX.sp, n = live.n, fr = REC.frames, at = REC.pos;
+  if (at < 0 || !fr[at]) return;
+  const has = f => f && f.x && f.x.spread && f.x.spread.s === seed && !f.x.spread.i;
+  let a = at; while (a > 0 && has(fr[a - 1])) a--;
+  let Z = REC.spZ, from;
+  const zi = Z && Z.seed === seed && Z.n === n ? fr.indexOf(Z.f) : -1;
+  if (zi >= 0 && fr[zi].id !== Z.id) Z = null;
+  if (Z && zi >= a && zi <= at) from = zi + 1;
+  else {   // start the run again
+    const A = new Float32Array(n * 3), C = new Float32Array(n * 4), S = new Float32Array(n);
+    Z = REC.spZ = { seed, n, f: null, P: { geometry: { attributes: { position: { array: A }, color: { array: C }, aSize: { array: S } } } },
+      v: new Float32Array(n * 3), age: new Float32Array(n).fill(9), life: new Float32Array(n).fill(1), sz: new Float32Array(n), next: 0, acc: 0, live: false, k: 0 };
+    from = a;
+  }
+  if (from <= at) {
+    const keep = recPmx(), w = PM.W;
+    PMX.sp = Z;
+    const run = x => x && x.style === 'spread';
+    for (let j = from; j <= at; j++) {
+      const f = fr[j], C = f.pmx, P = j > a ? fr[j - 1].pmx : null;
+      recApplyObj(f); horse.updateMatrixWorld(true); if (PM.root) PM.root.updateMatrixWorld(true);
+      Object.assign(PMX, C); if (C.pmW !== undefined) PM.W = C.pmW;
+      if (run(C) || run(P)) {   // 60 steps a second like live, the cuts worked out from the transition's time
+        const B = run(P) ? P : { ...C, t: 0, off: 0, lt0: -1, lp: 0 }, t1 = run(C) ? C.t : B.t + f.dt;
+        const m = clamp(Math.round((t1 - B.t) * 60), 1, 8), h = (t1 - B.t) / m; let lt0 = B.lt0;
+        PMX.offMax = B.offMax; PMX.tail = B.tail;
+        for (let k = 1; k <= m; k++) {   // (live puffs a step with the cut from the step before: pmxUpdate ticks, then moves t on)
+          const tt = B.t + h * (k - 1), off = B.offMax * sstep(0, 1, Math.min(1, tt / PMX_SP.body));
+          if (lt0 < 0 && off >= B.legAt) lt0 = tt;
+          const lp = lt0 < 0 ? 0 : Math.min(1, (tt - lt0) / PMX_SP.leg);
+          PMX.off = off; PMX.lp = lp; PMX.lh = PMX_SP.legTop - (PMX_SP.legTop + 0.03) * (1 - (1 - lp) * (1 - lp));
+          PMX.spOn = !(off >= B.offMax - 1e-3 && lp >= 1);
+          pmxSpTick(h);
+        }
+      } else pmxSpTick(j === a ? 1 / REC_FPS : f.dt);   // only drifting
+    }
+    PMX.sp = live; Object.assign(PMX, keep); PM.W = w; Z.f = fr[at]; Z.id = fr[at].id;
+    recApplyObj(fr[at]);   // back to the frame being shown
+  }
+  const G = live.P.geometry, z = Z.P.geometry.attributes;
+  G.attributes.position.array.set(z.position.array); G.attributes.color.array.set(z.color.array); G.attributes.aSize.array.set(z.aSize.array);
+  G.attributes.position.needsUpdate = G.attributes.color.needsUpdate = G.attributes.aSize.needsUpdate = true;
+}
+// REPLAY RULE for every transition here, now and later (P7 replay Phase 5, 1.8.17-Recorder): Dev > Replay must show
+// it exactly as it ran. Everything it shows must be one of:
+//   - an object in the scene (position, rotation, visibility, scale, a set matrix) or a bone - recorded already;
+//     build new objects in "summoning the horse…" (pmPrepare), hidden, not in the middle of the transition;
+//   - a shader value in the recorded list (REC_PU_ONE / recPmU) - add new pushmi uniforms there;
+//   - anything else (a material's opacity, a puff cloud's buffers, a canvas) through this entry's rec(exact) / show(d,
+//     pmx) hooks: rec() returns what to keep this frame (undefined = nothing showing; exact = the back-to-live frame,
+//     keep it at full precision), show() puts it back (d undefined = show its resting state). Keep it small.
+// Never compute what it shows from the live PMX while looking back (REC.pos >= 0: the transition code doesn't run).
+// Random numbers that shape what it shows: from a seed (pmxRndAt / pmxRnd) if it should be made again instead of stored.
+// tests/horse-tests/pmreplay4.js runs every entry here, on and off, and fails if a replayed frame differs from live.
+const PMX_T = {
+  wipe:   { name: 'Ring',          btn: 'pmxWipe',   avail: () => AVAIL.pmxWipe(),   start: pmxRingStart, update: pmxRingUpdate, end: pmxRingEnd, fallback: 'poof',
+            rec: () => PMX.ring && PMX.ring.visible ? PMX.ring.material.opacity : undefined,   // 1.8.16-Recorder (replay Phase 1): the ring's fade
+            show: d => { if (PMX.ring) PMX.ring.material.opacity = d ?? 0; } },
+  rear:   { name: 'Camera',        btn: 'pmxRear',   avail: () => AVAIL.pmxOk(),     start: pmxRearStart, update: pmxRearUpdate },
+  spread: { name: 'Magic',         btn: 'pmxSpread', avail: () => AVAIL.pmxSpread(), start: pmxSpStart,   update: pmxSpUpdate,   end: pmxSpEnd,   fallback: 'poof',
+            rec: ex => !PMX.sp ? undefined : ex || REC.puffs ? recPts(PMX.sp.P, ex) : PMX.sp.live || PMX.spOn ? { s: PMX.sp.seed } : undefined,
+            show: d => { if (!PMX.sp) return; if (d && d.s !== undefined && !d.i) spRegen(d.s); else showPts(PMX.sp.P, d); } },   // 1.8.16-Recorder (replay Phase 3): the puffs
+  pinch:  { name: 'Pinch',         btn: 'pmxPinch',  avail: () => AVAIL.pmxPinch(),  start: on => pmxPinchStart(on), update: pmxPinchUpdate, end: pmxPinchEnd, fallback: 'poof' },
+  poof:   { name: 'Poof',          btn: null,        avail: () => AVAIL.pmxOk(),     start: () => pmxPoof(), update: pmxPoofUpdate,
+            rec: ex => !PMX.poof ? undefined : ex || REC.puffs ? recPts(PMX.poof.P, ex) : PMX.poof.t >= 0 ? { s: PMX.poof.seed, t: PMX.poof.t } : undefined,
+            show: d => { if (!PMX.poof) return; if (d && d.s !== undefined && !d.i) poofRegen(d); else showPts(PMX.poof.P, d); } },   // fallback only (Spread replaced its button)
+};
+// The Pushmi-pullyu button uses a transition too (user, 2026-12-10): Ring by default; pressing a transition's Dev button
+// makes it the button's transition (marked on). Where it can't run it uses its fallback (Poof), then an instant swap.
+PMX.def = 'wipe';
+function pmxSetDef(s) { PMX.def = s; for (const k in PMX_T) if (PMX_T[k].btn) document.getElementById(PMX_T[k].btn).classList.toggle('on', PMX.pick === 'last' && k === s); }
+function pmxToggle() {   // the Pushmi-pullyu button
+  if (PMX.style || PMX.preparing) return;
+  const d = PMX.pick === 'odds' ? pmxOddsPick(!PM.on) : PMX.def;   // 1.8.22-Pushmi: random by the odds graphs (Dev)
+  const T = PMX_T[d], s = T.avail() || !T.fallback ? d : T.fallback;
+  if (AVAIL.pmxOk()) pmxStart(s); else pmSet(!PM.on);
+}
+for (const [s, T] of Object.entries(PMX_T)) if (T.btn)
+  document.getElementById(T.btn).addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio(); pmxSetDef(s); pmxStart(s); });
+// ----- Odds (1.8.22-Pushmi, user 2026-12-10): how often the Pushmi-pullyu button picks each transition, 1 -> 2 and 2 -> 1 -----
+// Two bar graphs in Dev > Pushmi transitions. Whole percents, always 100. Drag a bar = set it, the others share the rest in
+// proportion; drag the handle between two bars = move odds between those two. Sorted most-often-left on letting go.
+PMX.pick = 'odds';
+const PMX_ODDS_DEF = { rear: 10, wipe: 30, pinch: 30, spread: 30 };   // Camera 10%, the rest share 90% equally (user)
+const PMX_ODDS = { on: null, off: null }, PMX_ODDS_KEY = 'horseTurnsPmxOdds';
+const pmxOddsName = (k, on) => k === 'pinch' ? (on ? 'Pop' : 'Squeeze') : PMX_T[k].name;
+function pmxOddsSorted(o) { return Object.keys(o).sort((a, b) => o[b] - o[a] || Object.keys(PMX_ODDS_DEF).indexOf(a) - Object.keys(PMX_ODDS_DEF).indexOf(b)); }
+function pmxOddsLoad() {
+  let j = null; try { j = JSON.parse(localStorage.getItem(PMX_ODDS_KEY)); } catch (e) {}
+  for (const d of ['on', 'off']) {
+    const o = Object.assign({}, PMX_ODDS_DEF), g = j && j[d];
+    if (g && Object.keys(PMX_ODDS_DEF).every(k => Number.isInteger(g[k]) && g[k] >= 0) && Object.values(g).reduce((a, b) => a + b, 0) === 100) Object.assign(o, g);
+    PMX_ODDS[d] = { o, order: pmxOddsSorted(o) };
+  }
+}
+function pmxOddsSave() { try { localStorage.setItem(PMX_ODDS_KEY, JSON.stringify({ on: PMX_ODDS.on.o, off: PMX_ODDS.off.o })); } catch (e) {} }
+function pmxOddsPick(on) {
+  const o = PMX_ODDS[on ? 'on' : 'off'].o; let r = Math.random() * 100;
+  for (const k of Object.keys(o)) { if (o[k] <= 0) continue; r -= o[k]; if (r < 0) return k; }
+  return 'rear';
+}
+function pmxOddsSet(o, k, v) {   // bar k to v%; the others share 100 - v keeping their sizes to each other (whole percents, largest remainder)
+  v = clamp(Math.round(v), 0, 100); const rest = Object.keys(o).filter(x => x !== k);
+  const old = rest.reduce((a, x) => a + o[x], 0), left = 100 - v;
+  const raw = rest.map(x => old > 0 ? o[x] * left / old : left / rest.length), fl = raw.map(Math.floor);
+  let extra = left - fl.reduce((a, b) => a + b, 0);
+  raw.map((r, i) => [r - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (extra > 0) { fl[i]++; extra--; } });
+  o[k] = v; rest.forEach((x, i) => { o[x] = fl[i]; });
+}
+function pmxOddsBuild(d) {
+  const el = document.getElementById(d === 'on' ? 'pmOdds12' : 'pmOdds21'), on = d === 'on', S = PMX_ODDS[d];
+  el.innerHTML = `<h4>${on ? '1 → 2 (one head to two)' : '2 → 1 (two heads to one)'}</h4><div class="bars"></div><div class="names"></div>`;
+  const bars = el.querySelector('.bars'), names = el.querySelector('.names');
+  const draw = () => {
+    bars.innerHTML = ''; names.innerHTML = '';
+    S.order.forEach((k, i) => {
+      if (i) { const g = document.createElement('div'); g.className = 'gap'; g.dataset.a = S.order[i - 1]; g.dataset.b = k; g.innerHTML = '<span>⇆</span>'; bars.append(g);
+        names.append(document.createElement('em')); }
+      const b = document.createElement('div'); b.className = 'bar'; b.dataset.k = k;
+      b.innerHTML = `<b>${S.o[k]}%</b><i style="height:${S.o[k] * 0.86}px"></i>`; bars.append(b);   // 100% = 86 px (the bars area is 120 px, the label on top)
+      const n = document.createElement('span'); n.textContent = pmxOddsName(k, on); names.append(n);
+    });
+  };
+  const upd = () => { for (const b of bars.querySelectorAll('.bar')) { const v = S.o[b.dataset.k]; b.firstChild.textContent = v + '%'; b.lastChild.style.height = v * 0.86 + 'px'; } };
+  let drag = null;
+  bars.addEventListener('pointerdown', e => {
+    const g = e.target.closest('.gap'), b = e.target.closest('.bar'); if (!g && !b) return;
+    e.preventDefault(); bars.setPointerCapture(e.pointerId);
+    drag = g ? { g, x: e.clientX, a: S.o[g.dataset.a], b: S.o[g.dataset.b] } : { b };
+    (g || b).classList.add('drag'); move(e);
+  });
+  const move = e => {
+    if (!drag) return;
+    if (drag.g) {   // toward a bar takes from it: right = the right bar gives to the left one
+      const n = Math.round((e.clientX - drag.x) / 3), sum = drag.a + drag.b, a = clamp(drag.a + n, 0, sum);
+      S.o[drag.g.dataset.a] = a; S.o[drag.g.dataset.b] = sum - a;
+    } else {
+      const r = drag.b.getBoundingClientRect(); pmxOddsSet(S.o, drag.b.dataset.k, (r.bottom - e.clientY) / 0.86);
+    }
+    upd();
+  };
+  bars.addEventListener('pointermove', move);
+  const end = () => { if (!drag) return; drag = null; S.order = pmxOddsSorted(S.o); draw(); pmxOddsSave(); };
+  bars.addEventListener('pointerup', end); bars.addEventListener('pointercancel', end); bars.addEventListener('lostpointercapture', end);
+  S.draw = draw; draw();
+}
+pmxOddsLoad(); pmxOddsBuild('on'); pmxOddsBuild('off');
+document.getElementById('pmOddsReset').addEventListener('click', () => {
+  for (const d of ['on', 'off']) { PMX_ODDS[d].o = Object.assign({}, PMX_ODDS_DEF); PMX_ODDS[d].order = pmxOddsSorted(PMX_ODDS[d].o); PMX_ODDS[d].draw(); }
+  pmxOddsSave();
+});
+document.querySelectorAll('[data-pmpick]').forEach(b => b.addEventListener('click', () => { PMX.pick = b.dataset.pmpick;
+  document.querySelectorAll('[data-pmpick]').forEach(x => x.classList.toggle('on', x === b)); pmxSetDef(PMX.def); }));
+pmxSetDef('wipe');
+{ const r = document.getElementById('pmxSpn'), v = document.getElementById('pmxSpnV'); r.addEventListener('input', () => { PMX.spn = +r.value; v.value = r.value; }); }
+window.pmx = { PMX_PIN, PMX_T, NK, SQB, sqUpdate, PMX, PMX_ODDS, oddsPick: pmxOddsPick, start: pmxStart, update: pmxUpdate, toggle: pmxToggle, setDef: pmxSetDef };
 // ===== end of Pushmi-pullyu transitions =====
 // the waist cut in a material's shader: drop the trunk on the far side of the plane (uPmClip: xyz normal, w constant,
 // world space), keep anything that is mostly leg. u: share the uniform of another material (depth for shadows)
@@ -3159,12 +4033,21 @@ vec3 pmColour(vec3 col, vec3 p, float legW) {   // near the cut: the painted col
   vec3 sm = texture2D(uPmCol2, vec2((fx + 0.5) / ${PM_SMOOTH.N.toFixed(1)}, (fa) / ${PM_SMOOTH.NA.toFixed(1)})).rgb;
   return mix(col, sm, near);
 }
-uniform float uPmRound, uPmLegIn, uPmMeme, uPmTint;
-uniform vec3 uPmLegCol;
+uniform float uPmRound, uPmLegIn, uPmMeme, uPmTint, uPmShr, uPmSlide;
 float pmTw() {   // how far this vertex goes over to the smooth shoulder outline (P6)
   float xe = mix(0.8, 1.05, 1.0 - smoothstep(0.85, 1.2, position.y)); float sx = smoothstep(0.15, 0.32, position.x) * (1.0 - smoothstep(xe, xe + 0.25, position.x)) * (1.0 - smoothstep(1.25, 1.55, position.y));   // (user: from the front it was half done) all of the chest front
-  return max(uPmLegIn * max(sx, smoothstep(0.3, 0.5, aLegW)), uPmMeme * sx * (1.0 - smoothstep(0.85, 0.95, aLegW)));   // standing pair: its skin and upper leg go in, only the lower leg comes out of the belly
+  return max(uPmLegIn * max(sx, smoothstep(0.3, 0.5, aLegW)), uPmMeme * sx * max(1.0 - smoothstep(0.85, 0.95, aLegW), smoothstep(0.84, 0.94, position.y)));   // 1.8.8-Backing (user's shots: the 'tongue'): the standing pair's elbow (rest y 0.92) goes in with the rest, only the forearm down comes out of the belly   // standing pair: its skin and upper leg go in, only the lower leg comes out of the belly
 }
+// 1.8.8-Backing (user's shots, 2026-12-09: dark streaks on his side while the legs go in): shadows are drawn from the
+// body's far (back) faces, so leg parts hidden inside the trunk still shadowed the skin above them. 1 = this leg vertex is
+// up inside the body now (a pair shrinks about its shoulder joint, rest y 1.17: it is inside above y = 1.17 - 0.29 / scale),
+// or tucked; the shadow pass leaves it out
+float pmHide() {
+  if (aLegW < 0.12 || position.x < 0.15 || uPmW > 100.0) return 0.0;
+  float thr = (uPmShr < 0.999 || uPmMeme > 0.0 || uPmLegIn > 0.0) ? 1.17 - 0.29 / max(uPmShr, 0.01) : 9.0;
+  return max(smoothstep(0.5, 0.7, aLegW) * step(thr, position.y), step(0.04, pmTw() * smoothstep(0.12, 0.4, aLegW)));   // legs up inside him, and anything the tuck pulled in
+}
+uniform vec3 uPmLegCol;
 // 1.8.8-Backing (user's Shape view shots, 2026-12-09: dents round the tucked shoulders, the chest / neck base sticking out
 // like a narrow pillar; "the body should be like, round"): the outline used to take its width from his trunk with the
 // shoulders left out (they carry leg weight), so in front of the girth it was only ~30 cm wide, clamped to that from x 0.8
@@ -3200,7 +4083,7 @@ vec3 pmTuck(vec3 p, float lw) {   // P6: a round trunk outline round the shoulde
   vec3 sk = vec3(p.x <= PM_TK_XB ? p.x : PM_TK_XB + qs.x * PM_TK_A, c + qs.y * ry, qs.z * rz);
   if (lg <= 0.0) return sk;
   vec2 d = q.yz / max(length(q.yz), 1e-4) * 0.45;   // leg parts: as before, sideways only, well inside the outline
-  return mix(sk, vec3(p.x, c + d.x * ry, d.y * rz), lg);
+  return mix(sk, vec3(p.x - uPmSlide * smoothstep(0.5, 0.8, lw), c + d.x * ry, d.y * rz), lg);   // (1.8.8-Backing: and slid toward the waist with the standing pair's leg, so the stretch from a tucked elbow to its forearm stays inside - it was the 'tongue')
 }
 vec3 pmRound(vec3 p, float legW) {   // P6 (user, 2026-12-09): his trunk gets rounder as the first pair goes up, before the last pair does
   if (uPmRound <= 0.0 || legW >= 0.5 || uPmW > 100.0) return p;
@@ -3296,25 +4179,48 @@ vec4 pmFold() {
   float irr = 0.55 + 0.45 * sin(dot(vPmW, pmSide()) * 23.0 + vPmW.y * 17.0 + floor(ph / 6.2832) * 1.7);   // folds die out and pick up round the body, like real skin
   return vec4(clamp(uPmFx, 0.0, 1.5) * k * irr, clamp(-uPmFx, 0.0, 1.5) * k, ph, 0.0);
 }`;
+// Squeeze band (user, 2026-12-10, pushmi-pullyu.html; roadmap P7 Pinch step 1 / P6 step 3): thins the body or a
+// neck round its middle line, in the vertex shader after skinning. uSqC / uSqD: the band's middle and the line's
+// direction, uSqU: up (all in the mesh's own space), uSqP: x half width along the line, y how thin (0 = off, 1 = to a
+// line), z flatten (squeezes side to side more, like a real neck), w reach from the middle line (parts further out,
+// e.g. the chest round the base of the neck, are left alone). Skin folds / shading where it squeezes.
+function pmSqPatch(sh, u) {
+  sh.uniforms.uSqC = u.uSqC; sh.uniforms.uSqD = u.uSqD; sh.uniforms.uSqU = u.uSqU; sh.uniforms.uSqP = u.uSqP;
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSqC, uSqD, uSqU;\nuniform vec4 uSqP;\nvarying vec2 vSq;')
+    .replace('#include <project_vertex>', `vSq = vec2(0.0);
+  if (uSqP.y != 0.0) { vec3 q = transformed - uSqC; float a = dot(q, uSqD); vec3 rv = q - a * uSqD; float r = length(rv);
+    float w = (1.0 - smoothstep(0.0, uSqP.x, abs(a))) * (1.0 - smoothstep(uSqP.w, uSqP.w * 1.35, r));
+    float k = 1.0 - uSqP.y * w; vec3 sv = normalize(cross(uSqD, uSqU) + 1e-5); float sc = dot(rv, sv);
+    rv = (rv - sc * sv) * k + sv * sc * k * (1.0 - 0.45 * uSqP.z * w);
+    transformed = uSqC + a * uSqD + rv; vSq = vec2(abs(uSqP.y) * w, a); }
+#include <project_vertex>`);
+  if (sh.fragmentShader.includes('#include <color_fragment>'))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSq;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= 1.0 - 0.16 * vSq.x - 0.08 * vSq.x * smoothstep(0.3, 1.0, sin(vSq.y * 95.0));   // squeeze band: shade and folds');
+}
 function pmClipPatch(mat, u) {
-  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound, uPmLegIn: { value: 0 }, uPmMeme: { value: 0 }, uPmTint: { value: 0 }, uPmLegFx: { value: 0 } };
+  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound, uPmLegIn: { value: 0 }, uPmMeme: { value: 0 }, uPmTint: { value: 0 }, uPmLegFx: { value: 0 }, uPmShr: { value: 1 }, uPmSlide: { value: 0 },
+    uPmClip2: { value: new THREE.Vector4(0, 0, 0, -1) }, uPmAnd: { value: 0 }, uPmAll: { value: 0 },
+    uPmLegCut: { value: new THREE.Vector4(0, 1, 0, 0) }, uPmLegZone: { value: new THREE.Vector4(0, 0, 0, -1) }, uPmLegMode: { value: 0 },
+    uSqC: { value: new V3() }, uSqD: { value: new V3(1, 0, 0) }, uSqU: { value: new V3(0, 1, 0) }, uSqP: { value: new THREE.Vector4(0.2, 0, 0, 0.4) } };   // squeeze band (default: thin 0 = no effect)   // Spread transition: a level cut down the legs (default: no effect)   // Ring transition: a second plane (default: no effect)
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmTk = PM_SMOOTH.TK.u; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmTint = u.uPmTint; sh.uniforms.uPmLegFx = u.uPmLegFx; sh.uniforms.uPmLegCol = PM_SMOOTH.uLegCol; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2;
+  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmTk = PM_SMOOTH.TK.u; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmTint = u.uPmTint; sh.uniforms.uPmShr = u.uPmShr; sh.uniforms.uPmSlide = u.uPmSlide; sh.uniforms.uPmLegFx = u.uPmLegFx; sh.uniforms.uPmLegCol = PM_SMOOTH.uLegCol; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2; sh.uniforms.uPmClip2 = u.uPmClip2; sh.uniforms.uPmAnd = u.uPmAnd; sh.uniforms.uPmAll = u.uPmAll; sh.uniforms.uPmLegCut = u.uPmLegCut; sh.uniforms.uPmLegZone = u.uPmLegZone; sh.uniforms.uPmLegMode = u.uPmLegMode;
     // the coat's hair grain comes from the rest position, which the clone mirrors about the cut, so the grain reflected
     // there. The clone's grain now carries on from his (his frame continued past the cut: x -> 2W - x, z -> -z)
     if (sh.vertexShader.includes('vRest = position;')) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  if (uPmSide > 0.5 && uPmW < 100.0) vRest = vec3(2.0 * uPmW - vRest.x, vRest.y, -vRest.z);');
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLegW;\nvarying float vLegW;\nvarying vec3 vPmW;\n' + PM_SMOOTH.glsl)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLegW;\nvarying float vLegW, vPmHide;\nvarying vec3 vPmW;\n' + PM_SMOOTH.glsl)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  { float pu = (position.x - uPmW) / PM_SD; if (pu < 1.0 && pu > -1.0 && aLegW < 0.5) { objectNormal.x *= mix(1.0, clamp(pu, 0.0, 1.0), 1.0 - 2.0 * aLegW); objectNormal = normalize(objectNormal); } }')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = pmSmooth(transformed, aLegW);\n#ifdef USE_SKINNING\n  vec3 pmRest = pmRound(transformed, aLegW); transformed = pmRest;   // the body only (ears / eyes share the coat but sit in their bone\'s own space)\n#endif')
       .replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\n#ifdef USE_SKINNING\n  if ((uPmLegIn > 0.0 || uPmMeme > 0.0) && position.x > 0.15) { float tn = pmTw() * pmTuckNW(position, aLegW); if (tn > 0.0) objectNormal = normalize(mix(objectNormal, (bindMatrixInverse * getBoneMatrix(' + boneIndex.chest.toFixed(1) + ') * bindMatrix * vec4(pmTuckN(position), 0.0)).xyz, tn)); }\n#endif')
       .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n#ifdef USE_SKINNING\n  if ((uPmLegIn > 0.0 || uPmMeme > 0.0) && position.x > 0.15) {   // folded pair: its leg / shoulder vertices ride the chest bone, tucked inside the trunk\n    vec4 pc = bindMatrixInverse * getBoneMatrix(' + boneIndex.chest.toFixed(1) + ') * bindMatrix * vec4(pmRound(pmTuck(pmRest, aLegW), 0.0), 1.0);\n    float tw = pmTw();   // folded pair: legs in + skin smoothed; standing pair: only its skin smoothed\n    transformed = mix(transformed, pc.xyz, tw);\n  }\n#endif')
       .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\n  vColor.rgb = pmColour(vColor.rgb, position, aLegW);\n  if (uPmTint > 0.0) { float dz = abs(position.z) - 0.16, dxx = position.x - 0.53; vec3 P = pmProf(position.x);   // P6: the leg colour shows on the skin where the leg will come out\n    float spot = (1.0 - smoothstep(0.06, 0.2, length(vec2(dxx, dz)))) * (1.0 - smoothstep(0.5 * (P.x + P.y), P.x, position.y));\n    vColor.rgb = mix(vColor.rgb, uPmLegCol, uPmTint * spot); }\n#endif')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvLegW = aLegW; vPmW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip;\nvarying float vLegW;\nvarying vec3 vPmW;\n' + PM_FOLD_GLSL)
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvLegW = aLegW; vPmW = (modelMatrix * vec4(transformed, 1.0)).xyz; vPmHide = pmHide();');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip, uPmClip2, uPmLegCut, uPmLegZone;\nuniform float uPmAnd, uPmAll, uPmLegMode;\nvarying float vLegW, vPmHide;\nvarying vec3 vPmW;\n' + PM_FOLD_GLSL)
       .replace('#include <color_fragment>', '#include <color_fragment>\n  { vec4 pf = pmFold(); diffuseColor.rgb *= (1.0 - pf.x * 0.2 * pow(0.5 + 0.5 * sin(pf.z), 3.0)) * (1.0 + 0.05 * pf.y)\n      * (1.0 - pf.y * 0.07 * smoothstep(0.55, 1.0, sin(dot(vPmW, pmSide()) * 150.0 + vPmW.y * 150.0))); }')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  { vec4 pf = pmFold(); roughnessFactor *= 1.0 - 0.35 * pf.y + 0.1 * pf.x; }')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  { vec4 pf = pmFold(); if (pf.x > 0.0) normal = normalize(normal + normalize((viewMatrix * vec4(uPmClip.xyz, 0.0)).xyz) * pf.x * 0.6 * cos(pf.z)); }')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vLegW < 0.5 && dot(uPmClip.xyz, vPmW) + uPmClip.w < 0.0) discard;'); };
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vLegW < 0.5 || uPmAll > 0.5) { bool o1 = dot(uPmClip.xyz, vPmW) + uPmClip.w < 0.0, o2 = dot(uPmClip2.xyz, vPmW) + uPmClip2.w < 0.0;   // Ring: and = drop outside either plane, else drop outside both\n    if (uPmAnd > 0.5 ? (o1 || o2) : (o1 && o2)) discard; }\n  if (vLegW >= 0.5 && uPmLegMode > 0.5 && dot(uPmLegZone.xyz, vPmW) + uPmLegZone.w > 0.0) { bool lo = dot(uPmLegCut.xyz, vPmW) + uPmLegCut.w < 0.0;   // Spread: legs behind the waist cut level - 1 keeps below, 2 above\n    if (uPmLegMode < 1.5 ? !lo : lo) discard; }' + (mat.isMeshDepthMaterial ? '\n  if (vPmHide > 0.05) discard;   // shadow pass: leg parts up inside his body cast nothing' : '')); };
+  { const ob2 = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { ob2(sh, r); pmSqPatch(sh, u); }; }
   mat.customProgramCacheKey = () => (k0 ? k0.call(mat) : '') + '|pmclip';
   mat.needsUpdate = true;
   return u;
@@ -3334,7 +4240,7 @@ function pmRevMat() {
 // end - the picture is the same, only which head leads changes. Hooves stay where they are (planted spots swapped
 // between the two front pairs), the stride restarts from a stand and he sets off toward the new leading head. With
 // body sections the path is turned round too, so the line now trails behind the new leader.
-function pmFlip() {
+function pmFlip(why) {   // why: what changed the lead ('180', 'decide', ...) - see PM_RIDE_BACK
   if (!PM.built || longBusy) return;
   cancelTurn(); if (CORNER.H) endCorner('cancel');
   horse.updateMatrixWorld(true); PM.root.updateMatrixWorld(true);
@@ -3357,9 +4263,10 @@ function pmFlip() {
   PM.legs.forEach((L, j) => { L.lock.copy(mine[j === 0 ? front.findIndex(l => l.s > 0) : front.findIndex(l => l.s < 0)].lock); L.lock.y = 0; L.stance = true; L.sw = 0; L.init = true; });
   for (const L of legs) if (!L.front) { homeWorld(L, L.lock); L.stance = true; L.sw = 0; }
   if (long) { LONG.path.length = 0; for (const p of pathNew) LONG.path.push(p); BRAIN.t0 = state.time; }
-  // the rider keeps his end: his saddle goes with whichever body is that end now
-  PM.riderBack = !PM.riderBack; pmTack();
+  // the rider faces the new lead, or keeps his end and rides backwards if this lead change is an exception (PM_RIDE_BACK)
+  PM.riderBack = PM_RIDE_BACK[why] ? !PM.riderBack : false; pmTack();
   state.idle = false;
+  pmCamFlip(Math.hypot(state.x - horse.position.x, state.z - horse.position.z));   // (horse.position is still the old end here)
 }
 function pmSpring(dt) {
   const r = LONG.n > 0 || dt <= 0 ? 0 : clamp((PM.W - PM.Wprev) / dt / PM_RATE, -1.5, 1.5), K = 70, C = 2 * 0.35 * Math.sqrt(K);
@@ -3403,7 +4310,7 @@ function pmLegsIn() {
   PM.hzC = hz(PM.hzC, PM.shC); PM.hzH = hz(PM.hzH, PM.shH);
   const hb = (z, sh) => Math.min(z / Math.max(sh, 0.001), 1000) * sstep(0.0, 0.03, sh);
   PM.hfC = hb(PM.hzC, PM.shC); PM.hfH = hb(PM.hzH, PM.shH);
-  if (PM.uA) { PM.uA.uPmTint.value = tint(eH); PM.uB.uPmTint.value = tint(eC); }
+  if (PM.uA) { PM.uA.uPmTint.value = tint(eH); PM.uB.uPmTint.value = tint(eC); PM.uA.uPmShr.value = PM.shH; PM.uB.uPmShr.value = PM.shC; }
   {   // leg ripple: how fast each pair is going in (+) / coming out (-), eased
     const rH = clamp(((PM.shHp ?? PM.shH) - PM.shH) / Math.max(dt_pm, 1e-3), -1.5, 1.5), rC = clamp(((PM.shCp ?? PM.shC) - PM.shC) / Math.max(dt_pm, 1e-3), -1.5, 1.5);
     PM.shHp = PM.shH; PM.shCp = PM.shC;
@@ -3417,6 +4324,7 @@ function pmLegsIn() {
   PM.memeC = PM.first === 'front' ? meme : 0; PM.memeH = PM.first === 'front' ? 0 : meme;
   const sl = Math.max(0, PM_SHOULDER_X - PM.W) * PM_SLIDE;   // (user's mockup, 2026-12-09: straight legs down from the middle of the belly) the whole leg slides to the waist
   for (const L of legs) if (L.front) L.slide = sl * PM.memeH; for (const L of PM.legs) L.slide = sl * PM.memeC;
+  if (PM.uA) { PM.uA.uPmSlide.value = sl * PM.memeH; PM.uB.uPmSlide.value = sl * PM.memeC; }
   PM_SMOOTH.uRound.value = e1;
   // (user, 2026-12-09: it felt unbalanced) the hooves stay where they are and his whole body glides along over them
   // until the waist is right above the standing pair (their legs, slid to the waist, then come straight down)
@@ -3480,10 +4388,38 @@ function pmTiltM(m) {   // the sink / tip as one matrix in horse space: about th
 const _ptR3 = new THREE.Matrix4(), _ptR = new THREE.Matrix4(), _ptR2 = new THREE.Matrix4();
 function pmTackOff() { if (RF.mode !== 'seated') rfSnapSeat(); RF.pendingOff = false; if (FEED.t >= 0) endFeed(); state.ridden = false; tackBtn.textContent = '+ Add rider'; tackBtn.classList.remove('on'); setTack(false); }
 function pmTackBack() { state.ridden = true; tackBtn.textContent = 'Delete rider'; tackBtn.classList.add('on'); setTack(true); }
-function pmTack() {   // the saddle (and rider) on the end he got on: his own body, or the clone's after an odd number of lead switches
+// ===== Ends: the ONE place that says which end is which (user, 2026-12-10) =====
+// Rules: the leading end is always his own body (B.*: pmFlip moves him to the other end, the clone takes his old one);
+// the rider faces the leading end, EXCEPT where a lead change is listed in PM_RIDE_BACK (user, 2026-12-10: "180 is one
+// of the few exceptions where he can ride backwards; the system can easily add more exceptions") - then he keeps his
+// end and rides backwards. Let the rider decide! also puts him on the back end, one frame at a time. Anything tied to an end (saddle, reins / bit rings, the apple's mouth, which legs go up first,
+// the camera) asks pmEnd() instead of using B.* or PM.bones.* directly. pmEnd('lead' | 'back' | 'rider').
+// Lead changes where the rider keeps his end (rides backwards) instead of moving to the new lead. Add a reason here
+// (and pass it to pmFlip) to make another exception.
+const PM_RIDE_BACK = { '180': true };
+function pmEnd(which) {
+  const back = PM.on && PM.built && (which === 'back' || (which === 'rider' && PM.riderBack));
+  return back ? { back: true, body: PM.bones.body, head: PM.bones.head, root: PM.root } : { back: false, body: B.body, head: B.head, root: horse };
+}
+function pmTack() {   // the saddle (and rider) and the bit rings go on the rider's end (pmEnd('rider'))
   if (typeof tack === 'undefined' || !tack) return;
-  const want = PM.on && PM.riderBack && PM.built ? PM.bones.body : B.body;
-  if (tack.parent !== want) want.add(tack);
+  const E = pmEnd('rider');
+  if (tack.parent !== E.body) E.body.add(tack);
+  // 1.8.23-Pushmi (user, 2026-12-10: the reins didn't flicker with him on Let the rider decide!): the bit rings (the
+  // reins' far ends) go on the head the rider faces - the clone's head is the same bone turned round, so the same local
+  // spot. The apple's mouth (FEED.mouth) stays on B.head = pmEnd('lead').head: the rider is always on the lead now, and
+  // the feeding neck IK bends his own neck bones (moving it to the clone for decide's one-frame flips would fight that)
+  for (const m of bitMk) if (m.parent !== E.head) E.head.add(m);
+}
+function pmReinsAfter() {   // the bits are on the back head when the rider sits that end; it's posed in pmUpdate, after updateTack drew the reins
+  if (PM.reinsDirty || (PM.on && PM.riderBack)) { PM.reinsDirty = false; drawReins(); }
+}
+// 1.8.24-Pushmi (user, 2026-12-10): where the rider faces when he stops flickering is the way the horse faces - if he
+// stopped on the back head's end, that head takes the lead (pmFlip: he moves to that end, the rider stays put on it).
+function pmDecideStop() {
+  if (!PM.decide) return;
+  PM.decide = false; const b = document.getElementById('pmDecide'); if (b) b.classList.remove('on');
+  if (PM.riderBack && PM.on && PM.built && !longBusy) { const v = state.v, g = state.gait; pmFlip('decide'); if (g > 0) state.v = v; }   // already walking off: keep his speed
 }
 function pmUpdate(dt) {
   if (!PM.on) return;
@@ -3495,8 +4431,8 @@ function pmUpdate(dt) {
   PM.jogE = damp(PM.jogE || 0, PM.jog, 6, dt);
   if (!PM.jog && !(LONG.n > 0 || longBusy) && Math.abs(PM.jogE) > 1e-3) { PM.K = clamp(PM.K - PM.jogE * PM_RATE * dt, PM.Wmin, PM.Wmax + PM_QLEN); PM.W = Math.min(PM.K, PM.Wmax); }   // easing out after letting go
   if (PM.decide) {   // P5 joke (user): four legs only - six or more and he's definitely on a side
-    if (LONG.n > 0 || longBusy || !riderAdded || !PM.built || Math.abs(state.v) >= 0.05) { PM.decide = false; const b = document.getElementById('pmDecide'); if (b) b.classList.remove('on'); }
-    else { PM.riderBack = !PM.riderBack; pmTack(); }
+    if (LONG.n > 0 || longBusy || !riderAdded || !PM.built || Math.abs(state.v) >= 0.05) pmDecideStop();
+    else { PM.riderBack = !PM.riderBack; pmTack(); PM.reinsDirty = true; }
   }
   if (PM.jog) {   // right = apart. Short: the waist moves. Past the stretch end (or with sections): a section snaps in / out
     const long = LONG.n > 0 || longBusy;
@@ -5404,7 +6340,8 @@ function updateLong(dt) {
     const PE = SKIN.pieces[LONG.n + 1];
     if (PE) { const d = _cp.distanceTo(_pb.set(_pa.x, _jw.y, _pa.z)), lod = !LONG.lod ? 0 : d < 7 ? 0 : d < 16 ? 1 : 2; setPieceLod(PE, lod, LONG.farShadow || lod === 0); }
   }
-  pmUpdate(dt);   // 1.8.8-Pushmi: the back head goes where his hindquarters are now
+  pmUpdate(dt); pmReinsAfter();   // 1.8.23-Pushmi: reins redrawn once the back head is posed / after a lead flip
+  // (above) 1.8.8-Pushmi: the back head goes where his hindquarters are now
 }
 
 /* ───────────────────────────── cart (two wheels, shafts, full of apples) ───────────────────────────── */
@@ -5796,7 +6733,7 @@ function updateHorse(dt) {
   if (oF > 0 || oH > 0) { poseTrunk(); horse.updateMatrixWorld(true); solveAllLegs(); }
   for (const u of hairU) { u.uTime.value = state.time; u.uWind.value = state.wind; u.uStrand.value = HAIR.on ? HAIR.strand : 0; u.uGust.value = HAIR.gust; }
   updateTack(dt);
-  if (!LONG.n) pmUpdate(dt);   // 1.8.8-Pushmi (with body sections: at the end of updateLong, after his hindquarters are placed)
+  if (!LONG.n) { pmUpdate(dt); pmReinsAfter(); }   // 1.8.8-Pushmi (with body sections: at the end of updateLong, after his hindquarters are placed); 1.8.23-Pushmi: reins redrawn once the back head is posed / after a lead flip
 }
 
 /* ───────────────────────────── sound ───────────────────────────── */
@@ -5911,7 +6848,7 @@ const Q = Math.PI / 2, turnBtns = { '1': 'tL', '-1': 'tR', '2': 'tU', '3': 'tK' 
 // otherwise the nearest main direction that way).
 function turnBy(dir) {          // 1 = left 90, -1 = right 90, 2 = turn around
   if (state.rear >= 0 || state.pendingRear) return;
-  if (dir === 2 && PM.on) { pmFlip(); return; }   // 1.8.8-Pushmi P2 (user): 180 hands the lead to the other head
+  if (dir === 2 && PM.on) { pmFlip('180'); return; }   // 1.8.8-Pushmi P2 (user): 180 hands the lead to the other head
   if (state.turnTo !== null && state.turnDir === dir && state.spookT < 0) { cancelTurn(); return; }   // press the lit button again to call the turn off
   if (CORNER.H) { const same = state.turnDir === dir; endCorner('cancel'); if (same) return; }   // 1.7.10-Long
   if (dir === 2 && cornerWanted()) { startCorner(false); return; }
@@ -6020,6 +6957,7 @@ document.getElementById('scGallop').addEventListener('click', () => sceneGo('gal
 document.getElementById('scStuck').addEventListener('click', () => sceneGo('stuck'));
 for (const [id, k] of [['scEight', 'eight'], ['scStack3', 'stack3'], ['scStack4', 'stack4']]) document.getElementById(id).addEventListener('click', () => sceneGo(k));
 document.getElementById('crossB').addEventListener('click', e => { CORNER.slow = !CORNER.slow; e.currentTarget.classList.toggle('on', CORNER.slow); e.currentTarget.textContent = CORNER.slow ? 'Slow down' : 'Keep going'; });
+document.querySelectorAll('[data-pmcam]').forEach(b => b.addEventListener('click', () => { PMC.mode = b.dataset.pmcam; if (PMC.mode === 'snap') { PMC.fly = null; } document.querySelectorAll('[data-pmcam]').forEach(x => x.classList.toggle('on', x === b)); }));
 for (const [attr, key] of [['scstop', 'stop'], ['scgap', 'gap'], ['scang', 'ang']]) document.querySelectorAll(`[data-${attr}]`).forEach(b => b.addEventListener('click', () => { SCENE[key] = key === 'ang' ? +b.dataset[attr] : b.dataset[attr]; document.querySelectorAll(`[data-${attr}]`).forEach(x => x.classList.toggle('on', x === b)); }));
 document.querySelectorAll('[data-corner]').forEach(b => b.addEventListener('click', () => { CORNER.mode = b.dataset.corner; document.querySelectorAll('[data-corner]').forEach(x => x.classList.toggle('on', x === b)); }));   // 1.7.10-Long
 document.getElementById('flankB').addEventListener('click', e => { LONG.flank = !LONG.flank; e.currentTarget.classList.toggle('on', LONG.flank); layoutLong(); });
@@ -6050,11 +6988,11 @@ document.getElementById('reliefB').addEventListener('click', e => { SKIN.relief 
 }
 document.getElementById('oddB').addEventListener('click', e => { LONG.odd = LONG.odd === 'FBB' ? 'FFB' : 'FBB'; e.currentTarget.textContent = LONG.odd.split('').join(' '); layoutLong(); });
 for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => changeLong(d));
-document.getElementById('pmDecide').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.decide = !PM.decide; e.currentTarget.classList.toggle('on', PM.decide); });
+document.getElementById('pmDecide').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; if (PM.decide) pmDecideStop(); else { PM.decide = true; e.currentTarget.classList.add('on'); } });
 document.getElementById('pmFirst').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.first = PM.first === 'back' ? 'front' : 'back'; e.currentTarget.textContent = 'Legs up first: ' + PM.first; e.currentTarget.classList.toggle('on', PM.first === 'front'); });
 document.getElementById('pmShort').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.short = !PM.short; e.currentTarget.classList.toggle('on', PM.short); });
 document.getElementById('pmBack').addEventListener('click', e => { if (!canUse(e.currentTarget.parentElement)) return; PM.backing = !PM.backing; e.currentTarget.classList.toggle('on', PM.backing); });
-document.getElementById('pmBtn').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; pmSet(!PM.on); });
+document.getElementById('pmBtn').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio(); pmxToggle(); });   // with a transition (Dev > Pushmi transitions; Wipe by default)
 // Hair: tail springs toggle + sliders (greyed out while springs are off, since they do nothing then)
 document.getElementById('tailSpr').addEventListener('click', e => { HAIR.on = !HAIR.on; e.currentTarget.classList.toggle('on', HAIR.on);
   refreshAvail(); });
@@ -6327,7 +7265,7 @@ function benchDt(rdt) {
    hand-set matrices only where used) plus the shader values that move (hair time / wind / clumps, grass sway).
    Showing a past frame just puts all of that back. The live frame is always the newest one, so playing forward to
    the end hands back to the simulation exactly where it stopped. A new object list (body rebuilt) starts over. */
-const REC = { secs: 10, rt: 0, simAcc: 0, capF: -1, list: null, frames: [], spare: [], pos: -1, acc: 0, scaled: new Set(), manual: new Set() };
+const REC = { puffs: true, fid: 0, secs: 10, rt: 0, simAcc: 0, capF: -1, list: null, frames: [], spare: [], pos: -1, acc: 0, scaled: new Set(), manual: new Set() };
 const REC_FPS = 30;   // frames kept per second of watching
 const recCap = () => Math.round(REC.secs * REC_FPS);
 function recUniforms() {   // [u objects], [Vector3 arrays] whose values move each frame
@@ -6346,9 +7284,7 @@ function recSounds(f) { if (!f || !f.snd || !f.snd.length) return; sndReplay = t
 function recClear() { sndPend.length = 0; REC.spare.push(...REC.frames); REC.frames.length = 0; REC.pos = -1; REC.acc = 0; REC.live = null; REC.rt = REC.simAcc = 0; REC.capF = -1; }
 function recCapture(dt) {
   const cap = recCap(); if (!cap) { if (REC.frames.length) recClear(); return; }
-  const L = []; scene.traverse(o => L.push(o));
-  if (!REC.list || L.length !== REC.list.length || L.some((o, i) => o !== REC.list[i])) {   // objects added / removed
-    recClear(); REC.spare.length = 0; REC.list = L; REC.scaled.clear(); REC.manual.clear(); }
+  const L = recList();
   const N = L.length, uu = recUniforms();
   while (REC.frames.length >= cap) REC.spare.push(REC.frames.shift());
   let f = REC.spare.pop();
@@ -6357,12 +7293,75 @@ function recCapture(dt) {
   const left = Math.max(0, BENCH.Lb - BENCH.sC + 6 - BENCH.walk);
   f.dt = dt; f.meta = { frame: BENCH.frame, v: state.v, move: CORNER.last ? CORNER.last.move : BENCH.phase === 'settle' ? 'settling' : 'walking up', left, done: BENCH.phase === 'done' };
   f.snd = sndPend.splice(0);   // sounds since the last kept frame
+  REC.pmxEnd = false;
   REC.frames.push(f);
+}
+// 1.8.16-Recorder (P7 replay Phase 0): the object list only grows. A new object mid-way (the second horse on its first
+// use, the ring, the puffs) is added to the end of the list instead of starting the recording over; frames kept before
+// it was there are shorter and show it hidden. Only an object leaving the scene (body rebuilt) starts over.
+function recList() {
+  if (!REC.idx) REC.idx = new Map();
+  const n0 = REC.list ? REC.list.length : 0; let seen = 0;
+  if (REC.list) scene.traverse(o => { if (REC.idx.has(o)) seen++; else { REC.idx.set(o, REC.list.length); REC.list.push(o); } });
+  if (!REC.list || seen < n0) {   // first frame, or something left the scene: start over
+    recClear(); REC.spare.length = 0; REC.scaled.clear(); REC.manual.clear();
+    REC.list = []; REC.idx.clear(); scene.traverse(o => { REC.idx.set(o, REC.list.length); REC.list.push(o); });
+  }
+  return REC.list;
+}
+// The pushmi-pullyu's shader values that move (Phase 0): the waist cut and the transitions' second cut (Ring / Spread),
+// Spread's leg cut, the waist squeeze / leg-in / neck squeeze shading and the squeeze band, on both bodies (his and the
+// back head's; the shadows and the mane share them). Kept per frame like hair / grass. Frames from before the second
+// horse was built get the values it was built with (REC.puDef: no cut, no shading).
+const REC_PU_ONE = ['uPmClip', 'uPmClip2', 'uPmAnd', 'uPmAll', 'uPmLegCut', 'uPmLegZone', 'uPmLegMode', 'uPmLegFx', 'uPmLegIn', 'uPmMeme', 'uPmTint', 'uPmShr', 'uPmSlide', 'uSqC', 'uSqD', 'uSqU', 'uSqP'];
+function recPmU() {   // [uniform, ...] or [] before the second horse is built
+  if (!PM.uA) return [];
+  if (!REC.pmU || REC.pmU.a !== PM.uA) {
+    const L = [PM_SMOOTH.uW, PM_SMOOTH.uFx, PM_SMOOTH.uT, PM_SMOOTH.uRound];
+    for (const U of [PM.uA, PM.uB]) for (const n of REC_PU_ONE) if (U[n] && !L.includes(U[n])) L.push(U[n]);
+    REC.pmU = { a: PM.uA, L, k: L.reduce((s, u) => s + (typeof u.value === 'number' ? 1 : u.value.isVector4 ? 4 : 3), 0) };
+  }
+  return REC.pmU.L;
+}
+function recPuSave(L, out) {
+  let k = 0;
+  for (const u of L) { const v = u.value; if (typeof v === 'number') out[k++] = v; else { out[k++] = v.x; out[k++] = v.y; out[k++] = v.z; if (v.isVector4) out[k++] = v.w; } }
+  return out;
+}
+function recPuLoad(L, a) {
+  let k = 0;
+  for (const u of L) { if (typeof u.value === 'number') u.value = a[k++]; else { const v = u.value; v.x = a[k++]; v.y = a[k++]; v.z = a[k++]; if (v.isVector4) v.w = a[k++]; } }
+}
+function recPmDefaults() {   // called at the end of pmBuild: the values the second horse starts with
+  const L = recPmU(); REC.puDef = recPuSave(L, new Float64Array(REC.pmU.k));
+}
+// PMX's own state (style, t, dir, off, k, ...): its plain values, kept with each frame. Not put back into the live PMX
+// (the transition code waits while you look back); show() hooks get it, and the bar says which transition was running.
+const REC_PMX_SKIP = new Set(['def', 'preparing', 'spn', 'measure', 'pmW']);
+function recPmx() {
+  const o = {}; for (const k in PMX) { const v = PMX[k]; if (!REC_PMX_SKIP.has(k) && (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string')) o[k] = v; }
+  o.pmW = PM.W;   // (where his waist is: Spread's puffs start there)
+  return o;
+}
+// Registry hooks (Phase 0): a transition entry in PMX_T may have rec() -> anything to keep for this frame (undefined =
+// nothing), and show(data, pmx) to put it back on a past frame (data undefined = it kept nothing then: show its resting
+// state). For what isn't an object, a bone or a listed uniform (the ring's fade, the puffs, ...).
+function recHooks(f, exact) {   // exact: the back-to-live frame (a hook may keep full precision then)
+  f.x = null;
+  for (const k in PMX_T) { const T = PMX_T[k]; if (!T.rec) continue; const d = T.rec(exact); if (d !== undefined) (f.x ||= {})[k] = d; }
+}
+function recShowHooks(f) {
+  for (const k in PMX_T) { const T = PMX_T[k]; if (T.show) T.show(f.x ? f.x[k] : undefined, f.pmx || {}); }
 }
 function recFill(f, L, uu, exact) {   // exact: full precision (the live frame, kept while looking back), else compact
   const N = L.length;
+  if (f && f.v.length !== N) f = null;   // the list grew since (only for a reused frame)
   if (!f) f = { p: exact ? new Float64Array(N * 3) : new Float32Array(N * 3), q: exact ? new Float64Array(N * 4) : new Int16Array(N * 4), v: new Uint8Array(N), sc: [], m: [], u: null, exact };
   if (!f.u || f.u.length !== uu.k) f.u = new Float64Array(uu.k);
+  const PU = recPmU();
+  if (PU.length) { if (!f.pu || f.pu.length !== REC.pmU.k) f.pu = new Float64Array(REC.pmU.k); recPuSave(PU, f.pu); } else f.pu = null;
+  f.id = ++REC.fid;   // (the Spread replay's cache knows a frame by this, frames are reused)
+  f.pmx = recPmx(); recHooks(f, exact);
   f.sc.length = 0; f.m.length = 0;
   const Q = exact ? 1 : 32767, rd = exact ? (x => x) : Math.round;
   for (let i = 0; i < N; i++) {
@@ -6373,12 +7372,13 @@ function recFill(f, L, uu, exact) {   // exact: full precision (the live frame, 
     if (o.scale.x !== 1 || o.scale.y !== 1 || o.scale.z !== 1) { f.sc.push(i, o.scale.x, o.scale.y, o.scale.z); REC.scaled.add(i); }
     if (!o.matrixAutoUpdate) { f.m.push(i, ...o.matrix.elements); REC.manual.add(i); }
   }
+  f.cf = [camFoc.x, camFoc.y, camFoc.z]; f.cz = PMC.zs;   // Pushmi camera (2026-12-10): where it looked, its pull-back
   let k = 0; f.u[k++] = grassU.uTime.value;
   for (const u of uu.U) { f.u[k++] = u.uTime.value; f.u[k++] = u.uWind.value; f.u[k++] = u.uGust.value; f.u[k++] = u.uStrand.value; }
   for (const a of uu.A) for (const v of a) { f.u[k++] = v.x; f.u[k++] = v.y; f.u[k++] = v.z; }
   return f;
 }
-function recApply(f) {
+function recApplyObj(f) {   // 1.8.16-Recorder: a frame's objects only (positions, rotations, visibility, scales, set matrices)
   const L = REC.list, N = Math.min(L.length, f.v.length);
   for (const i of REC.scaled) L[i].scale.set(1, 1, 1);
   for (let i = 0; i < N; i++) {
@@ -6387,8 +7387,15 @@ function recApply(f) {
     if (f.exact) o.quaternion.set(f.q[q], f.q[q + 1], f.q[q + 2], f.q[q + 3]); else o.quaternion.set(f.q[q] / 32767, f.q[q + 1] / 32767, f.q[q + 2] / 32767, f.q[q + 3] / 32767).normalize();
     o.visible = f.v[i] === 1;
   }
+  for (let i = N; i < L.length; i++) L[i].visible = false;   // 1.8.16-Recorder: not there yet in this frame
   for (let n = 0; n < f.sc.length; n += 4) L[f.sc[n]].scale.set(f.sc[n + 1], f.sc[n + 2], f.sc[n + 3]);
   for (let n = 0; n < f.m.length; n += 17) { const o = L[f.m[n]]; o.matrix.fromArray(f.m, n + 1); o.matrixWorldNeedsUpdate = true; }
+}
+function recApply(f) {
+  recApplyObj(f);
+  const PU = recPmU();   // the pushmi-pullyu's shader values (before it was built: what it was built with)
+  if (PU.length) { const a = f.pu && f.pu.length === REC.pmU.k ? f.pu : REC.puDef; if (a && a.length === REC.pmU.k) recPuLoad(PU, a); }
+  recShowHooks(f);   // (after the objects: hooks may draw round him as he was)
   const uu = recUniforms(); if (uu.k !== f.u.length) return;
   let k = 0; grassU.uTime.value = f.u[k++];
   for (const u of uu.U) { u.uTime.value = f.u[k++]; u.uWind.value = f.u[k++]; u.uGust.value = f.u[k++]; u.uStrand.value = f.u[k++]; }
@@ -6398,7 +7405,7 @@ function recGo(i) {   // show recorded frame i; the newest one = back to live (p
   const n = REC.frames.length; if (!n) return;
   i = clamp(Math.round(i), 0, n - 1);
   if (REC.pos >= 0 && i === REC.pos + 1) recSounds(REC.frames[i]);   // one frame forward: its sounds
-  if (i >= n - 1) { if (REC.pos >= 0) recApply(REC.live || REC.frames[n - 1]); REC.pos = -1; REC.live = null; }   // back to live: exactly as he was
+  if (i >= n - 1) { if (REC.pos >= 0) { const lv = REC.live || REC.frames[n - 1]; recApply(lv); if (lv.cz) pmCamZoom(lv.cz); } REC.pos = -1; REC.live = null; }   // back to live: exactly as he was
   else { if (REC.pos < 0) REC.live = recFill(REC.live, REC.list, recUniforms(), true); REC.pos = i; }   // leaving live: keep it at full precision
   REC.acc = 0; benchUI();
 }
@@ -6422,14 +7429,17 @@ function recLegsMoved() {
   if (moved) for (let i = 0; i < H.length; i++) { _rh.setFromMatrixPosition(H[i].matrixWorld); REC.hoofP[i * 3] = _rh.x; REC.hoofP[i * 3 + 1] = _rh.y; REC.hoofP[i * 3 + 2] = _rh.z; }
   return moved;
 }
+// 1.8.16-Recorder: a transition (or its puffs, still drifting after it) keeps frames even with every hoof still
+// (Spread, the Ring's slide, Poof all run standing), and so does the frame it ends in (REC.pmxEnd, set by pmxEnd)
+const recPmxBusy = () => !!(PMX.style || REC.pmxEnd || (PMX.sp && PMX.sp.live) || (PMX.poof && PMX.poof.t >= 0));
 function recFrame(dt, rdt) {
   if (REC.pos >= 0) {   // every frame: the game's own per-frame code can't creep in
     recApply(REC.frames[REC.pos]); scene.updateMatrixWorld(); fadeCuts();   // (skin cut discs from this frame, not the one before)
-    { camTarget(_camT); _t.subVectors(_camT, camFoc); camFoc.copy(_camT); camOff.set(0, 0, 0); camera.position.add(_t); controls.target.add(_t); controls.update(); }   // locked on him
+    { const f = REC.frames[REC.pos]; if (f.cf) _camT.fromArray(f.cf); else camTarget(_camT); _t.subVectors(_camT, camFoc); camFoc.copy(_camT); camOff.set(0, 0, 0); camera.position.add(_t); controls.target.add(_t); if (f.cz) pmCamZoom(f.cz); controls.update(); }   // locked on him (on the recorded camera point, so a 180's fly-over replays too)
   }
   else if (dt > 0) {   // keep 30 a second of watching (each stepped frame always); dt = his time since the last kept one
     REC.simAcc += dt; REC.rt += rdt;
-    if ((BENCH.paused || REC.rt >= 1 / REC_FPS - 1e-4) && !recLegsMoved()) { REC.simAcc = 0; REC.rt = 0; REC.idle = true; sndPend.length = 0; }   // no leg moving: keep nothing (the still time is cut out)
+    if ((BENCH.paused || REC.rt >= 1 / REC_FPS - 1e-4) && !recLegsMoved() && !recPmxBusy()) { REC.simAcc = 0; REC.rt = 0; REC.idle = true; sndPend.length = 0; }   // no leg moving: keep nothing (the still time is cut out)
     else if (BENCH.paused || REC.rt >= 1 / REC_FPS - 1e-4) { REC.idle = false; recCapture(REC.simAcc); REC.simAcc = 0; REC.rt = Math.min(REC.rt - 1 / REC_FPS, 1 / REC_FPS); if (REC.rt < 0) REC.rt = 0; REC.capF = BENCH.frame; }
   }
   recBar();
@@ -6442,9 +7452,10 @@ function recBar() {
   const key = n + '|' + i + '|' + REC.secs + '|' + REC.idle;
   if (key === barKey) return; barKey = key;
   scrubEl.max = Math.max(0, n - 1); scrubEl.value = i;
-  timeEl.textContent = !recCap() ? 'rec off' : REC.pos < 0 ? (REC.idle ? 'still' : 'live') : '−' + back.toFixed(2) + ' s';
+  const px = REC.pos >= 0 && REC.frames[i].pmx, T = px && px.style && PMX_T[px.style];   // 1.8.16-Recorder: which transition was running, and how far in
+  timeEl.textContent = !recCap() ? 'rec off' : REC.pos < 0 ? (REC.idle ? 'still' : 'live') : '−' + back.toFixed(2) + ' s' + (T ? ' · ' + T.name + ' ' + (px.dir > 0 ? 'on' : 'off') + ' ' + px.t.toFixed(2) + ' s' : '');
 }
-function recMB() { const N = REC.list ? REC.list.length : 2600; return (N * 21 + 120) * recCap() / 1e6; }   // per object: position 12 B, rotation 8 B, visible 1 B
+function recMB() { const N = REC.list ? REC.list.length : 2600; return (N * 21 + 120 + (REC.pmU ? REC.pmU.k * 8 + 400 : 0)) * recCap() / 1e6; }   // per object: position 12 B, rotation 8 B, visible 1 B; the pushmi-pullyu's shader values and PMX state
 function benchSay(t, ms = 2200) { toast.show(t, 1); clearTimeout(benchSay.T); benchSay.T = setTimeout(() => toast.hide(), ms); }
 async function benchStart() {
   if (BENCH.busy) return;
@@ -6529,6 +7540,7 @@ document.querySelectorAll('[data-bm]').forEach(b => b.addEventListener('click', 
 document.querySelectorAll('[data-bv]').forEach(b => b.addEventListener('click', () => benchSnap(b.dataset.bv)));
 const VIEWS = ['over', 'under', 'free'];
 document.getElementById('bViewV').addEventListener('click', () => benchSnap(VIEWS[(VIEWS.indexOf(BENCH.view) + 1) % VIEWS.length]));
+document.getElementById('bPuffRec').addEventListener('click', e => { REC.puffs = !REC.puffs; e.currentTarget.classList.toggle('on', REC.puffs); });   // 1.8.16-Recorder
 document.getElementById('bRec').addEventListener('input', e => {
   REC.secs = +e.target.value;
   const cap = recCap();
@@ -6609,8 +7621,9 @@ function frame(now) {
   if (REC.pos < 0) {   // Crossing: on a recorded frame the camera is locked on him in recFrame instead
   const key0 = camKey; camTarget(_camT); if (camKey !== key0) camOff.subVectors(camFoc, _camT);
   camOff.multiplyScalar(Math.exp(-4 * dt)); camFoc.copy(_camT).add(camOff);
+  pmCamFly(dt);   // Pushmi: flying over to the new leader after a 180
   }
-  _t.subVectors(camFoc, prev); camera.position.add(_t); controls.target.add(_t); introOrbit(dt); controls.update();
+  _t.subVectors(camFoc, prev); camera.position.add(_t); controls.target.add(_t); if (REC.pos < 0) pmCamPull(); introOrbit(dt); controls.update();
   const hx = benchViewOn() ? BENCH.cx : camFoc.x, hz = benchViewOn() ? BENCH.cz : camFoc.z;   // (bench: ground, grass, shadows round the crossing)
   // shadows: centre the shadow area between horse and cart when hitched, so both get shadows
   const sx = CART.on && CART.group && CART.group.visible && !LONG.n ? (hx + CART.ax) / 2 : hx, sz = CART.on && CART.group && CART.group.visible && !LONG.n ? (hz + CART.az) / 2 : hz;
@@ -6634,6 +7647,7 @@ function frame(now) {
   if (dt > 0) { updateLong(dt); updateCart(dt); }
   if (dt > 0) pmxUpdate(dt);   // Pushmi transitions (Dev)
   camClose(dt);
+  if (REC.pos < 0) pmPlanes();   // 1.8.16-Recorder: the cuts as they will be drawn, before the recorder keeps them
   recFrame(dt, rdt);   // Crossing recorder: keep this frame, or show a recorded one
   drawView();
   benchHud();
@@ -6651,11 +7665,11 @@ setTimeout(() => {
     horse.updateMatrixWorld(true);
     for (const L of legs) { homeWorld(L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${bodyMesh.geometry.attributes.position.count} vertices, ${bodyMesh.geometry.index.count / 3} triangles, ${boneList.length} bones`);
-    window.horse = { PM, pmSet, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
+    window.horse = { PM, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
     window.THREE_ = THREE;   // for the headless tests
     availReady = true; refreshAvail();
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));
-    window.horse.BENCH = BENCH; window.horse.REC = REC; window.horse.benchStart = benchStart; window.horse.benchSnap = benchSnap;
+    window.horse.BENCH = BENCH; window.horse.REC = REC; window.horse.recGo = recGo; window.horse.benchStart = benchStart; window.horse.benchSnap = benchSnap;
     window.horse.INTRO = INTRO; window.introAudio = initAudio;
     // a moment for taps made while the build had the page busy to arrive, then start
     setTimeout(() => { introStart(); document.getElementById('loader').classList.add('done');
@@ -6724,7 +7738,7 @@ document.querySelectorAll('#panel .slide').forEach(row => {
 // No tick when the tap does nothing: an unavailable control, a reset already at default, a choice already picked.
 { const HAP_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   // choice pills: one of a group is on, pressing it again does nothing
-  const isChoice = b => b.matches('[data-hand],[data-corner],[data-scstop],[data-scgap],[data-scang],[data-g],[id^="camM_"],[id^="camS_"]');
+  const isChoice = b => b.matches('[data-hand],[data-corner],[data-scstop],[data-scgap],[data-scang],[data-pmcam],[data-pmpick],[data-g],[id^="camM_"],[id^="camS_"]');
   document.querySelectorAll('button').forEach(b => { if (isChoice(b)) b.classList.add('choice'); });
   const tapDoesNothing = b => b.disabled || b.classList.contains('na') || b.getAttribute('aria-disabled') === 'true' ||
     (b.classList.contains('rs') && !b.closest('.slide.changed')) || (b.classList.contains('choice') && b.classList.contains('on'));
