@@ -227,6 +227,17 @@ Goal (user, rider-1.3 notes): the horse-like rider "more or less mirrors the mai
   keeps one rhythm (the front-most type's gait table, or Brain gait) so the legs stay in step.
 - UI: a "Type" picker per part (rider, each head, each section, each pushmi-pullyu end), defaulting to "Same as
   horse", plus Animal-like / Human-like. Part pickers live with their feature (Long horse group, Heads group...).
+- **Transitions change types** (user, 2026-12-11): the pushmi-pullyu transitions are reused to turn one type into
+  another, part of this plan (horse breeds from Tier A count too, not only other animals):
+  - **Ring, Smoke (Poof), Magic (Spread):** the whole animal into another type, or any one part (mix and match:
+    a head, the back half, a section, the tail...).
+  - **Pinch / Pop:** body parts only (no whole-animal change).
+  - The result **keeps full locomotion** - walks, trots, gallops, turns and carries a rider like any animal of that
+    mix (same gait rules as "Gaits for mixed bodies" above).
+  - How it fits today's code: the transitions already swap "his part" for "the clone's part" at a cut (Ring plane,
+    Magic's spreading cut, Pinch band). A type change is the same swap with the clone built from the new type's part
+    kit instead of a copy of him. Ring's portal then shows the new type through the ring for free. Needs the
+    multi-animal rewrite (M1-M3) and the first part kits (Tier A) first; not started.
 - **Clothes** (user, 2026-12-03): a separate clothes agent may add real cloth simulation, or faked cloth that
   moves like real cloth, for the human / Human-like riders. This plan doesn't own clothes; it only promises the
   cloth agent what it needs per type: body shape to fit clothes over (chest, waist, arm and leg sizes), where the

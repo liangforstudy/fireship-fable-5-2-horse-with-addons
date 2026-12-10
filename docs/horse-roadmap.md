@@ -867,8 +867,9 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
    - Ring skins (user, 2026-12-11) DONE 1.8.33-Pushmi: Glow (the original) and Gold (metal, a little thicker) - Dev >
      Pushmi transitions > Ring skin, remembered on this device; replay shows the skin it was recorded with.
    - Idea (user, 2026-12-11), not started, needs discussing: reuse the transitions to turn an animal into a DIFFERENT
-     animal, or only one body part into another animal's - Ring, Smoke (Poof), Magic (Spread) for whole animals or
-     body parts; Pinch / Pop for body parts only. Needs other animal models first (only the horse exists).
+     animal (or horse breed), or any body part (mix and match) - Ring, Smoke (Poof), Magic (Spread) for whole animals
+     or parts; Pinch / Pop for parts only; the result keeps full locomotion. Part of the horse types plan:
+     docs/horse-types-plan.md > Mix and match > "Transitions change types".
    - **Replay support for transitions (user, 2026-12-10).** Ring and Pinch first, then all of them and any future one.
      Fork: `recorder.html` (user's name). All done but Phase 4 (horse-done.md); merged into main 1.8.18.
      - Phases 0-3 and 5 DONE in recorder.html (horse-done.md). Rule for every new transition (also in the page above
