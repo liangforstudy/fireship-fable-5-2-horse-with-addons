@@ -3161,7 +3161,7 @@ function pmxHinge(k) {
   _pmxM.copy(_pmxHw).multiply(L.matrixWorld); _pmxM.premultiply(_pmxT.copy(L.parent.matrixWorld).invert());
   _pmxM.decompose(L.position, L.quaternion, _pmxSc); L.updateMatrixWorld(true);
 }
-// his hind legs while they show: kicked straight out behind (on) / hanging down to land (off), blended back to standing
+// his hind legs while they show: stretched straight out behind (the kick; also coming back out, off), blended back to standing
 function pmxHindLegs(w, kick) {
   B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); horse.updateMatrixWorld(true);
   for (const L of legs) { if (L.front) continue;
@@ -3175,6 +3175,20 @@ function pmxHindLegs(w, kick) {
     }
     solveLeg(L, _pmxG, kick ? -60 * D2R * w : 0, kick ? -25 * D2R * w : 0, 0, w > 0.05); applyLeg(L);
   }
+}
+const _pmxQi = new THREE.Quaternion(), _pmxP = new V3();
+function pmxFrontLegs(w) {   // after the hinge: the back head's forelegs reach forward along its body (knees a little bent)
+  if (w <= 0.001) return;
+  PM.root.matrixWorld.decompose(_pmxP, _pmxQi, _pmxSc); _pmxQi.invert();
+  for (const L of PM.legs) {
+    _pmxG.copy(L.lock); PM.root.worldToLocal(_pmxG);   // where it stands (its own frame, hinged up)
+    _pmxV.setFromMatrixPosition(L.bones[0].matrixWorld); PM.root.worldToLocal(_pmxV);   // its shoulder
+    _pmxW.set(_pmxV.x + 0.8, _pmxV.y - 0.75, _pmxG.z);   // forward (its +x is toward its own head) and down a little
+    _pmxG.lerp(_pmxW, w);
+    L.shr = PM.shC; L.hf = PM.hfC;
+    solveLeg(L, _pmxG, -35 * D2R * w, -10 * D2R * w, 25 * D2R * w, true, PM.root); applyLeg(L, _pmxQi); pmShrLeg(L);
+  }
+  PM.list[0].parent.updateMatrixWorld(true);
 }
 function pmxRing() {
   if (!PMX.ring) {
@@ -3311,7 +3325,8 @@ function pmxUpdate(dt) {
     PMX.off = PMX.offMax * (on ? st(T.slide) : 1 - st(T.slide));
     pmxHinge(PMX.k);
     PM.rA = -PMX.k / 2; pmPlanes(false);   // the waist cut mitred halfway, so the hinge stays closed
-    pmxHindLegs(kw, on);
+    pmxHindLegs(kw, true);   // (user, 2026-12-10: coming out of the ring too, his hind legs are stretched out behind like the kick)
+    pmxFrontLegs(kw);        // the back head's forelegs folded forward along its body while it's up, so the ring passes them; they unfold to land
     pmxExtras();
     const R = pmxRing(), k = PMX.k, ry = 0.62 / Math.cos(k);   // upright: a body tipped up by k is cut 1/cos(k) taller
     const g = on ? 0.08 + 0.92 * st(T.grow) : 1 - 0.92 * st(T.shrink);   // grows out from under the skin / shrinks back

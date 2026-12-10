@@ -17,6 +17,9 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   second plane uPmClip2 / uPmAnd / uPmAll, legs cut too). Tests: pmtrans1.js (Ring checks rewritten) 44 s, pmbtn1.js
   154 s (waits for the longer Ring), showhidden1.js 44 s, pushmi1.js 15 s (its two "off" checks with sections fail on
   1.8.10 too - not from this).
+  Then (user, same day): the back head's forelegs fold forward along its body while it's up (coming out of the
+  ring, and while it rears), and his hind legs come back out of the ring stretched out behind like the kick; all of
+  them unfold to land. pmtrans1.js 45 s.
 - On main after 1.8.10 (2026-12-10, user asked on main; version number not changed): taps and selections on the 3D
   view stay off the drawer. A touch / click whose point is inside the view's box but that the browser sends to the
   drawer (iOS can hit-test fixed panels out of step after the page itself scrolls) is dropped, and the page itself is
