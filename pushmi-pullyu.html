@@ -450,7 +450,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.14-Pushmi (= main 1.8.12 + Pinch + squeeze band)</div>
+  <div id="ver">Version 1.8.15-Pushmi (= main 1.8.13 + Pinch + squeeze band)</div>
 </div>
 
 <script type="module">
@@ -554,12 +554,17 @@ const canUse = el => { if (typeof el === 'string') el = document.getElementById(
   let lastEnd = 0;
   document.addEventListener('touchend', e => {
     const now = e.timeStamp, quick = now - lastEnd < 300; lastEnd = now;
-    if (quick && e.touches.length === 0 && e.changedTouches.length === 1 && !e.target.closest(CTRL)) { e.preventDefault(); drawerTop(e); lastEnd = 0; }
+    if (quick && e.touches.length === 0 && e.changedTouches.length === 1 && !e.target.closest(CTRL)) { e.preventDefault(); lastEnd = 0; }
   }, { passive: false });
-  document.addEventListener('dblclick', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); if (!e.target.closest(CTRL)) drawerTop(e); }, { passive: false });
-  // double tap on the drawer, anywhere but a control (headings, hints, empty space): jump back to its top (user, 2026-12-10)
-  function drawerTop(e) { const pn = document.getElementById('panel'); if (!pn || !pn.contains(e.target) || getSelection().toString()) return;
-    getSelection().removeAllRanges(); pn.scrollTo({ top: 0, behavior: 'smooth' }); }
+  document.addEventListener('dblclick', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); }, { passive: false });
+  // double tap on the drawer's pill (the split handle): jump the drawer back to its top (user, 2026-12-10: was any text,
+  // which jumped while reading; the pill itself didn't). A tap = pointer down and up without dragging (< 8 px).
+  { const sp = document.getElementById('split'); let x0 = 0, y0 = 0, last = -1e9;
+    sp.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; }, true);
+    sp.addEventListener('pointerup', e => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 8) { last = -1e9; return; }
+      if (e.timeStamp - last < 350) { last = -1e9; const pn = document.getElementById('panel');   // after the drawer's resize (a tap on the pill opens it out, .42 s), which would cut a smooth scroll short
+        if (pn) setTimeout(() => pn.scrollTo({ top: 0, behavior: 'smooth' }), 450); }
+      else last = e.timeStamp; }, true); }
   // no long-press menu or selection over the game view and the controls; text elsewhere selects and copies normally
   const NOSEL = '#view, #toast, #loader, #split, button, label, select, input[type=range], input[type=checkbox], input[type=radio]';
   const noSel = e => { const el = e.target.nodeType === 1 ? e.target : e.target.parentElement; return !!(el && el.closest(NOSEL)); };
