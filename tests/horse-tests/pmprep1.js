@@ -1,5 +1,5 @@
 // pmprep1.js - horse-main.html 1.8.14 / pushmi-pullyu.html (user, 2026-12-10): the first press of a transition button
-// shows an "ok… hold up…" toast while the second horse is built and compiled (hidden), then the transition plays; the
+// shows an "summoning the horse…" toast while the second horse is built and compiled (hidden), then the transition plays; the
 // second horse is never drawn before its transition starts; presses meanwhile are ignored.
 // Needs the plain copy in the /tmp/t server (:8765) (see pmbtn1.js). `node pmprep1.js [page] [button]` ~1 min.
 const { chromium } = require(process.env.PW || '/tmp/node_modules/playwright-core');
@@ -22,7 +22,7 @@ const page = process.argv[2] || 'horse-main', btn = process.argv[3] || 'pmxWipe'
   ok(!r, 'Pushmi-pullyu button pressed meanwhile: ignored');
   await p.waitForFunction(() => !pmx.PMX.preparing, null, { timeout: 90000 });
   r = await p.evaluate(() => ({ style: pmx.PMX.style, toast: __toast.slice(), ready: horse.PM.ready }));
-  ok(!!r.style && r.ready && r.toast.includes('ok… hold up…'), 'then the transition plays after the toast ' + JSON.stringify(r));
+  ok(!!r.style && r.ready && r.toast.includes('summoning the horse…'), 'then the transition plays after the toast ' + JSON.stringify(r));
   await p.waitForFunction(() => !pmx.PMX.style, null, { timeout: 90000 });
   ok(await p.evaluate(() => horse.PM.on), 'ends as a pushmi-pullyu');
   r = await p.evaluate(b => { __toast = []; document.getElementById(b).click(); return { prep: !!pmx.PMX.preparing, style: pmx.PMX.style }; }, btn);

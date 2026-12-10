@@ -441,7 +441,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.14</div>
+  <div id="ver">Version 1.8.15</div>
 </div>
 
 <script type="module">
@@ -3287,10 +3287,10 @@ function pmxCam() {
   camera.position.lerpVectors(base, _pmxC, w); camera.lookAt(controls.target);
 }
 // Transition buttons (user, 2026-12-10): the first time, the second horse is built and its shaders compiled behind an
-// "ok… hold up…" toast (like Growing body sections), hidden the whole time, then the transition plays. pmPrepare is
+// "summoning the horse…" toast (like Growing body sections), hidden the whole time, then the transition plays. pmPrepare is
 // done once (PM.ready); pmSet(true) from anywhere else still builds on the spot as before.
 async function pmPrepare() {
-  toast.show('ok… hold up…', 0.05); await nextFrame();
+  toast.show('summoning the horse…', 0.05); await nextFrame();
   if (!PM.built) pmBuild();
   PM.root.visible = false; toast.set(0.45); await nextFrame();
   // his coat's program changed (the cut patch), and the clone's is new: compile both, and their shadows, off screen

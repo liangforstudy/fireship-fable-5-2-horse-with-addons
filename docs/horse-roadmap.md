@@ -801,6 +801,8 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
      bunched neck bulges a little. Pinch will use THIS on the back head's neck. The thinning band stays as a separate
      tool for the seed stage (P6). The band values below were set before the correction (Where 0.23 = neck base still
      useful).
+     Two to one DONE (1.8.20-Pushmi, user 2026-12-10): the back head's neck squeezes to 62% while it looks up (neck
+     raised, nose tipped up), shudders, snaps; his rump springs back with a wobble; the waist squeezes 0.045 only.
      2. Pinch rebuilt on it (neck shortening, see correction above). Two to one: the back head's neck squeezes shorter, shudders, snaps there - the head goes,
         his tail swings out from the stump, the rump settles with a wobble; the waist squeezes about a third as much
         as the first pass, to soften the chest-to-rump swap. One to two: the band pinches his tail root, the tail

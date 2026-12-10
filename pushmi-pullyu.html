@@ -347,7 +347,7 @@ document.addEventListener('pointerdown', e => {
     <h3>Pushmi transitions</h3>
     <div class="row"><span>Turn on / off</span><button id="pmxWipe" data-when="pmxWipe">Ring</button><button id="pmxRear" data-when="pmxOk">Rear and land</button><button id="pmxSpread" data-when="pmxSpread">Spread</button><button id="pmxPinch" data-when="pmxPinch">Pinch</button></div>
     <div class="slide"><label for="pmxSpn">Spread puffs</label><input id="pmxSpn" type="range" min="150" max="3000" step="50" value="900"><output id="pmxSpnV">900</output></div>
-    <p class="hint">Pushmi transitions (quick test versions): each button turns the pushmi-pullyu on, or off if it's already on, and becomes the transition the Pushmi-pullyu button uses (marked; Ring by default; with body sections, where Ring and Spread can't run yet, it uses the old Poof cloud). Ring: a glowing ring grows out from under the skin at his waist while he kicks back, then slides back along him - his hindquarters, hind legs and tail go into it and the back head's half comes out of it in the air, then lands on the back head's forelegs (thump) and the ring fades past its nose. Off: the back head rears up, a ring fades in past its nose and slides to the waist swallowing it, his hindquarters come back out of it and land, and the ring shrinks back under the skin. Short pushmi-pullyu only for now. Rear and land: he rears (Giddy up!) and the swap happens as his front comes back down; where Giddy up! isn't available it just swaps. Spread (pushmi-pullyu.html, replaces Poof): a simple wipe from his middle out - the cut starts at the waist and runs back along his body, splits where it reaches the legs and runs down each leg to the hoof, and carries on along the body to the tail / the back head's nose; on the waist side of the cut is the new body, beyond it the old one. A stream of white puffs rides every cut to hide it. Spread puffs: how many (more = thicker but slower on a phone; about 1,000 ran at 48-54 fps on the iPhone particle test). Short pushmi-pullyu only for now. Pinch (pushmi-pullyu.html): his waist squeezes in by itself as if Squeeze / stretch were pushed to closer (his hindquarters slide up toward his middle, with little pulses like muscles working), shudders at its shortest, the back half swaps there (his hind hooves are where the back head's front hooves will be), then he springs back out to his length with an overshoot wobble. Off: the same, the pushmi-pullyu squeezes in and his hindquarters spring back out. Short pushmi-pullyu only for now.</p>
+    <p class="hint">Pushmi transitions (quick test versions): each button turns the pushmi-pullyu on, or off if it's already on, and becomes the transition the Pushmi-pullyu button uses (marked; Ring by default; with body sections, where Ring and Spread can't run yet, it uses the old Poof cloud). Ring: a glowing ring grows out from under the skin at his waist while he kicks back, then slides back along him - his hindquarters, hind legs and tail go into it and the back head's half comes out of it in the air, then lands on the back head's forelegs (thump) and the ring fades past its nose. Off: the back head rears up, a ring fades in past its nose and slides to the waist swallowing it, his hindquarters come back out of it and land, and the ring shrinks back under the skin. Short pushmi-pullyu only for now. Rear and land: he rears (Giddy up!) and the swap happens as his front comes back down; where Giddy up! isn't available it just swaps. Spread (pushmi-pullyu.html, replaces Poof): a simple wipe from his middle out - the cut starts at the waist and runs back along his body, splits where it reaches the legs and runs down each leg to the hoof, and carries on along the body to the tail / the back head's nose; on the waist side of the cut is the new body, beyond it the old one. A stream of white puffs rides every cut to hide it. Spread puffs: how many (more = thicker but slower on a phone; about 1,000 ran at 48-54 fps on the iPhone particle test). Short pushmi-pullyu only for now. Pinch (pushmi-pullyu.html): his waist squeezes in by itself as if Squeeze / stretch were pushed to closer (his hindquarters slide up toward his middle, with little pulses like muscles working), shudders at its shortest, the back half swaps there (his hind hooves are where the back head's front hooves will be), then he springs back out to his length with an overshoot wobble. Off (user, 2026-12-10): the back head's neck squeezes shorter to 62% while it looks up, shudders there, then snaps - the back head is gone and his rump and tail spring back out with a wobble (the waist squeezes in just a little too). Short pushmi-pullyu only for now.</p>
     <p class="hint" data-why="pmxPinch">Pinch: needs no body sections and no cart, and no transition already running.</p>
     <p class="hint" data-why="pmxSpread">Spread: needs no body sections and no cart, and no transition already running.</p>
     <p class="hint" data-why="pmxWipe">Ring: needs no body sections and no cart, no Giddy up! running, and no transition already running.</p>
@@ -464,7 +464,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.19-Pushmi (= main 1.8.14 + Pinch + squeeze band + neck squeeze + transitions registry)</div>
+  <div id="ver">Version 1.8.20-Pushmi (= main 1.8.15 + Pinch + squeeze band + neck squeeze + transitions registry)</div>
 </div>
 
 <script type="module">
@@ -3311,10 +3311,10 @@ function pmxCam() {
   camera.position.lerpVectors(base, _pmxC, w); camera.lookAt(controls.target);
 }
 // Transition buttons (user, 2026-12-10): the first time, the second horse is built and its shaders compiled behind an
-// "ok… hold up…" toast (like Growing body sections), hidden the whole time, then the transition plays. pmPrepare is
+// "summoning the horse…" toast (like Growing body sections), hidden the whole time, then the transition plays. pmPrepare is
 // done once (PM.ready); pmSet(true) from anywhere else still builds on the spot as before.
 async function pmPrepare() {
-  toast.show('ok… hold up…', 0.05); await nextFrame();
+  toast.show('summoning the horse…', 0.05); await nextFrame();
   if (!PM.built) pmBuild();
   PM.root.visible = false; toast.set(0.45); await nextFrame();
   // his coat's program changed (the cut patch), and the clone's is new: compile both, and their shadows, off screen
@@ -3555,9 +3555,18 @@ function pmxSpEnd() {
 // hooves will (back head's front hooves at 2W - 0.52, his hind ones at -0.7 + slide: W = (slide - 0.18) / 2).
 const PMX_PI = { sq: 0.7, shud: 0.32, swap: 0.95, out: 0.95, slide: 0.44, hump: 0.05 };   // seconds; slide (m) his hindquarters move at the shortest
 const pmxPinchW = sl => (sl - 0.18) / 2;   // the waist where the back head's front hooves meet his hind ones
+// Two to one (user, 2026-12-10): the pinch goes on the back head's NECK - it squeezes shorter to 62% while the back head
+// looks up (like in the Ring transition), shudders there, then snaps: the back head is gone and his rump and tail are
+// back, springing out with a wobble. The waist squeezes only a third as much as one to two, to soften the swap.
+const PMX_PIN = { neck: 0.62, waist: 0.045, look: [['neck1', 0.35], ['neck2', 0.15], ['head', 0.4]] };   // look: + raises the neck / tips the nose up
+function pmxPinchLook(w) {   // the back head looking up by w (after pmUpdate copied his pose onto it and nkUpdate its neck length)
+  if (w <= 0) return;
+  for (const [n, a] of PMX_PIN.look) PM.bones[n].rotation.z += a * w;
+  PM.list[0].parent.updateMatrixWorld(true);
+}
 function pmxPinchStart(on) {
   const P = PMX.pi = { on, W0: Math.min(PM.W, PM.Wmax), l0: B.loin.position.clone(), sl: 0, swapped: false };
-  if (!on) P.Wa = PM.W;
+  if (!on) { P.Wa = PM.W; P.nb0 = NK.b; }
 }
 function pmxPinchLoin(sl) {   // his hindquarters slid forward by sl (m), the back humped up a little as it bunches
   const P = PMX.pi; B.loin.position.copy(P.l0); B.loin.position.x += sl; B.loin.position.y += PMX_PI.hump * sl / PMX_PI.slide;
@@ -3575,16 +3584,19 @@ function pmxPinchUpdate(dt) {
   const k = pulse(sstep(0, PMX_PI.sq, t));   // 0 -> 1: squeezing in
   if (!P.swapped) {
     if (P.on) pmxPinchLoin(PMX_PI.slide * k + shud);
-    else { if (!PM.on) { pmxEnd(); return; } pmxPinchWaist(P.Wa + (Wt - P.Wa) * k + shud * 0.5, dt); }
+    else { if (!PM.on) { pmxEnd(); return; }
+      pmxPinchWaist(P.Wa + PMX_PIN.waist * k + shud * 0.15, dt);
+      NK.b = P.nb0 + (PMX_PIN.neck - P.nb0) * k + shud * 2.5; nkUpdate(0);   // the neck squeezes in (and shudders)
+      pmxPinchLook(sstep(0, 1, k)); sqUpdate(); }   // looking up; the bunched neck's bulge follows
     if (t >= PMX_PI.swap) {   // the swap, at the shortest
       P.swapped = true; P.ts = t;
       if (P.on) { B.loin.position.copy(P.l0); pmSet(true); pmxPinchWaist(Wt, 0); }
-      else { pmSet(false); pmxPinchLoin(PMX_PI.slide); }
+      else { pmSet(false); NK.b = P.nb0; pmxPinchLoin(2 * PMX_PIN.waist); }   // his rump comes back where the squeezed waist put it
     }
   } else {   // springing back out: overshoot and wobble
     const u = t - P.ts, w = Math.exp(-4.2 * u) * Math.cos(Math.PI * 2 * 1.9 * u) * (1 - sstep(PMX_PI.out - 0.15, PMX_PI.out, u));
     if (P.on) { if (!PM.on) { pmxEnd(); return; } pmxPinchWaist(P.W0 + (Wt - P.W0) * w, dt); }
-    else pmxPinchLoin(PMX_PI.slide * w);
+    else pmxPinchLoin(2 * PMX_PIN.waist * w);
     if (u >= PMX_PI.out) pmxEnd();
   }
 }
@@ -3592,7 +3604,7 @@ function pmxPinchEnd() {
   const P = PMX.pi; if (!P) return;
   B.loin.position.copy(P.l0); B.loin.updateMatrixWorld(true);
   if (P.on && PM.on) PM.W = PM.K = P.W0;
-  if (!P.on) { if (PM.on) pmSet(false); PM.W = PM.K = P.Wa; }   // his length as a pushmi-pullyu is kept for next time
+  if (!P.on) { if (PM.on) pmSet(false); PM.W = PM.K = P.Wa; NK.b = P.nb0; }   // his length as a pushmi-pullyu is kept for next time
   PMX.pi = null;
 }
 // Neck squeeze / stretch (user, 2026-12-10, pushmi-pullyu.html): the neck squeezed shorter along its length (head in
@@ -3704,7 +3716,7 @@ for (const [s, T] of Object.entries(PMX_T)) if (T.btn)
   document.getElementById(T.btn).addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio(); pmxSetDef(s); pmxStart(s); });
 pmxSetDef('wipe');
 { const r = document.getElementById('pmxSpn'), v = document.getElementById('pmxSpnV'); r.addEventListener('input', () => { PMX.spn = +r.value; v.value = r.value; }); }
-window.pmx = { PMX_T, NK, SQB, sqUpdate, PMX, start: pmxStart, update: pmxUpdate, toggle: pmxToggle, setDef: pmxSetDef };
+window.pmx = { PMX_PIN, PMX_T, NK, SQB, sqUpdate, PMX, start: pmxStart, update: pmxUpdate, toggle: pmxToggle, setDef: pmxSetDef };
 // ===== end of Pushmi-pullyu transitions =====
 // the waist cut in a material's shader: drop the trunk on the far side of the plane (uPmClip: xyz normal, w constant,
 // world space), keep anything that is mostly leg. u: share the uniform of another material (depth for shadows)
