@@ -1433,3 +1433,18 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   - Tests: pmtrans1.js (camera-back and smooth-neck checks added) pushmi-pullyu 45 s / pushmi-backing 46 s,
     showhidden1.js 54 s / 52 s - all passed. Poof stream checked by eye from the side.
 - **Pushmi-pullyu seal crawl** (pushmi-seal.html, 1.8.8-Seal, user 2026-12-09): legless he moves like a seal on land instead of the old even wiggle - lunge (leading end + chest + neck rear up, body surges forward), lands on the chest, middle humps up (both halves arch about the waist as mirror images, PM.arch / pmArchM) and drags the back end in; lifted so the lowest end stays on the ground; about one galumph a second at full crawl. Test pmseal1.js (~50 s), pmcrawl1.js (~22 s).
+- **Transition replay, Phase 0 - groundwork** (recorder.html, 1.8.16-Recorder, user 2026-12-10; P7 "Replay support for
+  transitions"). Dev > Replay no longer breaks on the transitions' plumbing:
+  - The recorder's object list only grows: a new object (the second horse on first use, the ring, the puffs) is added
+    to the end instead of wiping the recording; frames from before it show it hidden. Only an object leaving the
+    scene (body rebuilt) starts over.
+  - "summoning the horse…" also builds the ring and Poof's / Spread's puff objects (hidden) and compiles them.
+  - Recorded per frame: the pushmi shader values - waist cut, the transitions' second cut, Spread's leg cut, waist /
+    leg-in / neck squeeze shading, squeeze band (both bodies; shadows and mane share them). Frames from before the
+    second horse was built get its built-with values. The cuts are computed before the recorder keeps a frame (they
+    had lagged a frame), and not recomputed while looking back (recorded values win).
+  - PMX's own plain state (style, t, dir, off, k...) kept with each frame (not written back to the live PMX); the bar
+    says which transition ran and how far in ("−2.87 s · Pinch on 0.98 s").
+  - Registry entries can have rec() / show(data, pmx) hooks for anything that isn't an object, bone or listed uniform.
+  - Frames are kept while a transition runs (and the frame it ends in, and while puffs drift), even with every hoof still.
+  - Tests: pmreplay1.js (new) 15 s, crossing1.js 31 s, pmprep1.js 89 s, pmreg1.js 4 min 18 s - all passed.

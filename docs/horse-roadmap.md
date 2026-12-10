@@ -835,20 +835,16 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
    - Then: which one the Pushmi-pullyu button uses (a Transition picker in the Pushmi-pullyu section, remembered);
      at canter / gallop fall back to Wipe or Poof; with body sections only the last piece changes.
    - Dev versions, open: Wipe is short pushmi-pullyu only; with a rider on the back end, check each style.
-   - **Replay support for transitions (user, 2026-12-10; plan, not started).** Ring and Pinch first, then all of them and
-     any future one. In a new fork (e.g. replay-transitions.html). Why they break in Dev > Replay today:
+   - **Replay support for transitions (user, 2026-12-10).** Ring and Pinch first, then all of them and any future one.
+     Fork: `recorder.html` (user's name, 1.8.16-Recorder). Phase 0 DONE (horse-done.md). Why they break in Dev > Replay today:
      (1) a new object mid-way (the second horse on first use, the ring, Spread's / Poof's puffs) changes the scene's
      object list, which wipes the recording; (2) shader values aren't recorded (cut planes for Ring / Spread, Spread's
      leg cut, the waist / neck squeeze shading, squeeze band), so replay keeps the live ones; (3) the transition code
      recomputes the cut from the live transition, not the replayed frame; (4) not stored: the ring's fade (material
      opacity) and the puffs (particle buffers). Already recorded: every object's position / rotation / visibility /
      scale / hand-set matrix, hair / grass uniforms, sounds (the Ring thump and whinny go through the sound wrappers).
-     - Phase 0, groundwork for all: the recorder appends new objects instead of starting over (earlier frames treat
-       them as hidden), and "summoning the horse…" also pre-builds the ring and puff objects; a recorded uniform list
-       (pushmi cut, leg cut, waist / neck shading, squeeze band) saved and restored per frame like hair / grass; while
-       looking back the transition code recomputes nothing (recorded values win); registry entries get optional
-       rec() / show() hooks for anything that isn't bones / objects / uniforms; PMX's own state (style, t, dir...) is
-       recorded.
+     - Phase 0, groundwork for all: DONE in recorder.html (horse-done.md). Still left for the later phases: the ring's
+       fade and the puffs (not stored yet: in replay the ring shows at the live opacity, puffs at their live state).
      - Phase 1, Ring: mostly Phase 0 (hinge, hind legs, ring placement are objects / bones) + the ring's fade via
        rec / show.
      - Phase 2, Pinch: mostly Phase 0 (hindquarters slide, neck length, looking up, tail pop are bones / scales) + the

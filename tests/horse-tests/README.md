@@ -227,3 +227,10 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
 ## Pushmi seal crawl (pushmi-seal.html, stepped copy saved as seal.html)
 - pmseal1.js - legless seal galumph: phase / tip / arch / sink / surge per frame, side views /tmp/seal0..11.png; stopping
   (slip < 1 cm a frame, arch back to 0), backing up flips the leading end, Pushmi off resets. ~50 s.
+
+## Transition recorder (recorder.html; self-contained copy like crossing1.js; /tmp/t server on :8765, rendering stubbed)
+- pmreplay1.js - P7 replay Phase 0: the first Ring press builds the second horse, ring and puffs behind the toast and the
+  recording is kept (objects appended); frames kept all through Ring / Spread / Pinch on and off; the oldest frame shows
+  the second horse / ring / puffs hidden with no cut; a mid-transition frame shows exactly its recorded pushmi uniforms
+  after drawn frames; bar names the transition; rec() / show() hooks; live PMX untouched; back to live exact.
+  `node pmreplay1.js [page]`. ~15 s.
