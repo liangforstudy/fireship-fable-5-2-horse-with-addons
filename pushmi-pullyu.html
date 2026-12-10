@@ -347,8 +347,9 @@ document.addEventListener('pointerdown', e => {
     <h3>Replay</h3>
     <div id="bFrame"><button id="bViewV" data-when="testCam" title="Switch view (numpad 1 = side, 3 = low, 0 = free)">Side</button><button id="bPrevV" aria-label="Previous frame" title="Previous frame (, or left arrow while paused)">&#10073;&#9664;</button><button id="bPlayV" aria-label="Pause">&#10074;&#10074;</button><button id="bNextV" aria-label="Next frame" title="Next frame (. or right arrow while paused)">&#9654;&#10073;</button><span id="bTime">live</span><input id="bScrub" type="range" min="0" max="0" step="1" value="0" aria-label="Recorded frames"></div>
     <div class="row"><span>Speed</span><button class="pill" data-bs="0.25">¼×</button><button class="pill" data-bs="0.5">½×</button><button class="pill on" data-bs="1">1×</button></div>
+    <div class="row"><span>Puffs</span><button id="bPuffRec" class="pill on" title="Off: puffs aren't stored, the replay makes them again">Record puffs</button></div>
     <div class="slide"><label for="bRec">Record</label><input id="bRec" type="range" min="0" max="60" step="1" value="10"><output id="bRecV">10 s</output></div>
-    <p class="hint">Replay works in any scene and in normal play. ❙◀ / ▶❙: previous / next frame (also the , and . keys, or ← → while paused); ▶ / ❚❚: play or pause; the bar goes back through the recording. The first button (while Walk over himself runs) switches the test camera. Speed: slow motion. On past frames the game camera stays locked on him (no lag), so he holds still in the picture as you scrub. Record keeps the last seconds of what really happened while his legs are moving (standing still isn't kept, the bar shows "still"; that time is cut out of the replay), 30 frames a second of watching (every frame when you step), 0 = off, up to 60 s; the size is an estimate once full (a phone tab gets well under the phone's memory, keep it to about 150–250 MB). Play from a past frame runs the recording forward and he carries on live from the newest one. Sounds (hooves, skids, whinny) are recorded with their frames and heard again going forward. Nothing is made up: past frames are only replayed, he can't carry on from an earlier one. Views and X-ray work on a past frame; Body and Detail by distance show from the next live frame. A rebuilt body starts a new recording.</p>
+    <p class="hint">Replay works in any scene and in normal play. ❙◀ / ▶❙: previous / next frame (also the , and . keys, or ← → while paused); ▶ / ❚❚: play or pause; the bar goes back through the recording. The first button (while Walk over himself runs) switches the test camera. Speed: slow motion. On past frames the game camera stays locked on him (no lag), so he holds still in the picture as you scrub. Record keeps the last seconds of what really happened while his legs are moving (standing still isn't kept, the bar shows "still"; that time is cut out of the replay), 30 frames a second of watching (every frame when you step), 0 = off, up to 60 s; the size is an estimate once full (a phone tab gets well under the phone's memory, keep it to about 150–250 MB). Play from a past frame runs the recording forward and he carries on live from the newest one. Sounds (hooves, skids, whinny) are recorded with their frames and heard again going forward. Nothing is made up: past frames are only replayed, he can't carry on from an earlier one. Views and X-ray work on a past frame; Body and Detail by distance show from the next live frame. A rebuilt body starts a new recording; anything new in the scene (the second horse, the ring, the puffs) joins it, hidden in the frames from before it came. On a frame from a transition the bar also says which one was running and how far in it was. Record puffs (on): the transitions' puffs are stored with each frame, exactly as they were (about 10 KB a frame while Spread's puffs are out). Off: they aren't stored, the replay makes them again - Poof's exactly, Spread's run again from the start of the Spread over the recorded frames, the same puffs in the same order but 30 steps a second instead of every frame, so they sit a little differently.</p>
     </div>
     <div class="devSub">
     <h3>Test scenes</h3>
@@ -487,7 +488,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.24-Pushmi (= main 1.8.17 + transition odds + reins follow the rider + decide picks the front + rider always faces the lead)</div>
+  <div id="ver">Version 1.8.25-Pushmi (= main 1.8.18 + transition odds + reins follow the rider + ends rules)</div>
 </div>
 
 <script type="module">
@@ -764,7 +765,7 @@ function benchCam(aspect) {   // the camera to draw this frame with (single view
   BENCH.lastT.lerpVectors(tw.tgt, BENCH.tgt[v], k); BENCH.curOrb = { ...o }; return d;
 }
 function drawView() {
-  pmPlanes();   // 1.8.8-Pushmi: the waist cut follows the horse as drawn (also a replayed frame)
+  if (REC.pos < 0) pmPlanes();   // 1.8.8-Pushmi: the waist cut follows the horse as drawn. 1.8.16-Recorder: on a recorded frame the cuts are the recorded ones (recApply), nothing is recomputed
   if (!BENCH.on) { renderer.render(scene, camera); BENCH.last = camera; return; }
   const W = viewEl.clientWidth || innerWidth, H = viewEl.clientHeight || innerHeight;
   if (BENCH.view !== 'split') {
@@ -3141,6 +3142,7 @@ function pmBuild() {
   }
   root.visible = false;   // shown by pmSet(true) only (user, 2026-12-10: never a frame of the second horse before its transition)
   PM.built = true;
+  recPmDefaults();   // 1.8.16-Recorder: what frames recorded before this get for its shader values
 }
 function pmSet(on) {
   if (on && CART.on) return;
@@ -3308,19 +3310,28 @@ function pmxRing() {
   if (!PMX.ring) {
     PMX.ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 10, 64),
       new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
-    PMX.ring.renderOrder = 5; PMX.ring.frustumCulled = false; scene.add(PMX.ring);
+    PMX.ring.renderOrder = 5; PMX.ring.frustumCulled = false; PMX.ring.visible = false; scene.add(PMX.ring);
   }
   return PMX.ring;
 }
 // Poof (user, 2026-12-09, second design): the puffs start on his back at the waist and stream back along the back
 // half and up the back head's neck to its head, growing as they go; the swap happens once the stream reaches the head.
+// 1.8.16-Recorder (Dev > Replay > Record puffs off): the puffs' random numbers are repeatable - each puff draws from its
+// own stream (the run's seed + its number), so the replay can make the same puffs again instead of storing them.
+let _pmxRs = 1;
+function pmxRndAt(seed, k) { _pmxRs = (seed ^ Math.imul(k + 1, 0x9E3779B1)) >>> 0; pmxRnd(); }
+function pmxRnd() {   // mulberry32
+  let t = (_pmxRs = (_pmxRs + 0x6D2B79F5) >>> 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const pmxSeed = () => (Math.random() * 4294967296) >>> 0;
 const PMX_PN = 150, PMX_PATH = [[0, 1.42], [-0.25, 1.5], [-0.5, 1.56], [-0.75, 1.72], [-1.0, 1.9], [-1.28, 1.82]];   // x behind the waist, height (the back head's back and neck line)
 function pmxPoofTex() {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
   const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.45, 'rgba(240,240,240,.7)'); r.addColorStop(1, 'rgba(230,230,230,0)');
   g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
 }
-function pmxPoof() {
+function pmxPoofPool() {   // (1.8.16-Recorder: built on its own so "summoning the horse…" can build it ahead)
   const N = PMX_PN;
   if (!PMX.poof) {
     const geo = new THREE.BufferGeometry();
@@ -3330,13 +3341,19 @@ function pmxPoof() {
     P.frustumCulled = false; P.renderOrder = 5; scene.add(P);
     PMX.poof = { P, b: new Float32Array(N), j: new Float32Array(N * 3), sp: new Float32Array(N), t: -1 };
   }
-  const F = PMX.poof;
+}
+function pmxPoofSeed(D, seed) {   // each puff's birth time, jitter and speed from the run's seed
+  const N = PMX_PN; D.seed = seed;
   for (let i = 0; i < N; i++) {
-    F.b[i] = 0.4 * i / N + Math.random() * 0.03;   // born one after another over 0.4 s
-    F.j.set([Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1], i * 3);
-    F.sp[i] = 0.42 + Math.random() * 0.18;   // seconds to run from his back to the head
+    pmxRndAt(seed, i);
+    D.b[i] = 0.4 * i / N + pmxRnd() * 0.03;   // born one after another over 0.4 s
+    D.j[i * 3] = pmxRnd() * 2 - 1; D.j[i * 3 + 1] = pmxRnd() * 2 - 1; D.j[i * 3 + 2] = pmxRnd() * 2 - 1;
+    D.sp[i] = 0.42 + pmxRnd() * 0.18;   // seconds to run from his back to the head
   }
-  F.t = 0;
+  return D;
+}
+function pmxPoof() {
+  pmxPoofPool(); pmxPoofSeed(PMX.poof, pmxSeed()); PMX.poof.t = 0;
 }
 function pmxPath(u, out) {   // u 0..1 along PMX_PATH, in his frame (the back head sits mirrored about the waist PM.W)
   const n = PMX_PATH.length - 1, f = clamp(u, 0, 1) * n, i = Math.min(n - 1, Math.floor(f)), k = f - i, a = PMX_PATH[i], c = PMX_PATH[i + 1];
@@ -3344,7 +3361,11 @@ function pmxPath(u, out) {   // u 0..1 along PMX_PATH, in his frame (the back he
 }
 function pmxPoofTick(dt) {
   const F = PMX.poof; if (!F || F.t < 0) return;
-  F.t += dt; horse.updateMatrixWorld(true);
+  F.t += dt; pmxPoofDraw(F.P, F, F.t);
+  if (F.t >= PMX_POOF) { F.t = -1; F.P.geometry.attributes.color.array.fill(0); F.P.geometry.attributes.color.needsUpdate = true; }
+}
+function pmxPoofDraw(P, D, t) {   // the puffs at time t of a run (D: birth times, jitter, speeds) round him as he is now
+  const F = { P, b: D.b, j: D.j, sp: D.sp, t }; horse.updateMatrixWorld(true);
   const pos = F.P.geometry.attributes.position.array, col = F.P.geometry.attributes.color.array;
   for (let i = 0; i < PMX_PN; i++) {
     const age = F.t - F.b[i], u = sstep(0, 1, age / F.sp[i]), r = 0.06 + 0.32 * u + 0.25 * Math.max(0, age - F.sp[i]);   // spreads as it goes, and a little more after
@@ -3355,7 +3376,6 @@ function pmxPoofTick(dt) {
   }
   F.P.geometry.attributes.position.needsUpdate = true; F.P.geometry.attributes.color.needsUpdate = true;
   F.P.material.size = 0.42 + 0.25 * Math.min(1, F.t);
-  if (F.t >= PMX_POOF) { F.t = -1; col.fill(0); F.P.geometry.attributes.color.needsUpdate = true; }
 }
 // Rear and land camera: where the camera sits from what it looks at is kept when the rear starts (user: it wasn't, so
 // it came back higher and further away), and it is put back there exactly. In between it swings in close beside his
@@ -3384,9 +3404,14 @@ function pmxCam() {
 async function pmPrepare() {
   toast.show('summoning the horse…', 0.05); await nextFrame();
   if (!PM.built) pmBuild();
-  PM.root.visible = false; toast.set(0.45); await nextFrame();
+  PM.root.visible = false;
+  // 1.8.16-Recorder: the transitions' own objects (the ring, Poof's and Spread's puffs) are built here too, hidden, so no
+  // object joins the scene in the middle of a transition (the replay recorder copes with that, but this way every
+  // frame of a transition has them)
+  pmxRing(); pmxPoofPool(); pmxSpPool();
+  toast.set(0.45); await nextFrame();
   // his coat's program changed (the cut patch), and the clone's is new: compile both, and their shadows, off screen
-  const done = Promise.all([compileQuiet([PM.root]), compileQuiet([bodyMesh])]);
+  const done = Promise.all([compileQuiet([PM.root]), compileQuiet([bodyMesh]), compileQuiet([PMX.ring, PMX.poof.P, PMX.sp.P])]);
   await Promise.race([done, new Promise(r => setTimeout(r, 2500))]);   // never let a compile keep the toast up
   toast.set(0.9); await nextFrame();
   PM.ready = true; toast.hide();
@@ -3404,6 +3429,7 @@ function pmxStart(style) {
 function pmxEnd() {
   const T = PMX_T[PMX.style]; if (T && T.end) T.end();
   PMX.cam.w = 0; PMX.style = ''; refreshAvail();
+  REC.pmxEnd = true;   // 1.8.16-Recorder: the recorder keeps the frame it ended in
 }
 function pmxRingStart(on) {
   if (on) pmSet(true); else whinny();   // off: the back head rears up
@@ -3426,6 +3452,7 @@ function pmxRearStart(on) {
 function pmxSpStart(on) {
   if (on) pmSet(true);
   PMX.spOn = true; PMX.measure = true; PMX.off = 0; PMX.lp = 0; PMX.lt0 = -1; PMX.lh = PMX_SP.legTop; pmxSpPool();
+  PMX.sp.seed = PMX.spSeed = pmxSeed(); PMX.sp.k = 0; PMX.sp.acc = 0;   // 1.8.16-Recorder: a new run of repeatable puffs
 }
 // Ring: a second cut where the ring is, square to his hinged-up back (PMX.off behind the waist). His body keeps what's in front of the waist
 // and what's beyond the ring (his hindquarters not yet gone in / come out); the back head's keeps what's between the
@@ -3514,16 +3541,16 @@ function pmxSpPool() {
     const M = new THREE.PointsMaterial({ size: 0.5, map: PMX.spTex, transparent: true, depthWrite: false, vertexColors: true });
     M.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aSize;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;'); };
     const P = new THREE.Points(geo, M); P.frustumCulled = false; P.renderOrder = 5; scene.add(P);
-    PMX.sp = { P, n: N, v: new Float32Array(N * 3), age: new Float32Array(N).fill(9), life: new Float32Array(N).fill(1), sz: new Float32Array(N), next: 0, acc: 0, live: false };
+    PMX.sp = { P, n: N, v: new Float32Array(N * 3), age: new Float32Array(N).fill(9), life: new Float32Array(N).fill(1), sz: new Float32Array(N), next: 0, acc: 0, live: false, seed: 1, k: 0 };
   }
 }
 function pmxSpEmit(x, y, z, ox, oy, oz) {   // one puff at (x, y, z) in his frame, drifting along (ox, oy, oz)
-  const S = PMX.sp, i = S.next; S.next = (i + 1) % S.n;
+  const S = PMX.sp, i = S.next; S.next = (i + 1) % S.n;   // (its random numbers: the stream pmxSpEmitFronts started for it)
   _pmxL.set(x, y, z).applyMatrix4(horse.matrixWorld); S.P.geometry.attributes.position.array.set([_pmxL.x, _pmxL.y, _pmxL.z], i * 3);
-  _pmxL2.set(ox, oy, oz).transformDirection(horse.matrixWorld).multiplyScalar(0.12 + Math.random() * 0.25);
+  _pmxL2.set(ox, oy, oz).transformDirection(horse.matrixWorld).multiplyScalar(0.12 + pmxRnd() * 0.25);
   S.v.set([_pmxL2.x, _pmxL2.y + 0.12, _pmxL2.z], i * 3);
-  S.age[i] = 0; S.life[i] = PMX_SP.life * (0.7 + Math.random() * 0.6); S.sz[i] = 0.7 + Math.random() * 0.7;
-  const c = 0.88 + Math.random() * 0.1, col = S.P.geometry.attributes.color.array; col[i * 4] = Math.min(1, c + 0.02); col[i * 4 + 1] = c + 0.01; col[i * 4 + 2] = c;
+  S.age[i] = 0; S.life[i] = PMX_SP.life * (0.7 + pmxRnd() * 0.6); S.sz[i] = 0.7 + pmxRnd() * 0.7;
+  const c = 0.88 + pmxRnd() * 0.1, col = S.P.geometry.attributes.color.array; col[i * 4] = Math.min(1, c + 0.02); col[i * 4 + 1] = c + 0.01; col[i * 4 + 2] = c;
 }
 function pmxSpChain(names, bones, h, out) {   // where a leg is (his frame x, z) at height h, along its bones
   let px, py, pz;
@@ -3544,16 +3571,17 @@ function pmxSpEmitFronts(dt) {   // puffs along the body cut and round each leg 
   const cy = (lo + top) / 2, ry = (top - lo) / 2 + 0.06, rz = d < 1.0 ? 0.36 : 0.22, tail = Math.abs(d - PMX.tail - 0.1) < 0.2;
   const shareB = body ? (legs ? 0.4 : 1) : 0;
   while (n-- > 0) {
-    if (Math.random() < shareB) {
-      if (tail && Math.random() < 0.25) { pmxSpEmit(X + (Math.random() - 0.5) * 0.15, 0.45 + Math.random() * 1.0, (Math.random() - 0.5) * 0.26, -1, 0, Math.random() - 0.5); continue; }
-      const a = Math.random() * Math.PI * 2, r = 1.1 * Math.sqrt(Math.random()), c = Math.cos(a), sn = Math.sin(a);   // the whole cross-section (a rim alone left a ring of smoke)
-      pmxSpEmit(X + (Math.random() - 0.5) * 0.12, cy + ry * r * sn, rz * r * c, -0.4, sn, c);
+    pmxRndAt(S.seed, S.k++);   // 1.8.16-Recorder: this puff's own random numbers
+    if (pmxRnd() < shareB) {
+      if (tail && pmxRnd() < 0.25) { pmxSpEmit(X + (pmxRnd() - 0.5) * 0.15, 0.45 + pmxRnd() * 1.0, (pmxRnd() - 0.5) * 0.26, -1, 0, pmxRnd() - 0.5); continue; }
+      const a = pmxRnd() * Math.PI * 2, r = 1.1 * Math.sqrt(pmxRnd()), c = Math.cos(a), sn = Math.sin(a);   // the whole cross-section (a rim alone left a ring of smoke)
+      pmxSpEmit(X + (pmxRnd() - 0.5) * 0.12, cy + ry * r * sn, rz * r * c, -0.4, sn, c);
     } else {
-      const q = Math.floor(Math.random() * 4), side = q & 1, fore = q > 1;
+      const q = Math.floor(pmxRnd() * 4), side = q & 1, fore = q > 1;
       if (PMX.lh > 1.25) continue;   // still up inside his body
       pmxSpChain(fore ? PMX_FORE[side] : PMX_LEGS[side], fore ? PM.bones : B, Math.max(0.03, PMX.lh), _pmxV);
-      const a = Math.random() * Math.PI * 2, r = 0.1 + Math.random() * 0.08, c = Math.cos(a), sn = Math.sin(a);
-      pmxSpEmit(_pmxV.x + c * r, _pmxV.y + (Math.random() - 0.5) * 0.08, _pmxV.z + sn * r, c, 0.2, sn);
+      const a = pmxRnd() * Math.PI * 2, r = 0.1 + pmxRnd() * 0.08, c = Math.cos(a), sn = Math.sin(a);
+      pmxSpEmit(_pmxV.x + c * r, _pmxV.y + (pmxRnd() - 0.5) * 0.08, _pmxV.z + sn * r, c, 0.2, sn);
     }
   }
 }
@@ -3777,12 +3805,110 @@ document.getElementById('sqLoop').addEventListener('click', e => { SQB.loop = !S
 // / end() - start may return false when it couldn't run (then nothing is running). pmxStart / pmxUpdate / pmxEnd and the
 // Pushmi-pullyu button only go through this table, so a new transition = a new entry (+ its button in the markup and,
 // if it needs one, its AVAIL rule). Order = button order. fallback: what the Pushmi-pullyu button uses where it can't run.
+// 1.8.16-Recorder (replay Phase 3): a Points cloud's puffs kept for a frame. Only the ones showing (alpha > 0), so a
+// 60 s recording stays small: index, position in mm from where he stands (Int16, +-32 m), fade / shade / size as bytes,
+// the material's size. The back-to-live frame (ex) keeps full copies so coming back is exact. undefined = none showing.
+function recPts(P, ex) {
+  const G = P.geometry, pos = G.attributes.position.array, col = G.attributes.color.array, sz = G.attributes.aSize && G.attributes.aSize.array, n = col.length / 4;
+  if (ex) return { ex: true, pos: pos.slice(), col: col.slice(), sz: sz && sz.slice(), m: P.material.size };
+  let c = 0; for (let i = 0; i < n; i++) if (col[i * 4 + 3] > 0.002) c++;
+  if (!c) return undefined;
+  const o = { i: new Uint16Array(c), p: new Int16Array(c * 3), a: new Uint8Array(c * 2), s: sz ? new Uint8Array(c) : null, m: P.material.size, x: horse.position.x, y: horse.position.y, z: horse.position.z };
+  const q = v => Math.max(-32767, Math.min(32767, Math.round(v * 1000)));
+  for (let i = 0, k = 0; i < n; i++) { if (col[i * 4 + 3] <= 0.002) continue;
+    o.i[k] = i; o.p[k * 3] = q(pos[i * 3] - o.x); o.p[k * 3 + 1] = q(pos[i * 3 + 1] - o.y); o.p[k * 3 + 2] = q(pos[i * 3 + 2] - o.z);
+    o.a[k * 2] = Math.round(col[i * 4 + 3] * 255); o.a[k * 2 + 1] = Math.round(col[i * 4 + 2] * 255); if (sz) o.s[k] = Math.min(255, Math.round(sz[i] * 80)); k++; }
+  return o;
+}
+function showPts(P, d) {
+  const G = P.geometry, pos = G.attributes.position.array, col = G.attributes.color.array, sz = G.attributes.aSize && G.attributes.aSize.array;
+  if (d && d.ex) { pos.set(d.pos); col.set(d.col); if (sz && d.sz) sz.set(d.sz); P.material.size = d.m; }
+  else {
+    for (let i = 3; i < col.length; i += 4) col[i] = 0;
+    if (d) { P.material.size = d.m;
+      for (let k = 0; k < d.i.length; k++) { const i = d.i[k];
+        pos[i * 3] = d.x + d.p[k * 3] / 1000; pos[i * 3 + 1] = d.y + d.p[k * 3 + 1] / 1000; pos[i * 3 + 2] = d.z + d.p[k * 3 + 2] / 1000;
+        col[i * 4] = Math.min(1, d.a[k * 2 + 1] / 255 + 0.02 * !!sz); col[i * 4 + 1] = d.a[k * 2 + 1] / 255 + 0.01 * !!sz; col[i * 4 + 2] = d.a[k * 2 + 1] / 255; col[i * 4 + 3] = d.a[k * 2] / 255;
+        if (sz) sz[i] = d.s[k] / 80; } }
+  }
+  G.attributes.position.needsUpdate = true; G.attributes.color.needsUpdate = true; if (sz) G.attributes.aSize.needsUpdate = true;
+}
+// Record puffs off: Poof is drawn again from its seed and time (exact); Spread's puffs are run again from the start of
+// its run over the recorded frames up to the one shown (each recorded frame's pose and transition state, the same
+// puffs in the same order; 30 frames a second instead of every frame, so they sit a little differently). Stepping
+// forward carries on from the last one worked out.
+function poofRegen(d) {
+  const F = PMX.poof; let D = REC.poofD;
+  if (!D || D.seed !== d.s) D = REC.poofD = pmxPoofSeed({ b: new Float32Array(PMX_PN), j: new Float32Array(PMX_PN * 3), sp: new Float32Array(PMX_PN) }, d.s);
+  pmxPoofDraw(F.P, D, d.t);
+}
+function spRegen(seed) {
+  const live = PMX.sp, n = live.n, fr = REC.frames, at = REC.pos;
+  if (at < 0 || !fr[at]) return;
+  const has = f => f && f.x && f.x.spread && f.x.spread.s === seed && !f.x.spread.i;
+  let a = at; while (a > 0 && has(fr[a - 1])) a--;
+  let Z = REC.spZ, from;
+  const zi = Z && Z.seed === seed && Z.n === n ? fr.indexOf(Z.f) : -1;
+  if (zi >= 0 && fr[zi].id !== Z.id) Z = null;
+  if (Z && zi >= a && zi <= at) from = zi + 1;
+  else {   // start the run again
+    const A = new Float32Array(n * 3), C = new Float32Array(n * 4), S = new Float32Array(n);
+    Z = REC.spZ = { seed, n, f: null, P: { geometry: { attributes: { position: { array: A }, color: { array: C }, aSize: { array: S } } } },
+      v: new Float32Array(n * 3), age: new Float32Array(n).fill(9), life: new Float32Array(n).fill(1), sz: new Float32Array(n), next: 0, acc: 0, live: false, k: 0 };
+    from = a;
+  }
+  if (from <= at) {
+    const keep = recPmx(), w = PM.W;
+    PMX.sp = Z;
+    const run = x => x && x.style === 'spread';
+    for (let j = from; j <= at; j++) {
+      const f = fr[j], C = f.pmx, P = j > a ? fr[j - 1].pmx : null;
+      recApplyObj(f); horse.updateMatrixWorld(true); if (PM.root) PM.root.updateMatrixWorld(true);
+      Object.assign(PMX, C); if (C.pmW !== undefined) PM.W = C.pmW;
+      if (run(C) || run(P)) {   // 60 steps a second like live, the cuts worked out from the transition's time
+        const B = run(P) ? P : { ...C, t: 0, off: 0, lt0: -1, lp: 0 }, t1 = run(C) ? C.t : B.t + f.dt;
+        const m = clamp(Math.round((t1 - B.t) * 60), 1, 8), h = (t1 - B.t) / m; let lt0 = B.lt0;
+        PMX.offMax = B.offMax; PMX.tail = B.tail;
+        for (let k = 1; k <= m; k++) {   // (live puffs a step with the cut from the step before: pmxUpdate ticks, then moves t on)
+          const tt = B.t + h * (k - 1), off = B.offMax * sstep(0, 1, Math.min(1, tt / PMX_SP.body));
+          if (lt0 < 0 && off >= B.legAt) lt0 = tt;
+          const lp = lt0 < 0 ? 0 : Math.min(1, (tt - lt0) / PMX_SP.leg);
+          PMX.off = off; PMX.lp = lp; PMX.lh = PMX_SP.legTop - (PMX_SP.legTop + 0.03) * (1 - (1 - lp) * (1 - lp));
+          PMX.spOn = !(off >= B.offMax - 1e-3 && lp >= 1);
+          pmxSpTick(h);
+        }
+      } else pmxSpTick(j === a ? 1 / REC_FPS : f.dt);   // only drifting
+    }
+    PMX.sp = live; Object.assign(PMX, keep); PM.W = w; Z.f = fr[at]; Z.id = fr[at].id;
+    recApplyObj(fr[at]);   // back to the frame being shown
+  }
+  const G = live.P.geometry, z = Z.P.geometry.attributes;
+  G.attributes.position.array.set(z.position.array); G.attributes.color.array.set(z.color.array); G.attributes.aSize.array.set(z.aSize.array);
+  G.attributes.position.needsUpdate = G.attributes.color.needsUpdate = G.attributes.aSize.needsUpdate = true;
+}
+// REPLAY RULE for every transition here, now and later (P7 replay Phase 5, 1.8.17-Recorder): Dev > Replay must show
+// it exactly as it ran. Everything it shows must be one of:
+//   - an object in the scene (position, rotation, visibility, scale, a set matrix) or a bone - recorded already;
+//     build new objects in "summoning the horse…" (pmPrepare), hidden, not in the middle of the transition;
+//   - a shader value in the recorded list (REC_PU_ONE / recPmU) - add new pushmi uniforms there;
+//   - anything else (a material's opacity, a puff cloud's buffers, a canvas) through this entry's rec(exact) / show(d,
+//     pmx) hooks: rec() returns what to keep this frame (undefined = nothing showing; exact = the back-to-live frame,
+//     keep it at full precision), show() puts it back (d undefined = show its resting state). Keep it small.
+// Never compute what it shows from the live PMX while looking back (REC.pos >= 0: the transition code doesn't run).
+// Random numbers that shape what it shows: from a seed (pmxRndAt / pmxRnd) if it should be made again instead of stored.
+// tests/horse-tests/pmreplay4.js runs every entry here, on and off, and fails if a replayed frame differs from live.
 const PMX_T = {
-  wipe:   { name: 'Ring',          btn: 'pmxWipe',   avail: () => AVAIL.pmxWipe(),   start: pmxRingStart, update: pmxRingUpdate, end: pmxRingEnd, fallback: 'poof' },
+  wipe:   { name: 'Ring',          btn: 'pmxWipe',   avail: () => AVAIL.pmxWipe(),   start: pmxRingStart, update: pmxRingUpdate, end: pmxRingEnd, fallback: 'poof',
+            rec: () => PMX.ring && PMX.ring.visible ? PMX.ring.material.opacity : undefined,   // 1.8.16-Recorder (replay Phase 1): the ring's fade
+            show: d => { if (PMX.ring) PMX.ring.material.opacity = d ?? 0; } },
   rear:   { name: 'Camera',        btn: 'pmxRear',   avail: () => AVAIL.pmxOk(),     start: pmxRearStart, update: pmxRearUpdate },
-  spread: { name: 'Magic',         btn: 'pmxSpread', avail: () => AVAIL.pmxSpread(), start: pmxSpStart,   update: pmxSpUpdate,   end: pmxSpEnd,   fallback: 'poof' },
+  spread: { name: 'Magic',         btn: 'pmxSpread', avail: () => AVAIL.pmxSpread(), start: pmxSpStart,   update: pmxSpUpdate,   end: pmxSpEnd,   fallback: 'poof',
+            rec: ex => !PMX.sp ? undefined : ex || REC.puffs ? recPts(PMX.sp.P, ex) : PMX.sp.live || PMX.spOn ? { s: PMX.sp.seed } : undefined,
+            show: d => { if (!PMX.sp) return; if (d && d.s !== undefined && !d.i) spRegen(d.s); else showPts(PMX.sp.P, d); } },   // 1.8.16-Recorder (replay Phase 3): the puffs
   pinch:  { name: 'Pinch',         btn: 'pmxPinch',  avail: () => AVAIL.pmxPinch(),  start: on => pmxPinchStart(on), update: pmxPinchUpdate, end: pmxPinchEnd, fallback: 'poof' },
-  poof:   { name: 'Poof',          btn: null,        avail: () => AVAIL.pmxOk(),     start: () => pmxPoof(), update: pmxPoofUpdate },   // fallback only (Spread replaced its button)
+  poof:   { name: 'Poof',          btn: null,        avail: () => AVAIL.pmxOk(),     start: () => pmxPoof(), update: pmxPoofUpdate,
+            rec: ex => !PMX.poof ? undefined : ex || REC.puffs ? recPts(PMX.poof.P, ex) : PMX.poof.t >= 0 ? { s: PMX.poof.seed, t: PMX.poof.t } : undefined,
+            show: d => { if (!PMX.poof) return; if (d && d.s !== undefined && !d.i) poofRegen(d); else showPts(PMX.poof.P, d); } },   // fallback only (Spread replaced its button)
 };
 // The Pushmi-pullyu button uses a transition too (user, 2026-12-10): Ring by default; pressing a transition's Dev button
 // makes it the button's transition (marked on). Where it can't run it uses its fallback (Poof), then an instant swap.
@@ -4106,7 +4232,7 @@ function pmRevMat() {
 // end - the picture is the same, only which head leads changes. Hooves stay where they are (planted spots swapped
 // between the two front pairs), the stride restarts from a stand and he sets off toward the new leading head. With
 // body sections the path is turned round too, so the line now trails behind the new leader.
-function pmFlip() {
+function pmFlip(why) {   // why: what changed the lead ('180', 'decide', ...) - see PM_RIDE_BACK
   if (!PM.built || longBusy) return;
   cancelTurn(); if (CORNER.H) endCorner('cancel');
   horse.updateMatrixWorld(true); PM.root.updateMatrixWorld(true);
@@ -4129,8 +4255,8 @@ function pmFlip() {
   PM.legs.forEach((L, j) => { L.lock.copy(mine[j === 0 ? front.findIndex(l => l.s > 0) : front.findIndex(l => l.s < 0)].lock); L.lock.y = 0; L.stance = true; L.sw = 0; L.init = true; });
   for (const L of legs) if (!L.front) { homeWorld(L, L.lock); L.stance = true; L.sw = 0; }
   if (long) { LONG.path.length = 0; for (const p of pathNew) LONG.path.push(p); BRAIN.t0 = state.time; }
-  // the rider always faces the leading end (user, 2026-12-10; before that he kept his end and rode backwards)
-  PM.riderBack = false; pmTack();
+  // the rider faces the new lead, or keeps his end and rides backwards if this lead change is an exception (PM_RIDE_BACK)
+  PM.riderBack = PM_RIDE_BACK[why] ? !PM.riderBack : false; pmTack();
   state.idle = false;
   pmCamFlip(Math.hypot(state.x - horse.position.x, state.z - horse.position.z));   // (horse.position is still the old end here)
 }
@@ -4256,9 +4382,13 @@ function pmTackOff() { if (RF.mode !== 'seated') rfSnapSeat(); RF.pendingOff = f
 function pmTackBack() { state.ridden = true; tackBtn.textContent = 'Delete rider'; tackBtn.classList.add('on'); setTack(true); }
 // ===== Ends: the ONE place that says which end is which (user, 2026-12-10) =====
 // Rules: the leading end is always his own body (B.*: pmFlip moves him to the other end, the clone takes his old one);
-// the rider always faces the leading end (no riding backwards) - only Let the rider decide! puts him on the back end,
-// one frame at a time. Anything tied to an end (saddle, reins / bit rings, the apple's mouth, which legs go up first,
+// the rider faces the leading end, EXCEPT where a lead change is listed in PM_RIDE_BACK (user, 2026-12-10: "180 is one
+// of the few exceptions where he can ride backwards; the system can easily add more exceptions") - then he keeps his
+// end and rides backwards. Let the rider decide! also puts him on the back end, one frame at a time. Anything tied to an end (saddle, reins / bit rings, the apple's mouth, which legs go up first,
 // the camera) asks pmEnd() instead of using B.* or PM.bones.* directly. pmEnd('lead' | 'back' | 'rider').
+// Lead changes where the rider keeps his end (rides backwards) instead of moving to the new lead. Add a reason here
+// (and pass it to pmFlip) to make another exception.
+const PM_RIDE_BACK = { '180': true };
 function pmEnd(which) {
   const back = PM.on && PM.built && (which === 'back' || (which === 'rider' && PM.riderBack));
   return back ? { back: true, body: PM.bones.body, head: PM.bones.head, root: PM.root } : { back: false, body: B.body, head: B.head, root: horse };
@@ -4281,7 +4411,7 @@ function pmReinsAfter() {   // the bits are on the back head when the rider sits
 function pmDecideStop() {
   if (!PM.decide) return;
   PM.decide = false; const b = document.getElementById('pmDecide'); if (b) b.classList.remove('on');
-  if (PM.riderBack && PM.on && PM.built && !longBusy) { const v = state.v, g = state.gait; pmFlip(); if (g > 0) state.v = v; }   // already walking off: keep his speed
+  if (PM.riderBack && PM.on && PM.built && !longBusy) { const v = state.v, g = state.gait; pmFlip('decide'); if (g > 0) state.v = v; }   // already walking off: keep his speed
 }
 function pmUpdate(dt) {
   if (!PM.on) return;
@@ -6710,7 +6840,7 @@ const Q = Math.PI / 2, turnBtns = { '1': 'tL', '-1': 'tR', '2': 'tU', '3': 'tK' 
 // otherwise the nearest main direction that way).
 function turnBy(dir) {          // 1 = left 90, -1 = right 90, 2 = turn around
   if (state.rear >= 0 || state.pendingRear) return;
-  if (dir === 2 && PM.on) { pmFlip(); return; }   // 1.8.8-Pushmi P2 (user): 180 hands the lead to the other head
+  if (dir === 2 && PM.on) { pmFlip('180'); return; }   // 1.8.8-Pushmi P2 (user): 180 hands the lead to the other head
   if (state.turnTo !== null && state.turnDir === dir && state.spookT < 0) { cancelTurn(); return; }   // press the lit button again to call the turn off
   if (CORNER.H) { const same = state.turnDir === dir; endCorner('cancel'); if (same) return; }   // 1.7.10-Long
   if (dir === 2 && cornerWanted()) { startCorner(false); return; }
@@ -7127,7 +7257,7 @@ function benchDt(rdt) {
    hand-set matrices only where used) plus the shader values that move (hair time / wind / clumps, grass sway).
    Showing a past frame just puts all of that back. The live frame is always the newest one, so playing forward to
    the end hands back to the simulation exactly where it stopped. A new object list (body rebuilt) starts over. */
-const REC = { secs: 10, rt: 0, simAcc: 0, capF: -1, list: null, frames: [], spare: [], pos: -1, acc: 0, scaled: new Set(), manual: new Set() };
+const REC = { puffs: true, fid: 0, secs: 10, rt: 0, simAcc: 0, capF: -1, list: null, frames: [], spare: [], pos: -1, acc: 0, scaled: new Set(), manual: new Set() };
 const REC_FPS = 30;   // frames kept per second of watching
 const recCap = () => Math.round(REC.secs * REC_FPS);
 function recUniforms() {   // [u objects], [Vector3 arrays] whose values move each frame
@@ -7146,9 +7276,7 @@ function recSounds(f) { if (!f || !f.snd || !f.snd.length) return; sndReplay = t
 function recClear() { sndPend.length = 0; REC.spare.push(...REC.frames); REC.frames.length = 0; REC.pos = -1; REC.acc = 0; REC.live = null; REC.rt = REC.simAcc = 0; REC.capF = -1; }
 function recCapture(dt) {
   const cap = recCap(); if (!cap) { if (REC.frames.length) recClear(); return; }
-  const L = []; scene.traverse(o => L.push(o));
-  if (!REC.list || L.length !== REC.list.length || L.some((o, i) => o !== REC.list[i])) {   // objects added / removed
-    recClear(); REC.spare.length = 0; REC.list = L; REC.scaled.clear(); REC.manual.clear(); }
+  const L = recList();
   const N = L.length, uu = recUniforms();
   while (REC.frames.length >= cap) REC.spare.push(REC.frames.shift());
   let f = REC.spare.pop();
@@ -7157,12 +7285,75 @@ function recCapture(dt) {
   const left = Math.max(0, BENCH.Lb - BENCH.sC + 6 - BENCH.walk);
   f.dt = dt; f.meta = { frame: BENCH.frame, v: state.v, move: CORNER.last ? CORNER.last.move : BENCH.phase === 'settle' ? 'settling' : 'walking up', left, done: BENCH.phase === 'done' };
   f.snd = sndPend.splice(0);   // sounds since the last kept frame
+  REC.pmxEnd = false;
   REC.frames.push(f);
+}
+// 1.8.16-Recorder (P7 replay Phase 0): the object list only grows. A new object mid-way (the second horse on its first
+// use, the ring, the puffs) is added to the end of the list instead of starting the recording over; frames kept before
+// it was there are shorter and show it hidden. Only an object leaving the scene (body rebuilt) starts over.
+function recList() {
+  if (!REC.idx) REC.idx = new Map();
+  const n0 = REC.list ? REC.list.length : 0; let seen = 0;
+  if (REC.list) scene.traverse(o => { if (REC.idx.has(o)) seen++; else { REC.idx.set(o, REC.list.length); REC.list.push(o); } });
+  if (!REC.list || seen < n0) {   // first frame, or something left the scene: start over
+    recClear(); REC.spare.length = 0; REC.scaled.clear(); REC.manual.clear();
+    REC.list = []; REC.idx.clear(); scene.traverse(o => { REC.idx.set(o, REC.list.length); REC.list.push(o); });
+  }
+  return REC.list;
+}
+// The pushmi-pullyu's shader values that move (Phase 0): the waist cut and the transitions' second cut (Ring / Spread),
+// Spread's leg cut, the waist squeeze / leg-in / neck squeeze shading and the squeeze band, on both bodies (his and the
+// back head's; the shadows and the mane share them). Kept per frame like hair / grass. Frames from before the second
+// horse was built get the values it was built with (REC.puDef: no cut, no shading).
+const REC_PU_ONE = ['uPmClip', 'uPmClip2', 'uPmAnd', 'uPmAll', 'uPmLegCut', 'uPmLegZone', 'uPmLegMode', 'uPmLegFx', 'uPmLegIn', 'uPmMeme', 'uPmTint', 'uPmShr', 'uPmSlide', 'uSqC', 'uSqD', 'uSqU', 'uSqP'];
+function recPmU() {   // [uniform, ...] or [] before the second horse is built
+  if (!PM.uA) return [];
+  if (!REC.pmU || REC.pmU.a !== PM.uA) {
+    const L = [PM_SMOOTH.uW, PM_SMOOTH.uFx, PM_SMOOTH.uT, PM_SMOOTH.uRound];
+    for (const U of [PM.uA, PM.uB]) for (const n of REC_PU_ONE) if (U[n] && !L.includes(U[n])) L.push(U[n]);
+    REC.pmU = { a: PM.uA, L, k: L.reduce((s, u) => s + (typeof u.value === 'number' ? 1 : u.value.isVector4 ? 4 : 3), 0) };
+  }
+  return REC.pmU.L;
+}
+function recPuSave(L, out) {
+  let k = 0;
+  for (const u of L) { const v = u.value; if (typeof v === 'number') out[k++] = v; else { out[k++] = v.x; out[k++] = v.y; out[k++] = v.z; if (v.isVector4) out[k++] = v.w; } }
+  return out;
+}
+function recPuLoad(L, a) {
+  let k = 0;
+  for (const u of L) { if (typeof u.value === 'number') u.value = a[k++]; else { const v = u.value; v.x = a[k++]; v.y = a[k++]; v.z = a[k++]; if (v.isVector4) v.w = a[k++]; } }
+}
+function recPmDefaults() {   // called at the end of pmBuild: the values the second horse starts with
+  const L = recPmU(); REC.puDef = recPuSave(L, new Float64Array(REC.pmU.k));
+}
+// PMX's own state (style, t, dir, off, k, ...): its plain values, kept with each frame. Not put back into the live PMX
+// (the transition code waits while you look back); show() hooks get it, and the bar says which transition was running.
+const REC_PMX_SKIP = new Set(['def', 'preparing', 'spn', 'measure', 'pmW']);
+function recPmx() {
+  const o = {}; for (const k in PMX) { const v = PMX[k]; if (!REC_PMX_SKIP.has(k) && (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string')) o[k] = v; }
+  o.pmW = PM.W;   // (where his waist is: Spread's puffs start there)
+  return o;
+}
+// Registry hooks (Phase 0): a transition entry in PMX_T may have rec() -> anything to keep for this frame (undefined =
+// nothing), and show(data, pmx) to put it back on a past frame (data undefined = it kept nothing then: show its resting
+// state). For what isn't an object, a bone or a listed uniform (the ring's fade, the puffs, ...).
+function recHooks(f, exact) {   // exact: the back-to-live frame (a hook may keep full precision then)
+  f.x = null;
+  for (const k in PMX_T) { const T = PMX_T[k]; if (!T.rec) continue; const d = T.rec(exact); if (d !== undefined) (f.x ||= {})[k] = d; }
+}
+function recShowHooks(f) {
+  for (const k in PMX_T) { const T = PMX_T[k]; if (T.show) T.show(f.x ? f.x[k] : undefined, f.pmx || {}); }
 }
 function recFill(f, L, uu, exact) {   // exact: full precision (the live frame, kept while looking back), else compact
   const N = L.length;
+  if (f && f.v.length !== N) f = null;   // the list grew since (only for a reused frame)
   if (!f) f = { p: exact ? new Float64Array(N * 3) : new Float32Array(N * 3), q: exact ? new Float64Array(N * 4) : new Int16Array(N * 4), v: new Uint8Array(N), sc: [], m: [], u: null, exact };
   if (!f.u || f.u.length !== uu.k) f.u = new Float64Array(uu.k);
+  const PU = recPmU();
+  if (PU.length) { if (!f.pu || f.pu.length !== REC.pmU.k) f.pu = new Float64Array(REC.pmU.k); recPuSave(PU, f.pu); } else f.pu = null;
+  f.id = ++REC.fid;   // (the Spread replay's cache knows a frame by this, frames are reused)
+  f.pmx = recPmx(); recHooks(f, exact);
   f.sc.length = 0; f.m.length = 0;
   const Q = exact ? 1 : 32767, rd = exact ? (x => x) : Math.round;
   for (let i = 0; i < N; i++) {
@@ -7179,7 +7370,7 @@ function recFill(f, L, uu, exact) {   // exact: full precision (the live frame, 
   for (const a of uu.A) for (const v of a) { f.u[k++] = v.x; f.u[k++] = v.y; f.u[k++] = v.z; }
   return f;
 }
-function recApply(f) {
+function recApplyObj(f) {   // 1.8.16-Recorder: a frame's objects only (positions, rotations, visibility, scales, set matrices)
   const L = REC.list, N = Math.min(L.length, f.v.length);
   for (const i of REC.scaled) L[i].scale.set(1, 1, 1);
   for (let i = 0; i < N; i++) {
@@ -7188,8 +7379,15 @@ function recApply(f) {
     if (f.exact) o.quaternion.set(f.q[q], f.q[q + 1], f.q[q + 2], f.q[q + 3]); else o.quaternion.set(f.q[q] / 32767, f.q[q + 1] / 32767, f.q[q + 2] / 32767, f.q[q + 3] / 32767).normalize();
     o.visible = f.v[i] === 1;
   }
+  for (let i = N; i < L.length; i++) L[i].visible = false;   // 1.8.16-Recorder: not there yet in this frame
   for (let n = 0; n < f.sc.length; n += 4) L[f.sc[n]].scale.set(f.sc[n + 1], f.sc[n + 2], f.sc[n + 3]);
   for (let n = 0; n < f.m.length; n += 17) { const o = L[f.m[n]]; o.matrix.fromArray(f.m, n + 1); o.matrixWorldNeedsUpdate = true; }
+}
+function recApply(f) {
+  recApplyObj(f);
+  const PU = recPmU();   // the pushmi-pullyu's shader values (before it was built: what it was built with)
+  if (PU.length) { const a = f.pu && f.pu.length === REC.pmU.k ? f.pu : REC.puDef; if (a && a.length === REC.pmU.k) recPuLoad(PU, a); }
+  recShowHooks(f);   // (after the objects: hooks may draw round him as he was)
   const uu = recUniforms(); if (uu.k !== f.u.length) return;
   let k = 0; grassU.uTime.value = f.u[k++];
   for (const u of uu.U) { u.uTime.value = f.u[k++]; u.uWind.value = f.u[k++]; u.uGust.value = f.u[k++]; u.uStrand.value = f.u[k++]; }
@@ -7223,6 +7421,9 @@ function recLegsMoved() {
   if (moved) for (let i = 0; i < H.length; i++) { _rh.setFromMatrixPosition(H[i].matrixWorld); REC.hoofP[i * 3] = _rh.x; REC.hoofP[i * 3 + 1] = _rh.y; REC.hoofP[i * 3 + 2] = _rh.z; }
   return moved;
 }
+// 1.8.16-Recorder: a transition (or its puffs, still drifting after it) keeps frames even with every hoof still
+// (Spread, the Ring's slide, Poof all run standing), and so does the frame it ends in (REC.pmxEnd, set by pmxEnd)
+const recPmxBusy = () => !!(PMX.style || REC.pmxEnd || (PMX.sp && PMX.sp.live) || (PMX.poof && PMX.poof.t >= 0));
 function recFrame(dt, rdt) {
   if (REC.pos >= 0) {   // every frame: the game's own per-frame code can't creep in
     recApply(REC.frames[REC.pos]); scene.updateMatrixWorld(); fadeCuts();   // (skin cut discs from this frame, not the one before)
@@ -7230,7 +7431,7 @@ function recFrame(dt, rdt) {
   }
   else if (dt > 0) {   // keep 30 a second of watching (each stepped frame always); dt = his time since the last kept one
     REC.simAcc += dt; REC.rt += rdt;
-    if ((BENCH.paused || REC.rt >= 1 / REC_FPS - 1e-4) && !recLegsMoved()) { REC.simAcc = 0; REC.rt = 0; REC.idle = true; sndPend.length = 0; }   // no leg moving: keep nothing (the still time is cut out)
+    if ((BENCH.paused || REC.rt >= 1 / REC_FPS - 1e-4) && !recLegsMoved() && !recPmxBusy()) { REC.simAcc = 0; REC.rt = 0; REC.idle = true; sndPend.length = 0; }   // no leg moving: keep nothing (the still time is cut out)
     else if (BENCH.paused || REC.rt >= 1 / REC_FPS - 1e-4) { REC.idle = false; recCapture(REC.simAcc); REC.simAcc = 0; REC.rt = Math.min(REC.rt - 1 / REC_FPS, 1 / REC_FPS); if (REC.rt < 0) REC.rt = 0; REC.capF = BENCH.frame; }
   }
   recBar();
@@ -7243,9 +7444,10 @@ function recBar() {
   const key = n + '|' + i + '|' + REC.secs + '|' + REC.idle;
   if (key === barKey) return; barKey = key;
   scrubEl.max = Math.max(0, n - 1); scrubEl.value = i;
-  timeEl.textContent = !recCap() ? 'rec off' : REC.pos < 0 ? (REC.idle ? 'still' : 'live') : '−' + back.toFixed(2) + ' s';
+  const px = REC.pos >= 0 && REC.frames[i].pmx, T = px && px.style && PMX_T[px.style];   // 1.8.16-Recorder: which transition was running, and how far in
+  timeEl.textContent = !recCap() ? 'rec off' : REC.pos < 0 ? (REC.idle ? 'still' : 'live') : '−' + back.toFixed(2) + ' s' + (T ? ' · ' + T.name + ' ' + (px.dir > 0 ? 'on' : 'off') + ' ' + px.t.toFixed(2) + ' s' : '');
 }
-function recMB() { const N = REC.list ? REC.list.length : 2600; return (N * 21 + 120) * recCap() / 1e6; }   // per object: position 12 B, rotation 8 B, visible 1 B
+function recMB() { const N = REC.list ? REC.list.length : 2600; return (N * 21 + 120 + (REC.pmU ? REC.pmU.k * 8 + 400 : 0)) * recCap() / 1e6; }   // per object: position 12 B, rotation 8 B, visible 1 B; the pushmi-pullyu's shader values and PMX state
 function benchSay(t, ms = 2200) { toast.show(t, 1); clearTimeout(benchSay.T); benchSay.T = setTimeout(() => toast.hide(), ms); }
 async function benchStart() {
   if (BENCH.busy) return;
@@ -7330,6 +7532,7 @@ document.querySelectorAll('[data-bm]').forEach(b => b.addEventListener('click', 
 document.querySelectorAll('[data-bv]').forEach(b => b.addEventListener('click', () => benchSnap(b.dataset.bv)));
 const VIEWS = ['over', 'under', 'free'];
 document.getElementById('bViewV').addEventListener('click', () => benchSnap(VIEWS[(VIEWS.indexOf(BENCH.view) + 1) % VIEWS.length]));
+document.getElementById('bPuffRec').addEventListener('click', e => { REC.puffs = !REC.puffs; e.currentTarget.classList.toggle('on', REC.puffs); });   // 1.8.16-Recorder
 document.getElementById('bRec').addEventListener('input', e => {
   REC.secs = +e.target.value;
   const cap = recCap();
@@ -7436,6 +7639,7 @@ function frame(now) {
   if (dt > 0) { updateLong(dt); updateCart(dt); }
   if (dt > 0) pmxUpdate(dt);   // Pushmi transitions (Dev)
   camClose(dt);
+  if (REC.pos < 0) pmPlanes();   // 1.8.16-Recorder: the cuts as they will be drawn, before the recorder keeps them
   recFrame(dt, rdt);   // Crossing recorder: keep this frame, or show a recorded one
   drawView();
   benchHud();
@@ -7457,7 +7661,7 @@ setTimeout(() => {
     window.THREE_ = THREE;   // for the headless tests
     availReady = true; refreshAvail();
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));
-    window.horse.BENCH = BENCH; window.horse.REC = REC; window.horse.benchStart = benchStart; window.horse.benchSnap = benchSnap;
+    window.horse.BENCH = BENCH; window.horse.REC = REC; window.horse.recGo = recGo; window.horse.benchStart = benchStart; window.horse.benchSnap = benchSnap;
     window.horse.INTRO = INTRO; window.introAudio = initAudio;
     // a moment for taps made while the build had the page busy to arrive, then start
     setTimeout(() => { introStart(); document.getElementById('loader').classList.add('done');
