@@ -353,6 +353,14 @@ document.addEventListener('pointerdown', e => {
     <p class="hint" data-why="pmxWipe">Ring: needs no body sections and no cart, no Giddy up! running, and no transition already running.</p>
     </div>
     <div class="devSub">
+    <h3>Neck squeeze / stretch</h3>
+    <div class="row"><span>His neck</span><div id="nkJogA" class="jog" role="slider" aria-label="Squeeze or stretch his neck" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="jogEnd">◀ shorter</span><i></i><span class="jogEnd">longer ▶</span></div></div>
+    <div class="row" data-when="pmOn"><span>Back head's neck</span><div id="nkJogB" class="jog" role="slider" aria-label="Squeeze or stretch the back head's neck" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="jogEnd">◀ shorter</span><i></i><span class="jogEnd">longer ▶</span></div></div>
+    <div class="row"><span>Reset</span><button id="nkReset">Necks back to normal</button><output id="nkV">100% / 100%</output></div>
+    <p class="hint">Neck squeeze / stretch (test, pushmi-pullyu.html; user, 2026-12-10 - this is what Pinch will use on the back head's neck): hold a knob and push it left to squeeze that neck shorter (the head comes in toward his chest, the neck bunches up a little thicker), right to stretch it longer (a little thinner). The further you push, the faster. Like Squeeze / stretch for his body. The numbers are each neck's length (his / the back head's).</p>
+    <p class="hint" data-why="pmOn">Back head's neck: only while he's a pushmi-pullyu.</p>
+    </div>
+    <div class="devSub">
     <h3>Squeeze band</h3>
     <div class="slide"><label for="sqWhere">Where</label><input id="sqWhere" type="range" min="0" max="1" step="0.005" value="0.8"><output id="sqWhereV">0.80</output></div>
     <div class="slide"><label for="sqWidth">Width</label><input id="sqWidth" type="range" min="0.04" max="0.6" step="0.01" value="0.18"><output id="sqWidthV">0.18 m</output></div>
@@ -456,7 +464,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.17-Pushmi (= main 1.8.14 + Pinch + squeeze band)</div>
+  <div id="ver">Version 1.8.18-Pushmi (= main 1.8.14 + Pinch + squeeze band + neck squeeze)</div>
 </div>
 
 <script type="module">
@@ -3368,6 +3376,7 @@ function pmxPlanes() {
   PM.uB.uPmClip2.value.set(n.x, n.y, n.z, -d); PM.uB.uPmAnd.value = 1;
 }
 function pmxUpdate(dt) {
+  nkUpdate(dt);   // Dev > Neck squeeze / stretch
   sqUpdate();   // Dev > Squeeze band
   pmxPoofTick(dt);
   pmxSpTick(dt);
@@ -3587,6 +3596,42 @@ function pmxPinchEnd() {
   if (!P.on) { if (PM.on) pmSet(false); PM.W = PM.K = P.Wa; }   // his length as a pushmi-pullyu is kept for next time
   PMX.pi = null;
 }
+// Neck squeeze / stretch (user, 2026-12-10, pushmi-pullyu.html): the neck squeezed shorter along its length (head in
+// toward his chest) or stretched, like Squeeze / stretch for the body; what Pinch will use on the back head's neck.
+// The spacing of the neck bones after neck1 (neck2, neck3, head) is scaled from their rest places, so the skin and the
+// mane (skinned to them) follow; the bunched neck bulges a little (squeeze band shader, negative thin) with fold shading.
+const NK = { a: 1, b: 1, jA: 0, jB: 0, eA: 0, eB: 0, rest: null, MIN: 0.35, MAX: 1.45, RATE: 0.6 };
+const NK_BONES = ['neck2', 'neck3', 'head'];
+function nkUpdate(dt) {
+  if (!NK.rest) NK.rest = NK_BONES.map(n => B[n].position.clone());
+  NK.eA = damp(NK.eA, NK.jA, 6, dt); NK.eB = damp(NK.eB, NK.jB, 6, dt);
+  NK.a = clamp(NK.a + NK.eA * NK.RATE * dt, NK.MIN, NK.MAX);
+  if (PM.on && PM.built) NK.b = clamp(NK.b + NK.eB * NK.RATE * dt, NK.MIN, NK.MAX);
+  NK_BONES.forEach((n, i) => { B[n].position.copy(NK.rest[i]).multiplyScalar(NK.a); });
+  if (PM.on && PM.built) { NK_BONES.forEach((n, i) => { PM.bones[n].position.copy(NK.rest[i]).multiplyScalar(NK.b); }); PM.list[0].parent.updateMatrixWorld(true); }
+  horse.updateMatrixWorld(true);
+  const o = document.getElementById('nkV'); if (o) { const t = Math.round(NK.a * 100) + '% / ' + Math.round(NK.b * 100) + '%'; if (o.value !== t) o.value = t; }
+}
+function nkBand(U, mesh, bones) {   // the bunched / stretched neck's thickness, on that mesh's squeeze band
+  const f = bones === B ? NK.a : NK.b;
+  if (Math.abs(f - 1) < 1e-3) { U.uSqP.value.y = 0; return; }
+  bones.neck1.getWorldPosition(_sqA); bones.head.getWorldPosition(_sqB);
+  _sqC.lerpVectors(_sqA, _sqB, 0.5); _sqD.subVectors(_sqB, _sqA); const len = _sqD.length(); _sqD.normalize();
+  _sqM.copy(mesh.matrixWorld).invert();
+  U.uSqC.value.copy(_sqC).applyMatrix4(_sqM); U.uSqD.value.copy(_sqD).transformDirection(_sqM); U.uSqU.value.set(0, 1, 0).transformDirection(_sqM);
+  U.uSqP.value.set(len * 0.55, f < 1 ? -0.45 * (1 - f) : 0.3 * (f - 1), 0, 0.32);
+}
+for (const [id, k] of [['nkJogA', 'jA'], ['nkJogB', 'jB']]) {
+  const j = document.getElementById(id), knob = j.querySelector('i'); let pid = -1;
+  const set = e => { const r = j.getBoundingClientRect(), half = (r.width - 56) / 2;
+    const x = clamp(e.clientX - (r.left + r.width / 2), -half, half); NK[k] = half > 0 ? x / half : 0;
+    knob.style.transform = `translateX(${x}px)`; j.setAttribute('aria-valuenow', NK[k].toFixed(2)); };
+  const end = e => { if (e.pointerId !== pid) return; pid = -1; NK[k] = 0; knob.style.transform = ''; j.classList.remove('dragging'); j.setAttribute('aria-valuenow', '0'); };
+  j.addEventListener('pointerdown', e => { if (pid >= 0 || !canUse(j.parentElement)) return; pid = e.pointerId; j.setPointerCapture(pid); j.classList.add('dragging'); set(e); e.preventDefault(); });
+  j.addEventListener('pointermove', e => { if (e.pointerId === pid) set(e); });
+  j.addEventListener('pointerup', end); j.addEventListener('pointercancel', end); j.addEventListener('lostpointercapture', end);
+}
+document.getElementById('nkReset').addEventListener('click', () => { NK.a = NK.b = 1; });
 // Squeeze band (see pmSqPatch): Dev > Squeeze band. The band's place comes from a path through his spine and neck
 // bones (and the back head's when he's a pushmi-pullyu), each with roughly the body's radius there.
 const SQB = { where: 0.8, width: 0.18, thin: 0, flat: 0, on: false, tin: 0.7, sht: 0.35, sh: 0.08, wob: 0.5, trav: 0, play: -1, loop: false, t0: 0 };
@@ -3611,9 +3656,11 @@ function sqUpdate() {
   const an = sqAnim(), thin = an ? an[0] : SQB.rest ? 0 : SQB.thin,   // after Play it rests at normal until a slider moves
     where = clamp(SQB.where + (an ? an[1] : 0), 0, 1);
   const on = (an ? SQB.thin > 0 : thin > 0) && !LONG.n;
-  if (on && !PM.built) { pmBuild(); PM.root.visible = PM.on; }   // the shader patch comes with the pushmi-pullyu's build
+  if ((on || NK.a !== 1) && !PM.built) { pmBuild(); PM.root.visible = PM.on; }   // the shader patch comes with the pushmi-pullyu's build
   if (!PM.uA) return;
-  if (!on) { if (SQB.on) { PM.uA.uSqP.value.y = 0; PM.uB.uSqP.value.y = 0; SQB.on = false; } return; }
+  if (!on) { SQB.on = false;   // test band off: each neck's squeeze / stretch thickness (or nothing)
+    if (PM.uA) { nkBand(PM.uA, bodyMesh, B); if (PM.on) nkBand(PM.uB, PM.body, PM.bones); else PM.uB.uSqP.value.y = 0; }
+    return; }
   SQB.on = true; horse.updateMatrixWorld(true); if (PM.on) PM.root.updateMatrixWorld(true);
   const path = sqPath(), pts = path.map(([b]) => b.getWorldPosition(new V3()));
   let len = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const l = pts[i].distanceTo(pts[i - 1]); seg.push(l); len += l; }
@@ -3648,7 +3695,7 @@ for (const [s, id] of Object.entries(PMX_IDS))
   document.getElementById(id).addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio(); pmxSetDef(s); pmxStart(s); });
 pmxSetDef('wipe');
 { const r = document.getElementById('pmxSpn'), v = document.getElementById('pmxSpnV'); r.addEventListener('input', () => { PMX.spn = +r.value; v.value = r.value; }); }
-window.pmx = { SQB, sqUpdate, PMX, start: pmxStart, update: pmxUpdate, toggle: pmxToggle, setDef: pmxSetDef };
+window.pmx = { NK, SQB, sqUpdate, PMX, start: pmxStart, update: pmxUpdate, toggle: pmxToggle, setDef: pmxSetDef };
 // ===== end of Pushmi-pullyu transitions =====
 // the waist cut in a material's shader: drop the trunk on the far side of the plane (uPmClip: xyz normal, w constant,
 // world space), keep anything that is mostly leg. u: share the uniform of another material (depth for shadows)
@@ -3834,7 +3881,7 @@ function pmSqPatch(sh, u) {
     float w = (1.0 - smoothstep(0.0, uSqP.x, abs(a))) * (1.0 - smoothstep(uSqP.w, uSqP.w * 1.35, r));
     float k = 1.0 - uSqP.y * w; vec3 sv = normalize(cross(uSqD, uSqU) + 1e-5); float sc = dot(rv, sv);
     rv = (rv - sc * sv) * k + sv * sc * k * (1.0 - 0.45 * uSqP.z * w);
-    transformed = uSqC + a * uSqD + rv; vSq = vec2(max(uSqP.y, 0.0) * w, a); }
+    transformed = uSqC + a * uSqD + rv; vSq = vec2(abs(uSqP.y) * w, a); }
 #include <project_vertex>`);
   if (sh.fragmentShader.includes('#include <color_fragment>'))
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSq;')
