@@ -456,7 +456,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.16-Pushmi (= main 1.8.13 + Pinch + squeeze band)</div>
+  <div id="ver">Version 1.8.17-Pushmi (= main 1.8.14 + Pinch + squeeze band)</div>
 </div>
 
 <script type="module">
@@ -3064,6 +3064,7 @@ function pmBuild() {
     L.slot = s > 0 ? 2 : 3;   // its right legs are on his left: they take the hind left / right beats
     L.lock = new V3(); L.p0 = new V3(); L.stance = true; L.sw = 0; L.init = false; L.F = root; PM.legs.push(L);
   }
+  root.visible = false;   // shown by pmSet(true) only (user, 2026-12-10: never a frame of the second horse before its transition)
   PM.built = true;
 }
 function pmSet(on) {
@@ -3149,7 +3150,7 @@ const PMX_ON = { grow: [0, 0.35], up: [0.05, 0.45], slide: [0.4, 1.5], fade: [1.
 const PMX_OFF = { rear: [0, 0.6], neck: [0.1, 0.7], show: [0.45, 0.75], slide: [0.75, 1.75], land: [1.75, 2.15], shrink: [1.75, 2.05], fade: [1.85, 2.1], thump: 2.13, end: 2.25 };
 const PMX_WIPE = 1.1, PMX_POOF = 1.25, PMX_POOF_SWAP = 0.42, PMX_NECK_UP = 1.3;   // NECK_UP: how long the back head takes to lift its neck after the ring (user: was too sudden)
 Object.assign(AVAIL, {
-  pmxOk: () => !CART.on && !PMX.style,
+  pmxOk: () => !CART.on && !PMX.style && !PMX.preparing,
   pmxWipe: () => !CART.on && !PMX.style && !LONG.n && !longBusy && state.rear < 0 && !state.pendingRear,
   pmxSpread: () => !CART.on && !PMX.style && !LONG.n && !longBusy,
   pmxPinch: () => !CART.on && !PMX.style && !LONG.n && !longBusy,   // Pinch: short pushmi-pullyu only for now   // Spread: short pushmi-pullyu only for now   // Ring: short pushmi-pullyu only for now
@@ -3301,8 +3302,23 @@ function pmxCam() {
   C.dT.subVectors(_pmxH, controls.target).multiplyScalar(w); controls.target.add(C.dT);
   camera.position.lerpVectors(base, _pmxC, w); camera.lookAt(controls.target);
 }
+// Transition buttons (user, 2026-12-10): the first time, the second horse is built and its shaders compiled behind an
+// "ok… hold up…" toast (like Growing body sections), hidden the whole time, then the transition plays. pmPrepare is
+// done once (PM.ready); pmSet(true) from anywhere else still builds on the spot as before.
+async function pmPrepare() {
+  toast.show('ok… hold up…', 0.05); await nextFrame();
+  if (!PM.built) pmBuild();
+  PM.root.visible = false; toast.set(0.45); await nextFrame();
+  // his coat's program changed (the cut patch), and the clone's is new: compile both, and their shadows, off screen
+  const done = Promise.all([compileQuiet([PM.root]), compileQuiet([bodyMesh])]);
+  await Promise.race([done, new Promise(r => setTimeout(r, 2500))]);   // never let a compile keep the toast up
+  toast.set(0.9); await nextFrame();
+  PM.ready = true; toast.hide();
+}
 function pmxStart(style) {
-  if (PMX.style || CART.on) return;
+  if (PMX.style || CART.on || PMX.preparing) return;
+  if (!PM.ready && !PM.on) { PMX.preparing = true; refreshAvail();
+    pmPrepare().then(() => { PMX.preparing = false; pmxStart(style); }, () => { PMX.preparing = false; PM.ready = true; toast.hide(); pmxStart(style); }); return; }
   const on = !PM.on; PMX.dir = on ? 1 : -1; PMX.t = 0; PMX.swapped = false; PMX.rearSeen = false; PMX.up = 0;
   if (style === 'wipe') {   // Ring
     if (!AVAIL.pmxWipe()) return;
@@ -3624,7 +3640,7 @@ const PMX_IDS = { wipe: 'pmxWipe', rear: 'pmxRear', spread: 'pmxSpread', pinch: 
 PMX.def = 'wipe';
 function pmxSetDef(s) { PMX.def = s; for (const k in PMX_IDS) document.getElementById(PMX_IDS[k]).classList.toggle('on', k === s); }
 function pmxToggle() {   // the Pushmi-pullyu button
-  if (PMX.style) return;
+  if (PMX.style || PMX.preparing) return;
   const s = (PMX.def === 'wipe' && !AVAIL.pmxWipe()) || (PMX.def === 'spread' && !AVAIL.pmxSpread()) || (PMX.def === 'pinch' && !AVAIL.pmxPinch()) ? 'poof' : PMX.def;
   if (AVAIL.pmxOk()) pmxStart(s); else pmSet(!PM.on);
 }

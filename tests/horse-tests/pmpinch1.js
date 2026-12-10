@@ -13,6 +13,7 @@ const { chromium } = require(process.env.PW || '/tmp/node_modules/playwright-cor
   await p.goto('http://localhost:8765/pmlive.html');
   await p.waitForFunction(() => window.pmx && document.getElementById('loader').classList.contains('done'), null, { timeout: 180000 });
   await p.waitForTimeout(3000);
+  await p.evaluate(() => { horse.PM.ready = true; });   // skip the first-press build toast (pmprep1.js covers it)
   const wait = f => p.waitForFunction(f, null, { timeout: 90000 });
   const l0 = await p.evaluate(() => horse.B.loin.position.toArray());
   let r = await p.evaluate(() => { document.getElementById('pmxPinch').click(); return { s: pmx.PMX.style, on: horse.PM.on }; });
