@@ -347,7 +347,7 @@ document.addEventListener('pointerdown', e => {
     <h3>Pushmi transitions</h3>
     <div class="row"><span>Turn on / off</span><button id="pmxWipe" data-when="pmxWipe">Ring</button><button id="pmxRear" data-when="pmxOk">Rear and land</button><button id="pmxSpread" data-when="pmxSpread">Spread</button><button id="pmxPinch" data-when="pmxPinch">Pinch</button></div>
     <div class="slide"><label for="pmxSpn">Spread puffs</label><input id="pmxSpn" type="range" min="150" max="3000" step="50" value="900"><output id="pmxSpnV">900</output></div>
-    <p class="hint">Pushmi transitions (quick test versions): each button turns the pushmi-pullyu on, or off if it's already on, and becomes the transition the Pushmi-pullyu button uses (marked; Ring by default; with body sections, where Ring and Spread can't run yet, it uses the old Poof cloud). Ring: a glowing ring grows out from under the skin at his waist while he kicks back, then slides back along him - his hindquarters, hind legs and tail go into it and the back head's half comes out of it in the air, then lands on the back head's forelegs (thump) and the ring fades past its nose. Off: the back head rears up, a ring fades in past its nose and slides to the waist swallowing it, his hindquarters come back out of it and land, and the ring shrinks back under the skin. Short pushmi-pullyu only for now. Rear and land: he rears (Giddy up!) and the swap happens as his front comes back down; where Giddy up! isn't available it just swaps. Spread (pushmi-pullyu.html, replaces Poof): a simple wipe from his middle out - the cut starts at the waist and runs back along his body, splits where it reaches the legs and runs down each leg to the hoof, and carries on along the body to the tail / the back head's nose; on the waist side of the cut is the new body, beyond it the old one. A stream of white puffs rides every cut to hide it. Spread puffs: how many (more = thicker but slower on a phone; about 1,000 ran at 48-54 fps on the iPhone particle test). Short pushmi-pullyu only for now. Pinch (pushmi-pinch-out.html, one to two from the tail root - a test fork): his tail root pinches (the tail shrinks into it, small pulses) while his waist squeezes in a little, shudders, then snaps - the back head appears with its neck squeezed short at the neck base, looking up, and its neck pushes out to full length with a little overshoot while its head comes down and the waist springs back. Off (user, 2026-12-10): the back head's neck squeezes shorter to 62% while it looks up, shudders there, then snaps - the back head is gone and his rump and tail spring back out with a wobble (the waist squeezes in just a little too). Short pushmi-pullyu only for now.</p>
+    <p class="hint">Pushmi transitions (quick test versions): each button turns the pushmi-pullyu on, or off if it's already on, and becomes the transition the Pushmi-pullyu button uses (marked; Ring by default; with body sections, where Ring and Spread can't run yet, it uses the old Poof cloud). Ring: a glowing ring grows out from under the skin at his waist while he kicks back, then slides back along him - his hindquarters, hind legs and tail go into it and the back head's half comes out of it in the air, then lands on the back head's forelegs (thump) and the ring fades past its nose. Off: the back head rears up, a ring fades in past its nose and slides to the waist swallowing it, his hindquarters come back out of it and land, and the ring shrinks back under the skin. Short pushmi-pullyu only for now. Rear and land: he rears (Giddy up!) and the swap happens as his front comes back down; where Giddy up! isn't available it just swaps. Spread (pushmi-pullyu.html, replaces Poof): a simple wipe from his middle out - the cut starts at the waist and runs back along his body, splits where it reaches the legs and runs down each leg to the hoof, and carries on along the body to the tail / the back head's nose; on the waist side of the cut is the new body, beyond it the old one. A stream of white puffs rides every cut to hide it. Spread puffs: how many (more = thicker but slower on a phone; about 1,000 ran at 48-54 fps on the iPhone particle test). Short pushmi-pullyu only for now. Pinch (pushmi-pinch-out.html, one to two from the tail root - a test fork): his tail root pinches (the tail shrinks into it, small pulses) while his waist squeezes in a little, shudders, then snaps - the back head appears with its neck squeezed short at the neck base, looking up, and its neck pushes out to full length with a little overshoot while its head comes down and the waist springs back. Off (user, 2026-12-10): the back head's neck squeezes shorter to 62% while it looks up, shudders there, then snaps - the back head is gone and his rump springs back out with a wobble while his tail pops back out of its root (pushmi-pinch-out.html) (the waist squeezes in just a little too). Short pushmi-pullyu only for now.</p>
     <p class="hint" data-why="pmxPinch">Pinch: needs no body sections and no cart, and no transition already running.</p>
     <p class="hint" data-why="pmxSpread">Spread: needs no body sections and no cart, and no transition already running.</p>
     <p class="hint" data-why="pmxWipe">Ring: needs no body sections and no cart, no Giddy up! running, and no transition already running.</p>
@@ -464,7 +464,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.16-PinchOut (= main 1.8.16 + Pinch one to two from the tail root)</div>
+  <div id="ver">Version 1.8.17-PinchOut (= main 1.8.16 + Pinch one to two from the tail root, tail pops out on two to one)</div>
 </div>
 
 <script type="module">
@@ -3597,7 +3597,7 @@ function pmxPinchUpdate(dt) {
     if (t >= PMX_PI.swap) {   // the swap, at the shortest
       P.swapped = true; P.ts = t;
       if (P.on) { B.loin.position.copy(P.l0); B.tail0.scale.setScalar(1); pmSet(true); pmxPinchWaist(P.W0 + PMX_PIN.waist, 0); NK.b = PMX_PIN_OUT.outShort; nkUpdate(0); pmxPinchLook(1); }   // the back head, its neck short at the neck base, looking up
-      else { pmSet(false); NK.b = P.nb0; pmxPinchLoin(2 * PMX_PIN.waist); }   // his rump comes back where the squeezed waist put it
+      else { pmSet(false); NK.b = P.nb0; pmxPinchLoin(2 * PMX_PIN.waist); B.tail0.scale.setScalar(0.03); B.tail0.updateMatrixWorld(true); }   // his rump comes back where the squeezed waist put it; the tail starts tiny
     }
   } else {   // springing back out: overshoot and wobble
     const u = t - P.ts, w = Math.exp(-4.2 * u) * Math.cos(Math.PI * 2 * 1.9 * u) * (1 - sstep(PMX_PI.out - 0.15, PMX_PI.out, u));
@@ -3607,7 +3607,9 @@ function pmxPinchUpdate(dt) {
       NK.b = PMX_PIN_OUT.outShort + (P.nb0 - PMX_PIN_OUT.outShort) * g; nkUpdate(0);
       pmxPinchLook(1 - sstep(0, 0.8, u)); sqUpdate();   // the head comes down as the neck grows
       if (u >= PMX_PIN_OUT.grow) pmxEnd(); return; }
-    else pmxPinchLoin(2 * PMX_PIN.waist * w);
+    else { pmxPinchLoin(2 * PMX_PIN.waist * w);
+      const pop = 1 - Math.exp(-6 * u) * Math.cos(Math.PI * 2 * 1.8 * u);   // the tail hair pops back out (user, 2026-12-10): quick, a little overshoot
+      B.tail0.scale.setScalar(Math.max(0.03, pop)); B.tail0.updateMatrixWorld(true); }
     if (u >= PMX_PI.out) pmxEnd();
   }
 }
