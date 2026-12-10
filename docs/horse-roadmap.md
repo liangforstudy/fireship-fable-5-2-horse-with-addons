@@ -783,7 +783,7 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
 7. **P7 - Transitions: how he turns into a pushmi-pullyu and back (user, 2026-12-09).**
    **Design rule (user, 2026-12-10): only Merge is canonical - the one with a second horse (user's words: "the 2nd
    horse rearing up backwards").** Ring, Spread / Magic, Pinch / Pop / Squeeze, Poof and Camera are dev / test versions,
-   not part of the design. Grow out (one horse, no second horse): not settled yet (asked 2026-12-10).
+   not part of the design. Grow out (one horse, no second horse, a separate idea from Merge): user hasn't decided yet whether it is canonical.
    Quick dev versions DONE
    (Wipe / Poof / Rear and land in Dev > Pushmi transitions, horse-done.md). Since then (2026-12-10): Wipe rebuilt as
    Ring (kick back on, back head rears off; main 1.8.11); Spread replaces the Poof button (wipe from his middle out,
