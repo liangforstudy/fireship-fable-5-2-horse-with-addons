@@ -689,7 +689,11 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
    (today the waist sits at PM.W, a fixed gap). Keep pulling and:
    - one end's legs shrink back up into the body, then the other end's legs too;
    - the body becomes a neck joining the two heads (a head at each end of one neck);
-   - it keeps shrinking until only a nose is left: a small seed.
+   - it keeps shrinking until only a nose is left: a small seed (user, 2026-12-10: "pea-sized" means the same thing).
+   - Step 3 plan (user, 2026-12-10): the trunk-into-a-neck stage uses the **squeeze band** built first for Pinch (P7):
+     once both leg pairs are up, the band runs along the whole trunk until the body is a neck joining the two heads,
+     then keeps thinning while the heads shrink toward the nose and the seed. PM.shrink (the one "how much is gone"
+     value) drives the band further; same gesture / knob as steps 1-2.
    - The rider can hold the seed, water it and plant it; it grows back again.
    - The player controls the shrinking and growing with a gesture. This goes with the long horse growing plan (the
      grow / shrink-by-N buttons get replaced by a gesture once limb growing is added), so build both on the same
@@ -775,9 +779,26 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
      onto his hoof hand (user).
 - **After the rewrite:** separation at the split; types per end (T9); multi-headed ends (below).
 7. **P7 - Transitions: how he turns into a pushmi-pullyu and back (user, 2026-12-09).** Quick dev versions DONE
-   (Wipe / Poof / Rear and land in Dev > Pushmi transitions, horse-done.md). Still open, in this order:
-   - **Pinch:** the waist squeezes in by itself (as if the jog went to "closer"), shudders at its thinnest, the back
-     half swaps there, then springs back out with an overshoot wobble. Reuses the Squeeze / stretch code.
+   (Wipe / Poof / Rear and land in Dev > Pushmi transitions, horse-done.md). Since then (2026-12-10): Wipe rebuilt as
+   Ring (kick back on, back head rears off; main 1.8.11); Spread replaces the Poof button (wipe from his middle out,
+   branching down the legs, puffs riding the cuts; main 1.8.12; Poof stays as the body-sections fallback); Pinch first
+   pass in pushmi-pullyu.html 1.8.13-Pushmi (waist only, see below). Still open, in this order:
+   - **Pinch (re-planned, user 2026-12-10):** first pass = the waist squeezes in (as a horse: his hindquarters slide
+     forward, hind hooves shuffled in), shudders, swaps at the shortest (his hind hooves where the back head's front
+     hooves appear), springs back out with an overshoot wobble. User: going from two horses to one the pinch should be
+     on the back head's **neck** more than the belly - and it goes with P6 (shrinking to a seed), so build it on the
+     same **squeeze band** P6 needs (P6 step 3 below), not as a one-off:
+     1. Squeeze band first: a shader thinning of the body / neck round its middle line between two points along the
+        spine (where, how wide, how thin), with the waist squeeze's skin folds and shading (uPmFx-style). Shader, not
+        bone scaling, so it works along the trunk too. Dev slider to test it on its own.
+     2. Pinch rebuilt on it. Two to one: the band pinches the back head's neck, shudders, snaps there - the head goes,
+        his tail swings out from the stump, the rump settles with a wobble; the waist squeezes about a third as much
+        as the first pass, to soften the chest-to-rump swap. One to two: the band pinches his tail root, the tail
+        goes and the back head's neck pushes out from the pinch (a light preview of Grow out).
+     3. Then P6 step 3 on the same band.
+     Open (asked 2026-12-10, not answered yet): pinch in the middle of the neck or where it meets the chest; head full
+     size on the thin neck until the snap, or shrinking with it; whether the plain-horse side keeps the first pass's
+     hindquarters slide; neck cross-section round all the way or flattened like a real neck.
    - **Grow out (user's version, one horse, no second horse):** the rump swells forward into a chest and the croup
      flattens into a withers line; the hind legs straighten into forelegs (hind bones blending into the foreleg
      bones); the dock thickens and lengthens up into a neck and the head grows out of its end last (ears flick once);
