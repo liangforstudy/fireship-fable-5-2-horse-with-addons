@@ -489,7 +489,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.26-Pushmi (= main 1.8.19, merged: transition odds + reins follow the rider + ends rules + transition buttons grey out)</div>
+  <div id="ver">Version 1.8.27-Pushmi (= main 1.8.19 + the rider feeds the back head when riding backwards)</div>
 </div>
 
 <script type="module">
@@ -1942,7 +1942,11 @@ function poseSecondary(dt) {
   state.annoy = damp(state.annoy || 0, state.ridden && trotStyle >= 2 && state.v > 1.2 ? 1 : 0, 1.5, dt);
   state.tossT = (state.tossT ?? 2) - dt; if (state.tossT < -0.6) state.tossT = state.annoy > 0.5 ? 1.5 + Math.random() * 2.5 : 3;
   const toss = state.annoy * (state.tossT < 0 ? Math.sin(Math.PI * -state.tossT / 0.6) : 0);
-  const ff = state.feedF || 0, fy = -ff, chew = (state.chew || 0) * ff * Math.sin(t * 15) * 0.045;   // feeding: head round to his right
+  const ff0 = state.feedF || 0, chew0 = (state.chew || 0) * ff0 * Math.sin(t * 15) * 0.045;   // feeding: head round to his right
+  // 1.8.27-Pushmi (user, 2026-12-10): riding backwards, the BACK head eats (pmFeedBack adds the turn + chew to it after the
+  // clone copies this pose) and his head only glances round, curious, to the other side (the back head's right is his left)
+  const backEats = FEED.back, ff = backEats ? 0 : ff0, chew = backEats ? 0 : chew0, fy = backEats ? 0.45 * ff0 : -ff0;
+  FEED.pose = { ff0, chew0, fyL: fy, ffL: ff, chewL: chew };
   B.neck1.rotation.set(fy * 0.12, ly * 0.22 + state.bend * 0.3 + fy * 0.5, -low * 0.55 + nod + lp * 0.3 + comp * 0.6 - r * 0.3 - state.spook * 0.35 + 0.35 * toss + idle);
   B.neck1.rotation.z -= 1.1 * WAVE.chest;   // neck pump: the neck dips as the withers rise, so the head stays steadier
   B.neck2.rotation.set(fy * 0.1, ly * 0.24 + state.bend * 0.25 + fy * 0.6, -low * 0.3 + nod * 0.4 + lp * 0.25 - r * 0.2);
@@ -2102,7 +2106,7 @@ function appleGeometry() {
 }
 const cartReachable = () => CART.on && CART.built && CART.group.visible && LONG.n === 0;
 function startFeed() {
-  if (FEED.t >= 0 || !state.ridden || !riderArms || !tack || !tack.visible || state.v > 0.2 || state.rear >= 0 || state.turnTo !== null) return false;
+  if (FEED.t >= 0 || !state.ridden || !riderArms || !tack || !tack.visible || state.v > 0.2 || state.rear >= 0 || state.turnTo !== null || PM.decide) return false;   // 1.8.27-Pushmi: not while Let the rider decide! flickers (user)
   if (basketOn) FEED.far = false; else if (cartReachable()) FEED.far = true; else return false;
   Object.assign(FEED, { t: 0, grabbed: false, eaten: false, chewT: 0 }); return true;
 }
@@ -2136,10 +2140,10 @@ function crunch(v = 1, wet = 0) {
 // 1.8.3: the horse's neck and head bend so his lips come to the meeting point (CCD over head, neck3, neck2, neck1, a
 // little per bone), blended in by fd.meetW. Runs after his own pose each frame, so nothing builds up.
 const _ikP = new V3(), _ikM = new V3(), _ikT = new V3(), _ikA = new V3(), _ikB = new V3(), _ikQ = new THREE.Quaternion(), _ikPq = new THREE.Quaternion();
-function feedHeadIK(fd) {
+function feedHeadIK(fd, Bn = B) {   // Bn: whose neck (B, or PM.bones when the back head eats - 1.8.27-Pushmi)
   if (!fd || !(fd.meetW > 0.001) || !FEED.mouth) return;
-  const chain = [B.head, B.neck3, B.neck2, B.neck1], lim = [0.5, 0.35, 0.35, 0.3];
-  B.neck1.updateMatrixWorld(true); FEED.mouth.getWorldPosition(_ikM);
+  const chain = [Bn.head, Bn.neck3, Bn.neck2, Bn.neck1], lim = [0.5, 0.35, 0.35, 0.3];
+  Bn.neck1.updateMatrixWorld(true); FEED.mouth.getWorldPosition(_ikM);
   _ikT.copy(_ikM).lerp(fd.meet, fd.meetW);
   for (let it = 0; it < 3; it++) chain.forEach((bone, i) => {
     bone.getWorldPosition(_ikP); FEED.mouth.getWorldPosition(_ikM);
@@ -2169,7 +2173,7 @@ function updateFeed(dt) {
   if (F.t < 0) { state.feedF = damp(state.feedF || 0, 0, 3, dt); state.chew = 0; return NOFEED; }
   F.t += dt; const t = F.t, o0 = F.far ? 0.7 : 0;                  // the long reach to the cart takes a bit longer
   const wait = F.mode === 'wait' && !F.far, o = o0 + (wait ? 0.8 : 0);   // 1.8.3 Wait, then reach: everything from the reach to the mouth on is later
-  if ((state.v > 0.3 || state.rear >= 0 || state.turnTo !== null) && t < 2.6 + o) { F.t = 2.6 + o; F.eaten = true; F.apple.visible = false; }   // moved off: he gives up
+  if ((state.v > 0.3 || state.rear >= 0 || state.turnTo !== null || PM.decide) && t < 2.6 + o) { F.t = 2.6 + o; F.eaten = true; F.apple.visible = false; }   // moved off: he gives up
   const reach = sstep(0, 0.8 + o0, F.t), bring = sstep(1.05 + o, 2.1 + o, F.t), back = sstep(2.6 + o, 3.5 + o, F.t);
   const hold = wait ? sstep(1.0 + o0, 1.75 + o0, F.t) : 0;          // ...meanwhile the hand comes up out of the basket and waits by his thigh
   if (F.t > 0.85 + o0 && !F.grabbed) { F.grabbed = true; F.apple.visible = true; }          // hand is down inside: an apple appears in it
@@ -2623,7 +2627,7 @@ function updateTack(dt = 1 / 60) {
   if (!tack || !tack.visible) { if (FEED.t >= 0) endFeed(); state.feedF = damp(state.feedF || 0, 0, 3, dt); return; }
   if (RF.mode === 'seated' && RF.pendingOff && riderUp) { if (!state.ridden) RF.pendingOff = false; else if (state.v < 0.15) { RF.pendingOff = false; rfStartDismount(); } }
   if (RF.mode !== 'seated' && riderUp) { state.feedF = damp(state.feedF || 0, 0, 3, dt); rfUpdate(dt); rtUpdate(dt, RF.mode === 'mount' || RF.mode === 'dismount' ? RF.t > 0.85 : false, RF.mode === 'jump' ? Math.hypot(RF.vel.x, RF.vel.z) : RF.v); return; }
-  const fd = updateFeed(dt); feedHeadIK(fd);
+  const fd = updateFeed(dt); FEED.fd = fd; if (!FEED.back) feedHeadIK(fd);   // the back head's turn: pmFeedBack, after the clone copies his pose
   // keep the upper body roughly upright (counter the horse's pitch), lean into turns and back in a skid, post at the trot
   // rising trot: ONE rise per stride, timed to the diagonal with the outside foreleg swinging forward.
   // The horse's push lifts him: hips go forward and up in an arc, hover briefly, then a soft sit.
@@ -4407,12 +4411,31 @@ function pmTack() {   // the saddle (and rider) and the bit rings go on the ride
   if (tack.parent !== E.body) E.body.add(tack);
   // 1.8.23-Pushmi (user, 2026-12-10: the reins didn't flicker with him on Let the rider decide!): the bit rings (the
   // reins' far ends) go on the head the rider faces - the clone's head is the same bone turned round, so the same local
-  // spot. The apple's mouth (FEED.mouth) stays on B.head = pmEnd('lead').head: the rider is always on the lead now, and
-  // the feeding neck IK bends his own neck bones (moving it to the clone for decide's one-frame flips would fight that)
+  // spot.
   for (const m of bitMk) if (m.parent !== E.head) E.head.add(m);
+  // 1.8.27-Pushmi (user, 2026-12-10): the rider feeds the head he faces - riding backwards (after a 180) that's the back
+  // head, so the apple's mouth goes there too, and FEED.back tells the pose / neck IK that the back head eats
+  FEED.back = E.back && !PM.decide;
+  if (FEED.mouth && FEED.mouth.parent !== E.head) E.head.add(FEED.mouth);
 }
 function pmReinsAfter() {   // the bits are on the back head when the rider sits that end; it's posed in pmUpdate, after updateTack drew the reins
+  pmFeedBack();
   if (PM.reinsDirty || (PM.on && PM.riderBack)) { PM.reinsDirty = false; drawReins(); }
+}
+// 1.8.27-Pushmi: riding backwards the back head eats. The clone copied his pose (his head only glancing round), so add
+// the difference to the back head's neck: the full turn round to its right + the chew (same terms as his pose), then
+// bend its neck to the meeting point (feedHeadIK on PM.bones)
+function pmFeedBack() {
+  if (!FEED.back || !PM.on || !PM.built || !FEED.pose) return;
+  const P = FEED.pose, d = -P.ff0 - P.fyL, df = P.ff0 - P.ffL, b = PM.bones;
+  if (Math.abs(d) + Math.abs(df) + Math.abs(P.chew0) > 1e-5) {
+    b.neck1.rotation.x += 0.12 * d; b.neck1.rotation.y += 0.5 * d;
+    b.neck2.rotation.x += 0.1 * d; b.neck2.rotation.y += 0.6 * d;
+    b.neck3.rotation.y += 0.5 * d; b.neck3.rotation.z += 0.1 * df;
+    b.head.rotation.x += 0.3 * d; b.head.rotation.y += 0.45 * d; b.head.rotation.z += P.chew0 - P.chewL + (state.rein || 0) * 0.32 * 0.6 * df;
+    b.neck1.updateMatrixWorld(true);
+  }
+  feedHeadIK(FEED.fd, b);
 }
 // 1.8.24-Pushmi (user, 2026-12-10): where the rider faces when he stops flickering is the way the horse faces - if he
 // stopped on the back head's end, that head takes the lead (pmFlip: he moves to that end, the rider stays put on it).

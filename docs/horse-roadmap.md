@@ -697,7 +697,7 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
    Tracking list - things tied to an end (check each against pmEnd):
    - [x] Saddle / rider: pmTack via pmEnd('rider').
    - [x] Reins and bit rings: on the rider's head, redrawn after pmUpdate (1.8.23; also fixed reins left on his own head after a 180).
-   - [ ] Apple feeding mouth (FEED.mouth): stays on B.head = the lead. Wrong while riding backwards after a 180 (the rider faces the back head). Needs the feeding neck IK to bend the back head's neck - open.
+   - [x] Apple feeding (1.8.27-Pushmi, user 2026-12-10): the rider feeds the head he faces. FEED.mouth on pmEnd('rider').head; riding backwards the back head turns round, chews and bends its neck (pmFeedBack, after the clone copies his pose: feedHeadIK on PM.bones), while his head only glances round, curious, to the other side. No feeding while Let the rider decide! flickers (a press waits until he stops).
    - [x] Shrink / grow "Legs up first: back / front": front = his body = the lead (user: the original body is always the leading end).
    - [ ] Player camera (open, discuss with the user): orbits his root (horse.position); short pushmi after a 180 it stays on the end it was on (PMC.back -> the clone's root, = the rider's end, since 180 keeps him there); with sections it flies / cuts to the new lead (away from the rider, who stays on the back end); rider on foot: the rider.
    - [ ] Anything new tied to an end: add it here and route it through pmEnd.
