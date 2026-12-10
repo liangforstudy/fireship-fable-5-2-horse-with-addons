@@ -358,7 +358,13 @@ document.addEventListener('pointerdown', e => {
     <div class="slide"><label for="sqWidth">Width</label><input id="sqWidth" type="range" min="0.04" max="0.6" step="0.01" value="0.18"><output id="sqWidthV">0.18 m</output></div>
     <div class="slide"><label for="sqThin">Thin</label><input id="sqThin" type="range" min="0" max="0.95" step="0.01" value="0"><output id="sqThinV">0.00</output></div>
     <div class="slide"><label for="sqFlat">Flatten</label><input id="sqFlat" type="range" min="0" max="1" step="0.01" value="0"><output id="sqFlatV">0.00</output></div>
-    <p class="hint">Squeeze band (test, pushmi-pullyu.html): the base for Pinch and for shrinking him to a seed. It thins his body or a neck round its middle line. Where: along his middle line from the back end (0: his tail root, or the back head's nose when he's a pushmi-pullyu) to his head (1). Width: how long a stretch it squeezes (half of it each side, easing out). Thin: how much (0 = off). Flatten: squeezes side to side more than up and down, like a real neck. Parts further from the middle line than the body there (the chest round the base of the neck, the legs) are left alone. The mane and tail hair don't follow it yet. Short horse only (not on body sections).</p>
+    <div class="row"><span>Animation</span><button id="sqPlay">Play</button><button id="sqLoop">Loop</button></div>
+    <div class="slide"><label for="sqIn">Squeeze in</label><input id="sqIn" type="range" min="0.1" max="2" step="0.05" value="0.7"><output id="sqInV">0.70 s</output></div>
+    <div class="slide"><label for="sqShT">Shudder time</label><input id="sqShT" type="range" min="0" max="1.5" step="0.05" value="0.35"><output id="sqShTV">0.35 s</output></div>
+    <div class="slide"><label for="sqSh">Shudder size</label><input id="sqSh" type="range" min="0" max="0.3" step="0.01" value="0.08"><output id="sqShV">0.08</output></div>
+    <div class="slide"><label for="sqWob">Wobble</label><input id="sqWob" type="range" min="0" max="1" step="0.05" value="0.5"><output id="sqWobV">0.50</output></div>
+    <div class="slide"><label for="sqTrav">Travel</label><input id="sqTrav" type="range" min="-0.3" max="0.3" step="0.01" value="0"><output id="sqTravV">0.00</output></div>
+    <p class="hint">Squeeze band (test, pushmi-pullyu.html): the base for Pinch and for shrinking him to a seed. It thins his body or a neck round its middle line. Where: along his middle line from the back end (0: his tail root, or the back head's nose when he's a pushmi-pullyu) to his head (1). Width: how long a stretch it squeezes (half of it each side, easing out). Thin: how much (0 = off). Flatten: squeezes side to side more than up and down, like a real neck. Parts further from the middle line than the body there (the chest round the base of the neck, the legs) are left alone. The mane and tail hair don't follow it yet. Short horse only (not on body sections). Animation: Play runs the pinch once with the settings above (Thin = how far it gets at its thinnest), Loop repeats it. Squeeze in: how long it takes to squeeze in, with small uneven pulses like muscles working. Shudder time / size: the shake at its thinnest (where Pinch will swap). Wobble: how much it springs back past normal - a little bulge - before it settles. Travel: how far the band moves along his middle line while it squeezes (+ toward his head, - toward the back end), for a swallowing look.</p>
     </div>
     <div class="devSub">
     <h3>Camera</h3>
@@ -450,7 +456,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.15-Pushmi (= main 1.8.13 + Pinch + squeeze band)</div>
+  <div id="ver">Version 1.8.16-Pushmi (= main 1.8.13 + Pinch + squeeze band)</div>
 </div>
 
 <script type="module">
@@ -3567,35 +3573,50 @@ function pmxPinchEnd() {
 }
 // Squeeze band (see pmSqPatch): Dev > Squeeze band. The band's place comes from a path through his spine and neck
 // bones (and the back head's when he's a pushmi-pullyu), each with roughly the body's radius there.
-const SQB = { where: 0.8, width: 0.18, thin: 0, flat: 0, on: false };
+const SQB = { where: 0.8, width: 0.18, thin: 0, flat: 0, on: false, tin: 0.7, sht: 0.35, sh: 0.08, wob: 0.5, trav: 0, play: -1, loop: false, t0: 0 };
 const _sqA = new V3(), _sqB = new V3(), _sqC = new V3(), _sqD = new V3(), _sqU = new V3(), _sqM = new THREE.Matrix4();
 function sqPath() {   // [[bone, radius], ...] from the back end to his head
   const front = [[B.chest, 0.38], [B.neck1, 0.27], [B.neck2, 0.2], [B.neck3, 0.17], [B.head, 0.15]];
   if (PM.on && PM.built && !LONG.n) { const P = PM.bones; return [[P.head, 0.15], [P.neck3, 0.17], [P.neck2, 0.2], [P.neck1, 0.27], [P.chest, 0.38], ...front]; }
   return [[B.tail0, 0.24], [B.hips, 0.38], [B.loin, 0.38], [B.body, 0.4], ...front];
 }
+function sqAnim() {   // the pinch played on the band: [thin now, where offset]; null when not playing
+  if (SQB.play < 0) return null;
+  const t = (performance.now() - SQB.t0) / 1000, A = SQB.tin, S = SQB.sht, O = 1.1, T = A + S + O;
+  if (t >= T) { if (SQB.loop) { SQB.t0 = performance.now() + 400; return [0, 0]; } SQB.play = -1; SQB.rest = true; return null; }
+  if (t < 0) return [0, 0];
+  if (t < A) { const u = sstep(0, 1, t / A); return [SQB.thin * (u + 0.05 * Math.sin(t * 17.8) * Math.sin(Math.PI * u)), SQB.trav * u]; }
+  if (t < A + S) { const u = (t - A) / S; return [SQB.thin * (1 + SQB.sh * Math.sin((t - A) * Math.PI * 2 * 17) * Math.sin(Math.PI * u)), SQB.trav]; }
+  const u = t - A - S;   // springing back: overshoots into a bulge (negative thin) by Wobble, settles
+  const w = Math.exp(-4.2 * u) * Math.cos(Math.PI * 2 * 1.9 * u), sp = w >= 0 ? w : w * SQB.wob * 1.6;
+  return [SQB.thin * sp * (1 - sstep(O - 0.2, O, u)), SQB.trav * Math.max(0, w)];
+}
 function sqUpdate() {
-  const on = SQB.thin > 0 && !LONG.n;
+  const an = sqAnim(), thin = an ? an[0] : SQB.rest ? 0 : SQB.thin,   // after Play it rests at normal until a slider moves
+    where = clamp(SQB.where + (an ? an[1] : 0), 0, 1);
+  const on = (an ? SQB.thin > 0 : thin > 0) && !LONG.n;
   if (on && !PM.built) { pmBuild(); PM.root.visible = PM.on; }   // the shader patch comes with the pushmi-pullyu's build
   if (!PM.uA) return;
   if (!on) { if (SQB.on) { PM.uA.uSqP.value.y = 0; PM.uB.uSqP.value.y = 0; SQB.on = false; } return; }
   SQB.on = true; horse.updateMatrixWorld(true); if (PM.on) PM.root.updateMatrixWorld(true);
   const path = sqPath(), pts = path.map(([b]) => b.getWorldPosition(new V3()));
   let len = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const l = pts[i].distanceTo(pts[i - 1]); seg.push(l); len += l; }
-  let d = SQB.where * len, i = 0; while (i < seg.length - 1 && d > seg[i]) d -= seg[i++];
+  let d = where * len, i = 0; while (i < seg.length - 1 && d > seg[i]) d -= seg[i++];
   const f = seg[i] > 0 ? clamp(d / seg[i], 0, 1) : 0;
   _sqC.lerpVectors(pts[i], pts[i + 1], f); _sqD.subVectors(pts[i + 1], pts[i]).normalize();
   const rad = path[i][1] + (path[i + 1][1] - path[i][1]) * f;
   for (const [U, mesh] of [[PM.uA, bodyMesh], [PM.uB, PM.body]]) {   // into each mesh's own space
     _sqM.copy(mesh.matrixWorld).invert();
     U.uSqC.value.copy(_sqC).applyMatrix4(_sqM); U.uSqD.value.copy(_sqD).transformDirection(_sqM); U.uSqU.value.set(0, 1, 0).transformDirection(_sqM);
-    U.uSqP.value.set(SQB.width / 2, SQB.thin, SQB.flat, rad * 1.3);
+    U.uSqP.value.set(SQB.width / 2, thin, SQB.flat, rad * 1.3);
   }
 }
-for (const [id, k, fmt] of [['sqWhere', 'where', v => v.toFixed(2)], ['sqWidth', 'width', v => v.toFixed(2) + ' m'], ['sqThin', 'thin', v => v.toFixed(2)], ['sqFlat', 'flat', v => v.toFixed(2)]]) {
+for (const [id, k, fmt] of [['sqIn', 'tin', v => v.toFixed(2) + ' s'], ['sqShT', 'sht', v => v.toFixed(2) + ' s'], ['sqSh', 'sh', v => v.toFixed(2)], ['sqWob', 'wob', v => v.toFixed(2)], ['sqTrav', 'trav', v => v.toFixed(2)], ['sqWhere', 'where', v => v.toFixed(2)], ['sqWidth', 'width', v => v.toFixed(2) + ' m'], ['sqThin', 'thin', v => v.toFixed(2)], ['sqFlat', 'flat', v => v.toFixed(2)]]) {
   const r = document.getElementById(id), o = document.getElementById(id + 'V');
-  r.addEventListener('input', () => { SQB[k] = +r.value; o.value = fmt(SQB[k]); });
+  r.addEventListener('input', () => { SQB[k] = +r.value; o.value = fmt(SQB[k]); SQB.rest = false; });
 }
+document.getElementById('sqPlay').addEventListener('click', () => { SQB.loop = false; document.getElementById('sqLoop').classList.remove('on'); SQB.play = 1; SQB.t0 = performance.now(); });
+document.getElementById('sqLoop').addEventListener('click', e => { SQB.loop = !SQB.loop; e.currentTarget.classList.toggle('on', SQB.loop); if (SQB.loop) { SQB.play = 1; SQB.t0 = performance.now(); } });
 // The Pushmi-pullyu button uses a transition too (user, 2026-12-10): Wipe (the ring) by default; pressing Wipe / Poof /
 // Rear and land here makes that one the button's transition (marked on). Where it can't run (Wipe with body sections)
 // it falls back to Poof, then to an instant swap.
@@ -3793,11 +3814,11 @@ function pmSqPatch(sh, u) {
   sh.uniforms.uSqC = u.uSqC; sh.uniforms.uSqD = u.uSqD; sh.uniforms.uSqU = u.uSqU; sh.uniforms.uSqP = u.uSqP;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSqC, uSqD, uSqU;\nuniform vec4 uSqP;\nvarying vec2 vSq;')
     .replace('#include <project_vertex>', `vSq = vec2(0.0);
-  if (uSqP.y > 0.0) { vec3 q = transformed - uSqC; float a = dot(q, uSqD); vec3 rv = q - a * uSqD; float r = length(rv);
+  if (uSqP.y != 0.0) { vec3 q = transformed - uSqC; float a = dot(q, uSqD); vec3 rv = q - a * uSqD; float r = length(rv);
     float w = (1.0 - smoothstep(0.0, uSqP.x, abs(a))) * (1.0 - smoothstep(uSqP.w, uSqP.w * 1.35, r));
     float k = 1.0 - uSqP.y * w; vec3 sv = normalize(cross(uSqD, uSqU) + 1e-5); float sc = dot(rv, sv);
     rv = (rv - sc * sv) * k + sv * sc * k * (1.0 - 0.45 * uSqP.z * w);
-    transformed = uSqC + a * uSqD + rv; vSq = vec2(uSqP.y * w, a); }
+    transformed = uSqC + a * uSqD + rv; vSq = vec2(max(uSqP.y, 0.0) * w, a); }
 #include <project_vertex>`);
   if (sh.fragmentShader.includes('#include <color_fragment>'))
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSq;')
