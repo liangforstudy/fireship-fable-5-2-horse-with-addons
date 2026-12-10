@@ -464,7 +464,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.17-PinchOut (= main 1.8.16 + Pinch one to two from the tail root, tail pops out on two to one)</div>
+  <div id="ver">Version 1.8.18-PinchOut (= main 1.8.16 + Pinch one to two from the tail root, tail pops out on two to one, absorbed head stops looking at the mouse)</div>
 </div>
 
 <script type="module">
@@ -3111,7 +3111,8 @@ function pmPlanes(upd = true) {
 // his look in it, turned the wrong way for this head; swap his look for its own (same factors as poseSecondary)
 function pmLook(dt) {
   let ty = 0, tp = 0;
-  if (state.time - pointerTime < 5 && state.rearR < 0.05) {
+  const absorbing = PMX.style === 'pinch' && PMX.pi && !PMX.pi.on;   // two to one (user, 2026-12-10): the head being absorbed stops following the mouse
+  if (state.time - pointerTime < 5 && state.rearR < 0.05 && !absorbing) {
     raycaster.setFromCamera(pointer, camera);
     PM.list[0].parent.updateMatrixWorld(true); PM.bones.head.getWorldPosition(_t);
     lookTarget.copy(raycaster.ray.direction).multiplyScalar(Math.max(2, camera.position.distanceTo(_t) * 0.85)).add(raycaster.ray.origin);
@@ -3123,7 +3124,7 @@ function pmLook(dt) {
     ty = clamp(yaw, -1.25, 1.25) * k;
     tp = clamp(Math.atan2(lookTarget.y, Math.hypot(lookTarget.x, lookTarget.z)) + 0.1, -0.5, 0.42) * k;
   }
-  PM.ly = damp(PM.ly || 0, ty, 4, dt); PM.lp = damp(PM.lp || 0, tp, 4, dt);
+  PM.ly = damp(PM.ly || 0, ty, absorbing ? 7 : 4, dt); PM.lp = damp(PM.lp || 0, tp, absorbing ? 7 : 4, dt);   // absorbing: eases to straight ahead a little quicker
   const dy = PM.ly - state.lookYaw, dp = PM.lp - state.lookPitch, b = PM.bones;
   b.neck1.rotation.y += dy * 0.22; b.neck1.rotation.z += dp * 0.3;
   b.neck2.rotation.y += dy * 0.24; b.neck2.rotation.z += dp * 0.25;
