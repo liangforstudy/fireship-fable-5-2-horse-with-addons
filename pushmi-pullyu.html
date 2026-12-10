@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Horse</title>
+<title>Horse - Pushmi-pullyu</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%90%8E%3C/text%3E%3C/svg%3E">
 <style>
   :root { color-scheme: dark; }
@@ -52,6 +52,22 @@
   .slide { display: grid; grid-template-columns: 92px 1fr 40px; gap: 8px; align-items: center; margin-top: 6px; }
   .slide input { width: 100%; accent-color: #fff; }
   .slide output { text-align: right; font-variant-numeric: tabular-nums; }
+  /* 1.8.22-Pushmi: Dev > Pushmi transitions > odds bar graphs (drag a bar's height, or a handle between two bars) */
+  .pmOdds { margin-top: 10px; }
+  .pmOdds h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; opacity: .85; }
+  .pmOdds .bars { display: flex; align-items: stretch; height: 120px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .pmOdds .bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; cursor: ns-resize; min-width: 0; }
+  .pmOdds .bar b { display: block; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; margin-bottom: 2px; }
+  .pmOdds .bar i { display: block; background: rgba(255,255,255,.75); border-radius: 4px 4px 0 0; min-height: 2px; }
+  .pmOdds .bar.drag i { background: rgba(255,190,70,.95); }
+  .pmOdds .gap { width: 22px; flex: none; position: relative; cursor: ew-resize; }
+  .pmOdds .gap::before { content: ''; position: absolute; left: 10px; top: 8px; bottom: 0; width: 2px; background: rgba(255,255,255,.18); }
+  .pmOdds .gap span { position: absolute; left: 1px; right: 1px; bottom: 34px; height: 30px; border-radius: 8px; background: rgba(255,255,255,.22);
+    display: flex; align-items: center; justify-content: center; font-size: 11px; }
+  .pmOdds .gap.drag span { background: rgba(255,190,70,.9); color: #1b1305; }
+  .pmOdds .names { display: flex; border-top: 1px solid rgba(255,255,255,.3); }
+  .pmOdds .names span { flex: 1; text-align: center; font-size: 11px; padding-top: 3px; opacity: .8; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pmOdds .names em { width: 22px; flex: none; }
   /* background-loading toast */
   #toast { position: fixed; left: 50%; top: 12px; z-index: 8; min-width: 200px; max-width: calc(100vw - 32px); padding: 9px 14px 10px; border-radius: 12px;
     transform: translate(-50%, -160%); transition: transform .3s cubic-bezier(.32,.72,0,1); pointer-events: none; font-weight: 600; }
@@ -346,10 +362,15 @@ document.addEventListener('pointerdown', e => {
     <div class="devSub">
     <h3>Pushmi transitions</h3>
     <div class="row"><span>Turn on / off</span><button id="pmxWipe" data-when="pmxWipe">Ring</button><button id="pmxRear" data-when="pmxOk">Camera</button><button id="pmxSpread" data-when="pmxSpread">Magic</button><button id="pmxPinch" data-when="pmxPinch">Pop</button></div>
+    <div class="row"><span>Pushmi-pullyu button</span><button class="pill on" data-pmpick="odds">Random (odds)</button><button class="pill" data-pmpick="last">Last pressed</button></div>
+    <div class="pmOdds" id="pmOdds12"></div>
+    <div class="pmOdds" id="pmOdds21"></div>
+    <div class="row"><span>Odds</span><button id="pmOddsReset">Reset</button></div>
+    <p class="hint">Odds (pushmi-pullyu.html 1.8.22, user 2026-12-10): how often the Pushmi-pullyu button picks each transition, one graph for one head to two (1 → 2) and one for two heads to one (2 → 1). Drag a bar up or down to set it (the others share what's left, keeping their sizes to each other); drag a handle between two bars left or right to move odds between just those two (toward a bar takes from it). Always adds up to 100%. When you let go the bars sort themselves: most often on the left, least on the right. Reset: Camera 10%, Ring / Pop (Squeeze) / Magic share the other 90% (30% each). Remembered on this device. Where the picked one can't run (body sections: Ring, Magic and Pop / Squeeze) it uses the old Poof cloud, as before. Last pressed: the button uses the transition whose Dev button you pressed last (marked), as before.</p>
     <div class="row"><span>Camera on 180</span><button class="pill on" data-pmcam="auto">Stay / fly / jump</button><button class="pill" data-pmcam="snap">Snap (old)</button></div>
     <p class="hint">Camera on 180 (pushmi-pullyu.html, user 2026-12-10): what the camera does when the other head takes the lead. Stay / fly / jump: with no body sections it stays on the end it was on; with 1 to 11 sections it flies over to the new leading head (same angle, pulling back a little half way); with 12 or more it cuts straight to him. Snap (old): it jumps with him to the other end, as before, to compare.</p>
     <div class="slide"><label for="pmxSpn">Magic puffs</label><input id="pmxSpn" type="range" min="150" max="3000" step="50" value="900"><output id="pmxSpnV">900</output></div>
-    <p class="hint">Pushmi transitions (quick test versions; renamed by the user 2026-12-10: Rear and land is now Camera, Spread is now Magic, and Pinch is Pop with one head (the back head pops out of the body) or Squeeze with two (it squeezes back in)): each button turns the pushmi-pullyu on, or off if it's already on, and becomes the transition the Pushmi-pullyu button uses (marked; Ring by default; with body sections, where Ring and Spread can't run yet, it uses the old Poof cloud). Ring: a glowing ring grows out from under the skin at his waist while he kicks back, then slides back along him - his hindquarters, hind legs and tail go into it and the back head's half comes out of it in the air, then lands on the back head's forelegs (thump) and the ring fades past its nose. Off: the back head rears up, a ring fades in past its nose and slides to the waist swallowing it, his hindquarters come back out of it and land, and the ring shrinks back under the skin. Short pushmi-pullyu only for now. Rear and land: he rears (Giddy up!) and the swap happens as his front comes back down; where Giddy up! isn't available it just swaps. Spread (pushmi-pullyu.html, replaces Poof): a simple wipe from his middle out - the cut starts at the waist and runs back along his body, splits where it reaches the legs and runs down each leg to the hoof, and carries on along the body to the tail / the back head's nose; on the waist side of the cut is the new body, beyond it the old one. A stream of white puffs rides every cut to hide it. Spread puffs: how many (more = thicker but slower on a phone; about 1,000 ran at 48-54 fps on the iPhone particle test). Short pushmi-pullyu only for now. Pinch (pushmi-pullyu.html): his waist squeezes in by itself as if Squeeze / stretch were pushed to closer (his hindquarters slide up toward his middle, with little pulses like muscles working), shudders at its shortest, the back half swaps there (his hind hooves are where the back head's front hooves will be), then he springs back out to his length with an overshoot wobble. Off (user, 2026-12-10): the back head's neck squeezes shorter to 62% while it looks up, shudders there, then snaps - the back head is gone and his rump and tail spring back out with a wobble (the waist squeezes in just a little too). Short pushmi-pullyu only for now.</p>
+    <p class="hint">Pushmi transitions (quick test versions; renamed by the user 2026-12-10: Rear and land is now Camera, Spread is now Magic, and Pinch is Pop with one head (the back head pops out of the body) or Squeeze with two (it squeezes back in)): each button turns the pushmi-pullyu on, or off if it's already on, and (with Pushmi-pullyu button: Last pressed) becomes the transition the Pushmi-pullyu button uses (marked; Ring by default; with body sections, where Ring and Spread can't run yet, it uses the old Poof cloud). Ring: a glowing ring grows out from under the skin at his waist while he kicks back, then slides back along him - his hindquarters, hind legs and tail go into it and the back head's half comes out of it in the air, then lands on the back head's forelegs (thump) and the ring fades past its nose. Off: the back head rears up, a ring fades in past its nose and slides to the waist swallowing it, his hindquarters come back out of it and land, and the ring shrinks back under the skin. Short pushmi-pullyu only for now. Rear and land: he rears (Giddy up!) and the swap happens as his front comes back down; where Giddy up! isn't available it just swaps. Spread (pushmi-pullyu.html, replaces Poof): a simple wipe from his middle out - the cut starts at the waist and runs back along his body, splits where it reaches the legs and runs down each leg to the hoof, and carries on along the body to the tail / the back head's nose; on the waist side of the cut is the new body, beyond it the old one. A stream of white puffs rides every cut to hide it. Spread puffs: how many (more = thicker but slower on a phone; about 1,000 ran at 48-54 fps on the iPhone particle test). Short pushmi-pullyu only for now. Pinch (one to two from the tail root, pushmi-pinch-out.html merged 1.8.17): his tail root pinches (the tail shrinks into it, small pulses) while his waist squeezes in a little, shudders, then snaps - the back head appears with its neck squeezed short at the neck base, looking up, and its neck pushes out to full length with a little overshoot while its head comes down and the waist springs back. Off (user, 2026-12-10): the back head's neck squeezes shorter to 62% while it looks up, shudders there, then snaps - the back head is gone and his rump springs back out with a wobble while his tail pops back out of its root (the waist squeezes in just a little too). Short pushmi-pullyu only for now.</p>
     <p class="hint" data-why="pmxPinch">Pop / Squeeze: needs no body sections and no cart, and no transition already running.</p>
     <p class="hint" data-why="pmxSpread">Magic: needs no body sections and no cart, and no transition already running.</p>
     <p class="hint" data-why="pmxWipe">Ring: needs no body sections and no cart, no Giddy up! running, and no transition already running.</p>
@@ -466,7 +487,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.21-Pushmi (= main 1.8.16 + camera on 180 + transition renames)</div>
+  <div id="ver">Version 1.8.22-Pushmi (= main 1.8.17 + transition odds)</div>
 </div>
 
 <script type="module">
@@ -3146,7 +3167,8 @@ function pmPlanes(upd = true) {
 // his look in it, turned the wrong way for this head; swap his look for its own (same factors as poseSecondary)
 function pmLook(dt) {
   let ty = 0, tp = 0;
-  if (state.time - pointerTime < 5 && state.rearR < 0.05) {
+  const absorbing = PMX.style === 'pinch' && PMX.pi && !PMX.pi.on;   // two to one (user, 2026-12-10): the head being absorbed stops following the mouse
+  if (state.time - pointerTime < 5 && state.rearR < 0.05 && !absorbing) {
     raycaster.setFromCamera(pointer, camera);
     PM.list[0].parent.updateMatrixWorld(true); PM.bones.head.getWorldPosition(_t);
     lookTarget.copy(raycaster.ray.direction).multiplyScalar(Math.max(2, camera.position.distanceTo(_t) * 0.85)).add(raycaster.ray.origin);
@@ -3158,7 +3180,7 @@ function pmLook(dt) {
     ty = clamp(yaw, -1.25, 1.25) * k;
     tp = clamp(Math.atan2(lookTarget.y, Math.hypot(lookTarget.x, lookTarget.z)) + 0.1, -0.5, 0.42) * k;
   }
-  PM.ly = damp(PM.ly || 0, ty, 4, dt); PM.lp = damp(PM.lp || 0, tp, 4, dt);
+  PM.ly = damp(PM.ly || 0, ty, absorbing ? 7 : 4, dt); PM.lp = damp(PM.lp || 0, tp, absorbing ? 7 : 4, dt);   // absorbing: eases to straight ahead a little quicker
   const dy = PM.ly - state.lookYaw, dp = PM.lp - state.lookPitch, b = PM.bones;
   b.neck1.rotation.y += dy * 0.22; b.neck1.rotation.z += dp * 0.3;
   b.neck2.rotation.y += dy * 0.24; b.neck2.rotation.z += dp * 0.25;
@@ -3593,6 +3615,11 @@ const pmxPinchW = sl => (sl - 0.18) / 2;   // the waist where the back head's fr
 // Two to one (user, 2026-12-10): the pinch goes on the back head's NECK - it squeezes shorter to 62% while the back head
 // looks up (like in the Ring transition), shudders there, then snaps: the back head is gone and his rump and tail are
 // back, springing out with a wobble. The waist squeezes only a third as much as one to two, to soften the swap.
+// One to two in pushmi-pinch-out.html (Claude's suggestion, user asked to try it as a fork, 2026-12-10): the reverse of
+// two to one - his tail root pinches (the tail shrinks into the root, PMX_PIN.tail), the waist squeezes in a little,
+// shudder, snap: the back head appears with its neck squeezed short at the neck base, looking up (outShort), then the
+// neck pushes out to full length with an overshoot while the head comes down and the waist springs back.
+const PMX_PIN_OUT = { tail: 0.12, outShort: 0.35, grow: 1.15 };   // tail scale at the pinch; back head's neck at the snap; seconds to grow out
 const PMX_PIN = { neck: 0.62, waist: 0.045, look: [['neck1', 0.35], ['neck2', 0.15], ['head', 0.4]] };   // look: + raises the neck / tips the nose up
 function pmxPinchLook(w) {   // the back head looking up by w (after pmUpdate copied his pose onto it and nkUpdate its neck length)
   if (w <= 0) return;
@@ -3601,7 +3628,7 @@ function pmxPinchLook(w) {   // the back head looking up by w (after pmUpdate co
 }
 function pmxPinchStart(on) {
   const P = PMX.pi = { on, W0: Math.min(PM.W, PM.Wmax), l0: B.loin.position.clone(), sl: 0, swapped: false };
-  if (!on) { P.Wa = PM.W; P.nb0 = NK.b; }
+  if (!on) { P.Wa = PM.W; P.nb0 = NK.b; } else P.nb0 = NK.b;
 }
 function pmxPinchLoin(sl) {   // his hindquarters slid forward by sl (m), the back humped up a little as it bunches
   const P = PMX.pi; B.loin.position.copy(P.l0); B.loin.position.x += sl; B.loin.position.y += PMX_PI.hump * sl / PMX_PI.slide;
@@ -3618,27 +3645,35 @@ function pmxPinchUpdate(dt) {
   const shud = (t > PMX_PI.sq - 0.05 && t < PMX_PI.sq + PMX_PI.shud) ? 0.014 * Math.sin(t * Math.PI * 2 * 17) * Math.sin(Math.PI * clamp((t - PMX_PI.sq + 0.05) / (PMX_PI.shud + 0.05), 0, 1)) : 0;
   const k = pulse(sstep(0, PMX_PI.sq, t));   // 0 -> 1: squeezing in
   if (!P.swapped) {
-    if (P.on) pmxPinchLoin(PMX_PI.slide * k + shud);
+    if (P.on) { pmxPinchLoin(2 * PMX_PIN.waist * k + shud * 0.3);   // the waist in a little
+      B.tail0.scale.setScalar(Math.max(0.02, 1 - (1 - PMX_PIN_OUT.tail) * k + shud * 4)); B.tail0.updateMatrixWorld(true); }   // the tail root pinches: the tail shrinks into it
     else { if (!PM.on) { pmxEnd(); return; }
       pmxPinchWaist(P.Wa + PMX_PIN.waist * k + shud * 0.15, dt);
       NK.b = P.nb0 + (PMX_PIN.neck - P.nb0) * k + shud * 2.5; nkUpdate(0);   // the neck squeezes in (and shudders)
       pmxPinchLook(sstep(0, 1, k)); sqUpdate(); }   // looking up; the bunched neck's bulge follows
     if (t >= PMX_PI.swap) {   // the swap, at the shortest
       P.swapped = true; P.ts = t;
-      if (P.on) { B.loin.position.copy(P.l0); pmSet(true); pmxPinchWaist(Wt, 0); }
-      else { pmSet(false); NK.b = P.nb0; pmxPinchLoin(2 * PMX_PIN.waist); }   // his rump comes back where the squeezed waist put it
+      if (P.on) { B.loin.position.copy(P.l0); B.tail0.scale.setScalar(1); pmSet(true); pmxPinchWaist(P.W0 + PMX_PIN.waist, 0); NK.b = PMX_PIN_OUT.outShort; nkUpdate(0); pmxPinchLook(1); }   // the back head, its neck short at the neck base, looking up
+      else { pmSet(false); NK.b = P.nb0; pmxPinchLoin(2 * PMX_PIN.waist); B.tail0.scale.setScalar(0.03); B.tail0.updateMatrixWorld(true); }   // his rump comes back where the squeezed waist put it; the tail starts tiny
     }
   } else {   // springing back out: overshoot and wobble
     const u = t - P.ts, w = Math.exp(-4.2 * u) * Math.cos(Math.PI * 2 * 1.9 * u) * (1 - sstep(PMX_PI.out - 0.15, PMX_PI.out, u));
-    if (P.on) { if (!PM.on) { pmxEnd(); return; } pmxPinchWaist(P.W0 + (Wt - P.W0) * w, dt); }
-    else pmxPinchLoin(2 * PMX_PIN.waist * w);
+    if (P.on) { if (!PM.on) { pmxEnd(); return; }
+      pmxPinchWaist(P.W0 + PMX_PIN.waist * w, dt);
+      const g = 1 - Math.exp(-4 * u) * Math.cos(Math.PI * 2 * 1.4 * u);   // the neck pushes out: overshoots, settles
+      NK.b = PMX_PIN_OUT.outShort + (P.nb0 - PMX_PIN_OUT.outShort) * g; nkUpdate(0);
+      pmxPinchLook(1 - sstep(0, 0.8, u)); sqUpdate();   // the head comes down as the neck grows
+      if (u >= PMX_PIN_OUT.grow) pmxEnd(); return; }
+    else { pmxPinchLoin(2 * PMX_PIN.waist * w);
+      const pop = 1 - Math.exp(-6 * u) * Math.cos(Math.PI * 2 * 1.8 * u);   // the tail hair pops back out (user, 2026-12-10): quick, a little overshoot
+      B.tail0.scale.setScalar(Math.max(0.03, pop)); B.tail0.updateMatrixWorld(true); }
     if (u >= PMX_PI.out) pmxEnd();
   }
 }
 function pmxPinchEnd() {
   const P = PMX.pi; if (!P) return;
-  B.loin.position.copy(P.l0); B.loin.updateMatrixWorld(true);
-  if (P.on && PM.on) PM.W = PM.K = P.W0;
+  B.loin.position.copy(P.l0); B.loin.updateMatrixWorld(true); B.tail0.scale.setScalar(1);
+  if (P.on) { NK.b = P.nb0; if (PM.on) PM.W = PM.K = P.W0; }
   if (!P.on) { if (PM.on) pmSet(false); PM.W = PM.K = P.Wa; NK.b = P.nb0; }   // his length as a pushmi-pullyu is kept for next time
   PMX.pi = null;
 }
@@ -3741,17 +3776,92 @@ const PMX_T = {
 // The Pushmi-pullyu button uses a transition too (user, 2026-12-10): Ring by default; pressing a transition's Dev button
 // makes it the button's transition (marked on). Where it can't run it uses its fallback (Poof), then an instant swap.
 PMX.def = 'wipe';
-function pmxSetDef(s) { PMX.def = s; for (const k in PMX_T) if (PMX_T[k].btn) document.getElementById(PMX_T[k].btn).classList.toggle('on', k === s); }
+function pmxSetDef(s) { PMX.def = s; for (const k in PMX_T) if (PMX_T[k].btn) document.getElementById(PMX_T[k].btn).classList.toggle('on', PMX.pick === 'last' && k === s); }
 function pmxToggle() {   // the Pushmi-pullyu button
   if (PMX.style || PMX.preparing) return;
-  const T = PMX_T[PMX.def], s = T.avail() || !T.fallback ? PMX.def : T.fallback;
+  const d = PMX.pick === 'odds' ? pmxOddsPick(!PM.on) : PMX.def;   // 1.8.22-Pushmi: random by the odds graphs (Dev)
+  const T = PMX_T[d], s = T.avail() || !T.fallback ? d : T.fallback;
   if (AVAIL.pmxOk()) pmxStart(s); else pmSet(!PM.on);
 }
 for (const [s, T] of Object.entries(PMX_T)) if (T.btn)
   document.getElementById(T.btn).addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio(); pmxSetDef(s); pmxStart(s); });
+// ----- Odds (1.8.22-Pushmi, user 2026-12-10): how often the Pushmi-pullyu button picks each transition, 1 -> 2 and 2 -> 1 -----
+// Two bar graphs in Dev > Pushmi transitions. Whole percents, always 100. Drag a bar = set it, the others share the rest in
+// proportion; drag the handle between two bars = move odds between those two. Sorted most-often-left on letting go.
+PMX.pick = 'odds';
+const PMX_ODDS_DEF = { rear: 10, wipe: 30, pinch: 30, spread: 30 };   // Camera 10%, the rest share 90% equally (user)
+const PMX_ODDS = { on: null, off: null }, PMX_ODDS_KEY = 'horseTurnsPmxOdds';
+const pmxOddsName = (k, on) => k === 'pinch' ? (on ? 'Pop' : 'Squeeze') : PMX_T[k].name;
+function pmxOddsSorted(o) { return Object.keys(o).sort((a, b) => o[b] - o[a] || Object.keys(PMX_ODDS_DEF).indexOf(a) - Object.keys(PMX_ODDS_DEF).indexOf(b)); }
+function pmxOddsLoad() {
+  let j = null; try { j = JSON.parse(localStorage.getItem(PMX_ODDS_KEY)); } catch (e) {}
+  for (const d of ['on', 'off']) {
+    const o = Object.assign({}, PMX_ODDS_DEF), g = j && j[d];
+    if (g && Object.keys(PMX_ODDS_DEF).every(k => Number.isInteger(g[k]) && g[k] >= 0) && Object.values(g).reduce((a, b) => a + b, 0) === 100) Object.assign(o, g);
+    PMX_ODDS[d] = { o, order: pmxOddsSorted(o) };
+  }
+}
+function pmxOddsSave() { try { localStorage.setItem(PMX_ODDS_KEY, JSON.stringify({ on: PMX_ODDS.on.o, off: PMX_ODDS.off.o })); } catch (e) {} }
+function pmxOddsPick(on) {
+  const o = PMX_ODDS[on ? 'on' : 'off'].o; let r = Math.random() * 100;
+  for (const k of Object.keys(o)) { if (o[k] <= 0) continue; r -= o[k]; if (r < 0) return k; }
+  return 'rear';
+}
+function pmxOddsSet(o, k, v) {   // bar k to v%; the others share 100 - v keeping their sizes to each other (whole percents, largest remainder)
+  v = clamp(Math.round(v), 0, 100); const rest = Object.keys(o).filter(x => x !== k);
+  const old = rest.reduce((a, x) => a + o[x], 0), left = 100 - v;
+  const raw = rest.map(x => old > 0 ? o[x] * left / old : left / rest.length), fl = raw.map(Math.floor);
+  let extra = left - fl.reduce((a, b) => a + b, 0);
+  raw.map((r, i) => [r - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (extra > 0) { fl[i]++; extra--; } });
+  o[k] = v; rest.forEach((x, i) => { o[x] = fl[i]; });
+}
+function pmxOddsBuild(d) {
+  const el = document.getElementById(d === 'on' ? 'pmOdds12' : 'pmOdds21'), on = d === 'on', S = PMX_ODDS[d];
+  el.innerHTML = `<h4>${on ? '1 → 2 (one head to two)' : '2 → 1 (two heads to one)'}</h4><div class="bars"></div><div class="names"></div>`;
+  const bars = el.querySelector('.bars'), names = el.querySelector('.names');
+  const draw = () => {
+    bars.innerHTML = ''; names.innerHTML = '';
+    S.order.forEach((k, i) => {
+      if (i) { const g = document.createElement('div'); g.className = 'gap'; g.dataset.a = S.order[i - 1]; g.dataset.b = k; g.innerHTML = '<span>⇆</span>'; bars.append(g);
+        names.append(document.createElement('em')); }
+      const b = document.createElement('div'); b.className = 'bar'; b.dataset.k = k;
+      b.innerHTML = `<b>${S.o[k]}%</b><i style="height:${S.o[k] * 0.86}px"></i>`; bars.append(b);   // 100% = 86 px (the bars area is 120 px, the label on top)
+      const n = document.createElement('span'); n.textContent = pmxOddsName(k, on); names.append(n);
+    });
+  };
+  const upd = () => { for (const b of bars.querySelectorAll('.bar')) { const v = S.o[b.dataset.k]; b.firstChild.textContent = v + '%'; b.lastChild.style.height = v * 0.86 + 'px'; } };
+  let drag = null;
+  bars.addEventListener('pointerdown', e => {
+    const g = e.target.closest('.gap'), b = e.target.closest('.bar'); if (!g && !b) return;
+    e.preventDefault(); bars.setPointerCapture(e.pointerId);
+    drag = g ? { g, x: e.clientX, a: S.o[g.dataset.a], b: S.o[g.dataset.b] } : { b };
+    (g || b).classList.add('drag'); move(e);
+  });
+  const move = e => {
+    if (!drag) return;
+    if (drag.g) {   // toward a bar takes from it: right = the right bar gives to the left one
+      const n = Math.round((e.clientX - drag.x) / 3), sum = drag.a + drag.b, a = clamp(drag.a + n, 0, sum);
+      S.o[drag.g.dataset.a] = a; S.o[drag.g.dataset.b] = sum - a;
+    } else {
+      const r = drag.b.getBoundingClientRect(); pmxOddsSet(S.o, drag.b.dataset.k, (r.bottom - e.clientY) / 0.86);
+    }
+    upd();
+  };
+  bars.addEventListener('pointermove', move);
+  const end = () => { if (!drag) return; drag = null; S.order = pmxOddsSorted(S.o); draw(); pmxOddsSave(); };
+  bars.addEventListener('pointerup', end); bars.addEventListener('pointercancel', end); bars.addEventListener('lostpointercapture', end);
+  S.draw = draw; draw();
+}
+pmxOddsLoad(); pmxOddsBuild('on'); pmxOddsBuild('off');
+document.getElementById('pmOddsReset').addEventListener('click', () => {
+  for (const d of ['on', 'off']) { PMX_ODDS[d].o = Object.assign({}, PMX_ODDS_DEF); PMX_ODDS[d].order = pmxOddsSorted(PMX_ODDS[d].o); PMX_ODDS[d].draw(); }
+  pmxOddsSave();
+});
+document.querySelectorAll('[data-pmpick]').forEach(b => b.addEventListener('click', () => { PMX.pick = b.dataset.pmpick;
+  document.querySelectorAll('[data-pmpick]').forEach(x => x.classList.toggle('on', x === b)); pmxSetDef(PMX.def); }));
 pmxSetDef('wipe');
 { const r = document.getElementById('pmxSpn'), v = document.getElementById('pmxSpnV'); r.addEventListener('input', () => { PMX.spn = +r.value; v.value = r.value; }); }
-window.pmx = { PMX_PIN, PMX_T, NK, SQB, sqUpdate, PMX, start: pmxStart, update: pmxUpdate, toggle: pmxToggle, setDef: pmxSetDef };
+window.pmx = { PMX_PIN, PMX_T, NK, SQB, sqUpdate, PMX, PMX_ODDS, oddsPick: pmxOddsPick, start: pmxStart, update: pmxUpdate, toggle: pmxToggle, setDef: pmxSetDef };
 // ===== end of Pushmi-pullyu transitions =====
 // the waist cut in a material's shader: drop the trunk on the far side of the plane (uPmClip: xyz normal, w constant,
 // world space), keep anything that is mostly leg. u: share the uniform of another material (depth for shadows)
@@ -7380,7 +7490,7 @@ document.querySelectorAll('#panel .slide').forEach(row => {
 // No tick when the tap does nothing: an unavailable control, a reset already at default, a choice already picked.
 { const HAP_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   // choice pills: one of a group is on, pressing it again does nothing
-  const isChoice = b => b.matches('[data-hand],[data-corner],[data-scstop],[data-scgap],[data-scang],[data-pmcam],[data-g],[id^="camM_"],[id^="camS_"]');
+  const isChoice = b => b.matches('[data-hand],[data-corner],[data-scstop],[data-scgap],[data-scang],[data-pmcam],[data-pmpick],[data-g],[id^="camM_"],[id^="camS_"]');
   document.querySelectorAll('button').forEach(b => { if (isChoice(b)) b.classList.add('choice'); });
   const tapDoesNothing = b => b.disabled || b.classList.contains('na') || b.getAttribute('aria-disabled') === 'true' ||
     (b.classList.contains('rs') && !b.closest('.slide.changed')) || (b.classList.contains('choice') && b.classList.contains('on'));
