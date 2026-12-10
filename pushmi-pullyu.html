@@ -489,7 +489,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.28-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round)</div>
+  <div id="ver">Version 1.8.29-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round + no second rider)</div>
 </div>
 
 <script type="module">
@@ -3114,7 +3114,13 @@ function pmManeMat(src) {
 }
 function pmBuild() {
   const root = new THREE.Group(); root.matrixAutoUpdate = false; scene.add(root); PM.root = root;
+  // 1.8.29-Pushmi (user, 2026-12-10: two riders at once): his rider rides ON his bones (the saddle on B.body, the bit
+  // rings and the apple's mouth on B.head), so cloning B.body copied the rider too whenever he was added before the
+  // first pushmi-pullyu. Take them off for the copy and put them back; pmTack puts them on the clone when needed.
+  const offB = [typeof tack !== 'undefined' ? tack : null, ...bitMk, FEED.mouth].filter(o => o && o.parent), offP = offB.map(o => o.parent);
+  for (const o of offB) o.parent.remove(o);
   const bRoot = B.body.clone(true); root.add(bRoot);                      // bones + the meshes on them (ears, eyes, hooves)
+  offB.forEach((o, i) => offP[i].add(o));
   bRoot.traverse(o => { if (o.isBone) PM.bones[o.name] = o; });
   PM.list = boneList.map(b => PM.bones[b.name]);
   const skel = new THREE.Skeleton(PM.list, skeleton.boneInverses);
