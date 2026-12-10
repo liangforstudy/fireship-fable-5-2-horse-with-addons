@@ -1,7 +1,8 @@
-// pinchout1.js - pushmi-pinch-out.html 1.8.16-PinchOut (user, 2026-12-10): Pinch one to two from the tail root.
+// pinchout1.js - Pinch one to two from the tail root (in horse-main.html since 1.8.17; the pushmi-pinch-out.html fork
+// was deleted 2026-12-11). Was pushmi-pinch-out.html 1.8.16-PinchOut (user, 2026-12-10): Pinch one to two from the tail root.
 // On and off end in the right state; the tail's scale, the back head's neck length and the waist are put back.
 // Needs the plain copy in the /tmp/t server (:8765), saved as pinchout.html:
-//   sed 's#https://cdn.jsdelivr.net/npm/three@0.170.0/#/node_modules/three/#g' ../../pushmi-pinch-out.html > /tmp/t/pinchout.html
+//   sed 's#https://cdn.jsdelivr.net/npm/three@0.170.0/#/node_modules/three/#g' ../../horse-main.html > /tmp/t/pinchout.html
 // `node pinchout1.js` ~1 min.
 const { chromium } = require(process.env.PW || '/tmp/node_modules/playwright-core');
 (async () => {

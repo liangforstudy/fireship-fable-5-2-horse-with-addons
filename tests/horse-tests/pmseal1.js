@@ -1,4 +1,5 @@
-// pmseal1.js - 1.8.8-Seal legless seal galumph (pushmi-seal.html, stepped copy saved as seal.html on :8765): walk with
+// pmseal1.js - 1.8.8-Seal legless seal galumph (in horse-main.html since 1.8.9; the pushmi-seal.html fork was deleted 2026-12-11 - save a stepped copy of
+// horse-main.html as seal.html on :8765): walk with
 // both pairs up; prints phase / tip / arch / sink / surge per frame and writes side views /tmp/seal0..11.png; then
 // checks stopping (no body slip > 1 cm a frame, arch fades to 0), backing up (leading end flips) and Pushmi off (reset). ~50 s.
 const {chromium}=require('/tmp/node_modules/playwright-core');

@@ -1512,3 +1512,7 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   Ring / Camera / Magic / Pop buttons grey out instead of hiding (the drawer jumped; user expects it fixed, not yet
   tried on the phone) and the drawer keep-place anchor never picks something that can hide. Tests on horse-main.html:
   showhidden1 36 s, handgrey1 15 s, pmreplay1 10 s, err 12 s - all passed.
+- **Cleanup: deleted forks pushmi-seal.html and pushmi-pinch-out.html** (2026-12-11, user asked). Both were already
+  merged into main (seal galumph in 1.8.9, Pinch one to two from the tail root in 1.8.17), so nothing was lost; their
+  AGENTS.md rows (Pushmi-pullyu role) are gone. Their tests stay and now run on horse-main.html (pmseal1.js,
+  pinchout1.js). Same day: pushmi-backing.html updated to main 1.8.19, title "Horse - pushmi backing".
