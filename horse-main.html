@@ -3099,7 +3099,7 @@ function legWeights(at) {   // per vertex: total skin weight on leg bones
 // Kept in one block so the pushmi forks and horse-main rebase cleanly. Its only hooks outside: pmxPlanes() at the end
 // of pmPlanes, pmxUpdate(dt) in frame(), the Dev > Pushmi transitions markup. Its AVAIL rules are added here.
 var PMX = { style: '', dir: 0, t: 0, off: 0, offMax: 0, hip: 0, tail: 0, sh: 0, swapped: false, rearSeen: false, ring: null, poof: null, nw: 0,
-  k: 0, ringOn: false, thumped: false, hipY: 1.27, loin0: null, p0: new V3(), nL: new V3(1, 0, 0), hinge: new V3(),
+  k: 0, ringOn: false, thumped: false, hipY: 1.27, loin0: null, p0: new V3(), nL: new V3(1, 0, 0), nT: new V3(1, 0, 0), hinge: new V3(),
   up: 0, cam: { w: 0, side: 1, active: false, off0: new V3(), dT: new V3(), swapT: -1 } };
 const PMX_NECK = [['neck1', -0.6], ['neck2', -0.25], ['neck3', -0.1], ['head', 1.7]];   // Wipe: the back head's neck stretched out level along his body so the ring passes round it
 const PMX_CAM_IN = 0.6, PMX_CAM_OUT = 0.9, PMX_CAM_HOLD = 0.25;   // Rear and land: camera swings in, waits after the swap, swings back
@@ -3108,7 +3108,7 @@ const PMX_CAM_IN = 0.6, PMX_CAM_OUT = 0.9, PMX_CAM_HOLD = 0.25;   // Rear and la
 // out of it in the air - then the back half lands on the back head's forelegs (thump) and the ring fades past its nose.
 // Off: the back head rears up (Giddy up!), the ring fades in past its nose, slides to the waist swallowing it while his
 // hindquarters come back out reaching down, he lands (thump) and the ring shrinks back under the skin. The ring stays
-// upright (the angle it ends at), the back half hinges up about the waist; both bodies are cut on the ring's plane.
+// square to his back (tilts with the hinge, user 2026-12-10), the back half hinges up about the waist; both bodies are cut on the ring's plane.
 const PMX_KICK = 28 * D2R, PMX_REARK = 38 * D2R;
 const PMX_ON = { grow: [0, 0.35], up: [0.05, 0.45], slide: [0.4, 1.5], fade: [1.4, 1.65], land: [1.45, 1.8], thump: 1.78 };
 const PMX_OFF = { rear: [0, 0.6], neck: [0.1, 0.7], show: [0.45, 0.75], slide: [0.75, 1.75], land: [1.75, 2.15], shrink: [1.75, 2.05], fade: [1.85, 2.1], thump: 2.13, end: 2.25 };
@@ -3118,7 +3118,7 @@ Object.assign(AVAIL, {
   pmxWipe: () => !CART.on && !PMX.style && !LONG.n && !longBusy && state.rear < 0 && !state.pendingRear,   // Ring: short pushmi-pullyu only for now
 });
 const _pmxV = new V3(), _pmxW = new V3(), _pmxZ = new V3(0, 0, 1);
-const pmxBehind = v => PMX.nL.dot(_pmxW.subVectors(PMX.p0, v));   // metres behind the waist, along his body (level)
+const pmxBehind = v => PMX.nT.dot(_pmxW.subVectors(PMX.p0, v));   // metres behind the waist, along his back half (hinged up by k)
 function pmxMeasure() {   // where his hips, tail root, the back head's shoulders and its nose are, behind the waist
   horse.updateMatrixWorld(true); PM.root.updateMatrixWorld(true); pmPlanes(false);
   PMX.hip = pmxBehind(B.femL.getWorldPosition(_pmxV));
@@ -3291,7 +3291,7 @@ function pmxEnd() {
   }
   PMX.cam.w = 0; PMX.style = ''; refreshAvail();
 }
-// Ring: a second, upright cut where the ring is (PMX.off behind the waist). His body keeps what's in front of the waist
+// Ring: a second cut where the ring is, square to his hinged-up back (PMX.off behind the waist). His body keeps what's in front of the waist
 // and what's beyond the ring (his hindquarters not yet gone in / come out); the back head's keeps what's between the
 // waist and the ring. Legs are cut too, so they go into / come out of the ring.
 function pmxPlanes() {
@@ -3299,7 +3299,7 @@ function pmxPlanes() {
   const on = PMX.ringOn;
   PM.uA.uPmAll.value = PM.uB.uPmAll.value = on ? 1 : 0;
   if (!on) { PM.uA.uPmClip2.value.set(0, 0, 0, -1); PM.uB.uPmClip2.value.set(0, 0, 0, -1); PM.uA.uPmAnd.value = PM.uB.uPmAnd.value = 0; return; }
-  const n = PMX.nL, d = n.dot(PMX.p0) - PMX.off;   // the ring's plane: n.x = d (n points forward)
+  const n = PMX.nT, d = n.dot(PMX.p0) - PMX.off;   // the ring's plane, square to his hinged-up back: n.x = d (n points forward)
   PM.uA.uPmClip2.value.set(-n.x, -n.y, -n.z, d); PM.uA.uPmAnd.value = 0;
   PM.uB.uPmClip2.value.set(n.x, n.y, n.z, -d); PM.uB.uPmAnd.value = 1;
 }
@@ -3312,7 +3312,7 @@ function pmxUpdate(dt) {
     if (!PM.on) { PMX.dir = -1; pmxEnd(); return; }   // turned off some other way mid-way
     const t = PMX.t, on = PMX.dir > 0, T = on ? PMX_ON : PMX_OFF, st = a => sstep(a[0], a[1], t);
     PM.rA = 0; pmPlanes(false); PMX.p0.copy(PM.pW); PMX.hinge.copy(PM.pW);   // the waist, level, before anything moves this frame
-    PMX.nL.set(1, 0, 0).transformDirection(horse.matrixWorld); PMX.nL.y = 0; PMX.nL.normalize();
+    PMX.nL.set(1, 0, 0).transformDirection(horse.matrixWorld); PMX.nL.y = 0; PMX.nL.normalize(); PMX.nT.copy(PMX.nL);
     if (PMX.measure) { PMX.measure = false; pmxNeck(1, true); pmxMeasure(); if (!on) pmxNeck(-1, true); }
     // the back head's neck: on - out of the ring stretched out level, lifts slowly once the ring is past its base;
     // off - lowers level while it rears, before the ring comes
@@ -3324,15 +3324,17 @@ function pmxUpdate(dt) {
     PMX.k = kw * (on ? PMX_KICK : PMX_REARK);
     PMX.off = PMX.offMax * (on ? st(T.slide) : 1 - st(T.slide));
     pmxHinge(PMX.k);
+    PMX.nT.copy(PMX.nL).applyAxisAngle(_pmxA, -PMX.k);   // (user, 2026-12-10: the ring tilts to sit square to his backbone)
     PM.rA = -PMX.k / 2; pmPlanes(false);   // the waist cut mitred halfway, so the hinge stays closed
     pmxHindLegs(kw, true);   // (user, 2026-12-10: coming out of the ring too, his hind legs are stretched out behind like the kick)
     pmxFrontLegs(kw);        // the back head's forelegs folded forward along its body while it's up, so the ring passes them; they unfold to land
     pmxExtras();
-    const R = pmxRing(), k = PMX.k, ry = 0.62 / Math.cos(k);   // upright: a body tipped up by k is cut 1/cos(k) taller
+    const R = pmxRing(), k = PMX.k, r = 0.62;
     const g = on ? 0.08 + 0.92 * st(T.grow) : 1 - 0.92 * st(T.shrink);   // grows out from under the skin / shrinks back
-    R.visible = true; R.position.copy(PMX.p0).addScaledVector(PMX.nL, -PMX.off);
-    R.position.y = Math.max(PMX.p0.y - 0.22 + PMX.off * Math.tan(k), 0.15 + ry * g);   // round the middle of the hinged-up body (the waist point is high on his back), never in the grass
-    R.quaternion.setFromUnitVectors(_pmxZ, PMX.nL); R.scale.set(0.62 * g, ry * g, 0.62 * g);
+    // square to his back: on the hinged-up line PMX.off behind the waist, 0.22 m below the waist point (high on his back)
+    R.visible = true; R.position.copy(PMX.nL).multiplyScalar(-PMX.off); R.position.y = -0.22; R.position.applyAxisAngle(_pmxA, -k).add(PMX.p0);
+    R.position.y = Math.max(R.position.y, 0.15 + r * g * Math.cos(k));   // never in the grass
+    R.quaternion.setFromUnitVectors(_pmxZ, PMX.nT); R.scale.setScalar(r * g);
     R.material.opacity = 0.9 * (on ? st(T.grow) : st(T.show)) * (1 - st(T.fade));
     if (!PMX.thumped && t >= T.thump) { PMX.thumped = true; hoofSound(1); setTimeout(() => hoofSound(0.9), 70); }   // landing
     if (on ? t >= T.land[1] + 0.05 && PMX.up >= 1 : t >= T.end) pmxEnd();   // on: waits for the neck to finish lifting
