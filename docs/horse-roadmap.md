@@ -836,19 +836,15 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
      at canter / gallop fall back to Wipe or Poof; with body sections only the last piece changes.
    - Dev versions, open: Wipe is short pushmi-pullyu only; with a rider on the back end, check each style.
    - **Replay support for transitions (user, 2026-12-10).** Ring and Pinch first, then all of them and any future one.
-     Fork: `recorder.html` (user's name, 1.8.16-Recorder). Phase 0 DONE (horse-done.md). Why they break in Dev > Replay today:
+     Fork: `recorder.html` (user's name, 1.8.16-Recorder). Phases 0, 1 (Ring) and 2 (Pinch) DONE (horse-done.md). Why they break in Dev > Replay today:
      (1) a new object mid-way (the second horse on first use, the ring, Spread's / Poof's puffs) changes the scene's
      object list, which wipes the recording; (2) shader values aren't recorded (cut planes for Ring / Spread, Spread's
      leg cut, the waist / neck squeeze shading, squeeze band), so replay keeps the live ones; (3) the transition code
      recomputes the cut from the live transition, not the replayed frame; (4) not stored: the ring's fade (material
      opacity) and the puffs (particle buffers). Already recorded: every object's position / rotation / visibility /
      scale / hand-set matrix, hair / grass uniforms, sounds (the Ring thump and whinny go through the sound wrappers).
-     - Phase 0, groundwork for all: DONE in recorder.html (horse-done.md). Still left for the later phases: the ring's
-       fade and the puffs (not stored yet: in replay the ring shows at the live opacity, puffs at their live state).
-     - Phase 1, Ring: mostly Phase 0 (hinge, hind legs, ring placement are objects / bones) + the ring's fade via
-       rec / show.
-     - Phase 2, Pinch: mostly Phase 0 (hindquarters slide, neck length, looking up, tail pop are bones / scales) + the
-       waist / neck squeeze shading via the uniform list.
+     - Phases 0-2 DONE in recorder.html (horse-done.md). Spread's cuts already replay too (pmreplay2.js); left for
+       Phase 3 are only the puffs (in replay they show their live state).
      - Phase 3, Spread and Poof: the puffs - positions and fade stored compactly (relative to the horse, only while
        alive, so 60 s recordings stay small); Spread's leg cut via the uniform list.
      - Phase 4, Rear and land: the pose already replays; the camera swing is open (replay camera stays free - leave it

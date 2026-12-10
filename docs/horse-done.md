@@ -1448,3 +1448,10 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   - Registry entries can have rec() / show(data, pmx) hooks for anything that isn't an object, bone or listed uniform.
   - Frames are kept while a transition runs (and the frame it ends in, and while puffs drift), even with every hoof still.
   - Tests: pmreplay1.js (new) 15 s, crossing1.js 31 s, pmprep1.js 89 s, pmreg1.js 4 min 18 s - all passed.
+- **Transition replay, Phases 1-2 - Ring and Pinch** (recorder.html, 1.8.16-Recorder, user 2026-12-10). Ring: its fade
+  (material opacity) kept through the registry's rec() / show() hooks; the hinge, legs and ring placement were already
+  objects / bones. Pinch: nothing more needed after Phase 0 (hindquarters slide, neck length, looking up, tail are bones;
+  the waist / neck shading is in the recorded uniform list). Checked frame by frame: every kept frame of Ring, Pinch and
+  Spread, on and off, replays as it was live (largest difference 0.15 mm / 1.4e-4, from the compact rotations).
+  Tests: pmreplay2.js (new) 13 s (fails as it should with the ring hook taken out), pmreplay1.js 15 s, pmreg1.js
+  4 min 8 s - all passed.

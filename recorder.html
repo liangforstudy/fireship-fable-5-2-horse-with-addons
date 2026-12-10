@@ -3707,7 +3707,9 @@ document.getElementById('sqLoop').addEventListener('click', e => { SQB.loop = !S
 // Pushmi-pullyu button only go through this table, so a new transition = a new entry (+ its button in the markup and,
 // if it needs one, its AVAIL rule). Order = button order. fallback: what the Pushmi-pullyu button uses where it can't run.
 const PMX_T = {
-  wipe:   { name: 'Ring',          btn: 'pmxWipe',   avail: () => AVAIL.pmxWipe(),   start: pmxRingStart, update: pmxRingUpdate, end: pmxRingEnd, fallback: 'poof' },
+  wipe:   { name: 'Ring',          btn: 'pmxWipe',   avail: () => AVAIL.pmxWipe(),   start: pmxRingStart, update: pmxRingUpdate, end: pmxRingEnd, fallback: 'poof',
+            rec: () => PMX.ring && PMX.ring.visible ? PMX.ring.material.opacity : undefined,   // 1.8.16-Recorder (replay Phase 1): the ring's fade
+            show: d => { if (PMX.ring) PMX.ring.material.opacity = d ?? 0; } },
   rear:   { name: 'Rear and land', btn: 'pmxRear',   avail: () => AVAIL.pmxOk(),     start: pmxRearStart, update: pmxRearUpdate },
   spread: { name: 'Spread',        btn: 'pmxSpread', avail: () => AVAIL.pmxSpread(), start: pmxSpStart,   update: pmxSpUpdate,   end: pmxSpEnd,   fallback: 'poof' },
   pinch:  { name: 'Pinch',         btn: 'pmxPinch',  avail: () => AVAIL.pmxPinch(),  start: on => pmxPinchStart(on), update: pmxPinchUpdate, end: pmxPinchEnd, fallback: 'poof' },
