@@ -90,7 +90,7 @@ fs.writeFileSync((process.env.SERVE_DIR || '/tmp/t') + '/' + out, src);
     const res = await H(i => { const f = horse.REC.frames[i], L = horse.recPmU(); return { d: f.pu ? window.__diff(Array.from(f.pu), horse.recPuSave(L, new Array(horse.REC.pmU.k).fill(0))) : 'no pu', bar: document.getElementById('bTime').textContent, st: f.pmx.style }; }, i);
     check(res.d === '' && (!res.st || res.bar.includes(pmxName(res.st))), `${r.name}: mid frame ${i} shows its recorded uniforms (${res.d || 'same'}), bar "${res.bar}"`);
   }
-  function pmxName(s) { return { wipe: 'Ring', spread: 'Spread', pinch: 'Pinch', rear: 'Rear', poof: 'Poof' }[s]; }
+  function pmxName(s) { return { wipe: 'Ring', spread: 'Magic', pinch: 'P', rear: 'Camera', poof: 'Poof' }[s]; }   // (Pinch shows as Pop or Squeeze since 1.8.17)
   const hook = await H(() => { const w = window.__shown.filter(([d, s]) => s === 'wipe'); return { n: window.__shown.length, ring: w.length, num: w.every(([d]) => typeof d === 'number'), none: window.__shown.filter(([d, s]) => !s).every(([d]) => d === undefined) }; });
   check(hook.ring > 0 && hook.num && hook.none, `rec() / show() hooks: show got the Ring's kept t on its frames, undefined elsewhere ${JSON.stringify(hook)}`);
   const pmx1 = await H(() => JSON.stringify(Object.fromEntries(Object.entries(pmx.PMX).filter(([, v]) => typeof v !== 'object'))));

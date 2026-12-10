@@ -32,7 +32,8 @@ fs.writeFileSync((process.env.SERVE_DIR || '/tmp/t') + '/' + out, src);
       s.push(pmx.PMX.ring && pmx.PMX.ring.visible ? pmx.PMX.ring.material.opacity : 0);
       // the puffs (Phase 3): each showing puff's place, fade, size; a hidden one counts only as hidden
       window.__pts = []; for (const F of [pmx.PMX.sp, pmx.PMX.poof]) { if (!F) continue; const G = F.P.geometry, P = G.attributes.position.array, C = G.attributes.color.array, Z = G.attributes.aSize && G.attributes.aSize.array;
-        window.__pts.push(F.P.material.size); for (let i = 0; i < C.length / 4; i++) { const a = C[i * 4 + 3] > 0.002 ? C[i * 4 + 3] : 0; window.__pts.push(a ? 1 : 0, a ? P[i * 3] : 0, a ? P[i * 3 + 1] : 0, a ? P[i * 3 + 2] : 0, a, a ? C[i * 4] : 0, a && Z ? Z[i] : 0); } }
+        let any = false; for (let i = 3; i < C.length; i += 4) if (C[i] > 0.002) any = true;
+        window.__pts.push(any ? F.P.material.size : 0); for (let i = 0; i < C.length / 4; i++) { const a = C[i * 4 + 3] > 0.002 ? C[i * 4 + 3] : 0; window.__pts.push(a ? 1 : 0, a ? P[i * 3] : 0, a ? P[i * 3 + 1] : 0, a ? P[i * 3 + 2] : 0, a, a ? C[i * 4] : 0, a && Z ? Z[i] : 0); } }
       return s.concat(window.__pts); };
     window.__cmp = (a, b) => { if (a.length !== b.length) return { len: a.length + ' vs ' + b.length }; let m = 0, vis = 0, at = -1, pm = 0;
       const np = window.__pts.length, e0 = a.length - np;
