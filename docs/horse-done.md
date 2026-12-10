@@ -1480,3 +1480,13 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   uniform list (Phase 0). Changing Dev > Spread puffs rebuilds the cloud, which starts a new recording.
   Tests: pmreplay2.js (puffs and a Poof run added; fails as it should without the puff hooks) 15 s, pmreplay1.js 14 s,
   pmreg1.js 4 min 12 s - all passed.
+- **Dev > Replay > Record puffs** (recorder.html, 1.8.16-Recorder, user 2026-12-10). On (default): puffs stored per
+  frame as in Phase 3. Off: nothing stored but a seed (and Poof's time); the replay makes them again. Each puff draws its
+  random numbers from its own repeatable stream (the run's seed + the puff's number), so a re-run makes the same puffs.
+  Poof is redrawn from seed + time (exact). Spread is run again from the start of the Spread over the recorded frames, in
+  60-a-second sub-steps with the cuts worked out from the transition's time (as live: each step puffs with the cut from
+  the step before); stepping forward carries on from the last frame worked out (~0.5 ms), stepping back runs again
+  (~10-15 ms). Measured against live: puff count within 2%, cloud centre within 2.5 cm, size within 1%; back to live
+  exact. Frames now carry an id (frames are reused) and the waist position.
+  Tests: pmreplay3.js (new) 13 s, pmreplay2.js 17 s, pmreplay1.js 17 s, pmspread1.js 76 s, pmreg1.js 4 min 33 s,
+  showhidden1.js 50 s - all passed.

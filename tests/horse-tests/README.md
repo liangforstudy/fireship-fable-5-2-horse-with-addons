@@ -242,3 +242,6 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
   what was live when it was kept (objects' world matrices and visibility, pushmi uniforms, the ring's fade; ~1 mm),
   plus Spread's / Poof's puffs (place, fade, size, within their storage steps); Poof run through pmx.start.
   The newest kept frame is skipped (it is the back-to-live point). `node pmreplay2.js [page] [wipe,pinch,spread,poof]`. ~15 s.
+- pmreplay3.js - Record puffs OFF: Poof and Spread on / off store no puffs per frame; replayed Poof matches live exactly,
+  replayed Spread closely (count 10%, centre 8 cm, size 10% - measured 2% / 2.5 cm / 1%); step back / forward timed;
+  back to live exact; on again stores them. `node pmreplay3.js [page]`. ~15 s.
