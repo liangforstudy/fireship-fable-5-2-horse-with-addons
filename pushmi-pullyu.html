@@ -353,6 +353,14 @@ document.addEventListener('pointerdown', e => {
     <p class="hint" data-why="pmxWipe">Ring: needs no body sections and no cart, no Giddy up! running, and no transition already running.</p>
     </div>
     <div class="devSub">
+    <h3>Squeeze band</h3>
+    <div class="slide"><label for="sqWhere">Where</label><input id="sqWhere" type="range" min="0" max="1" step="0.005" value="0.8"><output id="sqWhereV">0.80</output></div>
+    <div class="slide"><label for="sqWidth">Width</label><input id="sqWidth" type="range" min="0.04" max="0.6" step="0.01" value="0.18"><output id="sqWidthV">0.18 m</output></div>
+    <div class="slide"><label for="sqThin">Thin</label><input id="sqThin" type="range" min="0" max="0.95" step="0.01" value="0"><output id="sqThinV">0.00</output></div>
+    <div class="slide"><label for="sqFlat">Flatten</label><input id="sqFlat" type="range" min="0" max="1" step="0.01" value="0"><output id="sqFlatV">0.00</output></div>
+    <p class="hint">Squeeze band (test, pushmi-pullyu.html): the base for Pinch and for shrinking him to a seed. It thins his body or a neck round its middle line. Where: along his middle line from the back end (0: his tail root, or the back head's nose when he's a pushmi-pullyu) to his head (1). Width: how long a stretch it squeezes (half of it each side, easing out). Thin: how much (0 = off). Flatten: squeezes side to side more than up and down, like a real neck. Parts further from the middle line than the body there (the chest round the base of the neck, the legs) are left alone. The mane and tail hair don't follow it yet. Short horse only (not on body sections).</p>
+    </div>
+    <div class="devSub">
     <h3>Camera</h3>
     <div class="row" data-when="crossScene"><span>Test camera</span><button class="pill on" data-bv="over">Side</button><button class="pill" data-bv="under">Low</button><button class="pill" data-bv="free">Free</button><button id="bReset">Reset views</button></div>
     <p class="hint" data-when="crossScene">Test camera (Walk over himself): Side looks at the crossing from the side of the horse going over (the stretch underneath runs toward you). Low sits low beside the stretch underneath, so you watch it pass under while his legs step over it. Free: the normal game camera. The first button of the player (Dev → Replay) (or numpad 1 / 3 / 0, like Blender) switches with a quick swing. Drag to swing a view round the crossing (up / down = higher / lower), pinch or scroll to move closer; each view keeps its angle until Reset views. While Side or Low shows, Info's camera text and Copy describe that camera.</p>
@@ -442,7 +450,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.13-Pushmi (= main 1.8.12 + Pinch)</div>
+  <div id="ver">Version 1.8.14-Pushmi (= main 1.8.12 + Pinch + squeeze band)</div>
 </div>
 
 <script type="module">
@@ -3333,6 +3341,7 @@ function pmxPlanes() {
   PM.uB.uPmClip2.value.set(n.x, n.y, n.z, -d); PM.uB.uPmAnd.value = 1;
 }
 function pmxUpdate(dt) {
+  sqUpdate();   // Dev > Squeeze band
   pmxPoofTick(dt);
   pmxSpTick(dt);
   pmxCam();
@@ -3551,6 +3560,37 @@ function pmxPinchEnd() {
   if (!P.on) { if (PM.on) pmSet(false); PM.W = PM.K = P.Wa; }   // his length as a pushmi-pullyu is kept for next time
   PMX.pi = null;
 }
+// Squeeze band (see pmSqPatch): Dev > Squeeze band. The band's place comes from a path through his spine and neck
+// bones (and the back head's when he's a pushmi-pullyu), each with roughly the body's radius there.
+const SQB = { where: 0.8, width: 0.18, thin: 0, flat: 0, on: false };
+const _sqA = new V3(), _sqB = new V3(), _sqC = new V3(), _sqD = new V3(), _sqU = new V3(), _sqM = new THREE.Matrix4();
+function sqPath() {   // [[bone, radius], ...] from the back end to his head
+  const front = [[B.chest, 0.38], [B.neck1, 0.27], [B.neck2, 0.2], [B.neck3, 0.17], [B.head, 0.15]];
+  if (PM.on && PM.built && !LONG.n) { const P = PM.bones; return [[P.head, 0.15], [P.neck3, 0.17], [P.neck2, 0.2], [P.neck1, 0.27], [P.chest, 0.38], ...front]; }
+  return [[B.tail0, 0.24], [B.hips, 0.38], [B.loin, 0.38], [B.body, 0.4], ...front];
+}
+function sqUpdate() {
+  const on = SQB.thin > 0 && !LONG.n;
+  if (on && !PM.built) { pmBuild(); PM.root.visible = PM.on; }   // the shader patch comes with the pushmi-pullyu's build
+  if (!PM.uA) return;
+  if (!on) { if (SQB.on) { PM.uA.uSqP.value.y = 0; PM.uB.uSqP.value.y = 0; SQB.on = false; } return; }
+  SQB.on = true; horse.updateMatrixWorld(true); if (PM.on) PM.root.updateMatrixWorld(true);
+  const path = sqPath(), pts = path.map(([b]) => b.getWorldPosition(new V3()));
+  let len = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const l = pts[i].distanceTo(pts[i - 1]); seg.push(l); len += l; }
+  let d = SQB.where * len, i = 0; while (i < seg.length - 1 && d > seg[i]) d -= seg[i++];
+  const f = seg[i] > 0 ? clamp(d / seg[i], 0, 1) : 0;
+  _sqC.lerpVectors(pts[i], pts[i + 1], f); _sqD.subVectors(pts[i + 1], pts[i]).normalize();
+  const rad = path[i][1] + (path[i + 1][1] - path[i][1]) * f;
+  for (const [U, mesh] of [[PM.uA, bodyMesh], [PM.uB, PM.body]]) {   // into each mesh's own space
+    _sqM.copy(mesh.matrixWorld).invert();
+    U.uSqC.value.copy(_sqC).applyMatrix4(_sqM); U.uSqD.value.copy(_sqD).transformDirection(_sqM); U.uSqU.value.set(0, 1, 0).transformDirection(_sqM);
+    U.uSqP.value.set(SQB.width / 2, SQB.thin, SQB.flat, rad * 1.3);
+  }
+}
+for (const [id, k, fmt] of [['sqWhere', 'where', v => v.toFixed(2)], ['sqWidth', 'width', v => v.toFixed(2) + ' m'], ['sqThin', 'thin', v => v.toFixed(2)], ['sqFlat', 'flat', v => v.toFixed(2)]]) {
+  const r = document.getElementById(id), o = document.getElementById(id + 'V');
+  r.addEventListener('input', () => { SQB[k] = +r.value; o.value = fmt(SQB[k]); });
+}
 // The Pushmi-pullyu button uses a transition too (user, 2026-12-10): Wipe (the ring) by default; pressing Wipe / Poof /
 // Rear and land here makes that one the button's transition (marked on). Where it can't run (Wipe with body sections)
 // it falls back to Poof, then to an instant swap.
@@ -3566,7 +3606,7 @@ for (const [s, id] of Object.entries(PMX_IDS))
   document.getElementById(id).addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio(); pmxSetDef(s); pmxStart(s); });
 pmxSetDef('wipe');
 { const r = document.getElementById('pmxSpn'), v = document.getElementById('pmxSpnV'); r.addEventListener('input', () => { PMX.spn = +r.value; v.value = r.value; }); }
-window.pmx = { PMX, start: pmxStart, update: pmxUpdate, toggle: pmxToggle, setDef: pmxSetDef };
+window.pmx = { SQB, sqUpdate, PMX, start: pmxStart, update: pmxUpdate, toggle: pmxToggle, setDef: pmxSetDef };
 // ===== end of Pushmi-pullyu transitions =====
 // the waist cut in a material's shader: drop the trunk on the far side of the plane (uPmClip: xyz normal, w constant,
 // world space), keep anything that is mostly leg. u: share the uniform of another material (depth for shadows)
@@ -3739,10 +3779,30 @@ vec4 pmFold() {
   float irr = 0.55 + 0.45 * sin(dot(vPmW, pmSide()) * 23.0 + vPmW.y * 17.0 + floor(ph / 6.2832) * 1.7);   // folds die out and pick up round the body, like real skin
   return vec4(clamp(uPmFx, 0.0, 1.5) * k * irr, clamp(-uPmFx, 0.0, 1.5) * k, ph, 0.0);
 }`;
+// Squeeze band (user, 2026-12-10, pushmi-pullyu.html; roadmap P7 Pinch step 1 / P6 step 3): thins the body or a
+// neck round its middle line, in the vertex shader after skinning. uSqC / uSqD: the band's middle and the line's
+// direction, uSqU: up (all in the mesh's own space), uSqP: x half width along the line, y how thin (0 = off, 1 = to a
+// line), z flatten (squeezes side to side more, like a real neck), w reach from the middle line (parts further out,
+// e.g. the chest round the base of the neck, are left alone). Skin folds / shading where it squeezes.
+function pmSqPatch(sh, u) {
+  sh.uniforms.uSqC = u.uSqC; sh.uniforms.uSqD = u.uSqD; sh.uniforms.uSqU = u.uSqU; sh.uniforms.uSqP = u.uSqP;
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSqC, uSqD, uSqU;\nuniform vec4 uSqP;\nvarying vec2 vSq;')
+    .replace('#include <project_vertex>', `vSq = vec2(0.0);
+  if (uSqP.y > 0.0) { vec3 q = transformed - uSqC; float a = dot(q, uSqD); vec3 rv = q - a * uSqD; float r = length(rv);
+    float w = (1.0 - smoothstep(0.0, uSqP.x, abs(a))) * (1.0 - smoothstep(uSqP.w, uSqP.w * 1.35, r));
+    float k = 1.0 - uSqP.y * w; vec3 sv = normalize(cross(uSqD, uSqU) + 1e-5); float sc = dot(rv, sv);
+    rv = (rv - sc * sv) * k + sv * sc * k * (1.0 - 0.45 * uSqP.z * w);
+    transformed = uSqC + a * uSqD + rv; vSq = vec2(uSqP.y * w, a); }
+#include <project_vertex>`);
+  if (sh.fragmentShader.includes('#include <color_fragment>'))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSq;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= 1.0 - 0.16 * vSq.x - 0.08 * vSq.x * smoothstep(0.3, 1.0, sin(vSq.y * 95.0));   // squeeze band: shade and folds');
+}
 function pmClipPatch(mat, u) {
   u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound, uPmLegIn: { value: 0 }, uPmMeme: { value: 0 }, uPmTint: { value: 0 }, uPmLegFx: { value: 0 }, uPmShr: { value: 1 }, uPmSlide: { value: 0 },
     uPmClip2: { value: new THREE.Vector4(0, 0, 0, -1) }, uPmAnd: { value: 0 }, uPmAll: { value: 0 },
-    uPmLegCut: { value: new THREE.Vector4(0, 1, 0, 0) }, uPmLegZone: { value: new THREE.Vector4(0, 0, 0, -1) }, uPmLegMode: { value: 0 } };   // Spread transition: a level cut down the legs (default: no effect)   // Ring transition: a second plane (default: no effect)
+    uPmLegCut: { value: new THREE.Vector4(0, 1, 0, 0) }, uPmLegZone: { value: new THREE.Vector4(0, 0, 0, -1) }, uPmLegMode: { value: 0 },
+    uSqC: { value: new V3() }, uSqD: { value: new V3(1, 0, 0) }, uSqU: { value: new V3(0, 1, 0) }, uSqP: { value: new THREE.Vector4(0.2, 0, 0, 0.4) } };   // squeeze band (default: thin 0 = no effect)   // Spread transition: a level cut down the legs (default: no effect)   // Ring transition: a second plane (default: no effect)
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
   mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmTk = PM_SMOOTH.TK.u; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmTint = u.uPmTint; sh.uniforms.uPmShr = u.uPmShr; sh.uniforms.uPmSlide = u.uPmSlide; sh.uniforms.uPmLegFx = u.uPmLegFx; sh.uniforms.uPmLegCol = PM_SMOOTH.uLegCol; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2; sh.uniforms.uPmClip2 = u.uPmClip2; sh.uniforms.uPmAnd = u.uPmAnd; sh.uniforms.uPmAll = u.uPmAll; sh.uniforms.uPmLegCut = u.uPmLegCut; sh.uniforms.uPmLegZone = u.uPmLegZone; sh.uniforms.uPmLegMode = u.uPmLegMode;
     // the coat's hair grain comes from the rest position, which the clone mirrors about the cut, so the grain reflected
@@ -3760,6 +3820,7 @@ function pmClipPatch(mat, u) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  { vec4 pf = pmFold(); roughnessFactor *= 1.0 - 0.35 * pf.y + 0.1 * pf.x; }')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  { vec4 pf = pmFold(); if (pf.x > 0.0) normal = normalize(normal + normalize((viewMatrix * vec4(uPmClip.xyz, 0.0)).xyz) * pf.x * 0.6 * cos(pf.z)); }')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vLegW < 0.5 || uPmAll > 0.5) { bool o1 = dot(uPmClip.xyz, vPmW) + uPmClip.w < 0.0, o2 = dot(uPmClip2.xyz, vPmW) + uPmClip2.w < 0.0;   // Ring: and = drop outside either plane, else drop outside both\n    if (uPmAnd > 0.5 ? (o1 || o2) : (o1 && o2)) discard; }\n  if (vLegW >= 0.5 && uPmLegMode > 0.5 && dot(uPmLegZone.xyz, vPmW) + uPmLegZone.w > 0.0) { bool lo = dot(uPmLegCut.xyz, vPmW) + uPmLegCut.w < 0.0;   // Spread: legs behind the waist cut level - 1 keeps below, 2 above\n    if (uPmLegMode < 1.5 ? !lo : lo) discard; }' + (mat.isMeshDepthMaterial ? '\n  if (vPmHide > 0.05) discard;   // shadow pass: leg parts up inside his body cast nothing' : '')); };
+  { const ob2 = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { ob2(sh, r); pmSqPatch(sh, u); }; }
   mat.customProgramCacheKey = () => (k0 ? k0.call(mat) : '') + '|pmclip';
   mat.needsUpdate = true;
   return u;

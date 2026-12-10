@@ -791,6 +791,10 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
      1. Squeeze band first: a shader thinning of the body / neck round its middle line between two points along the
         spine (where, how wide, how thin), with the waist squeeze's skin folds and shading (uPmFx-style). Shader, not
         bone scaling, so it works along the trunk too. Dev slider to test it on its own.
+        FIRST PASS (2026-12-10, pushmi-pullyu.html 1.8.14-Pushmi): Dev > Squeeze band - Where (along a path through his
+        spine and neck bones, and the back head's when he's a pushmi-pullyu), Width, Thin, Flatten; shade + fold lines.
+        Open: the mane / tail hair don't follow it (needed before a neck pinch); normals aren't bent with it; not on
+        body sections.
      2. Pinch rebuilt on it. Two to one: the band pinches the back head's neck, shudders, snaps there - the head goes,
         his tail swings out from the stump, the rump settles with a wobble; the waist squeezes about a third as much
         as the first pass, to soften the chest-to-rump swap. One to two: the band pinches his tail root, the tail
