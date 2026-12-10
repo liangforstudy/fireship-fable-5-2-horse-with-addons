@@ -813,7 +813,7 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
         his tail swings out from the stump, the rump settles with a wobble; the waist squeezes about a third as much
         as the first pass, to soften the chest-to-rump swap. One to two (Claude's suggestion, not decided by the user): his tail root pinches, the tail goes and the back head's
         neck pushes out from the neck base. User asked to try it as a separate fork: pushmi-pinch-out.html 1.8.16-PinchOut
-        (2026-12-10). Main keeps the waist version for one to two.
+        (2026-12-10). MERGED into main 1.8.17 (user, 2026-12-10): the tail-root version replaced the waist version for one to two.
      3. Then P6 step 3 on the same band.
      Neck pinch values (user, 2026-12-10, set on the Squeeze band sliders as a pushmi-pullyu): Where 0.16 (the back
      head's neck, a little below its middle), Width 0.47 m, Thin 0.29, Flatten 0 (round); 0.29 = the most it
