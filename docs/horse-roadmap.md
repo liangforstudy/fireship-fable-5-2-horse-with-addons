@@ -842,20 +842,14 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
      at canter / gallop fall back to Wipe or Poof; with body sections only the last piece changes.
    - Dev versions, open: Wipe is short pushmi-pullyu only; with a rider on the back end, check each style.
    - **Replay support for transitions (user, 2026-12-10).** Ring and Pinch first, then all of them and any future one.
-     Fork: `recorder.html` (user's name, 1.8.16-Recorder). Phases 0-3 (groundwork, Ring, Pinch, Spread / Poof) DONE (horse-done.md). Why they break in Dev > Replay today:
-     (1) a new object mid-way (the second horse on first use, the ring, Spread's / Poof's puffs) changes the scene's
-     object list, which wipes the recording; (2) shader values aren't recorded (cut planes for Ring / Spread, Spread's
-     leg cut, the waist / neck squeeze shading, squeeze band), so replay keeps the live ones; (3) the transition code
-     recomputes the cut from the live transition, not the replayed frame; (4) not stored: the ring's fade (material
-     opacity) and the puffs (particle buffers). Already recorded: every object's position / rotation / visibility /
-     scale / hand-set matrix, hair / grass uniforms, sounds (the Ring thump and whinny go through the sound wrappers).
-     - Phases 0-3 DONE in recorder.html (horse-done.md).
-     - Phase 4, Rear and land: the pose already replays; the camera swing is open (replay camera stays free - leave it
-       out unless the user wants it).
-     - Phase 5, future transitions: the rule for new registry entries - everything visible is an object, a bone, a
-       listed uniform, or goes through rec / show; plus an automatic test that runs every PMX_T entry, records it,
-       scrubs back and checks each replayed frame matches the live one (screenshot diff), so a transition that breaks
-       replay fails.
+     Fork: `recorder.html` (user's name, 1.8.17-Recorder). All done but Phase 4 (horse-done.md); on main they still
+     break in Dev > Replay until recorder.html is merged.
+     - Phases 0-3 and 5 DONE in recorder.html (horse-done.md). Rule for every new transition (also in the page above
+       PMX_T): whatever it shows is a scene object / bone, a uniform in the recorded list, or goes through its entry's
+       rec() / show(); objects are built in "summoning the horse…", not mid-way; nothing is computed from the live
+       PMX while looking back. pmreplay4.js runs every PMX_T entry and fails if replay differs from live.
+     - Phase 4, Camera (was Rear and land): the pose replays (pmreplay4.js); the camera swing doesn't (the replay
+       camera stays locked on him) - left out unless the user wants it.
      - Not in replay: the Squeeze band's Play button (a test tool on its own clock).
 
 **More answers (user, 2026-12-09, before P1):**

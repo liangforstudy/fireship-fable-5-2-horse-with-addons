@@ -3854,6 +3854,17 @@ function spRegen(seed) {
   G.attributes.position.array.set(z.position.array); G.attributes.color.array.set(z.color.array); G.attributes.aSize.array.set(z.aSize.array);
   G.attributes.position.needsUpdate = G.attributes.color.needsUpdate = G.attributes.aSize.needsUpdate = true;
 }
+// REPLAY RULE for every transition here, now and later (P7 replay Phase 5, 1.8.17-Recorder): Dev > Replay must show
+// it exactly as it ran. Everything it shows must be one of:
+//   - an object in the scene (position, rotation, visibility, scale, a set matrix) or a bone - recorded already;
+//     build new objects in "summoning the horse…" (pmPrepare), hidden, not in the middle of the transition;
+//   - a shader value in the recorded list (REC_PU_ONE / recPmU) - add new pushmi uniforms there;
+//   - anything else (a material's opacity, a puff cloud's buffers, a canvas) through this entry's rec(exact) / show(d,
+//     pmx) hooks: rec() returns what to keep this frame (undefined = nothing showing; exact = the back-to-live frame,
+//     keep it at full precision), show() puts it back (d undefined = show its resting state). Keep it small.
+// Never compute what it shows from the live PMX while looking back (REC.pos >= 0: the transition code doesn't run).
+// Random numbers that shape what it shows: from a seed (pmxRndAt / pmxRnd) if it should be made again instead of stored.
+// tests/horse-tests/pmreplay4.js runs every entry here, on and off, and fails if a replayed frame differs from live.
 const PMX_T = {
   wipe:   { name: 'Ring',          btn: 'pmxWipe',   avail: () => AVAIL.pmxWipe(),   start: pmxRingStart, update: pmxRingUpdate, end: pmxRingEnd, fallback: 'poof',
             rec: () => PMX.ring && PMX.ring.visible ? PMX.ring.material.opacity : undefined,   // 1.8.16-Recorder (replay Phase 1): the ring's fade

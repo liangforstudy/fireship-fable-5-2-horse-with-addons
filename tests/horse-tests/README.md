@@ -245,3 +245,6 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
 - pmreplay3.js - Record puffs OFF: Poof and Spread on / off store no puffs per frame; replayed Poof matches live exactly,
   replayed Spread closely (count 10%, centre 8 cm, size 10% - measured 2% / 2.5 cm / 1%); step back / forward timed;
   back to live exact; on again stores them. `node pmreplay3.js [page]`. ~15 s.
+- pmreplay4.js - P7 replay Phase 5: EVERY transition in PMX_T, on and off - each kept frame's state against live (as
+  pmreplay2) and screenshots of every 12th kept frame, live vs replayed from the same camera (mean < 0.35 / 255,
+  < 0.2% of pixels off by > 40). Rendering stubbed except the screenshots. `node pmreplay4.js [page] [keys]`. ~75 s.

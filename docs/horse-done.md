@@ -1490,3 +1490,11 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   exact. Frames now carry an id (frames are reused) and the waist position.
   Tests: pmreplay3.js (new) 13 s, pmreplay2.js 17 s, pmreplay1.js 17 s, pmspread1.js 76 s, pmreg1.js 4 min 33 s,
   showhidden1.js 50 s - all passed.
+- **Transition replay, Phase 5 - every transition, now and later** (recorder.html 1.8.17-Recorder, user 2026-12-10;
+  rebased onto main 1.8.17 first: Camera / Magic names, Pinch-out). The rule for new transitions written above PMX_T
+  (objects / bones, the recorded uniform list, or rec() / show(); objects built in "summoning the horse…"; nothing
+  computed from the live PMX while looking back; seeded random numbers to make things again). New test pmreplay4.js
+  runs every PMX_T entry (whatever it has), on and off: every kept frame's state against live, and screenshots (every
+  12th kept frame, rendered live and replayed from the same camera). Now: Ring, Camera, Magic, Pinch, Poof all match
+  (worst picture 0.22 / 255 mean, 0.07% pixels; state 0.17 mm). Fails as it should with the ring fade hook taken out
+  (0.45-0.53 / 0.4%). Tests: pmreplay4.js 74 s, pmreplay1-3 15 / 13 / 13 s - all passed.
