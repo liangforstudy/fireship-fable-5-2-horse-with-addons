@@ -220,6 +220,10 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
 - pmbtn1.js - 1.8.10: Pushmi-pullyu button uses Wipe by default and the last pressed Dev transition; the drawer stays
   put through a Wipe / Poof; double tap on a drawer heading scrolls to the top (not on a button); loading text not
   selectable once loaded. Plain copy saved as /tmp/t/horse-main.html. `node pmbtn1.js [page]` ~2 min headless.
+- pmcam1.js - pushmi-pullyu.html 1.8.17-Pushmi: camera on a 180 - stays on its end (short, also stretched / squeezed),
+  flies to the new leader (5 / 11 sections, pull-back, same angle and distance after), cuts (12 / 30), two 180s in a row,
+  Spook at a gallop, off eases back, Snap (old) still jumps; runs the real main loop (frame) with rendering stubbed.
+  `node pmcam1.js [page]` on pm.html. ~21 s.
 - pushmi1.js - pushmi-pullyu.html P1a: toggle on / off, the back front stands mirrored behind him, its planted hooves slip
   no more than his own front hooves at walk / trot / canter / gallop, it steps, no NaN, back on all fours after Stand,
   sections / cart unavailable while on and it unavailable with a section. ~18 s.

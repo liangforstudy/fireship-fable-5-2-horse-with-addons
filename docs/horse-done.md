@@ -1354,6 +1354,24 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - Ears: left as they are (user) - both heads' ears follow the front head.
 - Tests: pushmi1.js 12 s, frontleg1.js on pushmi-pullyu.html (pushmi off) passed, showhidden1.js 35 s.
 
+## Pushmi-pullyu camera on a lead switch (pushmi-pullyu.html 1.8.17-Pushmi, 2026-12-10) - NOT merged yet
+- User: on 180 the camera snapped to the other end of him (it follows his root, and pmFlip moves his root to the other
+  end: about 4 m with 3 sections, the whole line with more; short with the waist stretched / squeezed, up to 0.8 m).
+- Now (PMC, pmCamFlip / pmCamFly / pmCamPull): short (no sections) - the camera stays on the end it was on (camTarget
+  follows the clone's root, which is where his was), nothing moves at the switch; a second 180 hands back, turning the
+  pushmi-pullyu off (or adding sections) eases back to him. 1 to 11 sections (PM_CAM_JUMP, user's limit) - it flies to the
+  new leading head like a game switching character: the point it looks at eases from where it was to him (tracking him
+  as he sets off), same angle, pulling back half way (by 0.35 x gap / distance, at most x2.2), 0.6 s + 0.04 s a metre,
+  at most 1.5 s; a 180 mid-flight starts a new flight from where it is. 12+ sections - one cut to him, same angle and
+  distance. Spook at speed does the same. Dev > Pushmi transitions > Camera on 180: Stay / fly / jump | Snap (old).
+- Replay: kept frames hold the camera's point and pull-back (f.cf / f.cz), so scrubbing over a 180 shows the flight.
+- Hot spots: main loop (camera block: pmCamFly / pmCamPull), camTarget, drawer UI (Dev row + hint, the 180 hint),
+  recorder (recFill / recFrame / recGo), window.horse (PMC, REC, frame).
+- Tests: pmcam1.js (new, 37 checks, 21 s): short at waist 0 / -0.3 / 0.2 moves 0.0 cm at the 180, stays on that end
+  walking off, eases back when off; Snap (old) jumps 60 cm; 5 / 11 sections fly 6.1 / 12.7 m (biggest frame 18 / 29 cm,
+  pull-back x1.29 / x1.60) and land with the same angle and distance; two 180s in a row; Spook at a gallop; 12 / 30
+  sections cut 13.8 / 33.6 m in one frame.
+
 ## Pushmi-pullyu P2 - switching the lead (pushmi-pullyu.html 1.8.8-Pushmi, 2026-12-09)
 - User's picks: 180 flips the lead (with the pushmi-pullyu on, 180 / R / a spook at speed hand the lead to the other
   head instead of turning round); the rider stays on the end he got on and rides backwards when it trails.
