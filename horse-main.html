@@ -345,9 +345,9 @@ document.addEventListener('pointerdown', e => {
     </div>
     <div class="devSub">
     <h3>Pushmi transitions</h3>
-    <div class="row"><span>Turn on / off</span><button id="pmxWipe" data-when="pmxWipe">Wipe</button><button id="pmxPoof" data-when="pmxOk">Poof</button><button id="pmxRear" data-when="pmxOk">Rear and land</button></div>
-    <p class="hint">Pushmi transitions (quick test versions): each button turns the pushmi-pullyu on, or off if it's already on, and becomes the transition the Pushmi-pullyu button uses (marked; Wipe by default; with body sections, where Wipe can't run yet, it uses Poof). Wipe: a glowing ring slides from where the back head will be up to the waist - behind it the back head and its forelegs grow in, in front of it his hindquarters, hind legs and tail are still there (off: the ring slides back out and his hindquarters come back). Short pushmi-pullyu only for now. Poof: a white cloud hides the swap. Rear and land: he rears (Giddy up!) and the swap happens as his front comes back down; where Giddy up! isn't available it just swaps.</p>
-    <p class="hint" data-why="pmxWipe">Wipe: needs no body sections and no cart, and no transition already running.</p>
+    <div class="row"><span>Turn on / off</span><button id="pmxWipe" data-when="pmxWipe">Ring</button><button id="pmxPoof" data-when="pmxOk">Poof</button><button id="pmxRear" data-when="pmxOk">Rear and land</button></div>
+    <p class="hint">Pushmi transitions (quick test versions): each button turns the pushmi-pullyu on, or off if it's already on, and becomes the transition the Pushmi-pullyu button uses (marked; Ring by default; with body sections, where Ring can't run yet, it uses Poof). Ring: a glowing ring grows out from under the skin at his waist while he kicks back, then slides back along him - his hindquarters, hind legs and tail go into it and the back head's half comes out of it in the air, then lands on the back head's forelegs (thump) and the ring fades past its nose. Off: the back head rears up, a ring fades in past its nose and slides to the waist swallowing it, his hindquarters come back out of it and land, and the ring shrinks back under the skin. Short pushmi-pullyu only for now. Poof: a white cloud hides the swap. Rear and land: he rears (Giddy up!) and the swap happens as his front comes back down; where Giddy up! isn't available it just swaps.</p>
+    <p class="hint" data-why="pmxWipe">Ring: needs no body sections and no cart, no Giddy up! running, and no transition already running.</p>
     </div>
     <div class="devSub">
     <h3>Camera</h3>
@@ -439,7 +439,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.10</div>
+  <div id="ver">Version 1.8.11</div>
 </div>
 
 <script type="module">
@@ -3099,19 +3099,30 @@ function legWeights(at) {   // per vertex: total skin weight on leg bones
 // Kept in one block so the pushmi forks and horse-main rebase cleanly. Its only hooks outside: pmxPlanes() at the end
 // of pmPlanes, pmxUpdate(dt) in frame(), the Dev > Pushmi transitions markup. Its AVAIL rules are added here.
 var PMX = { style: '', dir: 0, t: 0, off: 0, offMax: 0, hip: 0, tail: 0, sh: 0, swapped: false, rearSeen: false, ring: null, poof: null, nw: 0,
+  k: 0, ringOn: false, thumped: false, hipY: 1.27, loin0: null, p0: new V3(), nL: new V3(1, 0, 0), hinge: new V3(),
   up: 0, cam: { w: 0, side: 1, active: false, off0: new V3(), dT: new V3(), swapT: -1 } };
 const PMX_NECK = [['neck1', -0.6], ['neck2', -0.25], ['neck3', -0.1], ['head', 1.7]];   // Wipe: the back head's neck stretched out level along his body so the ring passes round it
 const PMX_CAM_IN = 0.6, PMX_CAM_OUT = 0.9, PMX_CAM_HOLD = 0.25;   // Rear and land: camera swings in, waits after the swap, swings back
+// Ring (user, 2026-12-10). On: the ring grows out from under the skin at his waist while he kicks back (hind legs out
+// straight behind), slides back along him - his hindquarters, hind legs and tail go into it, the back head's half comes
+// out of it in the air - then the back half lands on the back head's forelegs (thump) and the ring fades past its nose.
+// Off: the back head rears up (Giddy up!), the ring fades in past its nose, slides to the waist swallowing it while his
+// hindquarters come back out reaching down, he lands (thump) and the ring shrinks back under the skin. The ring stays
+// upright (the angle it ends at), the back half hinges up about the waist; both bodies are cut on the ring's plane.
+const PMX_KICK = 28 * D2R, PMX_REARK = 38 * D2R;
+const PMX_ON = { grow: [0, 0.35], up: [0.05, 0.45], slide: [0.4, 1.5], fade: [1.4, 1.65], land: [1.45, 1.8], thump: 1.78 };
+const PMX_OFF = { rear: [0, 0.6], neck: [0.1, 0.7], show: [0.45, 0.75], slide: [0.75, 1.75], land: [1.75, 2.15], shrink: [1.75, 2.05], fade: [1.85, 2.1], thump: 2.13, end: 2.25 };
 const PMX_WIPE = 1.1, PMX_POOF = 1.25, PMX_POOF_SWAP = 0.42, PMX_NECK_UP = 1.3;   // NECK_UP: how long the back head takes to lift its neck after the ring (user: was too sudden)
 Object.assign(AVAIL, {
   pmxOk: () => !CART.on && !PMX.style,
-  pmxWipe: () => !CART.on && !PMX.style && !LONG.n && !longBusy,   // Wipe: short pushmi-pullyu only for now
+  pmxWipe: () => !CART.on && !PMX.style && !LONG.n && !longBusy && state.rear < 0 && !state.pendingRear,   // Ring: short pushmi-pullyu only for now
 });
 const _pmxV = new V3(), _pmxW = new V3(), _pmxZ = new V3(0, 0, 1);
-const pmxBehind = v => PM.nW.dot(_pmxW.subVectors(PM.pW, v));   // metres behind the waist cut, along his body
+const pmxBehind = v => PMX.nL.dot(_pmxW.subVectors(PMX.p0, v));   // metres behind the waist, along his body (level)
 function pmxMeasure() {   // where his hips, tail root, the back head's shoulders and its nose are, behind the waist
   horse.updateMatrixWorld(true); PM.root.updateMatrixWorld(true); pmPlanes(false);
   PMX.hip = pmxBehind(B.femL.getWorldPosition(_pmxV));
+  PMX.hipY = horse.worldToLocal(B.femL.getWorldPosition(_pmxV)).y;
   PMX.tail = PMX.hip + 0.22;
   PMX.sh = pmxBehind(PM.bones.scapL.getWorldPosition(_pmxV));
   const bx = new THREE.Box3().setFromObject(PM.body); let far = PMX.sh + 1;
@@ -3124,13 +3135,46 @@ function pmxExtras() {   // the back head's mane, ears, eyes: not on the cut mat
     PM.root.traverse(o => { if (!(o.isMesh || o.isPoints) || o === PM.body || /hoof/.test(o.parent && o.parent.name)) return;
       const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
       PMX.extras.push({ o, head: !o.isSkinnedMesh && o.getWorldPosition(_pmxV).distanceTo(PM.bones.head.getWorldPosition(_pmxW)) < 0.45 }); }); }   // ears, eyes: with the head; the mane: with the neck
+  if (!PMX.hooves) { PMX.hooves = []; for (const n of ['hoofL', 'hoofR']) for (const k of PM.bones[n].children) if (!k.isBone) PMX.hooves.push({ o: k }); }
   const dH = pmxBehind(PM.bones.head.getWorldPosition(_pmxV)) + 0.05, dN = pmxBehind(PM.bones.neck2.getWorldPosition(_pmxV));
-  for (const E of PMX.extras) { if (E.v0 === undefined) E.v0 = E.o.visible; E.o.visible = E.v0 && PMX.off < (E.head ? dH : dN); }
+  for (const E of PMX.extras) { if (E.v0 === undefined) E.v0 = E.o.visible; E.o.visible = E.v0 && PMX.off > (E.head ? dH : dN); }
+  for (const E of PMX.hooves) { if (E.v0 === undefined) E.v0 = E.o.visible; E.o.visible = E.v0 && PMX.off > pmxBehind(E.o.getWorldPosition(_pmxV)); }
+  // his own hind hooves and tail: still there beyond the ring
+  for (const m of PM.hide) m.visible = PMX.off < pmxBehind(m.getWorldPosition(_pmxV));
+  for (const m of PM.tailMeshes) m.visible = PMX.off < PMX.tail;
 }
-function pmxNeck(w) {   // after pmUpdate copied his pose onto the back head
-  if (w <= 0) return;
+function pmxNeck(w, force) {   // after pmUpdate copied his pose onto the back head
+  if (w <= 0 && !force) return;
   for (const [n, a] of PMX_NECK) PM.bones[n].rotation.z += a * w;
   PM.root.updateMatrixWorld(true);
+}
+// the back half (the back head's half and his hindquarters) hinged up by k about the waist: Hw = T(waist) R(side, -k) T(-waist)
+const _pmxHw = new THREE.Matrix4(), _pmxR = new THREE.Matrix4(), _pmxT = new THREE.Matrix4(), _pmxM = new THREE.Matrix4(), _pmxQ = new THREE.Quaternion(), _pmxSc = new V3(), _pmxA = new V3(), _pmxG = new V3();
+function pmxHinge(k) {
+  horse.updateMatrixWorld(true);
+  _pmxA.set(0, 0, 1).transformDirection(horse.matrixWorld);
+  _pmxHw.makeTranslation(PMX.hinge.x, PMX.hinge.y, PMX.hinge.z).multiply(_pmxR.makeRotationAxis(_pmxA, -k)).multiply(_pmxT.makeTranslation(-PMX.hinge.x, -PMX.hinge.y, -PMX.hinge.z));
+  // the back head's half
+  PM.root.matrix.premultiply(_pmxHw); PM.root.matrixWorld.copy(PM.root.matrix); PM.root.updateMatrixWorld(true);
+  // his hindquarters: the loin bone (hips, hind legs and tail hang off it) moved the same way in the world
+  const L = B.loin; L.position.copy(PMX.loin0.p); L.rotation.x = PMX.loin0.rx; L.updateMatrixWorld(true);
+  _pmxM.copy(_pmxHw).multiply(L.matrixWorld); _pmxM.premultiply(_pmxT.copy(L.parent.matrixWorld).invert());
+  _pmxM.decompose(L.position, L.quaternion, _pmxSc); L.updateMatrixWorld(true);
+}
+// his hind legs while they show: kicked straight out behind (on) / hanging down to land (off), blended back to standing
+function pmxHindLegs(w, kick) {
+  B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); horse.updateMatrixWorld(true);
+  for (const L of legs) { if (L.front) continue;
+    _pmxG.copy(L.lock); horse.worldToLocal(_pmxG); _pmxG.y = 0;   // where the hoof stands
+    if (w > 0.001) {
+      _pmxV.setFromMatrixPosition(L.bones[0].matrixWorld); horse.worldToLocal(_pmxV);   // the hip, hinged up
+      if (kick) { const th = -PMX.k, ox = -0.85, oy = -0.55, c = Math.cos(th), s = Math.sin(th);
+        _pmxW.set(_pmxV.x + ox * c - oy * s, _pmxV.y + ox * s + oy * c, _pmxG.z); }
+      else _pmxW.set(_pmxG.x, (_pmxV.y - PMX.hipY) * 0.85, _pmxG.z);   // lifted with the hip, legs nearly straight
+      _pmxG.lerp(_pmxW, w);
+    }
+    solveLeg(L, _pmxG, kick ? -60 * D2R * w : 0, kick ? -25 * D2R * w : 0, 0, w > 0.05); applyLeg(L);
+  }
 }
 function pmxRing() {
   if (!PMX.ring) {
@@ -3209,10 +3253,11 @@ function pmxCam() {
 function pmxStart(style) {
   if (PMX.style || CART.on) return;
   const on = !PM.on; PMX.dir = on ? 1 : -1; PMX.t = 0; PMX.swapped = false; PMX.rearSeen = false; PMX.up = 0;
-  if (style === 'wipe') {
-    if (LONG.n || longBusy) return;
-    if (on) pmSet(true);
-    PMX.style = 'wipe'; PMX.measure = true; PMX.off = on ? 1e3 : 0; pmxRing();   // measured on its first frame, once the back head is placed
+  if (style === 'wipe') {   // Ring
+    if (!AVAIL.pmxWipe()) return;
+    if (on) pmSet(true); else whinny();   // off: the back head rears up
+    PMX.style = 'wipe'; PMX.measure = true; PMX.off = on ? 0 : 1e3; PMX.k = 0; PMX.thumped = false; PMX.ringOn = true;
+    PMX.loin0 = { p: B.loin.position.clone(), rx: B.loin.rotation.x }; pmxRing();   // measured on its first frame, once the back head is placed
   } else if (style === 'poof') { PMX.style = 'poof'; pmxPoof(); }
   else if (style === 'rear') {
     if (AVAIL.rear()) { PMX.style = 'rear'; rearUp(); pmxCamSide(); }
@@ -3222,44 +3267,60 @@ function pmxStart(style) {
 }
 function pmxEnd() {
   if (PMX.style === 'wipe') {
+    PMX.ringOn = false; PMX.k = 0; PM.rA = 0;
+    if (PMX.loin0) { B.loin.position.copy(PMX.loin0.p); B.loin.rotation.x = PMX.loin0.rx; PMX.loin0 = null; }
     if (PMX.dir < 0 && PM.on) pmSet(false);
-    PMX.off = 0; if (PMX.ring) PMX.ring.material.opacity = 0;
-    if (PM.built) { PM.bones.scapL.scale.setScalar(1); PM.bones.scapR.scale.setScalar(1); }
-    if (PMX.extras) for (const E of PMX.extras) if (E.v0 !== undefined) { E.o.visible = E.v0; E.v0 = undefined; }
-    if (PM.on) { for (const m of PM.tailMeshes) m.visible = false; for (const k of PM.hide) k.visible = false; pmPlanes(false); }
+    PMX.off = 0; if (PMX.ring) { PMX.ring.material.opacity = 0; PMX.ring.visible = false; }
+    for (const E of [...(PMX.extras || []), ...(PMX.hooves || [])]) if (E.v0 !== undefined) { E.o.visible = E.v0; E.v0 = undefined; }
+    for (const m of PM.tailMeshes) m.visible = !PM.on; for (const k of PM.hide) k.visible = !PM.on;
+    if (PM.on) pmPlanes(false); else pmxPlanes();
   }
   PMX.cam.w = 0; PMX.style = ''; refreshAvail();
 }
-// the cut moved PMX.off back from the waist: his side keeps what's in front of it, the back head's side what's behind
+// Ring: a second, upright cut where the ring is (PMX.off behind the waist). His body keeps what's in front of the waist
+// and what's beyond the ring (his hindquarters not yet gone in / come out); the back head's keeps what's between the
+// waist and the ring. Legs are cut too, so they go into / come out of the ring.
 function pmxPlanes() {
-  if (PMX.style !== 'wipe' || !PM.uA) return;
-  PM.uA.uPmClip.value.w = PM.plane.constant + PMX.off; PM.uB.uPmClip.value.w = PM.planeB.constant - PMX.off;
+  if (!PM.uA) return;
+  const on = PMX.ringOn;
+  PM.uA.uPmAll.value = PM.uB.uPmAll.value = on ? 1 : 0;
+  if (!on) { PM.uA.uPmClip2.value.set(0, 0, 0, -1); PM.uB.uPmClip2.value.set(0, 0, 0, -1); PM.uA.uPmAnd.value = PM.uB.uPmAnd.value = 0; return; }
+  const n = PMX.nL, d = n.dot(PMX.p0) - PMX.off;   // the ring's plane: n.x = d (n points forward)
+  PM.uA.uPmClip2.value.set(-n.x, -n.y, -n.z, d); PM.uA.uPmAnd.value = 0;
+  PM.uB.uPmClip2.value.set(n.x, n.y, n.z, -d); PM.uB.uPmAnd.value = 1;
 }
 function pmxUpdate(dt) {
   pmxPoofTick(dt);
   pmxCam();
   if (!PMX.style) return;
   PMX.t += dt;
-  if (PMX.style === 'wipe') {
-    if (!PM.on) { PMX.dir = -1; pmxEnd(); return; }   // turned off some other way mid-wipe
-    if (PMX.measure) { PMX.measure = false; pmxNeck(1); pmxMeasure(); PMX.t = dt; PMX.nw = 1; }
-    else if (PMX.dir < 0) { PMX.nw = sstep(PMX.sh - 0.1, PMX.sh + 0.3, PMX.off); pmxNeck(PMX.nw); }   // off: lowers as the ring comes out to it
-    else {   // on: stays stretched out until the ring is past its base, then lifts slowly and smoothly (user: was too sudden)
-      if (PMX.off < PMX.sh + 0.15) PMX.up = Math.min(1, PMX.up + dt / PMX_NECK_UP);
-      const u = PMX.up; PMX.nw = 1 - u * u * u * (u * (u * 6 - 15) + 10); pmxNeck(PMX.nw);   // smootherstep: no jerk at either end
-    }
+  if (PMX.style === 'wipe') {   // Ring
+    if (!PM.on) { PMX.dir = -1; pmxEnd(); return; }   // turned off some other way mid-way
+    const t = PMX.t, on = PMX.dir > 0, T = on ? PMX_ON : PMX_OFF, st = a => sstep(a[0], a[1], t);
+    PM.rA = 0; pmPlanes(false); PMX.p0.copy(PM.pW); PMX.hinge.copy(PM.pW);   // the waist, level, before anything moves this frame
+    PMX.nL.set(1, 0, 0).transformDirection(horse.matrixWorld); PMX.nL.y = 0; PMX.nL.normalize();
+    if (PMX.measure) { PMX.measure = false; pmxNeck(1, true); pmxMeasure(); if (!on) pmxNeck(-1, true); }
+    // the back head's neck: on - out of the ring stretched out level, lifts slowly once the ring is past its base;
+    // off - lowers level while it rears, before the ring comes
+    if (on) { if (PMX.off > PMX.sh + 0.3) PMX.up = Math.min(1, PMX.up + dt / PMX_NECK_UP);
+      const u = PMX.up; PMX.nw = 1 - u * u * u * (u * (u * 6 - 15) + 10); }   // smootherstep: no jerk at either end
+    else PMX.nw = st(T.neck);
+    pmxNeck(PMX.nw);
+    const kw = on ? st(T.up) * (1 - st(T.land)) : st(T.rear) * (1 - st(T.land));   // 0..1: kicked / reared
+    PMX.k = kw * (on ? PMX_KICK : PMX_REARK);
+    PMX.off = PMX.offMax * (on ? st(T.slide) : 1 - st(T.slide));
+    pmxHinge(PMX.k);
+    PM.rA = -PMX.k / 2; pmPlanes(false);   // the waist cut mitred halfway, so the hinge stays closed
+    pmxHindLegs(kw, on);
     pmxExtras();
-    const k = sstep(0, 1, Math.min(1, PMX.t / PMX_WIPE));
-    PMX.off = PMX.offMax * (PMX.dir > 0 ? 1 - k : k);
-    pmPlanes(false);
-    // his hind legs fold up as the ring passes his hips, the back head's forelegs grow down as it passes their shoulders
-    const hs = clamp((PMX.off - PMX.hip + 0.1) / 0.25, 0.001, 1); B.femL.scale.setScalar(hs); B.femR.scale.setScalar(hs);
-    for (const m of PM.hide) m.visible = hs > 0.5;
-    for (const m of PM.tailMeshes) m.visible = PMX.off > PMX.tail;
-    const cs = clamp((PMX.sh + 0.3 - PMX.off) / 0.3, 0.001, 1); PM.bones.scapL.scale.setScalar(cs); PM.bones.scapR.scale.setScalar(cs);   // (starts before his hind legs are gone, so he never stands on two)
-    const R = pmxRing(); R.position.copy(PM.pW).addScaledVector(PM.nW, -PMX.off); R.quaternion.setFromUnitVectors(_pmxZ, PM.nW);
-    R.scale.setScalar(0.62); R.material.opacity = 0.9 * Math.sin(Math.PI * k) ** 0.5;
-    if (PMX.t >= PMX_WIPE && (PMX.dir < 0 || PMX.up >= 1)) pmxEnd();   // on: waits for the neck to finish lifting
+    const R = pmxRing(), k = PMX.k, ry = 0.62 / Math.cos(k);   // upright: a body tipped up by k is cut 1/cos(k) taller
+    const g = on ? 0.08 + 0.92 * st(T.grow) : 1 - 0.92 * st(T.shrink);   // grows out from under the skin / shrinks back
+    R.visible = true; R.position.copy(PMX.p0).addScaledVector(PMX.nL, -PMX.off);
+    R.position.y = Math.max(PMX.p0.y - 0.22 + PMX.off * Math.tan(k), 0.15 + ry * g);   // round the middle of the hinged-up body (the waist point is high on his back), never in the grass
+    R.quaternion.setFromUnitVectors(_pmxZ, PMX.nL); R.scale.set(0.62 * g, ry * g, 0.62 * g);
+    R.material.opacity = 0.9 * (on ? st(T.grow) : st(T.show)) * (1 - st(T.fade));
+    if (!PMX.thumped && t >= T.thump) { PMX.thumped = true; hoofSound(1); setTimeout(() => hoofSound(0.9), 70); }   // landing
+    if (on ? t >= T.land[1] + 0.05 && PMX.up >= 1 : t >= T.end) pmxEnd();   // on: waits for the neck to finish lifting
   } else if (PMX.style === 'poof') {
     if (!PMX.swapped && PMX.t >= PMX_POOF_SWAP) { PMX.swapped = true; pmSet(PMX.dir > 0); }
     if (PMX.t >= PMX_POOF) pmxEnd();
@@ -3459,9 +3520,10 @@ vec4 pmFold() {
   return vec4(clamp(uPmFx, 0.0, 1.5) * k * irr, clamp(-uPmFx, 0.0, 1.5) * k, ph, 0.0);
 }`;
 function pmClipPatch(mat, u) {
-  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound, uPmLegIn: { value: 0 }, uPmMeme: { value: 0 }, uPmTint: { value: 0 }, uPmLegFx: { value: 0 }, uPmShr: { value: 1 }, uPmSlide: { value: 0 } };
+  u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound, uPmLegIn: { value: 0 }, uPmMeme: { value: 0 }, uPmTint: { value: 0 }, uPmLegFx: { value: 0 }, uPmShr: { value: 1 }, uPmSlide: { value: 0 },
+    uPmClip2: { value: new THREE.Vector4(0, 0, 0, -1) }, uPmAnd: { value: 0 }, uPmAll: { value: 0 } };   // Ring transition: a second plane (default: no effect)
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmTk = PM_SMOOTH.TK.u; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmTint = u.uPmTint; sh.uniforms.uPmShr = u.uPmShr; sh.uniforms.uPmSlide = u.uPmSlide; sh.uniforms.uPmLegFx = u.uPmLegFx; sh.uniforms.uPmLegCol = PM_SMOOTH.uLegCol; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2;
+  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmTk = PM_SMOOTH.TK.u; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmTint = u.uPmTint; sh.uniforms.uPmShr = u.uPmShr; sh.uniforms.uPmSlide = u.uPmSlide; sh.uniforms.uPmLegFx = u.uPmLegFx; sh.uniforms.uPmLegCol = PM_SMOOTH.uLegCol; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2; sh.uniforms.uPmClip2 = u.uPmClip2; sh.uniforms.uPmAnd = u.uPmAnd; sh.uniforms.uPmAll = u.uPmAll;
     // the coat's hair grain comes from the rest position, which the clone mirrors about the cut, so the grain reflected
     // there. The clone's grain now carries on from his (his frame continued past the cut: x -> 2W - x, z -> -z)
     if (sh.vertexShader.includes('vRest = position;')) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  if (uPmSide > 0.5 && uPmW < 100.0) vRest = vec3(2.0 * uPmW - vRest.x, vRest.y, -vRest.z);');
@@ -3472,11 +3534,11 @@ function pmClipPatch(mat, u) {
       .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n#ifdef USE_SKINNING\n  if ((uPmLegIn > 0.0 || uPmMeme > 0.0) && position.x > 0.15) {   // folded pair: its leg / shoulder vertices ride the chest bone, tucked inside the trunk\n    vec4 pc = bindMatrixInverse * getBoneMatrix(' + boneIndex.chest.toFixed(1) + ') * bindMatrix * vec4(pmRound(pmTuck(pmRest, aLegW), 0.0), 1.0);\n    float tw = pmTw();   // folded pair: legs in + skin smoothed; standing pair: only its skin smoothed\n    transformed = mix(transformed, pc.xyz, tw);\n  }\n#endif')
       .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\n  vColor.rgb = pmColour(vColor.rgb, position, aLegW);\n  if (uPmTint > 0.0) { float dz = abs(position.z) - 0.16, dxx = position.x - 0.53; vec3 P = pmProf(position.x);   // P6: the leg colour shows on the skin where the leg will come out\n    float spot = (1.0 - smoothstep(0.06, 0.2, length(vec2(dxx, dz)))) * (1.0 - smoothstep(0.5 * (P.x + P.y), P.x, position.y));\n    vColor.rgb = mix(vColor.rgb, uPmLegCol, uPmTint * spot); }\n#endif')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvLegW = aLegW; vPmW = (modelMatrix * vec4(transformed, 1.0)).xyz; vPmHide = pmHide();');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip;\nvarying float vLegW, vPmHide;\nvarying vec3 vPmW;\n' + PM_FOLD_GLSL)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip, uPmClip2;\nuniform float uPmAnd, uPmAll;\nvarying float vLegW, vPmHide;\nvarying vec3 vPmW;\n' + PM_FOLD_GLSL)
       .replace('#include <color_fragment>', '#include <color_fragment>\n  { vec4 pf = pmFold(); diffuseColor.rgb *= (1.0 - pf.x * 0.2 * pow(0.5 + 0.5 * sin(pf.z), 3.0)) * (1.0 + 0.05 * pf.y)\n      * (1.0 - pf.y * 0.07 * smoothstep(0.55, 1.0, sin(dot(vPmW, pmSide()) * 150.0 + vPmW.y * 150.0))); }')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  { vec4 pf = pmFold(); roughnessFactor *= 1.0 - 0.35 * pf.y + 0.1 * pf.x; }')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  { vec4 pf = pmFold(); if (pf.x > 0.0) normal = normalize(normal + normalize((viewMatrix * vec4(uPmClip.xyz, 0.0)).xyz) * pf.x * 0.6 * cos(pf.z)); }')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vLegW < 0.5 && dot(uPmClip.xyz, vPmW) + uPmClip.w < 0.0) discard;' + (mat.isMeshDepthMaterial ? '\n  if (vPmHide > 0.05) discard;   // shadow pass: leg parts up inside his body cast nothing' : '')); };
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vLegW < 0.5 || uPmAll > 0.5) { bool o1 = dot(uPmClip.xyz, vPmW) + uPmClip.w < 0.0, o2 = dot(uPmClip2.xyz, vPmW) + uPmClip2.w < 0.0;   // Ring: and = drop outside either plane, else drop outside both\n    if (uPmAnd > 0.5 ? (o1 || o2) : (o1 && o2)) discard; }' + (mat.isMeshDepthMaterial ? '\n  if (vPmHide > 0.05) discard;   // shadow pass: leg parts up inside his body cast nothing' : '')); };
   mat.customProgramCacheKey = () => (k0 ? k0.call(mat) : '') + '|pmclip';
   mat.needsUpdate = true;
   return u;

@@ -6,6 +6,17 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
 
 ## Main page versions (horse-main.html)
 
+- Version 1.8.11 (2026-12-10, user asked on main): the Ring transition rebuilt (was Wipe; the Pushmi-pullyu button's
+  default). On: the ring grows out from under the skin at his waist while he kicks back (back half hinged up 28 deg
+  about the waist, hind legs straight out behind), slides back along him - his hindquarters, hind legs and tail go
+  into it, the back head's half comes out of it in the air (neck stretched out level) - then the back half lands on
+  the back head's forelegs (thump), the neck lifts and the ring fades past its nose. Off: the back head rears up
+  (38 deg, whinny), a ring fades in past its nose and slides to the waist swallowing it, his hindquarters come back
+  out of it with the hind legs hanging down, he lands (thump) and the ring shrinks back under the skin. The ring stays
+  upright (the angle it ends at) and never touches the grass. Both bodies are cut on the ring's plane (coat shader:
+  second plane uPmClip2 / uPmAnd / uPmAll, legs cut too). Tests: pmtrans1.js (Ring checks rewritten) 44 s, pmbtn1.js
+  154 s (waits for the longer Ring), showhidden1.js 44 s, pushmi1.js 15 s (its two "off" checks with sections fail on
+  1.8.10 too - not from this).
 - On main after 1.8.10 (2026-12-10, user asked on main; version number not changed): taps and selections on the 3D
   view stay off the drawer. A touch / click whose point is inside the view's box but that the browser sends to the
   drawer (iOS can hit-test fixed panels out of step after the page itself scrolls) is dropped, and the page itself is

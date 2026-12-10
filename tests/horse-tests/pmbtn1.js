@@ -44,7 +44,7 @@ const page = process.argv[2] || 'horse-main';
     pn.scrollTop += bt.getBoundingClientRect().top - pn.getBoundingClientRect().top - 120; return bt.getBoundingClientRect().top; });
   const btn = await p.$('#pmBtn'); await btn.tap();
   let maxDy = 0;
-  for (let i = 0; i < 40; i++) { await p.waitForTimeout(100);
+  for (let i = 0; i < 150 && (i < 40 || await p.evaluate(() => !!pmx.PMX.style)); i++) { await p.waitForTimeout(100);   // the Ring takes ~3 s (slow frames headless)
     maxDy = Math.max(maxDy, Math.abs(await p.evaluate(y => document.getElementById('pmBtn').getBoundingClientRect().top - y, y))); }
   const done = await p.evaluate(() => !pmx.PMX.style && horse.PM.on);
   ok(done && maxDy < 2, `drawer stays put through a Wipe on (Pushmi-pullyu button moved ${maxDy.toFixed(1)} px at most)`);
