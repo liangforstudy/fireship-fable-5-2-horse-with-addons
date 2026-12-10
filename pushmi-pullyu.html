@@ -47,6 +47,7 @@
      grey, so the layout never moves (1.7, user: easier to debug). */
   .na { opacity: .35 !important; pointer-events: none !important; cursor: default; }
   .greyed > * { opacity: .35; pointer-events: none; }   /* data-grey: opted out of hiding */
+  button.greyed { opacity: .35; pointer-events: none; }   /* 1.8.26-Pushmi: data-grey straight on a button (Dev > Pushmi transitions) */
   body:not(.showAll) .na { display: none !important; }
   .hint { margin: 6px 0 0; font-size: 11px; line-height: 1.35; opacity: .55; }
   .slide { display: grid; grid-template-columns: 92px 1fr 40px; gap: 8px; align-items: center; margin-top: 6px; }
@@ -362,7 +363,7 @@ document.addEventListener('pointerdown', e => {
     </div>
     <div class="devSub">
     <h3>Pushmi transitions</h3>
-    <div class="row"><span>Turn on / off</span><button id="pmxWipe" data-when="pmxWipe">Ring</button><button id="pmxRear" data-when="pmxOk">Camera</button><button id="pmxSpread" data-when="pmxSpread">Magic</button><button id="pmxPinch" data-when="pmxPinch">Pop</button></div>
+    <div class="row"><span>Turn on / off</span><button id="pmxWipe" data-grey="pmxWipe">Ring</button><button id="pmxRear" data-grey="pmxOk">Camera</button><button id="pmxSpread" data-grey="pmxSpread">Magic</button><button id="pmxPinch" data-grey="pmxPinch">Pop</button></div>
     <div class="row"><span>Pushmi-pullyu button</span><button class="pill on" data-pmpick="odds">Random (odds)</button><button class="pill" data-pmpick="last">Last pressed</button></div>
     <div class="pmOdds" id="pmOdds12"></div>
     <div class="pmOdds" id="pmOdds21"></div>
@@ -488,7 +489,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.25-Pushmi (= main 1.8.18 + transition odds + reins follow the rider + ends rules)</div>
+  <div id="ver">Version 1.8.26-Pushmi (= main 1.8.18 + transition odds + reins follow the rider + ends rules + transition buttons grey out)</div>
 </div>
 
 <script type="module">
@@ -513,6 +514,10 @@ const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
                             .na while it is true (nothing to explain). Can be combined with data-when.
      data-grey="rule rule"  opted out of hiding (user, 2026-12-07; only where the user asks: Dev > Apple handover): always
                             shown, greyed and unclickable unless ALL rules are true, whatever Show hidden buttons is.
+                            Also Dev > Pushmi transitions' Ring / Camera / Magic / Pop (user, 2026-12-10).
+   GUARD (user, 2026-12-10): a button that its own press makes unavailable (it starts something, and is unavailable
+   while that runs) must NOT hide - it vanished under the finger and the drawer jumped. Give it data-grey instead.
+   refreshAvail warns in the console ("[Show hidden] ... hid itself") when a pressed control hides within 1.5 s.
    Add a rule to AVAIL, tag the element, and call refreshAvail() after the state changes (it also runs a few times a
    second and after every click / key, so a forgotten call only delays it). Never hide or grey a control any other way.
    Keys follow their buttons: check canUse(button) before acting. */
@@ -554,10 +559,16 @@ function placeAnchor() {
   const R = pn.getBoundingClientRect(); if (R.height < 1) return null;
   const onScreen = el => { if (!el || !el.isConnected || !pn.contains(el) || el.classList.contains('na') || !el.offsetParent) return false;
     const r = el.getBoundingClientRect(); return r.height > 0 && r.bottom > R.top && r.top < R.bottom; };
-  if (onScreen(PRESS.el)) return PRESS.el;
+  // 1.8.26-Pushmi (user, 2026-12-10: the drawer still jumped sometimes after pressing a Dev transition button): the anchor
+  // must not be something the change itself can hide - the pressed Ring / Magic / Pop button hides while its transition
+  // runs, then nothing was left to measure and the drawer jumped. So anchor on the nearest thing round it that never
+  // hides (its row), and skip rows / hints that can hide when picking the top-of-drawer anchor.
+  const canHide = el => !!el.closest('[data-when],[data-why]');
+  const steady = el => { while (el && el !== pn && canHide(el)) el = el.parentElement; return el && el !== pn ? el : null; };
+  if (onScreen(PRESS.el)) { const s = steady(PRESS.el); if (onScreen(s)) return s; }
   if (pn.scrollTop < 1) return null;   // at the very top: stay at the top
   for (const el of pn.querySelectorAll('h2, h3, .row, .slide, p')) {
-    const r = el.getBoundingClientRect(); if (r.top >= R.top && r.top < R.bottom && el.offsetParent && !el.closest('.na')) return el; }
+    const r = el.getBoundingClientRect(); if (r.top >= R.top && r.top < R.bottom && el.offsetParent && !el.closest('.na') && !canHide(el)) return el; }
   return null;
 }
 function keepPlace(el, change) {
@@ -580,11 +591,13 @@ function refreshAvailNow() {
     const when = el.dataset.when ? el.dataset.when.split(/\s+/).every(ruleOk) : true;
     const why = el.dataset.why ? !ruleOk(el.dataset.why) : true;      // a why-hint applies while its rule is false
     const na = !(when && why);
-    if (el.classList.contains('na') !== na) { el.classList.toggle('na', na); el.inert = na; el.setAttribute('aria-disabled', na); changed = true; }
+    if (el.classList.contains('na') !== na) { el.classList.toggle('na', na); el.inert = na; el.setAttribute('aria-disabled', na); changed = true;
+      if (na && PRESS.el && (el === PRESS.el || el.contains(PRESS.el)) && performance.now() - PRESS.t < 1500)   // the guard (see the block comment)
+        console.warn('[Show hidden] #' + (PRESS.el.id || PRESS.el.textContent) + ' hid itself right after being pressed - the drawer can jump. Use data-grey for it (AGENTS.md section 5).'); }
   }
   return changed;
 }
-const canUse = el => { if (typeof el === 'string') el = document.getElementById(el); refreshAvail(); return !!el && !el.classList.contains('na'); };
+const canUse = el => { if (typeof el === 'string') el = document.getElementById(el); refreshAvail(); return !!el && !el.classList.contains('na') && !el.classList.contains('greyed'); };
 // iOS guard (1.7): older iOS can still zoom on a quick double tap over text / empty panel space, and a long press
 // brings up the magnifier. Second tap within 300 ms on anything that isn't a control: cancel it (controls keep
 // fast repeated taps, e.g. +10 +10). Long-press menus are blocked over the view and the controls only.
@@ -3229,9 +3242,9 @@ const PMX_OFF = { rear: [0, 0.6], neck: [0.1, 0.7], show: [0.45, 0.75], slide: [
 const PMX_WIPE = 1.1, PMX_POOF = 1.25, PMX_POOF_SWAP = 0.42, PMX_NECK_UP = 1.3;   // NECK_UP: how long the back head takes to lift its neck after the ring (user: was too sudden)
 Object.assign(AVAIL, {
   pmxOk: () => !CART.on && !PMX.style && !PMX.preparing,
-  pmxWipe: () => !CART.on && !PMX.style && !LONG.n && !longBusy && state.rear < 0 && !state.pendingRear,
-  pmxSpread: () => !CART.on && !PMX.style && !LONG.n && !longBusy,
-  pmxPinch: () => !CART.on && !PMX.style && !LONG.n && !longBusy,   // Pinch: short pushmi-pullyu only for now   // Spread: short pushmi-pullyu only for now   // Ring: short pushmi-pullyu only for now
+  pmxWipe: () => !CART.on && !PMX.style && !PMX.preparing && !LONG.n && !longBusy && state.rear < 0 && !state.pendingRear,
+  pmxSpread: () => !CART.on && !PMX.style && !PMX.preparing && !LONG.n && !longBusy,
+  pmxPinch: () => !CART.on && !PMX.style && !PMX.preparing && !LONG.n && !longBusy,   // Pinch: short pushmi-pullyu only for now   // Spread: short pushmi-pullyu only for now   // Ring: short pushmi-pullyu only for now
 });
 const _pmxV = new V3(), _pmxW = new V3(), _pmxZ = new V3(0, 0, 1);
 const pmxBehind = v => PMX.nT.dot(_pmxW.subVectors(PMX.p0, v));   // metres behind the waist, along his back half (hinged up by k)
