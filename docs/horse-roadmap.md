@@ -800,7 +800,10 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
         as the first pass, to soften the chest-to-rump swap. One to two: the band pinches his tail root, the tail
         goes and the back head's neck pushes out from the pinch (a light preview of Grow out).
      3. Then P6 step 3 on the same band.
-     Open (asked 2026-12-10, not answered yet): pinch in the middle of the neck or where it meets the chest; head full
+     Neck pinch values (user, 2026-12-10, set on the Squeeze band sliders as a pushmi-pullyu): Where 0.16 (the back
+     head's neck, a little below its middle), Width 0.47 m, Thin 0.29, Flatten 0 (round). Asked: is 0.29 the most it
+     reaches before the snap? Open (asked 2026-12-10, not answered yet): ~~pinch in the middle of the neck or where it
+     meets the chest~~ (answered by the values above); head full
      size on the thin neck until the snap, or shrinking with it; whether the plain-horse side keeps the first pass's
      hindquarters slide; neck cross-section round all the way or flattened like a real neck.
    - **Grow out (user's version, one horse, no second horse):** the rump swells forward into a chest and the croup
