@@ -2989,6 +2989,19 @@ function camTarget(out) {   // the camera follows whoever you steer; switching e
 // and the waist hitch are later phases (docs/horse-roadmap.md, "Pushmi-pullyu").
 const PM = { on: false, built: false, backing: true, short: false, decide: false, kicked: false, ph: 0, shT: 1, shD: 0.6, shSlide: 0, jog: 0, W: 0.0, acc: 0, endIn: 0.35, Wmin: -0.42, Wmax: 0.25, Wsq: 0.06, shrink: 0, K: 0, Q: 0, first: 'back', shH: 1, shC: 1, sink: 0, th: 0, T_s: 0, T_th: 0, T_W: 0, root: null, bones: {}, list: [], legs: [], hide: [], tailMeshes: [], M: new THREE.Matrix4(),
   plane: new THREE.Plane(), planeB: new THREE.Plane(), nW: new V3(), pW: new V3(), q: new THREE.Quaternion(), qi: new THREE.Quaternion(), noClip: new THREE.Plane(new V3(0, 1, 0), 1e6) };
+// the back head's mane: its own copy of his mane's material (same hair uniforms) with the clone's cuts - the waist and,
+// during the Ring transition, the ring (user, 2026-12-10: the mane showed all at once past the ring)
+function pmManeMat(src) {
+  const mm = src.clone(), ob = src.onBeforeCompile, k0 = src.customProgramCacheKey;
+  mm.onBeforeCompile = (sh, r) => { if (ob) ob.call(src, sh, r);
+    const u = PM.uB; sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmClip2 = u.uPmClip2; sh.uniforms.uPmAnd = u.uPmAnd;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPmMW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n  vPmMW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip, uPmClip2;\nuniform float uPmAnd;\nvarying vec3 vPmMW;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  { bool o1 = dot(uPmClip.xyz, vPmMW) + uPmClip.w < 0.0, o2 = dot(uPmClip2.xyz, vPmMW) + uPmClip2.w < 0.0; if (uPmAnd > 0.5 ? (o1 || o2) : (o1 && o2)) discard; }'); };
+  mm.customProgramCacheKey = () => (k0 ? k0.call(src) : '') + '|pmmane';
+  return mm;
+}
 function pmBuild() {
   const root = new THREE.Group(); root.matrixAutoUpdate = false; scene.add(root); PM.root = root;
   const bRoot = B.body.clone(true); root.add(bRoot);                      // bones + the meshes on them (ears, eyes, hooves)
@@ -3004,7 +3017,7 @@ function pmBuild() {
         if (SKIN.whole) { for (const k of ['position', 'normal', 'color', 'skinIndex', 'skinWeight', 'aCore']) g.setAttribute(k, SKIN.whole[k]); g.setIndex(SKIN.whole.index); }
         g.setAttribute('aLegW', legWeights(g.attributes));
       }
-      const c = new THREE.SkinnedMesh(g, m.material); c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.frustumCulled = false;
+      const c = new THREE.SkinnedMesh(g, m === bodyMesh ? m.material : pmManeMat(m.material)); c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.frustumCulled = false;
       c.userData.pm = true; root.add(c); c.bind(skel, m.bindMatrix);
       if (m === bodyMesh) PM.body = c;
     } else PM.tailMeshes.push(m);                                         // his tail: hidden while he is a pushmi-pullyu
@@ -3137,7 +3150,7 @@ function pmxExtras() {   // the back head's mane, ears, eyes: not on the cut mat
       PMX.extras.push({ o, head: !o.isSkinnedMesh && o.getWorldPosition(_pmxV).distanceTo(PM.bones.head.getWorldPosition(_pmxW)) < 0.45 }); }); }   // ears, eyes: with the head; the mane: with the neck
   if (!PMX.hooves) { PMX.hooves = []; for (const n of ['hoofL', 'hoofR']) for (const k of PM.bones[n].children) if (!k.isBone) PMX.hooves.push({ o: k }); }
   const dH = pmxBehind(PM.bones.head.getWorldPosition(_pmxV)) + 0.05, dN = pmxBehind(PM.bones.neck2.getWorldPosition(_pmxV));
-  for (const E of PMX.extras) { if (E.v0 === undefined) E.v0 = E.o.visible; E.o.visible = E.v0 && PMX.off > (E.head ? dH : dN); }
+  for (const E of PMX.extras) { if (E.v0 === undefined) E.v0 = E.o.visible; E.o.visible = E.v0 && (E.o.isSkinnedMesh || PMX.off > (E.head ? dH : dN)); }   // the mane is cut by the ring itself (pmManeMat)
   for (const E of PMX.hooves) { if (E.v0 === undefined) E.v0 = E.o.visible; E.o.visible = E.v0 && PMX.off > pmxBehind(E.o.getWorldPosition(_pmxV)); }
   // his own hind hooves and tail: still there beyond the ring
   for (const m of PM.hide) m.visible = PMX.off < pmxBehind(m.getWorldPosition(_pmxV));

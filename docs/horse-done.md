@@ -22,6 +22,8 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
   them unfold to land. pmtrans1.js 45 s.
   Then the ring tilts with the hinge so it sits square to his backbone (the cut tilts with it); it still never
   goes into the grass. pmtrans1.js 43 s.
+  Then the back head's mane slides out through the ring like the body (its own copy of the mane material with the
+  clone's cuts, pmManeMat) instead of showing all at once past it. pmtrans1.js, pushmi1.js.
 - On main after 1.8.10 (2026-12-10, user asked on main; version number not changed): taps and selections on the 3D
   view stay off the drawer. A touch / click whose point is inside the view's box but that the browser sends to the
   drawer (iOS can hit-test fixed panels out of step after the page itself scrolls) is dropped, and the page itself is
