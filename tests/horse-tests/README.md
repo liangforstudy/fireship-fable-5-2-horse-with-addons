@@ -239,5 +239,6 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
   after drawn frames; bar names the transition; rec() / show() hooks; live PMX untouched; back to live exact.
   `node pmreplay1.js [page]`. ~15 s.
 - pmreplay2.js - P7 replay Phases 1-2: every frame kept during Ring / Pinch (and Spread) on and off, shown again, matches
-  what was live when it was kept (objects' world matrices and visibility, pushmi uniforms, the ring's fade; ~1 mm).
-  The newest kept frame is skipped (it is the back-to-live point). `node pmreplay2.js [page] [wipe,pinch,spread]`. ~15 s.
+  what was live when it was kept (objects' world matrices and visibility, pushmi uniforms, the ring's fade; ~1 mm),
+  plus Spread's / Poof's puffs (place, fade, size, within their storage steps); Poof run through pmx.start.
+  The newest kept frame is skipped (it is the back-to-live point). `node pmreplay2.js [page] [wipe,pinch,spread,poof]`. ~15 s.

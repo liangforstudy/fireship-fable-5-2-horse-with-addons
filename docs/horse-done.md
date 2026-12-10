@@ -1473,3 +1473,10 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   Spread, on and off, replays as it was live (largest difference 0.15 mm / 1.4e-4, from the compact rotations).
   Tests: pmreplay2.js (new) 13 s (fails as it should with the ring hook taken out), pmreplay1.js 15 s, pmreg1.js
   4 min 8 s - all passed.
+- **Transition replay, Phase 3 - Spread and Poof puffs** (recorder.html, 1.8.16-Recorder, user 2026-12-10). Both puff
+  clouds kept per frame through their registry entries' rec() / show(): only the puffs showing, position in mm from
+  where he stands, fade / shade / size as bytes (~11 bytes a puff, up to ~10 KB a frame while Spread's 900 run, nothing
+  otherwise); the back-to-live frame keeps full copies so coming back is exact. Spread's leg cut was already in the
+  uniform list (Phase 0). Changing Dev > Spread puffs rebuilds the cloud, which starts a new recording.
+  Tests: pmreplay2.js (puffs and a Poof run added; fails as it should without the puff hooks) 15 s, pmreplay1.js 14 s,
+  pmreg1.js 4 min 12 s - all passed.

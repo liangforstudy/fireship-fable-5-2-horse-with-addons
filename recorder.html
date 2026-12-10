@@ -3706,14 +3706,44 @@ document.getElementById('sqLoop').addEventListener('click', e => { SQB.loop = !S
 // / end() - start may return false when it couldn't run (then nothing is running). pmxStart / pmxUpdate / pmxEnd and the
 // Pushmi-pullyu button only go through this table, so a new transition = a new entry (+ its button in the markup and,
 // if it needs one, its AVAIL rule). Order = button order. fallback: what the Pushmi-pullyu button uses where it can't run.
+// 1.8.16-Recorder (replay Phase 3): a Points cloud's puffs kept for a frame. Only the ones showing (alpha > 0), so a
+// 60 s recording stays small: index, position in mm from where he stands (Int16, +-32 m), fade / shade / size as bytes,
+// the material's size. The back-to-live frame (ex) keeps full copies so coming back is exact. undefined = none showing.
+function recPts(P, ex) {
+  const G = P.geometry, pos = G.attributes.position.array, col = G.attributes.color.array, sz = G.attributes.aSize && G.attributes.aSize.array, n = col.length / 4;
+  if (ex) return { ex: true, pos: pos.slice(), col: col.slice(), sz: sz && sz.slice(), m: P.material.size };
+  let c = 0; for (let i = 0; i < n; i++) if (col[i * 4 + 3] > 0.002) c++;
+  if (!c) return undefined;
+  const o = { i: new Uint16Array(c), p: new Int16Array(c * 3), a: new Uint8Array(c * 2), s: sz ? new Uint8Array(c) : null, m: P.material.size, x: horse.position.x, y: horse.position.y, z: horse.position.z };
+  const q = v => Math.max(-32767, Math.min(32767, Math.round(v * 1000)));
+  for (let i = 0, k = 0; i < n; i++) { if (col[i * 4 + 3] <= 0.002) continue;
+    o.i[k] = i; o.p[k * 3] = q(pos[i * 3] - o.x); o.p[k * 3 + 1] = q(pos[i * 3 + 1] - o.y); o.p[k * 3 + 2] = q(pos[i * 3 + 2] - o.z);
+    o.a[k * 2] = Math.round(col[i * 4 + 3] * 255); o.a[k * 2 + 1] = Math.round(col[i * 4 + 2] * 255); if (sz) o.s[k] = Math.min(255, Math.round(sz[i] * 80)); k++; }
+  return o;
+}
+function showPts(P, d) {
+  const G = P.geometry, pos = G.attributes.position.array, col = G.attributes.color.array, sz = G.attributes.aSize && G.attributes.aSize.array;
+  if (d && d.ex) { pos.set(d.pos); col.set(d.col); if (sz && d.sz) sz.set(d.sz); P.material.size = d.m; }
+  else {
+    for (let i = 3; i < col.length; i += 4) col[i] = 0;
+    if (d) { P.material.size = d.m;
+      for (let k = 0; k < d.i.length; k++) { const i = d.i[k];
+        pos[i * 3] = d.x + d.p[k * 3] / 1000; pos[i * 3 + 1] = d.y + d.p[k * 3 + 1] / 1000; pos[i * 3 + 2] = d.z + d.p[k * 3 + 2] / 1000;
+        col[i * 4] = Math.min(1, d.a[k * 2 + 1] / 255 + 0.02 * !!sz); col[i * 4 + 1] = d.a[k * 2 + 1] / 255 + 0.01 * !!sz; col[i * 4 + 2] = d.a[k * 2 + 1] / 255; col[i * 4 + 3] = d.a[k * 2] / 255;
+        if (sz) sz[i] = d.s[k] / 80; } }
+  }
+  G.attributes.position.needsUpdate = true; G.attributes.color.needsUpdate = true; if (sz) G.attributes.aSize.needsUpdate = true;
+}
 const PMX_T = {
   wipe:   { name: 'Ring',          btn: 'pmxWipe',   avail: () => AVAIL.pmxWipe(),   start: pmxRingStart, update: pmxRingUpdate, end: pmxRingEnd, fallback: 'poof',
             rec: () => PMX.ring && PMX.ring.visible ? PMX.ring.material.opacity : undefined,   // 1.8.16-Recorder (replay Phase 1): the ring's fade
             show: d => { if (PMX.ring) PMX.ring.material.opacity = d ?? 0; } },
   rear:   { name: 'Rear and land', btn: 'pmxRear',   avail: () => AVAIL.pmxOk(),     start: pmxRearStart, update: pmxRearUpdate },
-  spread: { name: 'Spread',        btn: 'pmxSpread', avail: () => AVAIL.pmxSpread(), start: pmxSpStart,   update: pmxSpUpdate,   end: pmxSpEnd,   fallback: 'poof' },
+  spread: { name: 'Spread',        btn: 'pmxSpread', avail: () => AVAIL.pmxSpread(), start: pmxSpStart,   update: pmxSpUpdate,   end: pmxSpEnd,   fallback: 'poof',
+            rec: ex => PMX.sp ? recPts(PMX.sp.P, ex) : undefined, show: d => { if (PMX.sp) showPts(PMX.sp.P, d); } },   // 1.8.16-Recorder (replay Phase 3): the puffs
   pinch:  { name: 'Pinch',         btn: 'pmxPinch',  avail: () => AVAIL.pmxPinch(),  start: on => pmxPinchStart(on), update: pmxPinchUpdate, end: pmxPinchEnd, fallback: 'poof' },
-  poof:   { name: 'Poof',          btn: null,        avail: () => AVAIL.pmxOk(),     start: () => pmxPoof(), update: pmxPoofUpdate },   // fallback only (Spread replaced its button)
+  poof:   { name: 'Poof',          btn: null,        avail: () => AVAIL.pmxOk(),     start: () => pmxPoof(), update: pmxPoofUpdate,
+            rec: ex => PMX.poof ? recPts(PMX.poof.P, ex) : undefined, show: d => { if (PMX.poof) showPts(PMX.poof.P, d); } },   // fallback only (Spread replaced its button)
 };
 // The Pushmi-pullyu button uses a transition too (user, 2026-12-10): Ring by default; pressing a transition's Dev button
 // makes it the button's transition (marked on). Where it can't run it uses its fallback (Poof), then an instant swap.
@@ -7036,9 +7066,9 @@ function recPmx() {
 // Registry hooks (Phase 0): a transition entry in PMX_T may have rec() -> anything to keep for this frame (undefined =
 // nothing), and show(data, pmx) to put it back on a past frame (data undefined = it kept nothing then: show its resting
 // state). For what isn't an object, a bone or a listed uniform (the ring's fade, the puffs, ...).
-function recHooks(f) {
+function recHooks(f, exact) {   // exact: the back-to-live frame (a hook may keep full precision then)
   f.x = null;
-  for (const k in PMX_T) { const T = PMX_T[k]; if (!T.rec) continue; const d = T.rec(); if (d !== undefined) (f.x ||= {})[k] = d; }
+  for (const k in PMX_T) { const T = PMX_T[k]; if (!T.rec) continue; const d = T.rec(exact); if (d !== undefined) (f.x ||= {})[k] = d; }
 }
 function recShowHooks(f) {
   for (const k in PMX_T) { const T = PMX_T[k]; if (T.show) T.show(f.x ? f.x[k] : undefined, f.pmx || {}); }
@@ -7050,7 +7080,7 @@ function recFill(f, L, uu, exact) {   // exact: full precision (the live frame, 
   if (!f.u || f.u.length !== uu.k) f.u = new Float64Array(uu.k);
   const PU = recPmU();
   if (PU.length) { if (!f.pu || f.pu.length !== REC.pmU.k) f.pu = new Float64Array(REC.pmU.k); recPuSave(PU, f.pu); } else f.pu = null;
-  f.pmx = recPmx(); recHooks(f);
+  f.pmx = recPmx(); recHooks(f, exact);
   f.sc.length = 0; f.m.length = 0;
   const Q = exact ? 1 : 32767, rd = exact ? (x => x) : Math.round;
   for (let i = 0; i < N; i++) {
