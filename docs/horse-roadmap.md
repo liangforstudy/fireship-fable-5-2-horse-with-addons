@@ -842,8 +842,7 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
      at canter / gallop fall back to Wipe or Poof; with body sections only the last piece changes.
    - Dev versions, open: Wipe is short pushmi-pullyu only; with a rider on the back end, check each style.
    - **Replay support for transitions (user, 2026-12-10).** Ring and Pinch first, then all of them and any future one.
-     Fork: `recorder.html` (user's name, 1.8.17-Recorder). All done but Phase 4 (horse-done.md); on main they still
-     break in Dev > Replay until recorder.html is merged.
+     Fork: `recorder.html` (user's name). All done but Phase 4 (horse-done.md); merged into main 1.8.18.
      - Phases 0-3 and 5 DONE in recorder.html (horse-done.md). Rule for every new transition (also in the page above
        PMX_T): whatever it shows is a scene object / bone, a uniform in the recorded list, or goes through its entry's
        rec() / show(); objects are built in "summoning the horse…", not mid-way; nothing is computed from the live

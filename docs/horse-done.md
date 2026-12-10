@@ -1498,3 +1498,9 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   12th kept frame, rendered live and replayed from the same camera). Now: Ring, Camera, Magic, Pinch, Poof all match
   (worst picture 0.22 / 255 mean, 0.07% pixels; state 0.17 mm). Fails as it should with the ring fade hook taken out
   (0.45-0.53 / 0.4%). Tests: pmreplay4.js 74 s, pmreplay1-3 15 / 13 / 13 s - all passed.
+- **Main 1.8.18: merge recorder.html (transition replay)** (2026-12-10, user approved). Three-way merge: base = main
+  1.8.17 (52e58c8), ours = recorder.html 1.8.17-Recorder, theirs = main (unchanged since 1.8.17) - no conflicts. Main
+  now replays every transition in Dev > Replay (Phases 0-3 + 5 above, Record puffs button). Tests on horse-main.html:
+  pmreplay1 16 s, pmreplay2 14 s, pmreplay3 13 s, pmreplay4 69 s, crossing1 29 s, showhidden1 46 s, pmspread1 69 s,
+  pmreg1 4 min 23 s - all passed. pushmi-pullyu.html (1.8.22-Pushmi, transition odds) is based on 1.8.17 and needs
+  rebasing onto 1.8.18.
