@@ -826,6 +826,9 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
    - **Merge:** a second horse backs in (pushmi-backing steps) and joins rump to rump; off = they pull apart and one
      walks away. User: spot on for the rewrite (needs two horses). A narrow version could come before it: standing
      only, short pushmi-pullyu, no rider / cart, the second horse a temporary copy of the back head's body.
+   - Transitions registry DONE (pushmi-pullyu.html 1.8.19-Pushmi, user 2026-12-10): every transition is one entry in
+     PMX_T (name, Dev button, avail, start / update / end, fallback); the start / update / end switchboards and the
+     Pushmi-pullyu button only look it up. User: the same idea for the horse types' transitions later (T9).
    - Then: which one the Pushmi-pullyu button uses (a Transition picker in the Pushmi-pullyu section, remembered);
      at canter / gallop fall back to Wipe or Poof; with body sections only the last piece changes.
    - Dev versions, open: Wipe is short pushmi-pullyu only; with a rider on the back end, check each style.

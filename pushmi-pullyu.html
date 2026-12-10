@@ -464,7 +464,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.18-Pushmi (= main 1.8.14 + Pinch + squeeze band + neck squeeze)</div>
+  <div id="ver">Version 1.8.19-Pushmi (= main 1.8.14 + Pinch + squeeze band + neck squeeze + transitions registry)</div>
 </div>
 
 <script type="module">
@@ -3325,41 +3325,39 @@ async function pmPrepare() {
 }
 function pmxStart(style) {
   if (PMX.style || CART.on || PMX.preparing) return;
+  const T = PMX_T[style]; if (!T || !T.avail()) return;
   if (!PM.ready && !PM.on) { PMX.preparing = true; refreshAvail();
     pmPrepare().then(() => { PMX.preparing = false; pmxStart(style); }, () => { PMX.preparing = false; PM.ready = true; toast.hide(); pmxStart(style); }); return; }
   const on = !PM.on; PMX.dir = on ? 1 : -1; PMX.t = 0; PMX.swapped = false; PMX.rearSeen = false; PMX.up = 0;
-  if (style === 'wipe') {   // Ring
-    if (!AVAIL.pmxWipe()) return;
-    if (on) pmSet(true); else whinny();   // off: the back head rears up
-    PMX.style = 'wipe'; PMX.measure = true; PMX.off = on ? 0 : 1e3; PMX.k = 0; PMX.thumped = false; PMX.ringOn = true;
-    PMX.loin0 = { p: B.loin.position.clone(), rx: B.loin.rotation.x }; pmxRing();   // measured on its first frame, once the back head is placed
-  } else if (style === 'pinch') {
-    if (!AVAIL.pmxPinch()) return;
-    PMX.style = 'pinch'; pmxPinchStart(on);
-  } else if (style === 'spread') {
-    if (!AVAIL.pmxSpread()) return;
-    if (on) pmSet(true);
-    PMX.style = 'spread'; PMX.spOn = true; PMX.measure = true; PMX.off = 0; PMX.lp = 0; PMX.lt0 = -1; PMX.lh = PMX_SP.legTop; pmxSpPool();
-  } else if (style === 'poof') { PMX.style = 'poof'; pmxPoof(); }
-  else if (style === 'rear') {
-    if (AVAIL.rear()) { PMX.style = 'rear'; rearUp(); pmxCamSide(); }
-    else { pmSet(on); toast.show('Giddy up! isn\'t available here - swapped straight away'); setTimeout(() => toast.hide(), 1400); }
-  }
+  PMX.style = style;
+  if (T.start(on) === false) PMX.style = '';   // couldn't run (it swapped straight away or did nothing)
   refreshAvail();
 }
 function pmxEnd() {
-  if (PMX.style === 'spread') pmxSpEnd();
-  if (PMX.style === 'pinch') pmxPinchEnd();
-  if (PMX.style === 'wipe') {
-    PMX.ringOn = false; PMX.k = 0; PM.rA = 0;
-    if (PMX.loin0) { B.loin.position.copy(PMX.loin0.p); B.loin.rotation.x = PMX.loin0.rx; PMX.loin0 = null; }
-    if (PMX.dir < 0 && PM.on) pmSet(false);
-    PMX.off = 0; if (PMX.ring) { PMX.ring.material.opacity = 0; PMX.ring.visible = false; }
-    for (const E of [...(PMX.extras || []), ...(PMX.hooves || [])]) if (E.v0 !== undefined) { E.o.visible = E.v0; E.v0 = undefined; }
-    for (const m of PM.tailMeshes) m.visible = !PM.on; for (const k of PM.hide) k.visible = !PM.on;
-    if (PM.on) pmPlanes(false); else pmxPlanes();
-  }
+  const T = PMX_T[PMX.style]; if (T && T.end) T.end();
   PMX.cam.w = 0; PMX.style = ''; refreshAvail();
+}
+function pmxRingStart(on) {
+  if (on) pmSet(true); else whinny();   // off: the back head rears up
+  PMX.measure = true; PMX.off = on ? 0 : 1e3; PMX.k = 0; PMX.thumped = false; PMX.ringOn = true;
+  PMX.loin0 = { p: B.loin.position.clone(), rx: B.loin.rotation.x }; pmxRing();   // measured on its first frame, once the back head is placed
+}
+function pmxRingEnd() {
+  PMX.ringOn = false; PMX.k = 0; PM.rA = 0;
+  if (PMX.loin0) { B.loin.position.copy(PMX.loin0.p); B.loin.rotation.x = PMX.loin0.rx; PMX.loin0 = null; }
+  if (PMX.dir < 0 && PM.on) pmSet(false);
+  PMX.off = 0; if (PMX.ring) { PMX.ring.material.opacity = 0; PMX.ring.visible = false; }
+  for (const E of [...(PMX.extras || []), ...(PMX.hooves || [])]) if (E.v0 !== undefined) { E.o.visible = E.v0; E.v0 = undefined; }
+  for (const m of PM.tailMeshes) m.visible = !PM.on; for (const k of PM.hide) k.visible = !PM.on;
+  if (PM.on) pmPlanes(false); else pmxPlanes();
+}
+function pmxRearStart(on) {
+  if (AVAIL.rear()) { rearUp(); pmxCamSide(); return; }
+  pmSet(on); toast.show('Giddy up! isn\'t available here - swapped straight away'); setTimeout(() => toast.hide(), 1400); return false;
+}
+function pmxSpStart(on) {
+  if (on) pmSet(true);
+  PMX.spOn = true; PMX.measure = true; PMX.off = 0; PMX.lp = 0; PMX.lt0 = -1; PMX.lh = PMX_SP.legTop; pmxSpPool();
 }
 // Ring: a second cut where the ring is, square to his hinged-up back (PMX.off behind the waist). His body keeps what's in front of the waist
 // and what's beyond the ring (his hindquarters not yet gone in / come out); the back head's keeps what's between the
@@ -3383,7 +3381,9 @@ function pmxUpdate(dt) {
   pmxCam();
   if (!PMX.style) return;
   PMX.t += dt;
-  if (PMX.style === 'wipe') {   // Ring
+  const T = PMX_T[PMX.style]; if (T && T.update) T.update(dt);
+}
+function pmxRingUpdate(dt) {
     if (!PM.on) { PMX.dir = -1; pmxEnd(); return; }   // turned off some other way mid-way
     const t = PMX.t, on = PMX.dir > 0, T = on ? PMX_ON : PMX_OFF, st = a => sstep(a[0], a[1], t);
     PM.rA = 0; pmPlanes(false); PMX.p0.copy(PM.pW); PMX.hinge.copy(PM.pW);   // the waist, level, before anything moves this frame
@@ -3413,18 +3413,17 @@ function pmxUpdate(dt) {
     R.material.opacity = 0.9 * (on ? st(T.grow) : st(T.show)) * (1 - st(T.fade));
     if (!PMX.thumped && t >= T.thump) { PMX.thumped = true; hoofSound(1); setTimeout(() => hoofSound(0.9), 70); }   // landing
     if (on ? t >= T.land[1] + 0.05 && PMX.up >= 1 : t >= T.end) pmxEnd();   // on: waits for the neck to finish lifting
-  } else if (PMX.style === 'spread') { pmxSpUpdate(dt);
-  } else if (PMX.style === 'pinch') { pmxPinchUpdate(dt);
-  } else if (PMX.style === 'poof') {
+}
+function pmxPoofUpdate(dt) {
     if (!PMX.swapped && PMX.t >= PMX_POOF_SWAP) { PMX.swapped = true; pmSet(PMX.dir > 0); }
     if (PMX.t >= PMX_POOF) pmxEnd();
-  } else if (PMX.style === 'rear') {   // swap as his front comes back down, just before the hooves land, with the camera in close on his front
+}
+function pmxRearUpdate(dt) {   // swap as his front comes back down, just before the hooves land, with the camera in close on his front
     const C = PMX.cam;
     if (state.rearR > 0.5) PMX.rearSeen = true;
     if (!PMX.swapped && ((PMX.rearSeen && state.rearR < 0.12 && C.w > 0.98) || PMX.t > 6)) { PMX.swapped = true; C.swapT = PMX.t; pmSet(PMX.dir > 0); }
     C.w = PMX.swapped && PMX.t > C.swapT + PMX_CAM_HOLD ? Math.max(0, C.w - dt / PMX_CAM_OUT) : Math.min(1, C.w + dt / PMX_CAM_IN);
     if (PMX.swapped && C.w <= 0 && ((state.rear < 0 && !state.pendingRear) || PMX.t > 8)) pmxEnd();
-  }
 }
 // Spread (user, 2026-12-10, pushmi-pullyu.html): a simple wipe from his middle out. The cut starts at the waist and runs
 // back along his body; once it reaches the legs it branches - a level cut runs down each leg (his hind legs and the back
@@ -3680,22 +3679,32 @@ for (const [id, k, fmt] of [['sqIn', 'tin', v => v.toFixed(2) + ' s'], ['sqShT',
 }
 document.getElementById('sqPlay').addEventListener('click', () => { SQB.loop = false; document.getElementById('sqLoop').classList.remove('on'); SQB.play = 1; SQB.t0 = performance.now(); });
 document.getElementById('sqLoop').addEventListener('click', e => { SQB.loop = !SQB.loop; e.currentTarget.classList.toggle('on', SQB.loop); if (SQB.loop) { SQB.play = 1; SQB.t0 = performance.now(); } });
-// The Pushmi-pullyu button uses a transition too (user, 2026-12-10): Wipe (the ring) by default; pressing Wipe / Poof /
-// Rear and land here makes that one the button's transition (marked on). Where it can't run (Wipe with body sections)
-// it falls back to Poof, then to an instant swap.
-const PMX_IDS = { wipe: 'pmxWipe', rear: 'pmxRear', spread: 'pmxSpread', pinch: 'pmxPinch' };   // pushmi-pullyu.html: Spread replaces the Poof button (user, 2026-12-10); Poof stays only as the fallback
+// ===== The transitions registry (user, 2026-12-10: same idea later for the horse types' transitions) =====
+// One entry per transition: its name, Dev button (none = fallback only), when it can run, and its start(on) / update(dt)
+// / end() - start may return false when it couldn't run (then nothing is running). pmxStart / pmxUpdate / pmxEnd and the
+// Pushmi-pullyu button only go through this table, so a new transition = a new entry (+ its button in the markup and,
+// if it needs one, its AVAIL rule). Order = button order. fallback: what the Pushmi-pullyu button uses where it can't run.
+const PMX_T = {
+  wipe:   { name: 'Ring',          btn: 'pmxWipe',   avail: () => AVAIL.pmxWipe(),   start: pmxRingStart, update: pmxRingUpdate, end: pmxRingEnd, fallback: 'poof' },
+  rear:   { name: 'Rear and land', btn: 'pmxRear',   avail: () => AVAIL.pmxOk(),     start: pmxRearStart, update: pmxRearUpdate },
+  spread: { name: 'Spread',        btn: 'pmxSpread', avail: () => AVAIL.pmxSpread(), start: pmxSpStart,   update: pmxSpUpdate,   end: pmxSpEnd,   fallback: 'poof' },
+  pinch:  { name: 'Pinch',         btn: 'pmxPinch',  avail: () => AVAIL.pmxPinch(),  start: on => pmxPinchStart(on), update: pmxPinchUpdate, end: pmxPinchEnd, fallback: 'poof' },
+  poof:   { name: 'Poof',          btn: null,        avail: () => AVAIL.pmxOk(),     start: () => pmxPoof(), update: pmxPoofUpdate },   // fallback only (Spread replaced its button)
+};
+// The Pushmi-pullyu button uses a transition too (user, 2026-12-10): Ring by default; pressing a transition's Dev button
+// makes it the button's transition (marked on). Where it can't run it uses its fallback (Poof), then an instant swap.
 PMX.def = 'wipe';
-function pmxSetDef(s) { PMX.def = s; for (const k in PMX_IDS) document.getElementById(PMX_IDS[k]).classList.toggle('on', k === s); }
+function pmxSetDef(s) { PMX.def = s; for (const k in PMX_T) if (PMX_T[k].btn) document.getElementById(PMX_T[k].btn).classList.toggle('on', k === s); }
 function pmxToggle() {   // the Pushmi-pullyu button
   if (PMX.style || PMX.preparing) return;
-  const s = (PMX.def === 'wipe' && !AVAIL.pmxWipe()) || (PMX.def === 'spread' && !AVAIL.pmxSpread()) || (PMX.def === 'pinch' && !AVAIL.pmxPinch()) ? 'poof' : PMX.def;
+  const T = PMX_T[PMX.def], s = T.avail() || !T.fallback ? PMX.def : T.fallback;
   if (AVAIL.pmxOk()) pmxStart(s); else pmSet(!PM.on);
 }
-for (const [s, id] of Object.entries(PMX_IDS))
-  document.getElementById(id).addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio(); pmxSetDef(s); pmxStart(s); });
+for (const [s, T] of Object.entries(PMX_T)) if (T.btn)
+  document.getElementById(T.btn).addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio(); pmxSetDef(s); pmxStart(s); });
 pmxSetDef('wipe');
 { const r = document.getElementById('pmxSpn'), v = document.getElementById('pmxSpnV'); r.addEventListener('input', () => { PMX.spn = +r.value; v.value = r.value; }); }
-window.pmx = { NK, SQB, sqUpdate, PMX, start: pmxStart, update: pmxUpdate, toggle: pmxToggle, setDef: pmxSetDef };
+window.pmx = { PMX_T, NK, SQB, sqUpdate, PMX, start: pmxStart, update: pmxUpdate, toggle: pmxToggle, setDef: pmxSetDef };
 // ===== end of Pushmi-pullyu transitions =====
 // the waist cut in a material's shader: drop the trunk on the far side of the plane (uPmClip: xyz normal, w constant,
 // world space), keep anything that is mostly leg. u: share the uniform of another material (depth for shadows)
