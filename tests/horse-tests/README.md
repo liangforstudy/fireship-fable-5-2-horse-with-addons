@@ -215,6 +215,8 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
 ## Pushmi-pullyu (stepped copy pm.html; /tmp/t server on :8765)
 - pmtrans1.js - Dev > Pushmi transitions: Wipe / Poof / Rear and land each turn it on and off and end cleanly, Wipe's cut
   and ring mid-way. Stepped copy saved as /tmp/t/pushmi-pullyu.html (or pushmi-backing.html). `node pmtrans1.js [page]` ~30 s.
+- sel2.js - a selection in the drawer stops at its visible edge (no drawer scroll, no hidden text) when dragged over
+  the 3D view, desktop and phone. Plain copy saved as live.html. `node sel2.js [url]` ~80 s.
 - pmbtn1.js - 1.8.10: Pushmi-pullyu button uses Wipe by default and the last pressed Dev transition; the drawer stays
   put through a Wipe / Poof; double tap on a drawer heading scrolls to the top (not on a button); loading text not
   selectable once loaded. Plain copy saved as /tmp/t/horse-main.html. `node pmbtn1.js [page]` ~2 min headless.

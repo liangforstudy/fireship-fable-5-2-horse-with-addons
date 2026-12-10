@@ -554,6 +554,69 @@ const canUse = el => { if (typeof el === 'string') el = document.getElementById(
   const noSel = e => { const el = e.target.nodeType === 1 ? e.target : e.target.parentElement; return !!(el && el.closest(NOSEL)); };
   document.addEventListener('contextmenu', e => { if (noSel(e)) e.preventDefault(); });
   document.addEventListener('selectstart', e => { if (noSel(e)) e.preventDefault(); });
+  // A tap on the 3D view never reaches the drawer (user, 2026-12-10: tapping the scene tapped the menu text behind it).
+  // iOS can hit-test fixed panels out of step with what's drawn (after the page itself scrolls, e.g. overscroll past the
+  // drawer's end), so a touch that lands inside the view's box but targets the drawer is dropped, and the page itself is
+  // kept from scrolling.
+  {
+    const inView = (x, y) => { const v = document.getElementById('view'); if (!v) return false; const r = v.getBoundingClientRect();
+      return x >= r.left && x < r.right && y >= r.top && y < r.bottom; };
+    const stray = e => { const P = document.getElementById('panel'); if (!e.isTrusted || (e.type === 'click' || e.type === 'dblclick') && !e.detail) return false;   // a key press or a script's click has no real point
+      if (!P || !(e.target instanceof Node) || !P.contains(e.target)) return false;
+      const t = e.changedTouches ? e.changedTouches[0] : e; return !!t && inView(t.clientX, t.clientY); };
+    for (const type of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu'])
+      document.addEventListener(type, e => { if (!stray(e)) return; if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation();
+        if (type === 'touchstart' || type === 'pointerdown' || type === 'mousedown') getSelection().removeAllRanges(); }, { capture: true, passive: false });
+    addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0); }, { passive: true });   // body is overflow hidden: the page itself never scrolls
+  }
+  // A selection in the drawer stops at its visible edge (user, 2026-12-10): dragging it up / left over the 3D view
+  // used to scroll the drawer and select the text hidden behind the view. The drawer doesn't scroll while a selection
+  // is dragged outside it, and the selection's moving end is pulled back to the first / last text you can see.
+  {
+    const pn = () => document.getElementById('panel');
+    let selDrag = false, px = 0, py = 0, holdTop = null;
+    const outside = () => { const R = pn().getBoundingClientRect(); return px < R.left || px > R.right || py < R.top || py > R.bottom; };
+    document.addEventListener('pointerdown', e => { const P = pn(); selDrag = !!P && P.contains(e.target) && !noSel(e) && !e.target.closest('input, textarea');
+      px = e.clientX; py = e.clientY; holdTop = null; }, true);
+    document.addEventListener('pointermove', e => { px = e.clientX; py = e.clientY; if (selDrag && holdTop === null && outside()) holdTop = pn().scrollTop; }, true);
+    const up = () => { selDrag = false; holdTop = null; };
+    document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
+    addEventListener('scroll', e => { if (holdTop !== null && e.target === pn() && pn().scrollTop !== holdTop) pn().scrollTop = holdTop; }, true);
+    const seen = (n, R) => { const el = n.parentElement; if (!el || el.closest(NOSEL) || !el.offsetParent) return false;
+      const r = document.createRange(); r.selectNodeContents(n); const q = r.getBoundingClientRect();
+      return q.height > 0 && q.bottom > R.top && q.top < R.bottom; };
+    function edgeText(P, R, last) {   // the first (last) text node in the drawer that is on screen
+      const w = document.createTreeWalker(P, NodeFilter.SHOW_TEXT, { acceptNode: n => n.textContent.trim() ? 1 : 3 }); let hit = null;
+      for (let n; n = w.nextNode();) if (seen(n, R)) { hit = n; if (!last) break; }
+      return hit;
+    }
+    function edgeOffset(n, R, dir) {   // a text node partly on screen: the first (last) character that shows
+      const L = n.textContent.length, r = document.createRange(), vis = i => { r.setStart(n, i); r.setEnd(n, Math.min(L, i + 1));
+        const q = r.getClientRects()[0]; return q ? (dir < 0 ? q.bottom > R.top + 1 : q.top < R.bottom - 1) : dir < 0; };
+      let lo = 0, hi = L;   // dir < 0: smallest i that shows; dir > 0: largest
+      if (dir < 0) { while (lo < hi) { const m = (lo + hi) >> 1; if (vis(m)) hi = m; else lo = m + 1; } return lo; }
+      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (vis(m - 1)) lo = m; else hi = m - 1; } return lo;
+    }
+    document.addEventListener('selectionchange', () => {
+      const S = getSelection(), P = pn(); if (!P || !S.rangeCount || S.isCollapsed || !P.contains(S.anchorNode)) return;
+      const R = DOMRect.fromRect(P.getBoundingClientRect()), sp = document.getElementById('split').getBoundingClientRect();
+      if (sp.height && sp.left <= R.left + 1 && sp.right >= R.right - 1 && sp.bottom > R.top) { const b = R.bottom; R.y = sp.bottom; R.height = b - sp.bottom; }   // phone: the tall handle lies over its top
+      let dir = 0;   // -1: the moving end is above / before what you see, 1: below / after
+      if (!P.contains(S.focusNode)) dir = P.compareDocumentPosition(S.focusNode) & Node.DOCUMENT_POSITION_PRECEDING ? -1 : 1;
+      else { const r = document.createRange(); try { r.setStart(S.focusNode, S.focusOffset); } catch (_) { return; }
+        let q = r.getClientRects()[0]; if (!q) { const el = S.focusNode.nodeType === 1 ? S.focusNode : S.focusNode.parentElement; q = el && el.getBoundingClientRect(); }
+        if (!q || !q.height) return;
+        dir = q.bottom <= R.top + 1 ? -1 : q.top >= R.bottom - 1 ? 1 : 0; }
+      if (!dir) return;
+      // the spot just inside the drawer's edge, level with the finger / mouse; else the first / last text on screen
+      const x = Math.min(R.right - 8, Math.max(R.left + 8, px)), y = dir < 0 ? R.top + 6 : R.bottom - 6;
+      let c = document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null;
+      if (!c && document.caretPositionFromPoint) { const cp = document.caretPositionFromPoint(x, y); if (cp) { c = document.createRange(); c.setStart(cp.offsetNode, cp.offset); } }
+      if (c && (c.startContainer.nodeType !== 3 || !P.contains(c.startContainer) || c.startContainer.parentElement.closest(NOSEL))) c = null;
+      const n = c ? c.startContainer : edgeText(P, R, dir > 0); if (!n) return;
+      try { S.extend(n, c ? c.startOffset : edgeOffset(n, R, dir)); } catch (_) {}
+    });
+  }
 }
 // tail clumps: n spring chains of 3 nodes (1/3, 2/3, tip); offsets in the horse's frame, read by the hair shader
 const CLUMP = { n: 20, off: Array.from({ length: 60 }, () => new V3()), vel: Array.from({ length: 60 }, () => new V3()), wind: new V3(), k: [], g: [], dir: [], gp: [] };

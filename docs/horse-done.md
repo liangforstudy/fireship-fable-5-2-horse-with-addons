@@ -6,6 +6,13 @@ Who does what: [coordination.md](coordination.md). Newest first within each part
 
 ## Main page versions (horse-main.html)
 
+- On main after 1.8.10 (2026-12-10, user asked on main; version number not changed): taps and selections on the 3D
+  view stay off the drawer. A touch / click whose point is inside the view's box but that the browser sends to the
+  drawer (iOS can hit-test fixed panels out of step after the page itself scrolls) is dropped, and the page itself is
+  kept from scrolling. A text selection in the drawer stops at its visible edge: dragged up / left over the view it no
+  longer scrolls the drawer or selects the text hidden behind the view. Waiting on the user to check on the iPhone.
+  Tests: sel2.js (new; the tap guard can't be made headless) 83 s, sel1.js 93 s, showhidden1.js 43 s, pmbtn1.js
+  141 s, drawer.js 139 s.
 - Version 1.8.10 (2026-12-10, user asked on main): the Pushmi-pullyu button turns him on / off with a transition -
   Wipe (the ring) by default; pressing Wipe / Poof / Rear and land in Dev > Pushmi transitions makes that one the
   button's transition (marked on; not remembered over a reload). With body sections, where Wipe can't run yet, the
