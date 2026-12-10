@@ -364,6 +364,7 @@ document.addEventListener('pointerdown', e => {
     <div class="devSub">
     <h3>Pushmi transitions</h3>
     <div class="row"><span>Turn on / off</span><button id="pmxWipe" data-grey="pmxWipe">Ring</button><button id="pmxRear" data-grey="pmxOk">Camera</button><button id="pmxSpread" data-grey="pmxSpread">Magic</button><button id="pmxPinch" data-grey="pmxPinch">Pop</button></div>
+    <div class="row"><span>Ring skin</span><button class="pill on" data-ringskin="glow">Glow</button><button class="pill" data-ringskin="gold">Gold</button></div>
     <div class="row"><span>Pushmi-pullyu button</span><button class="pill on" data-pmpick="odds">Random (odds)</button><button class="pill" data-pmpick="last">Last pressed</button></div>
     <div class="pmOdds" id="pmOdds12"></div>
     <div class="pmOdds" id="pmOdds21"></div>
@@ -489,7 +490,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.32-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too)</div>
+  <div id="ver">Version 1.8.33-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins)</div>
 </div>
 
 <script type="module">
@@ -3358,21 +3359,41 @@ const _pmxPc = new V3();
 function pmxPortal(R) {   // 1.8.31-Pushmi: the ring's portal - its centre on the cut plane, just inside the ring, shut when it fades out
   if (!PM.uA) return;
   for (const U of [PM.uA, PM.uB]) U.uPmRing.value = R ? 1 : 0;   // 1.8.32: the ears / eyes / hooves / tail cut (pmRingCutMat)
-  const open = R && R.visible && R.material.opacity > 0.02, n = PMX.nT;
+  const open = R && R.visible && PMX.ringA > 0.02, n = PMX.nT;
   for (const U of [PM.uA, PM.uB]) {
     if (!open) { U.uPmPortal.value.w = 0; continue; }
     const d = n.dot(PMX.p0) - PMX.off, c = _pmxPc.copy(R.position); c.addScaledVector(n, d - n.dot(c));   // (the ring is lifted clear of the grass: back onto the plane)
     U.uPmPortal.value.set(c.x, c.y, c.z, R.scale.x * 0.965); U.uPmPortalN.value.copy(n);
   }
 }
+// Ring skins (user, 2026-12-11): Glow (the original, additive light) and Gold (a metal ring, a little thicker).
+// Chosen in Dev > Pushmi transitions, remembered on this device. One mesh: the skin swaps its geometry + material.
+const RING_SKINS = {
+  glow: { tube: 0.035, mat: () => new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), max: 0.9 },
+  gold: { tube: 0.05, mat: () => new THREE.MeshStandardMaterial({ color: 0xe0a93a, metalness: 1, roughness: 0.28, emissive: 0x3a2400, envMapIntensity: 1.6, transparent: true, opacity: 0 }), max: 1 },
+};
+PMX.ringSkin = (() => { try { const v = localStorage.getItem('horseTurnsRingSkin'); return RING_SKINS[v] ? v : 'glow'; } catch (e) { return 'glow'; } })();
+PMX.ringA = 0;
 function pmxRing() {
   if (!PMX.ring) {
-    PMX.ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 10, 64),
-      new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    PMX.ringK = {}; for (const k in RING_SKINS) PMX.ringK[k] = { g: new THREE.TorusGeometry(1, RING_SKINS[k].tube, 12, 72), m: RING_SKINS[k].mat() };
+    PMX.ring = new THREE.Mesh(PMX.ringK.glow.g, PMX.ringK.glow.m);
     PMX.ring.renderOrder = 5; PMX.ring.frustumCulled = false; PMX.ring.visible = false; scene.add(PMX.ring);
+    pmxRingSkin(PMX.ringSkin);
   }
   return PMX.ring;
 }
+function pmxRingSkin(k, save) {
+  if (!RING_SKINS[k]) k = 'glow'; PMX.ringSkin = k;
+  if (save) try { localStorage.setItem('horseTurnsRingSkin', k); } catch (e) {}
+  document.querySelectorAll('[data-ringskin]').forEach(b => b.classList.toggle('on', b.dataset.ringskin === k));
+  pmxRingLook(k);
+}
+function pmxRingLook(k) {   // what the mesh wears now (replay can show a recorded skin without changing the choice)
+  if (!PMX.ring) return; PMX.ringLook = k;
+  PMX.ring.geometry = PMX.ringK[k].g; PMX.ring.material = PMX.ringK[k].m; pmxRingFade(PMX.ringA);
+}
+function pmxRingFade(a) { PMX.ringA = a; if (PMX.ring) PMX.ring.material.opacity = a * RING_SKINS[PMX.ringLook || 'glow'].max; }   // a: 0 hidden .. 1 fully shown
 // Poof (user, 2026-12-09, second design): the puffs start on his back at the waist and stream back along the back
 // half and up the back head's neck to its head, growing as they go; the swap happens once the stream reaches the head.
 // 1.8.16-Recorder (Dev > Replay > Record puffs off): the puffs' random numbers are repeatable - each puff draws from its
@@ -3492,7 +3513,7 @@ function pmxEnd() {
 }
 function pmxRingStart(on) {
   if (on) pmSet(true); else whinny();   // off: the back head rears up
-  PMX.measure = true; PMX.off = on ? 0 : 1e3; PMX.k = 0; PMX.thumped = false; PMX.ringOn = true;
+  PMX.measure = true; PMX.off = on ? 0 : 1e3; PMX.k = 0; PMX.thumped = false; PMX.ringOn = true; pmxRingLook(PMX.ringSkin);
   PMX.loin0 = { p: B.loin.position.clone(), rx: B.loin.rotation.x }; pmxRing();   // measured on its first frame, once the back head is placed
 }
 function pmxRingEnd() {
@@ -3500,7 +3521,7 @@ function pmxRingEnd() {
   PMX.ringOn = false; PMX.k = 0; PM.rA = 0;
   if (PMX.loin0) { B.loin.position.copy(PMX.loin0.p); B.loin.rotation.x = PMX.loin0.rx; PMX.loin0 = null; }
   if (PMX.dir < 0 && PM.on) pmSet(false);
-  PMX.off = 0; if (PMX.ring) { PMX.ring.material.opacity = 0; PMX.ring.visible = false; }
+  PMX.off = 0; if (PMX.ring) { pmxRingFade(0); PMX.ring.visible = false; }
   for (const E of [...(PMX.extras || []), ...(PMX.hooves || [])]) if (E.v0 !== undefined) { E.o.visible = E.v0; E.v0 = undefined; }
   for (const m of PM.tailMeshes) m.visible = !PM.on; for (const k of PM.hide) k.visible = !PM.on;
   if (PM.on) pmPlanes(false); else pmxPlanes();
@@ -3565,7 +3586,7 @@ function pmxRingUpdate(dt) {
     R.visible = true; R.position.copy(PMX.nL).multiplyScalar(-PMX.off); R.position.y = -0.22; R.position.applyAxisAngle(_pmxA, -k).add(PMX.p0);
     R.position.y = Math.max(R.position.y, 0.15 + r * g * Math.cos(k));   // never in the grass
     R.quaternion.setFromUnitVectors(_pmxZ, PMX.nT); R.scale.setScalar(r * g);
-    R.material.opacity = 0.9 * (on ? st(T.grow) : st(T.show)) * (1 - st(T.fade));
+    pmxRingFade((on ? st(T.grow) : st(T.show)) * (1 - st(T.fade)));
     pmxPortal(R);
     if (!PMX.thumped && t >= T.thump) { PMX.thumped = true; hoofSound(1); setTimeout(() => hoofSound(0.9), 70); }   // landing
     if (on ? t >= T.land[1] + 0.05 && PMX.up >= 1 : t >= T.end) pmxEnd();   // on: waits for the neck to finish lifting
@@ -3960,8 +3981,8 @@ function spRegen(seed) {
 // tests/horse-tests/pmreplay4.js runs every entry here, on and off, and fails if a replayed frame differs from live.
 const PMX_T = {
   wipe:   { name: 'Ring',          btn: 'pmxWipe',   avail: () => AVAIL.pmxWipe(),   start: pmxRingStart, update: pmxRingUpdate, end: pmxRingEnd, fallback: 'poof',
-            rec: () => PMX.ring && PMX.ring.visible ? PMX.ring.material.opacity : undefined,   // 1.8.16-Recorder (replay Phase 1): the ring's fade
-            show: d => { if (PMX.ring) PMX.ring.material.opacity = d ?? 0; } },
+            rec: () => PMX.ring && PMX.ring.visible ? { a: PMX.ringA, s: PMX.ringSkin } : undefined,   // 1.8.16-Recorder (replay Phase 1): the ring's fade; 1.8.33: + its skin
+            show: d => { if (!PMX.ring) return; pmxRingLook(d && RING_SKINS[d.s] ? d.s : PMX.ringSkin); pmxRingFade(d ? d.a : 0); } },
   rear:   { name: 'Camera',        btn: 'pmxRear',   avail: () => AVAIL.pmxOk(),     start: pmxRearStart, update: pmxRearUpdate },
   spread: { name: 'Magic',         btn: 'pmxSpread', avail: () => AVAIL.pmxSpread(), start: pmxSpStart,   update: pmxSpUpdate,   end: pmxSpEnd,   fallback: 'poof',
             rec: ex => !PMX.sp ? undefined : ex || REC.puffs ? recPts(PMX.sp.P, ex) : PMX.sp.live || PMX.spOn ? { s: PMX.sp.seed } : undefined,
@@ -4055,6 +4076,8 @@ document.getElementById('pmOddsReset').addEventListener('click', () => {
   for (const d of ['on', 'off']) { PMX_ODDS[d].o = Object.assign({}, PMX_ODDS_DEF); PMX_ODDS[d].order = pmxOddsSorted(PMX_ODDS[d].o); PMX_ODDS[d].draw(); }
   pmxOddsSave();
 });
+document.querySelectorAll('[data-ringskin]').forEach(b => b.addEventListener('click', () => pmxRingSkin(b.dataset.ringskin, true)));
+pmxRingSkin(PMX.ringSkin);
 document.querySelectorAll('[data-pmpick]').forEach(b => b.addEventListener('click', () => { PMX.pick = b.dataset.pmpick;
   document.querySelectorAll('[data-pmpick]').forEach(x => x.classList.toggle('on', x === b)); pmxSetDef(PMX.def); }));
 pmxSetDef('wipe');
@@ -7833,7 +7856,7 @@ document.querySelectorAll('#panel .slide').forEach(row => {
 // No tick when the tap does nothing: an unavailable control, a reset already at default, a choice already picked.
 { const HAP_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   // choice pills: one of a group is on, pressing it again does nothing
-  const isChoice = b => b.matches('[data-hand],[data-corner],[data-scstop],[data-scgap],[data-scang],[data-pmcam],[data-pmpick],[data-g],[id^="camM_"],[id^="camS_"]');
+  const isChoice = b => b.matches('[data-hand],[data-corner],[data-scstop],[data-scgap],[data-scang],[data-pmcam],[data-pmpick],[data-ringskin],[data-g],[id^="camM_"],[id^="camS_"]');
   document.querySelectorAll('button').forEach(b => { if (isChoice(b)) b.classList.add('choice'); });
   const tapDoesNothing = b => b.disabled || b.classList.contains('na') || b.getAttribute('aria-disabled') === 'true' ||
     (b.classList.contains('rs') && !b.closest('.slide.changed')) || (b.classList.contains('choice') && b.classList.contains('on'));
