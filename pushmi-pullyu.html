@@ -489,7 +489,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.31-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal)</div>
+  <div id="ver">Version 1.8.32-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too)</div>
 </div>
 
 <script type="module">
@@ -3265,12 +3265,37 @@ function pmxMeasure() {   // where his hips, tail root, the back head's shoulder
   far = Math.max(far, pmxBehind(PM.bones.head.getWorldPosition(_pmxV)) + 0.7);   // the stretched-out nose (the box is the unbent model)
   PMX.offMax = far + 0.1;
 }
+// 1.8.32-Pushmi: a mesh's own copy of its material, cut by the Ring's plane like the coat - keeps the ring's new side
+// (u = PM.uB, the back head's bits) or the old side (u = PM.uA, his hind hooves and tail), flipped through the portal.
+// uPmRing switches it on (Ring only). Its shadow is cut too (no portal there).
+function pmRingCutMat(o, u) {
+  const patch = (m, portal) => { const ob = m.onBeforeCompile, k0 = m.customProgramCacheKey;
+    m.onBeforeCompile = (sh, r) => { if (ob) ob.call(m, sh, r);
+      sh.uniforms.uPmClip2 = u.uPmClip2; sh.uniforms.uPmRing = u.uPmRing;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPmRW;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n  vPmRW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip2;\nuniform float uPmRing;\nvarying vec3 vPmRW;')
+        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (uPmRing > 0.5) { bool o2 = dot(uPmClip2.xyz, vPmRW) + uPmClip2.w < 0.0;' + (portal ? ' if (pmThru(vPmRW)) o2 = !o2;' : '') + ' if (o2) discard; }');
+      if (portal) { sh.uniforms.uPmPortal = u.uPmPortal; sh.uniforms.uPmPortalN = u.uPmPortalN; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PM_PORTAL_GLSL); } };
+    m.customProgramCacheKey = () => (k0 ? k0.call(m) : '') + '|pmring' + (portal ? 'p' : '');
+    m.needsUpdate = true; return m; };
+  o.material = patch(o.material.clone(), true);
+  o.customDepthMaterial = patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), false);
+}
 function pmxExtras() {   // the back head's mane, ears, eyes: not on the cut material, so shown when the ring reaches them
   if (!PMX.extras) { PMX.extras = [];
     PM.root.traverse(o => { if (!(o.isMesh || o.isPoints) || o === PM.body || /hoof/.test(o.parent && o.parent.name)) return;
       const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
       PMX.extras.push({ o, head: !o.isSkinnedMesh && o.getWorldPosition(_pmxV).distanceTo(PM.bones.head.getWorldPosition(_pmxW)) < 0.45 }); }); }   // ears, eyes: with the head; the mane: with the neck
   if (!PMX.hooves) { PMX.hooves = []; for (const n of ['hoofL', 'hoofR']) for (const k of PM.bones[n].children) if (!k.isBone) PMX.hooves.push({ o: k }); }
+  if (!PMX.cutMats) { PMX.cutMats = true;   // 1.8.32-Pushmi: their own cut materials (shared with his front ones otherwise)
+    for (const E of [...PMX.extras, ...PMX.hooves]) if (!E.o.isSkinnedMesh) pmRingCutMat(E.o, PM.uB);   // the back head's: the ring's new side
+    for (const m of [...PM.hide, ...PM.tailMeshes]) pmRingCutMat(m, PM.uA); }                              // his: the old side
+  if (PMX.ringOn) {   // 1.8.32-Pushmi (user, 2026-12-11): Ring cuts them per pixel like the coat (and through the portal), not on / off
+    for (const E of [...PMX.extras, ...PMX.hooves]) { if (E.v0 === undefined) E.v0 = E.o.visible; E.o.visible = E.v0; }
+    for (const m of PM.hide) m.visible = true; for (const m of PM.tailMeshes) m.visible = true;
+    return;
+  }
   const dH = pmxBehind(PM.bones.head.getWorldPosition(_pmxV)) + 0.05, dN = pmxBehind(PM.bones.neck2.getWorldPosition(_pmxV));
   for (const E of PMX.extras) { if (E.v0 === undefined) E.v0 = E.o.visible; E.o.visible = E.v0 && (E.o.isSkinnedMesh || PMX.off > (E.head ? dH : dN)); }   // the mane is cut by the ring itself (pmManeMat)
   for (const E of PMX.hooves) { if (E.v0 === undefined) E.v0 = E.o.visible; E.o.visible = E.v0 && PMX.off > pmxBehind(E.o.getWorldPosition(_pmxV)); }
@@ -3332,6 +3357,7 @@ function pmxFrontLegs(w) {   // after the hinge: the back head's forelegs reach 
 const _pmxPc = new V3();
 function pmxPortal(R) {   // 1.8.31-Pushmi: the ring's portal - its centre on the cut plane, just inside the ring, shut when it fades out
   if (!PM.uA) return;
+  for (const U of [PM.uA, PM.uB]) U.uPmRing.value = R ? 1 : 0;   // 1.8.32: the ears / eyes / hooves / tail cut (pmRingCutMat)
   const open = R && R.visible && R.material.opacity > 0.02, n = PMX.nT;
   for (const U of [PM.uA, PM.uB]) {
     if (!open) { U.uPmPortal.value.w = 0; continue; }
@@ -4228,7 +4254,7 @@ function pmSqPatch(sh, u) {
 function pmClipPatch(mat, u) {
   u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound, uPmLegIn: { value: 0 }, uPmMeme: { value: 0 }, uPmTint: { value: 0 }, uPmLegFx: { value: 0 }, uPmShr: { value: 1 }, uPmSlide: { value: 0 },
     uPmClip2: { value: new THREE.Vector4(0, 0, 0, -1) }, uPmAnd: { value: 0 }, uPmAll: { value: 0 },
-    uPmPortal: { value: new THREE.Vector4(0, 0, 0, 0) }, uPmPortalN: { value: new V3(1, 0, 0) },   // 1.8.31-Pushmi: Ring's portal (centre, radius 0 = shut; its plane's normal)
+    uPmPortal: { value: new THREE.Vector4(0, 0, 0, 0) }, uPmPortalN: { value: new V3(1, 0, 0) }, uPmRing: { value: 0 },   // uPmRing: 1.8.32 - Ring cuts the ears / eyes / hooves / tail too (pmRingCutMat)   // 1.8.31-Pushmi: Ring's portal (centre, radius 0 = shut; its plane's normal)
     uPmLegCut: { value: new THREE.Vector4(0, 1, 0, 0) }, uPmLegZone: { value: new THREE.Vector4(0, 0, 0, -1) }, uPmLegMode: { value: 0 },
     uSqC: { value: new V3() }, uSqD: { value: new V3(1, 0, 0) }, uSqU: { value: new V3(0, 1, 0) }, uSqP: { value: new THREE.Vector4(0.2, 0, 0, 0.4) } };   // squeeze band (default: thin 0 = no effect)   // Spread transition: a level cut down the legs (default: no effect)   // Ring transition: a second plane (default: no effect)
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
@@ -7382,7 +7408,7 @@ function recList() {
 // Spread's leg cut, the waist squeeze / leg-in / neck squeeze shading and the squeeze band, on both bodies (his and the
 // back head's; the shadows and the mane share them). Kept per frame like hair / grass. Frames from before the second
 // horse was built get the values it was built with (REC.puDef: no cut, no shading).
-const REC_PU_ONE = ['uPmClip', 'uPmClip2', 'uPmPortal', 'uPmPortalN', 'uPmAnd', 'uPmAll', 'uPmLegCut', 'uPmLegZone', 'uPmLegMode', 'uPmLegFx', 'uPmLegIn', 'uPmMeme', 'uPmTint', 'uPmShr', 'uPmSlide', 'uSqC', 'uSqD', 'uSqU', 'uSqP'];
+const REC_PU_ONE = ['uPmClip', 'uPmClip2', 'uPmPortal', 'uPmPortalN', 'uPmRing', 'uPmAnd', 'uPmAll', 'uPmLegCut', 'uPmLegZone', 'uPmLegMode', 'uPmLegFx', 'uPmLegIn', 'uPmMeme', 'uPmTint', 'uPmShr', 'uPmSlide', 'uSqC', 'uSqD', 'uSqU', 'uSqP'];
 function recPmU() {   // [uniform, ...] or [] before the second horse is built
   if (!PM.uA) return [];
   if (!REC.pmU || REC.pmU.a !== PM.uA) {

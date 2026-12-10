@@ -861,8 +861,9 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
      before and after states, the second only inside the ring's disc (stencil). First pass DONE 1.8.31-Pushmi: per
      fragment in the coat / mane shaders (pmThru: the line camera -> fragment crosses the ring's plane inside the ring ->
      the ring plane's test flips), so it works paused (replay: uPmPortal / uPmPortalN are recorded) and playing, from
-     any camera; no second render. Open: the meshes that pop on / off by visibility as the ring passes (ears, eyes,
-     hooves, his tail) aren't portal-aware yet; the ring's own glow sits over the view.
+     any camera; no second render. 1.8.32-Pushmi: the ears, eyes, hooves and his tail
+     are cut per pixel too (pmRingCutMat: their own material copies + cut shadows, uPmRing) instead of popping on /
+     off, so they show through the portal. Open: the ring's own glow sits over the view.
    - **Replay support for transitions (user, 2026-12-10).** Ring and Pinch first, then all of them and any future one.
      Fork: `recorder.html` (user's name). All done but Phase 4 (horse-done.md); merged into main 1.8.18.
      - Phases 0-3 and 5 DONE in recorder.html (horse-done.md). Rule for every new transition (also in the page above
