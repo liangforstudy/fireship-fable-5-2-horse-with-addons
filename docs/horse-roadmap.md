@@ -780,7 +780,11 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
    - It is not a seed yet until the nostrils have disappeared too and he is small enough for the rider to put him
      onto his hoof hand (user).
 - **After the rewrite:** separation at the split; types per end (T9); multi-headed ends (below).
-7. **P7 - Transitions: how he turns into a pushmi-pullyu and back (user, 2026-12-09).** Quick dev versions DONE
+7. **P7 - Transitions: how he turns into a pushmi-pullyu and back (user, 2026-12-09).**
+   **Design rule (user, 2026-12-10): none of the transitions below are canonical. Only the second horse rearing up
+   backwards is canonical.** Everything else here (Ring, Spread / Magic, Pinch / Pop / Squeeze, Poof, Camera, Grow out,
+   Merge) is a dev or test version, not part of the design.
+   Quick dev versions DONE
    (Wipe / Poof / Rear and land in Dev > Pushmi transitions, horse-done.md). Since then (2026-12-10): Wipe rebuilt as
    Ring (kick back on, back head rears off; main 1.8.11); Spread replaces the Poof button (wipe from his middle out,
    branching down the legs, puffs riding the cuts; main 1.8.12; Poof stays as the body-sections fallback); Pinch first
