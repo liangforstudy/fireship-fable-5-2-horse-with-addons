@@ -487,7 +487,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.22-Pushmi (= main 1.8.17 + transition odds)</div>
+  <div id="ver">Version 1.8.23-Pushmi (= main 1.8.17 + transition odds + reins follow the rider)</div>
 </div>
 
 <script type="module">
@@ -2668,6 +2668,14 @@ function updateTack(dt = 1 / 60) {
       FEED.fwd = damp(FEED.fwd || 0, clamp((FEED.fwd || 0) + need * 2.2, 0, 0.6), 5, dt); }
     if (FEED.apple) { if (FEED.apple.parent !== riderUp) riderUp.add(FEED.apple); FEED.apple.position.copy(FEED.hand); }
   }
+  drawReins();
+}
+// the reins: hands to the bit rings (seated), or looped to the pommel (rider off). Its own function (1.8.23-Pushmi) so
+// pmUpdate's lead flips (Let the rider decide!) can redraw them after moving the saddle and bits to the other end
+function drawReins() {
+  if (!tack || !tack.visible || !riderUp) return;
+  if (RF.mode !== 'seated') { rfReins(); return; }
+  tack.updateMatrixWorld(true);
   for (let i = 0; i < 2 && handMk.length; i++) {
     handMk[i].getWorldPosition(_h); bitMk[i].getWorldPosition(_b);
     const a = reins[i].geometry.attributes.position, sag = 0.04 * (1 - 0.5 * state.rein) + Math.max(0, 0.05 - ragdoll.y * 0.3) * (trotStyle === 3 ? 1 : 0) + (trotStyle === 2 ? 0.03 * Math.sin(TAU * 2 * state.phase) * sstep(2.4, 3, state.v) : 0);
@@ -3001,6 +3009,9 @@ function rfUpdate(dt) {
   if (RF.mode === 'foot') rfFoot(dt); else if (RF.mode === 'jump') rfJumpUpd(dt); else rfClip(dt);
   if (RF.ring) { const s = rfSpotWorld(_rv2), d = Math.hypot(s.x - RF.x, s.z - RF.z);
     RF.ring.visible = RF.mode === 'foot' && d < 6; RF.ring.material.opacity = 0.35 + 0.35 * (RF.auto ? 1 : 0.5 + 0.5 * Math.sin(state.time * 4)); }
+  rfReins();
+}
+function rfReins() {
   for (let i = 0; i < 2; i++) {    // reins rest on the neck, looped to the pommel
     tack.localToWorld(_h.copy(riderCtx.pommel[i])); bitMk[i].getWorldPosition(_b);
     const a = reins[i].geometry.attributes.position;
@@ -4247,6 +4258,13 @@ function pmTack() {   // the saddle (and rider) on the end he got on: his own bo
   if (typeof tack === 'undefined' || !tack) return;
   const want = PM.on && PM.riderBack && PM.built ? PM.bones.body : B.body;
   if (tack.parent !== want) want.add(tack);
+  // 1.8.23-Pushmi (user, 2026-12-10: the reins didn't flicker with him on Let the rider decide!): the bit rings (the
+  // reins' far ends) go on the head the rider faces - the clone's head is the same bone turned round, so same local spot
+  const head = want === B.body ? B.head : PM.bones.head;
+  for (const m of bitMk) if (m.parent !== head) head.add(m);
+}
+function pmReinsAfter() {   // the bits are on the back head when the rider sits that end; it's posed in pmUpdate, after updateTack drew the reins
+  if (PM.reinsDirty || (PM.on && PM.riderBack)) { PM.reinsDirty = false; drawReins(); }
 }
 function pmUpdate(dt) {
   if (!PM.on) return;
@@ -4259,7 +4277,7 @@ function pmUpdate(dt) {
   if (!PM.jog && !(LONG.n > 0 || longBusy) && Math.abs(PM.jogE) > 1e-3) { PM.K = clamp(PM.K - PM.jogE * PM_RATE * dt, PM.Wmin, PM.Wmax + PM_QLEN); PM.W = Math.min(PM.K, PM.Wmax); }   // easing out after letting go
   if (PM.decide) {   // P5 joke (user): four legs only - six or more and he's definitely on a side
     if (LONG.n > 0 || longBusy || !riderAdded || !PM.built || Math.abs(state.v) >= 0.05) { PM.decide = false; const b = document.getElementById('pmDecide'); if (b) b.classList.remove('on'); }
-    else { PM.riderBack = !PM.riderBack; pmTack(); }
+    else { PM.riderBack = !PM.riderBack; pmTack(); PM.reinsDirty = true; }
   }
   if (PM.jog) {   // right = apart. Short: the waist moves. Past the stretch end (or with sections): a section snaps in / out
     const long = LONG.n > 0 || longBusy;
@@ -6167,7 +6185,8 @@ function updateLong(dt) {
     const PE = SKIN.pieces[LONG.n + 1];
     if (PE) { const d = _cp.distanceTo(_pb.set(_pa.x, _jw.y, _pa.z)), lod = !LONG.lod ? 0 : d < 7 ? 0 : d < 16 ? 1 : 2; setPieceLod(PE, lod, LONG.farShadow || lod === 0); }
   }
-  pmUpdate(dt);   // 1.8.8-Pushmi: the back head goes where his hindquarters are now
+  pmUpdate(dt); pmReinsAfter();   // 1.8.23-Pushmi: reins redrawn once the back head is posed / after a lead flip
+  // (above) 1.8.8-Pushmi: the back head goes where his hindquarters are now
 }
 
 /* ───────────────────────────── cart (two wheels, shafts, full of apples) ───────────────────────────── */
@@ -6559,7 +6578,7 @@ function updateHorse(dt) {
   if (oF > 0 || oH > 0) { poseTrunk(); horse.updateMatrixWorld(true); solveAllLegs(); }
   for (const u of hairU) { u.uTime.value = state.time; u.uWind.value = state.wind; u.uStrand.value = HAIR.on ? HAIR.strand : 0; u.uGust.value = HAIR.gust; }
   updateTack(dt);
-  if (!LONG.n) pmUpdate(dt);   // 1.8.8-Pushmi (with body sections: at the end of updateLong, after his hindquarters are placed)
+  if (!LONG.n) { pmUpdate(dt); pmReinsAfter(); }   // 1.8.8-Pushmi (with body sections: at the end of updateLong, after his hindquarters are placed); 1.8.23-Pushmi: reins redrawn once the back head is posed / after a lead flip
 }
 
 /* ───────────────────────────── sound ───────────────────────────── */
