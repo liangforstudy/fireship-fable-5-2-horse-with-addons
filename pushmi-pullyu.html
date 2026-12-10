@@ -489,7 +489,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.27-Pushmi (= main 1.8.19 + the rider feeds the back head when riding backwards)</div>
+  <div id="ver">Version 1.8.28-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round)</div>
 </div>
 
 <script type="module">
@@ -2627,7 +2627,7 @@ function updateTack(dt = 1 / 60) {
   if (!tack || !tack.visible) { if (FEED.t >= 0) endFeed(); state.feedF = damp(state.feedF || 0, 0, 3, dt); return; }
   if (RF.mode === 'seated' && RF.pendingOff && riderUp) { if (!state.ridden) RF.pendingOff = false; else if (state.v < 0.15) { RF.pendingOff = false; rfStartDismount(); } }
   if (RF.mode !== 'seated' && riderUp) { state.feedF = damp(state.feedF || 0, 0, 3, dt); rfUpdate(dt); rtUpdate(dt, RF.mode === 'mount' || RF.mode === 'dismount' ? RF.t > 0.85 : false, RF.mode === 'jump' ? Math.hypot(RF.vel.x, RF.vel.z) : RF.v); return; }
-  const fd = updateFeed(dt); FEED.fd = fd; if (!FEED.back) feedHeadIK(fd);   // the back head's turn: pmFeedBack, after the clone copies his pose
+  const fd = updateFeed(dt); FEED.fd = fd; if (!(PM.on && PM.built)) feedHeadIK(fd);   // pushmi-pullyu: pmFeedBack does it, after the clone copies his pose
   // keep the upper body roughly upright (counter the horse's pitch), lean into turns and back in a skid, post at the trot
   // rising trot: ONE rise per stride, timed to the diagonal with the outside foreleg swinging forward.
   // The horse's push lifts him: hips go forward and up in an arc, hover briefly, then a soft sit.
@@ -4420,22 +4420,24 @@ function pmTack() {   // the saddle (and rider) and the bit rings go on the ride
 }
 function pmReinsAfter() {   // the bits are on the back head when the rider sits that end; it's posed in pmUpdate, after updateTack drew the reins
   pmFeedBack();
-  if (PM.reinsDirty || (PM.on && PM.riderBack)) { PM.reinsDirty = false; drawReins(); }
+  if (PM.reinsDirty || (PM.on && (PM.riderBack || FEED.t >= 0))) { PM.reinsDirty = false; drawReins(); }
 }
-// 1.8.27-Pushmi: riding backwards the back head eats. The clone copied his pose (his head only glancing round), so add
-// the difference to the back head's neck: the full turn round to its right + the chew (same terms as his pose), then
-// bend its neck to the meeting point (feedHeadIK on PM.bones)
+// 1.8.27-Pushmi: whichever head eats, the other only glances round, curious (user, 2026-12-10). The clone copied his
+// pose, so add the difference to the back head's neck: riding backwards the full turn round to its right + the chew
+// (same terms as his pose); riding forwards (1.8.28) just the glance instead of the copied eating turn. Then bend the
+// eating head's neck to the meeting point (feedHeadIK - his, or PM.bones), after the copy so the clone doesn't get it.
 function pmFeedBack() {
-  if (!FEED.back || !PM.on || !PM.built || !FEED.pose) return;
-  const P = FEED.pose, d = -P.ff0 - P.fyL, df = P.ff0 - P.ffL, b = PM.bones;
-  if (Math.abs(d) + Math.abs(df) + Math.abs(P.chew0) > 1e-5) {
+  if (!PM.on || !PM.built || !FEED.pose) return;
+  const P = FEED.pose, b = PM.bones, bk = FEED.back;
+  const d = (bk ? -P.ff0 : 0.45 * P.ff0) - P.fyL, df = (bk ? P.ff0 : 0) - P.ffL, dc = (bk ? P.chew0 : 0) - P.chewL;
+  if (Math.abs(d) + Math.abs(df) + Math.abs(dc) > 1e-5) {
     b.neck1.rotation.x += 0.12 * d; b.neck1.rotation.y += 0.5 * d;
     b.neck2.rotation.x += 0.1 * d; b.neck2.rotation.y += 0.6 * d;
     b.neck3.rotation.y += 0.5 * d; b.neck3.rotation.z += 0.1 * df;
-    b.head.rotation.x += 0.3 * d; b.head.rotation.y += 0.45 * d; b.head.rotation.z += P.chew0 - P.chewL + (state.rein || 0) * 0.32 * 0.6 * df;
+    b.head.rotation.x += 0.3 * d; b.head.rotation.y += 0.45 * d; b.head.rotation.z += dc + (state.rein || 0) * 0.32 * 0.6 * df;
     b.neck1.updateMatrixWorld(true);
   }
-  feedHeadIK(FEED.fd, b);
+  feedHeadIK(FEED.fd, bk ? b : B);
 }
 // 1.8.24-Pushmi (user, 2026-12-10): where the rider faces when he stops flickering is the way the horse faces - if he
 // stopped on the back head's end, that head takes the lead (pmFlip: he moves to that end, the rider stays put on it).
