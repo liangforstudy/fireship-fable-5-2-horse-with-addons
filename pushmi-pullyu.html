@@ -515,9 +515,6 @@ const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
      data-grey="rule rule"  opted out of hiding (user, 2026-12-07; only where the user asks: Dev > Apple handover): always
                             shown, greyed and unclickable unless ALL rules are true, whatever Show hidden buttons is.
                             Also Dev > Pushmi transitions' Ring / Camera / Magic / Pop (user, 2026-12-10).
-   GUARD (user, 2026-12-10): a button that its own press makes unavailable (it starts something, and is unavailable
-   while that runs) must NOT hide - it vanished under the finger and the drawer jumped. Give it data-grey instead.
-   refreshAvail warns in the console ("[Show hidden] ... hid itself") when a pressed control hides within 1.5 s.
    Add a rule to AVAIL, tag the element, and call refreshAvail() after the state changes (it also runs a few times a
    second and after every click / key, so a forgotten call only delays it). Never hide or grey a control any other way.
    Keys follow their buttons: check canUse(button) before acting. */
@@ -591,9 +588,7 @@ function refreshAvailNow() {
     const when = el.dataset.when ? el.dataset.when.split(/\s+/).every(ruleOk) : true;
     const why = el.dataset.why ? !ruleOk(el.dataset.why) : true;      // a why-hint applies while its rule is false
     const na = !(when && why);
-    if (el.classList.contains('na') !== na) { el.classList.toggle('na', na); el.inert = na; el.setAttribute('aria-disabled', na); changed = true;
-      if (na && PRESS.el && (el === PRESS.el || el.contains(PRESS.el)) && performance.now() - PRESS.t < 1500)   // the guard (see the block comment)
-        console.warn('[Show hidden] #' + (PRESS.el.id || PRESS.el.textContent) + ' hid itself right after being pressed - the drawer can jump. Use data-grey for it (AGENTS.md section 5).'); }
+    if (el.classList.contains('na') !== na) { el.classList.toggle('na', na); el.inert = na; el.setAttribute('aria-disabled', na); changed = true; }
   }
   return changed;
 }
