@@ -345,13 +345,13 @@ document.addEventListener('pointerdown', e => {
     </div>
     <div class="devSub">
     <h3>Pushmi transitions</h3>
-    <div class="row"><span>Turn on / off</span><button id="pmxWipe" data-when="pmxWipe">Ring</button><button id="pmxRear" data-when="pmxOk">Rear and land</button><button id="pmxSpread" data-when="pmxSpread">Spread</button><button id="pmxPinch" data-when="pmxPinch">Pinch</button></div>
+    <div class="row"><span>Turn on / off</span><button id="pmxWipe" data-when="pmxWipe">Ring</button><button id="pmxRear" data-when="pmxOk">Camera</button><button id="pmxSpread" data-when="pmxSpread">Magic</button><button id="pmxPinch" data-when="pmxPinch">Pop</button></div>
     <div class="row"><span>Camera on 180</span><button class="pill on" data-pmcam="auto">Stay / fly / jump</button><button class="pill" data-pmcam="snap">Snap (old)</button></div>
     <p class="hint">Camera on 180 (pushmi-pullyu.html, user 2026-12-10): what the camera does when the other head takes the lead. Stay / fly / jump: with no body sections it stays on the end it was on; with 1 to 11 sections it flies over to the new leading head (same angle, pulling back a little half way); with 12 or more it cuts straight to him. Snap (old): it jumps with him to the other end, as before, to compare.</p>
-    <div class="slide"><label for="pmxSpn">Spread puffs</label><input id="pmxSpn" type="range" min="150" max="3000" step="50" value="900"><output id="pmxSpnV">900</output></div>
-    <p class="hint">Pushmi transitions (quick test versions): each button turns the pushmi-pullyu on, or off if it's already on, and becomes the transition the Pushmi-pullyu button uses (marked; Ring by default; with body sections, where Ring and Spread can't run yet, it uses the old Poof cloud). Ring: a glowing ring grows out from under the skin at his waist while he kicks back, then slides back along him - his hindquarters, hind legs and tail go into it and the back head's half comes out of it in the air, then lands on the back head's forelegs (thump) and the ring fades past its nose. Off: the back head rears up, a ring fades in past its nose and slides to the waist swallowing it, his hindquarters come back out of it and land, and the ring shrinks back under the skin. Short pushmi-pullyu only for now. Rear and land: he rears (Giddy up!) and the swap happens as his front comes back down; where Giddy up! isn't available it just swaps. Spread (pushmi-pullyu.html, replaces Poof): a simple wipe from his middle out - the cut starts at the waist and runs back along his body, splits where it reaches the legs and runs down each leg to the hoof, and carries on along the body to the tail / the back head's nose; on the waist side of the cut is the new body, beyond it the old one. A stream of white puffs rides every cut to hide it. Spread puffs: how many (more = thicker but slower on a phone; about 1,000 ran at 48-54 fps on the iPhone particle test). Short pushmi-pullyu only for now. Pinch (pushmi-pullyu.html): his waist squeezes in by itself as if Squeeze / stretch were pushed to closer (his hindquarters slide up toward his middle, with little pulses like muscles working), shudders at its shortest, the back half swaps there (his hind hooves are where the back head's front hooves will be), then he springs back out to his length with an overshoot wobble. Off (user, 2026-12-10): the back head's neck squeezes shorter to 62% while it looks up, shudders there, then snaps - the back head is gone and his rump and tail spring back out with a wobble (the waist squeezes in just a little too). Short pushmi-pullyu only for now.</p>
-    <p class="hint" data-why="pmxPinch">Pinch: needs no body sections and no cart, and no transition already running.</p>
-    <p class="hint" data-why="pmxSpread">Spread: needs no body sections and no cart, and no transition already running.</p>
+    <div class="slide"><label for="pmxSpn">Magic puffs</label><input id="pmxSpn" type="range" min="150" max="3000" step="50" value="900"><output id="pmxSpnV">900</output></div>
+    <p class="hint">Pushmi transitions (quick test versions; renamed by the user 2026-12-10: Rear and land is now Camera, Spread is now Magic, and Pinch is Pop with one head (the back head pops out of the body) or Squeeze with two (it squeezes back in)): each button turns the pushmi-pullyu on, or off if it's already on, and becomes the transition the Pushmi-pullyu button uses (marked; Ring by default; with body sections, where Ring and Spread can't run yet, it uses the old Poof cloud). Ring: a glowing ring grows out from under the skin at his waist while he kicks back, then slides back along him - his hindquarters, hind legs and tail go into it and the back head's half comes out of it in the air, then lands on the back head's forelegs (thump) and the ring fades past its nose. Off: the back head rears up, a ring fades in past its nose and slides to the waist swallowing it, his hindquarters come back out of it and land, and the ring shrinks back under the skin. Short pushmi-pullyu only for now. Rear and land: he rears (Giddy up!) and the swap happens as his front comes back down; where Giddy up! isn't available it just swaps. Spread (pushmi-pullyu.html, replaces Poof): a simple wipe from his middle out - the cut starts at the waist and runs back along his body, splits where it reaches the legs and runs down each leg to the hoof, and carries on along the body to the tail / the back head's nose; on the waist side of the cut is the new body, beyond it the old one. A stream of white puffs rides every cut to hide it. Spread puffs: how many (more = thicker but slower on a phone; about 1,000 ran at 48-54 fps on the iPhone particle test). Short pushmi-pullyu only for now. Pinch (pushmi-pullyu.html): his waist squeezes in by itself as if Squeeze / stretch were pushed to closer (his hindquarters slide up toward his middle, with little pulses like muscles working), shudders at its shortest, the back half swaps there (his hind hooves are where the back head's front hooves will be), then he springs back out to his length with an overshoot wobble. Off (user, 2026-12-10): the back head's neck squeezes shorter to 62% while it looks up, shudders there, then snaps - the back head is gone and his rump and tail spring back out with a wobble (the waist squeezes in just a little too). Short pushmi-pullyu only for now.</p>
+    <p class="hint" data-why="pmxPinch">Pop / Squeeze: needs no body sections and no cart, and no transition already running.</p>
+    <p class="hint" data-why="pmxSpread">Magic: needs no body sections and no cart, and no transition already running.</p>
     <p class="hint" data-why="pmxWipe">Ring: needs no body sections and no cart, no Giddy up! running, and no transition already running.</p>
     </div>
     <div class="devSub">
@@ -466,7 +466,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.17-Pushmi (= main 1.8.16 + camera on 180)</div>
+  <div id="ver">Version 1.8.21-Pushmi (= main 1.8.16 + camera on 180 + transition renames)</div>
 </div>
 
 <script type="module">
@@ -552,6 +552,7 @@ function refreshAvail() {
 }
 function refreshAvailNow() {
   let changed = false;
+  { const b = document.getElementById('pmxPinch'), t = typeof PM !== 'undefined' && PM.on ? 'Squeeze' : 'Pop'; if (b && b.textContent !== t) b.textContent = t; }   // 1.8.21-Pushmi (user): Pop with one head, Squeeze with two
   for (const el of availEls) {
     if (el.dataset.grey) { const g = !el.dataset.grey.split(/\s+/).every(ruleOk); if (el.classList.contains('greyed') !== g) { el.classList.toggle('greyed', g); el.inert = g; el.setAttribute('aria-disabled', g); } continue; }
     const when = el.dataset.when ? el.dataset.when.split(/\s+/).every(ruleOk) : true;
@@ -3732,8 +3733,8 @@ document.getElementById('sqLoop').addEventListener('click', e => { SQB.loop = !S
 // if it needs one, its AVAIL rule). Order = button order. fallback: what the Pushmi-pullyu button uses where it can't run.
 const PMX_T = {
   wipe:   { name: 'Ring',          btn: 'pmxWipe',   avail: () => AVAIL.pmxWipe(),   start: pmxRingStart, update: pmxRingUpdate, end: pmxRingEnd, fallback: 'poof' },
-  rear:   { name: 'Rear and land', btn: 'pmxRear',   avail: () => AVAIL.pmxOk(),     start: pmxRearStart, update: pmxRearUpdate },
-  spread: { name: 'Spread',        btn: 'pmxSpread', avail: () => AVAIL.pmxSpread(), start: pmxSpStart,   update: pmxSpUpdate,   end: pmxSpEnd,   fallback: 'poof' },
+  rear:   { name: 'Camera',        btn: 'pmxRear',   avail: () => AVAIL.pmxOk(),     start: pmxRearStart, update: pmxRearUpdate },
+  spread: { name: 'Magic',         btn: 'pmxSpread', avail: () => AVAIL.pmxSpread(), start: pmxSpStart,   update: pmxSpUpdate,   end: pmxSpEnd,   fallback: 'poof' },
   pinch:  { name: 'Pinch',         btn: 'pmxPinch',  avail: () => AVAIL.pmxPinch(),  start: on => pmxPinchStart(on), update: pmxPinchUpdate, end: pmxPinchEnd, fallback: 'poof' },
   poof:   { name: 'Poof',          btn: null,        avail: () => AVAIL.pmxOk(),     start: () => pmxPoof(), update: pmxPoofUpdate },   // fallback only (Spread replaced its button)
 };
