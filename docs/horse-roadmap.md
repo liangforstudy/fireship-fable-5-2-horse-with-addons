@@ -804,7 +804,10 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
      head's neck, a little below its middle), Width 0.47 m, Thin 0.29, Flatten 0 (round); 0.29 = the most it
      reaches, just before the snap (user). Dev > Squeeze band now has Play / Loop with Squeeze in, Shudder time / size,
      Wobble (spring-back bulge) and Travel (band moving along, swallowing look) so the motion can be tuned before
-     Pinch uses it (1.8.16-Pushmi). Open (asked 2026-12-10, not answered yet): ~~pinch in the middle of the neck or where it
+     Pinch uses it (1.8.16-Pushmi).
+     Neck base (user, 2026-12-10, second screenshot): Where 0.23 (Width 0.10 m, Thin 0.20 as a marker) = where the
+     back head's neck grows out of the body - the stump / where his tail swings out after the snap (two to one), and
+     where the back head's neck pushes out (one to two, and Grow out later). Open (asked 2026-12-10, not answered yet): ~~pinch in the middle of the neck or where it
      meets the chest~~ (answered by the values above); head full
      size on the thin neck until the snap, or shrinking with it; whether the plain-horse side keeps the first pass's
      hindquarters slide; neck cross-section round all the way or flattened like a real neck.
