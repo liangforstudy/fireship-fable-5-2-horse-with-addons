@@ -489,7 +489,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.29-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round + no second rider)</div>
+  <div id="ver">Version 1.8.30-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs)</div>
 </div>
 
 <script type="module">
@@ -3303,7 +3303,11 @@ function pmxHindLegs(w, kick) {
     if (w > 0.001) {
       _pmxV.setFromMatrixPosition(L.bones[0].matrixWorld); horse.worldToLocal(_pmxV);   // the hip, hinged up
       if (kick) { const th = -PMX.k, ox = -0.85, oy = -0.55, c = Math.cos(th), s = Math.sin(th);
-        _pmxW.set(_pmxV.x + ox * c - oy * s, _pmxV.y + ox * s + oy * c, _pmxG.z); }
+        _pmxW.set(_pmxV.x + ox * c - oy * s, _pmxV.y + ox * s + oy * c, _pmxG.z);
+        // 1.8.30-Pushmi (user, 2026-12-10: Ring off, the hind legs turned 180 just before landing): Ring off rears further
+        // (PMX_REARK 38 deg vs the kick's 28) and that lifted this goal ABOVE the hip - solveLeg's sideways angle
+        // (atan2(dz, dy)) then jumps half a turn and the legs spin round. Keep the goal a little below the hip.
+        _pmxW.y = Math.min(_pmxW.y, _pmxV.y - 0.08); }
       else _pmxW.set(_pmxG.x, (_pmxV.y - PMX.hipY) * 0.85, _pmxG.z);   // lifted with the hip, legs nearly straight
       _pmxG.lerp(_pmxW, w);
     }

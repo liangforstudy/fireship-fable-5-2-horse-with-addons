@@ -855,6 +855,10 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
    - Then: which one the Pushmi-pullyu button uses (a Transition picker in the Pushmi-pullyu section, remembered);
      at canter / gallop fall back to Wipe or Poof; with body sections only the last piece changes.
    - Dev versions, open: Wipe is short pushmi-pullyu only; with a rider on the back end, check each style.
+   - Idea (user, 2026-12-10), Ring as a portal: close up, instead of the horse clipped at the ring, look THROUGH the ring
+     and see what he is about to become (on) / where the old part is going (off), paused or playing. Still not canon,
+     but the user wants the non-canon transitions as high quality as possible (they are fun). Likely way: draw the
+     before and after states, the second only inside the ring's disc (stencil). Not started.
    - **Replay support for transitions (user, 2026-12-10).** Ring and Pinch first, then all of them and any future one.
      Fork: `recorder.html` (user's name). All done but Phase 4 (horse-done.md); merged into main 1.8.18.
      - Phases 0-3 and 5 DONE in recorder.html (horse-done.md). Rule for every new transition (also in the page above
