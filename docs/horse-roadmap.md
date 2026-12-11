@@ -873,6 +873,8 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
    - Ring kick balance (user, 2026-12-11: looked unbalanced, on his front legs too long) DONE 1.8.36-Pushmi: while up
      he drops his head and neck low and forward as a counterweight (pmxBrace), and the ring slides faster (on 0.8 s,
      off 0.6 s; off ends at 1.85 s, was 2.25). Not done: front legs bracing back under the chest.
+   - Ring off pops in (user, 2026-12-11: it faded in out of thin air) DONE 1.8.37-Pushmi: it starts tiny and pops open
+     with an overshoot bounce (to ~117%, settles by the slide; pmxPopOut).
    - Known stale test: tests/horse-tests/pmtrans1.js presses the old pmxPoof button (gone since Spread replaced it) and
      fails the same on main - needs updating to Ring / Magic / Pop / Camera.
    - Idea (user, 2026-12-11), not started, needs discussing: reuse the transitions to turn an animal into a DIFFERENT

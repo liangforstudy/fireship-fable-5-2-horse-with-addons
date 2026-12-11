@@ -490,7 +490,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.36-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal, balanced kick)</div>
+  <div id="ver">Version 1.8.37-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal, balanced kick, ring pops open)</div>
 </div>
 
 <script type="module">
@@ -3325,6 +3325,8 @@ function pmxHinge(k) {
   _pmxM.copy(_pmxHw).multiply(L.matrixWorld); _pmxM.premultiply(_pmxT.copy(L.parent.matrixWorld).invert());
   _pmxM.decompose(L.position, L.quaternion, _pmxSc); L.updateMatrixWorld(true);
 }
+// ease-out with a bounce: overshoots to ~1.12, settles back to 1 (Ring off's pop)
+function pmxPopOut(x) { if (x >= 1) return 1; const c = 2.4, u = x - 1; return 1 + (c + 1) * u * u * u + c * u * u; }
 // 1.8.36-Pushmi (user, 2026-12-11): balancing the kick - a kicking horse drops its head and neck low and forward as a
 // counterweight (the same terms as his pose's 'low', added after it; the back head has already copied his pose).
 function pmxBrace(w) {
@@ -3611,12 +3613,15 @@ function pmxRingUpdate(dt) {
     pmxBrace(kw);
     pmxExtras();
     const R = pmxRing(), k = PMX.k, r = 0.62;
-    const g = on ? 0.08 + 0.92 * st(T.grow) : 1 - 0.92 * st(T.shrink);   // grows out from under the skin / shrinks back
+    // grows out from under the skin (on) / shrinks back (end of off). 1.8.37-Pushmi (user, 2026-12-11: off, it faded in out
+    // of thin air): off, it starts tiny and pops open with a little overshoot bounce before it takes the horse in
+    const pop = on ? 1 : pmxPopOut(THREE.MathUtils.clamp((t - T.show[0]) / (T.show[1] + 0.1 - T.show[0]), 0, 1));
+    const g = on ? 0.08 + 0.92 * st(T.grow) : (0.06 + 0.94 * pop) * (1 - 0.92 * st(T.shrink));
     // square to his back: on the hinged-up line PMX.off behind the waist, 0.22 m below the waist point (high on his back)
     R.visible = true; R.position.copy(PMX.nL).multiplyScalar(-PMX.off); R.position.y = -0.22; R.position.applyAxisAngle(_pmxA, -k).add(PMX.p0);
     R.position.y = Math.max(R.position.y, 0.15 + r * g * Math.cos(k));   // never in the grass
     R.quaternion.setFromUnitVectors(_pmxZ, PMX.nT); R.scale.setScalar(r * g);
-    pmxRingFade((on ? st(T.grow) : st(T.show)) * (1 - st(T.fade)));
+    pmxRingFade((on ? st(T.grow) : sstep(T.show[0], T.show[0] + 0.1, t)) * (1 - st(T.fade)));   // off: shows at once, tiny (the pop does the rest)
     pmxPortal(R);
     if (!PMX.thumped && t >= T.thump) { PMX.thumped = true; hoofSound(1); setTimeout(() => hoofSound(0.9), 70); }   // landing
     if (on ? t >= T.land[1] + 0.05 && PMX.up >= 1 : t >= T.end) pmxEnd();   // on: waits for the neck to finish lifting
