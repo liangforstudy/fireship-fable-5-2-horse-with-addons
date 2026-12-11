@@ -956,6 +956,33 @@ itself (flat / soft top, no hard horn or cantle digging into his back). Goes wit
 
 **Order:** A (1-3) -> Dev buttons + random timer -> lying base pose + saddle design 3 -> 5 and 6 -> 4 (wall).
 
+### Duffle bag (fork `duffle-bag.html`, user 2026-12-11): PLANNED, not started
+The rider opens the horse's back like a duffle bag and finds a secret stash.
+
+User's calls:
+- Goes in **before the multi-horse rewrite** (an exception, like the idle animations).
+- **The zip can't be seen at all** until it is opened (Dev / X-ray may show it for debugging).
+- **Two-headed horse: one zip** from the first end's withers to the second end's withers, along the shared back. Both saddles come off.
+- **Inside of the skin:** a lighter colour, like the inside of a leather bag. The cut edges show the skin's thickness.
+- **Apples:** full to the brim when the page loads. Each feed takes one; they refill only on reload.
+- **Three scene versions, equal chance (1/3 each).** When the stash has no apples left, Apple can't be picked.
+
+Scene versions:
+1. **Apple:** stop → dismount → saddle off → unzip → bag opens (apples heaped) → take an apple → feed a head (chew + crunch; on the two-headed horse the other head looks jealous) → zip up → saddle on → mount → satisfied head shake.
+2. **Empty:** the same, but he finds nothing inside and gives a funny shrug instead of taking an apple and feeding.
+3. **Golden light:** on opening, golden light floods out over his face and snout and the area around him. He reaches in and pulls out... a flashlight that is switched on. He puts it back, and then the Apple version carries on.
+
+Build:
+- The back skin is cut along the spine, with two flap meshes hinged at the seam that fold outward. The inner face uses a lighter leather-lining material.
+- A cavity mesh plus an instanced apple pile (seeded random heap, red / green variants) is drawn only while the bag is open.
+- Flashlight: a small mesh with a warm SpotLight and a glow sprite. The light fades in quickly when the bag opens.
+- The rider gets keyframed hand / arm poses for: unbuckle, lift the saddle, pinch the tab, pull the zip, reach and grab, feed, shrug, and examining the flashlight.
+- A "🍎 Snack" button in the drawer is active only when the horse is standing with a rider, through the "Show hidden buttons" system. Dev gets one button per stage and buttons to force each version (Apple / Empty / Golden light), plus a button to refill the stash.
+- The sequence blocks movement and idles. If it is cancelled, it rewinds cleanly (zipped, saddle on).
+- Long horse: the zip runs along the section the rider sits on. Pushmi-pullyu comes later.
+
+Order: 1 seam + flaps with the leather lining, 2 cavity + apple pile, 3 saddle off / on, 4 rider hand animations, 5 horse eating + the jealous head, 6 Empty shrug, 7 Golden light flashlight, 8 join everything into one sequence, add the button and the Dev controls.
+
 ### Multi-headed horse (user, 2026-12-03)
 - A horse with 2 to 6 heads. Each side (the front end and the back end) can have up to six heads, so up to 12
   heads in total.
