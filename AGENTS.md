@@ -1,7 +1,7 @@
 # AGENTS.md - read this before you change anything
 
 Several AI agents work on this repo at the same time. These are the rules (set by the user, liangforstudy).
-What's next: [docs/horse-roadmap.md](docs/horse-roadmap.md) ("Current status"). What's done: [docs/horse-done.md](docs/horse-done.md).
+What's next (plans only): [docs/horse-roadmap.md](docs/horse-roadmap.md). Where things stand and what's done: [docs/horse-done.md](docs/horse-done.md) ("Status log" at the top, then the done entries).
 Who does what and merge order: [docs/coordination.md](docs/coordination.md).
 Long horse details: [docs/long-horse-roadmap.md](docs/long-horse-roadmap.md). Horse types: [docs/horse-types-plan.md](docs/horse-types-plan.md). Saddle types (after the rewrite): [docs/rider-saddle-types.md](docs/rider-saddle-types.md).
 
@@ -124,4 +124,6 @@ troubleshooting a desktop issue.
 - When you finish something, move it out of the roadmap: add it to `docs/horse-done.md` (what it is, version, tests)
   and leave only what's still open in `docs/horse-roadmap.md` / `docs/long-horse-roadmap.md`. Assignment changes go in
   `docs/coordination.md`. Don't create other plan docs.
+- Status logs (main page version, what's left in order, bug reports and their state) go in the "Status log" section
+  at the top of `docs/horse-done.md`, not in `docs/horse-roadmap.md` (user, 2026-12-12). The roadmap holds plans only.
 - Licence: MIT.
