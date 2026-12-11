@@ -360,10 +360,10 @@ document.addEventListener('pointerdown', e => {
     </div>
     <div class="devSub">
     <h3>Pushmi idles</h3>
-    <div class="row"><span>Play</span><button id="pmIdle1" data-when="pmIdle">Nuzzle</button><button id="pmIdle2" data-when="pmIdle">Lean and giggle</button><button id="pmIdle3" data-when="pmIdle">Stretch and peek</button><button id="pmIdle4" data-when="pmIdle">Lie down</button><button id="pmIdle5" data-when="pmIdle">Sit</button></div>
+    <div class="row"><span>Play</span><button id="pmIdle1" data-when="pmIdle">Nuzzle</button><button id="pmIdle2" data-when="pmIdle">Lean and giggle</button><button id="pmIdle3" data-when="pmIdle">Stretch and peek</button><button id="pmIdle4" data-when="pmIdle">Lie down</button><button id="pmIdle5" data-when="pmIdle">Sit</button><button id="pmIdle6" data-when="pmIdle">Apple basket</button><button id="pmIdle7" data-when="pmIdle">Thumb war</button></div>
     <div class="row" data-when="pmOn"><span>Random</span><button id="pmIdleAuto" class="pill on">Random idles</button></div>
     <p class="hint" data-why="pmIdle">Pushmi idles: only for the short two-headed horse, standing still, with no saddle on (Delete rider takes the saddle off).</p>
-    <p class="hint">Pushmi idles (1.8.39-Anim, user 2026-12-11): pose set A. Nuzzle: both heads curl round to one side and rub noses beside the waist, one front hoof paws. Lean and giggle: one end stands tall and relaxed with a hoof rested, the other drops its head and giggles. Stretch and peek: one end stretches its neck long and reaches a front leg forward, the other ducks and peeks back under the belly. Lie down (the base pose for the lying idles): both ends kneel and he sinks onto his belly, rests about 15 s with his heads low, then gets up; moving makes him get up. Sit (user: the arms can act like back legs): one end folds its front legs under like a dog's back legs and sits, the other stands on straight legs, the body tipped up toward it. Which end does what, and which side, is random. Random idles: one plays by itself after he has stood still for 8 to 15 s. Moving ends an idle at once. Press a playing idle again to stop it.</p>
+    <p class="hint">Pushmi idles (1.8.39-Anim, user 2026-12-11): pose set A. Nuzzle: both heads curl round to one side and rub noses beside the waist, one front hoof paws. Lean and giggle: one end stands tall and relaxed with a hoof rested, the other drops its head and giggles. Stretch and peek: one end stretches its neck long and reaches a front leg forward, the other ducks and peeks back under the belly. Lie down (the base pose for the lying idles): both ends kneel and he sinks onto his belly, rests about 15 s with his heads low, then gets up; moving makes him get up. Sit (user: the arms can act like back legs): one end folds its front legs under like a dog's back legs and sits, the other stands on straight legs, the body tipped up toward it. Apple basket and Thumb war: he lies down and rolls onto his back (legs folded in the air); Apple basket: a basket of apples sits on his belly toward one side and both heads curl round to it, taking turns; Thumb war: both heads curl round to one side and the noses wrestle beside his waist while his hooves paw the air. Which end does what, and which side, is random. Random idles: one plays by itself after he has stood still for 8 to 15 s. Moving ends an idle at once. Press a playing idle again to stop it.</p>
     </div>
     <div class="devSub">
     <h3>Pushmi transitions</h3>
@@ -496,7 +496,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.39-Anim (= pushmi-pullyu.html 1.8.39 + idle animations, pose set A: Nuzzle, Lean and giggle, Stretch and peek + Lie down + Sit, Dev > Pushmi idles + Random idles). Based on 1.8.39-Pushmi (= main 1.8.19 + X-ray on both ends + 180 skids when moving + Let the rider decide!: saddle, rider and basket flicker together, cancels the apple at once + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal, balanced kick, ring pops open, Ring out / in both ways, odds partition bars)</div>
+  <div id="ver">Version 1.8.39-Anim (= pushmi-pullyu.html 1.8.39 + idle animations, pose set A: Nuzzle, Lean and giggle, Stretch and peek + Lie down + Sit + Apple basket + Thumb war (on his back), Dev > Pushmi idles + Random idles). Based on 1.8.39-Pushmi (= main 1.8.19 + X-ray on both ends + 180 skids when moving + Let the rider decide!: saddle, rider and basket flicker together, cancels the apple at once + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal, balanced kick, ring pops open, Ring out / in both ways, odds partition bars)</div>
 </div>
 
 <script type="module">
@@ -4674,7 +4674,11 @@ function pmDecideStop() {
    Hooks: pmIdleTick at the top of pmUpdate, pmIdleNeck after the clone copies his pose (like neckBob), pmIdleLeg in
    both leg solves (his front legs in solveAllLegs, the back half's in pmUpdate). */
 const IDLE = { id: 0, t: 0, dur: 7, w: 0, out: false, still: 0, next: 10, auto: true, role: 0, side: 1, last: 0, mB: null, mC: null };
-const IDLE_NAMES = ['', 'Nuzzle', 'Lean and giggle', 'Stretch and peek', 'Lie down', 'Sit'];
+const IDLE_NAMES = ['', 'Nuzzle', 'Lean and giggle', 'Stretch and peek', 'Lie down', 'Sit', 'Apple basket', 'Thumb war'];
+// On their backs (6 Apple basket, 7 Snout thumb war): he lies down, then rolls over onto his back - both halves roll
+// together about the long axis through the waist (ROLL_H above the ground), so the join stays closed and the folded
+// legs end up in the air. pmIdleRoll does it after both halves' legs are solved, then bends the necks (world IK).
+const ROLL_H = 0.4, onBack = id => id === 6 || id === 7;
 // Sit (user, 2026-12-11: "the arms can act like back legs"): one end folds its front legs under like a dog's hind legs
 // and sits on the ground, the other end stands on straight legs like a dog's front legs; the body tilts about the waist
 // Lie down (set B base pose, 1.8.39-Anim): both ends kneel - forearm forward along the ground, cannon folded back under
@@ -4688,20 +4692,20 @@ function pmIdleOk() {   // pose set A can play: short two-headed, standing still
 }
 function pmIdleStart(id) {
   if (!pmIdleOk()) return false;
-  if (!id) { id = 1 + Math.floor(Math.random() * 5); if (id === IDLE.last) id = id % 5 + 1; }
+  if (!id) { id = 1 + Math.floor(Math.random() * 7); if (id === IDLE.last) id = id % 7 + 1; }
   if (IDLE.id && IDLE.id !== id && IDLE.w > 0.05) IDLE.w = 0;   // a new pick straight over an old one: start clean
-  Object.assign(IDLE, { id, last: id, t: 0, out: false, dur: id === 4 ? 16 : id === 5 ? 12 : id === 1 ? 7 : 7.5, role: Math.random() < 0.5 ? 0 : 1, side: Math.random() < 0.5 ? 1 : -1 });
+  Object.assign(IDLE, { id, last: id, t: 0, out: false, dur: onBack(id) ? 20 : id === 4 ? 16 : id === 5 ? 12 : id === 1 ? 7 : 7.5, role: Math.random() < 0.5 ? 0 : 1, side: Math.random() < 0.5 ? 1 : -1 });
   pmIdleUI(); return true;
 }
 function pmIdleUI() {
-  for (let i = 1; i <= 5; i++) { const b = document.getElementById('pmIdle' + i); if (b) b.classList.toggle('on', IDLE.id === i && !IDLE.out); }
+  for (let i = 1; i <= 7; i++) { const b = document.getElementById('pmIdle' + i); if (b) b.classList.toggle('on', IDLE.id === i && !IDLE.out); }
 }
 function pmIdleTick(dt) {
   const ok = pmIdleOk();
   if (IDLE.id) {
     IDLE.t += dt;
     if (!ok || IDLE.t > IDLE.dur) { if (!IDLE.out) { IDLE.out = true; pmIdleUI(); } }
-    const lie = IDLE.id === 4 || IDLE.id === 5; IDLE.w = IDLE.out ? Math.max(0, IDLE.w - dt / (lie ? LIE_UP : ok ? 0.9 : 0.3)) : Math.min(1, IDLE.w + dt / (lie ? LIE_DOWN : 0.9));   // lying: he gets up properly even when you ride off   // a move ends it quickly
+    const lie = IDLE.id === 4 || IDLE.id === 5, bk = onBack(IDLE.id); IDLE.w = IDLE.out ? Math.max(0, IDLE.w - dt / (bk ? LIE_UP + 1.6 : lie ? LIE_UP : ok ? 0.9 : 0.3)) : Math.min(1, IDLE.w + dt / (bk ? LIE_DOWN + 1.8 : lie ? LIE_DOWN : 0.9));   // on his back: down, then the roll (and back)   // lying: he gets up properly even when you ride off   // a move ends it quickly
     if (IDLE.out && IDLE.w <= 0) { IDLE.id = 0; IDLE.still = 0; IDLE.next = 8 + Math.random() * 7; pmIdleUI(); }
   }
   if (!IDLE.id) { IDLE.still = ok ? IDLE.still + dt : 0; if (IDLE.auto && IDLE.still > IDLE.next) pmIdleStart(0); }
@@ -4749,6 +4753,11 @@ function pmIdleNeck() {
       B.head.rotation.x += 0.12 * w * s * Math.sin(t * 3); b.head.rotation.x -= 0.12 * w * s * Math.sin(t * 3 + 0.7);   // cheek rubbing
       B.neck1.updateMatrixWorld(true); b.neck1.updateMatrixWorld(true);
     }
+  } else if (onBack(IDLE.id)) {   // on his back: curl both necks round toward side s (like Nuzzle; the heads can't reach
+    // the middle of the belly). Done before the roll, which turns his sides over: they end up on world side +s
+    const rw = sstep(0.5, 1, idRoll());
+    idNeck(B, -s * 1.0 * rw, -0.05 * rw, 0, 0.05 * rw, 0.1 * rw);
+    idNeck(b, s * 1.0 * rw, -0.05 * rw, 0, 0.05 * rw, 0.1 * rw);
   } else if (IDLE.id === 4) {   // Lie down: heads low and easy, a slow look round now and then
     const k = idLie();
     idNeck(B, 0.3 * Math.sin(t * 0.37) * k, -0.18 * k, -0.05 * k, 0, 0.12 * k);
@@ -4778,10 +4787,11 @@ function pmIdleNeck() {
 }
 // a front leg's offset in its own end's frame (x forward, y up) while an idle plays, or null
 // Lie down: how far down (0 standing .. 1 on his belly); the legs fold a little ahead of the sinking
-function idLie() { if (IDLE.id !== 4 && IDLE.id !== 5) return 0; const w = IDLE.w; return w * w * (3 - 2 * w); }
+function idLie() { if (IDLE.id !== 4 && IDLE.id !== 5 && !onBack(IDLE.id)) return 0; const w = onBack(IDLE.id) ? Math.min(1, IDLE.w / 0.6) : IDLE.w; return w * w * (3 - 2 * w); }
+function idRoll() { if (!onBack(IDLE.id)) return 0; const w = clamp((IDLE.w - 0.6) / 0.4, 0, 1); return w * w * (3 - 2 * w); }   // 0 on his belly .. 1 on his back
 function pmIdleSink() {
   const k = idLie(); if (k <= 0) return;
-  if (IDLE.id === 4) { PM.sink += k * (PM_LEGIN_D - 0.04); return; }
+  if (IDLE.id === 4 || onBack(IDLE.id)) { PM.sink += k * (PM_LEGIN_D - 0.04); return; }
   // Sit: only the sitting end goes down (like pmLegsIn: dH = his end, dC = the back half's), tipping about the waist
   const d = k * (PM_LEGIN_D - 0.1), dH = IDLE.role ? 0 : d, dC = IDLE.role ? d : 0, lev = Math.max(0.2, PM_SHOULDER_X - PM.W);
   PM.sink += (dC + dH) / 2; PM.th += Math.asin(clamp((dC - dH) / (2 * lev), -1, 1));
@@ -4790,11 +4800,12 @@ function pmIdleFold(L, back) {   // after the leg's IK: blend its angles toward 
   const k = idLie(); if (k <= 0) return;
   if (IDLE.id === 5 && (IDLE.role === 1) !== back) return;
   const f = sstep(0.3, 0.95, k);   // hooves stay planted and the legs bend under the sinking body first, then tuck
-  for (let i = 0; i < 6; i++) L.ang[i] = lerp(L.ang[i], LIE_FK[i], f);
+  const pw = IDLE.id === 7 ? idRoll() * Math.sin(IDLE.t * 4.2 + (L.s > 0 ? 0 : 1.9)) : 0;   // thumb war: hooves paw the air
+  for (let i = 0; i < 6; i++) L.ang[i] = lerp(L.ang[i], LIE_FK[i] + (i === 2 ? 0.35 * pw : i === 3 ? -0.3 * pw : 0) - (i === 1 ? 0.25 * idRoll() : 0), f);
   L.phi *= 1 - f; L.glideW = 1 - f;
 }
 function pmIdleLeg(back, L) {
-  if (!IDLE.id || IDLE.w <= 0 || !L.stance || IDLE.id === 4) return null;
+  if (!IDLE.id || IDLE.w <= 0 || !L.stance || IDLE.id === 4 || onBack(IDLE.id)) return null;
   if (IDLE.id === 5) { if ((IDLE.role === 1) === back) return null; const k = idLie(); return { x: -0.13 * k, y: 0, k: 0, psi: 0 }; }   // Sit: tipping pulls the standing end's shoulders in toward the waist - its hooves follow, so the legs stay straight under them (like a dog's)
   const w = idW(), t = IDLE.t, s = IDLE.side, isA = (IDLE.role === 1) === back, ls = back ? -L.s : L.s;   // ls: its side in his frame
   if (IDLE.id === 1) {   // nuzzle: his near-side hoof paws now and then
@@ -4810,8 +4821,52 @@ function pmIdleLeg(back, L) {
   const r = sstep(0.8, 2.0, t) * (1 - sstep(5.2, 6.4, t)), lift = Math.sin(Math.PI * clamp((t - 0.8) / 1.2, 0, 1)) + Math.sin(Math.PI * clamp((t - 5.2) / 1.2, 0, 1));
   return { x: 0.32 * r * w, y: 0.1 * lift * w, k: 35 * D2R * lift * w, psi: 0 };
 }
+const _rlM = new THREE.Matrix4(), _rlP = new THREE.Matrix4(), _rlPi = new THREE.Matrix4(), _rlS = new V3(), _rlT = new V3(), _rlU = new V3();
+function idBasket() {   // a copy of the rider's apple basket (built on first use), loose in the world, set on his belly
+  if (IDLE.basket) return IDLE.basket;
+  if (!BASKET.g) buildBasket();
+  const g = new THREE.Group(), c = BASKET.g.clone(true); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.visible = true; g.add(c);
+  g.visible = false; scene.add(g); IDLE.basket = g;
+  IDLE.apple = new THREE.Mesh(appleGeometry(), new THREE.MeshStandardMaterial({ color: 0xb3201a, roughness: 0.38 })); IDLE.apple.castShadow = true; IDLE.apple.visible = false; scene.add(IDLE.apple);
+  return g;
+}
+function pmIdleRoll() {
+  const r = idRoll(), bk = onBack(IDLE.id);
+  if (IDLE.basket) IDLE.basket.visible = false; if (IDLE.apple) IDLE.apple.visible = false;
+  if (!bk || r <= 0 || !PM.on || !PM.built) return;
+  const s = IDLE.side, ang = s * Math.PI * r, b = PM.bones.body;
+  // R in horse space: about the long axis through the waist at ROLL_H; the clone (frame P = turned round about the waist) gets P^-1 R P
+  _rlM.makeTranslation(0, ROLL_H, 0).multiply(_rlP.makeRotationX(ang)).multiply(_rlPi.makeTranslation(0, -ROLL_H, 0));
+  B.body.updateMatrix(); B.body.matrix.premultiply(_rlM); B.body.matrix.decompose(B.body.position, B.body.quaternion, _rlS);
+  _rlP.makeRotationY(Math.PI).setPosition(2 * PM.W, 0, 0); _rlPi.copy(_rlP).invert();
+  b.updateMatrix(); b.matrix.premultiply(_rlP).premultiply(_rlM).premultiply(_rlPi); b.matrix.decompose(b.position, b.quaternion, _rlS);
+  horse.updateMatrixWorld(true); PM.list[0].parent.updateMatrixWorld(true);
+  if (!idMouths()) return;
+  const t = IDLE.t, w = sstep(0.85, 1, r), pb = PM.bones;
+  // the belly faces up now: its top is about ROLL_H * 2 - 0.13 (the belly was 0.13 above the ground lying down)
+  // the basket on the belly toward side s, where both heads can reach (measured: the upturned belly's top is about ROLL_H + 0.22)
+  const top = horse.localToWorld(_rlT.set(PM.W, ROLL_H + 0.2, s * 0.32));
+  if (IDLE.id === 6) {   // Apple basket: the heads take turns dipping into it - an apple, a crunch, chewing
+    const g = idBasket(); g.visible = w > 0.5; g.position.copy(top); g.quaternion.setFromAxisAngle(YA, state.yaw); g.rotateX(s * 0.35); g.scale.setScalar(sstep(0.5, 1, w));
+    const cyc = 3.2, n = Math.floor(Math.max(0, t - 5) / cyc), u = Math.max(0, t - 5) / cyc - n, who = n % 2 ? pb : B, mouth = who === B ? IDLE.mB : IDLE.mC;
+    const reach = t > 5 && !IDLE.out ? Math.sin(Math.PI * clamp(u / 0.55, 0, 1)) : 0;
+    for (const [Bn, m] of [[B, IDLE.mB], [pb, IDLE.mC]]) {   // both wait beside the basket; the eater dips in
+      const tgt = horse.localToWorld(_rlU.set(PM.W + (Bn === B ? 0.32 : -0.32), ROLL_H + 0.3, s * 0.72)).lerp(_rlT.clone().add(new V3(0, 0.1, 0)), Bn === who ? reach : 0);
+      idHeadIK(Bn, m, tgt.clone(), w, [0.7, 0.6, 0.6, 0.5]);
+    }
+    if (u > 0.42 && u < 0.62 && t > 5) { IDLE.apple.visible = true; mouth.getWorldPosition(IDLE.apple.position); }   // the apple in the mouth on the way out
+    if (t > 5 && n !== IDLE.bite && u > 0.62) { IDLE.bite = n; if (typeof crunch === 'function') { crunch(0.6, 0.1); setTimeout(() => crunch(0.45, 0.15), 120); } }
+    if (u > 0.62) { who.head.rotation.z += 0.05 * Math.sin(t * 15) * w; who.head.updateMatrixWorld(true); }   // chewing
+  } else {   // Snout thumb war: the noses meet beside his waist and push, circle, pin
+    const p = 0.07 * Math.sin(t * 2.3) + 0.03 * Math.sin(t * 5.7), y = ROLL_H + 0.32 + 0.08 * Math.sin(t * 3.1), z = s * (0.74 + 0.04 * Math.sin(t * 4.4));
+    idHeadIK(B, IDLE.mB, horse.localToWorld(_rlU.set(PM.W + 0.06 + p, y, z)).clone(), w, [0.8, 0.7, 0.7, 0.5]);
+    idHeadIK(pb, IDLE.mC, horse.localToWorld(_rlU.set(PM.W - 0.06 + p, y, z)).clone(), w, [0.8, 0.7, 0.7, 0.5]);
+    B.head.rotation.x += 0.25 * w * Math.sin(t * 3.1); pb.head.rotation.x -= 0.25 * w * Math.sin(t * 3.1 + 0.4);
+    B.neck1.updateMatrixWorld(true); pb.neck1.updateMatrixWorld(true);
+  }
+}
 function pmIdleWire() {
-  for (let i = 1; i <= 5; i++) { const b = document.getElementById('pmIdle' + i); if (b) b.addEventListener('click', () => { if (IDLE.id === i && !IDLE.out) IDLE.out = true; else pmIdleStart(i); pmIdleUI(); }); }
+  for (let i = 1; i <= 7; i++) { const b = document.getElementById('pmIdle' + i); if (b) b.addEventListener('click', () => { if (IDLE.id === i && !IDLE.out) IDLE.out = true; else pmIdleStart(i); pmIdleUI(); }); }
   const a = document.getElementById('pmIdleAuto'); if (a) a.addEventListener('click', () => { IDLE.auto = !IDLE.auto; a.classList.toggle('on', IDLE.auto); IDLE.still = 0; });
 }
 function pmUpdate(dt) {
@@ -4987,6 +5042,7 @@ function pmUpdate(dt) {
     applyLeg(L, PM.qi); pmShrLeg(L);
   }
   PM.list[0].parent.updateMatrixWorld(true);
+  pmIdleRoll();   // 1.8.39-Anim: on his back - both halves rolled over, after their legs are solved
 }
 
 /* ───────────────────────────── long horse (body sections) ───────────────────────────── */

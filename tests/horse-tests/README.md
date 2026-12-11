@@ -257,3 +257,5 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
 - duffle1.js - 🍎 Snack: Apple / Empty / Golden light each run to the end without errors; gets off, saddle off and back exactly,
   flaps open and hidden again, one apple out (Apple, Golden), the mouth reaches his hand, the flashlight's light comes on.
   Screenshots /tmp/duf_*.png (SHOTS=0 to skip). `node duffle1.js [apple|empty|golden]`. ~16 min for all three (~6 min each).
+- anim2.js - on his back: Apple basket and Thumb war roll him over (both halves upside down), basket on the belly, an apple
+  in a mouth, thumb-war noses come in, rolls back and gets up. ~5 min.

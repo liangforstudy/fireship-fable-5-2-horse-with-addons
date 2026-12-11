@@ -914,7 +914,13 @@ Pushmi idles + Random idles, a rider added (saddle on) blocks them, short only; 
 LIE_FK) while he sinks onto his belly (PM.sink += PM_LEGIN_D); the legs stay planted and bend first, then tuck; rests
 ~15 s with his heads low, then gets up (also when moved). **Sit** FIRST PASS (user, 2026-12-11: "the arms can act like back legs"):
 one end folds its front legs under like a dog's hind legs and sits, the other stands on straight legs (its hooves follow
-the shoulders in as he tips, ~30 deg about the waist), heads set against the tip. Next: lying on their backs (5 apple basket, 6 snout thumb war) from this pose. Short-pushmi adaptations of the sketch:
+the shoulders in as he tips, ~30 deg about the waist), heads set against the tip. **On his back** FIRST PASS: Apple basket (5) and Snout thumb war (6) - he lies down, then rolls
+over (both halves together about the long axis through the waist, ROLL_H 0.4 m up, after their legs are solved, so the
+join stays closed; folded legs in the air). The heads can't reach the middle of his belly (short pushmi: heads ~2.6 m
+apart), so both necks curl round to one side, like Nuzzle: the basket sits on the belly toward that side and the heads
+take turns dipping in (apple in the mouth, crunch, chew); in the thumb war the noses push and circle beside his waist
+while his hooves paw the air. Open: the thumb-war noses still end ~1.3 m apart (they come in, but don't touch) - ideas:
+squeeze the waist in while on his back, or let the front legs (arms) meet instead; the basket is a copy of the rider's. Short-pushmi adaptations of the sketch:
 the two ends face away from each other, so Nuzzle = both necks curl round to one side and the noses meet beside the
 waist (the "face cup"), and the front legs can't reach the other face. **Split (user, 2026-12-11):** A, the Dev buttons
 / timer, the lying base pose and 5 + 6 now, before the rewrite; 4 (wall, needs a bendy spine at the join) and saddle
