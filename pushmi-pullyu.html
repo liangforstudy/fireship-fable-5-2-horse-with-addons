@@ -54,21 +54,17 @@
   .slide input { width: 100%; accent-color: #fff; }
   .slide output { text-align: right; font-variant-numeric: tabular-nums; }
   /* 1.8.22-Pushmi: Dev > Pushmi transitions > odds bar graphs (drag a bar's height, or a handle between two bars) */
-  .pmOdds { margin-top: 10px; }
-  .pmOdds h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; opacity: .85; }
-  .pmOdds .bars { display: flex; align-items: stretch; height: 120px; touch-action: none; user-select: none; -webkit-user-select: none; }
-  .pmOdds .bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; cursor: ns-resize; min-width: 0; }
-  .pmOdds .bar b { display: block; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; margin-bottom: 2px; }
-  .pmOdds .bar i { display: block; background: rgba(255,255,255,.75); border-radius: 4px 4px 0 0; min-height: 2px; }
-  .pmOdds .bar.drag i { background: rgba(255,190,70,.95); }
-  .pmOdds .gap { width: 22px; flex: none; position: relative; cursor: ew-resize; }
-  .pmOdds .gap::before { content: ''; position: absolute; left: 10px; top: 8px; bottom: 0; width: 2px; background: rgba(255,255,255,.18); }
-  .pmOdds .gap span { position: absolute; left: 1px; right: 1px; bottom: 34px; height: 30px; border-radius: 8px; background: rgba(255,255,255,.22);
-    display: flex; align-items: center; justify-content: center; font-size: 11px; }
-  .pmOdds .gap.drag span { background: rgba(255,190,70,.9); color: #1b1305; }
-  .pmOdds .names { display: flex; border-top: 1px solid rgba(255,255,255,.3); }
-  .pmOdds .names span { flex: 1; text-align: center; font-size: 11px; padding-top: 3px; opacity: .8; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pmOdds .names em { width: 22px; flex: none; }
+  /* 1.8.38-Pushmi: Dev > Pushmi transitions > odds as partition bars (drag the line between two slices; tap a slice to type) */
+  .pbarH { margin: 10px 0 2px; font-size: 12px; font-weight: 600; opacity: .85; }
+  .pbar { position: relative; height: 36px; display: flex; border-radius: 8px; margin: 6px 0 2px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .pbar .seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; color: #15120c; min-width: 0; cursor: pointer; }
+  .pbar .seg.first { border-radius: 8px 0 0 8px; } .pbar .seg.last { border-radius: 0 8px 8px 0; }
+  .pbar .hd { position: absolute; top: -6px; bottom: -6px; width: 28px; margin-left: -14px; cursor: ew-resize; z-index: 2; }
+  .pbar .hd::before { content: ''; position: absolute; left: 13px; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+  .pbar .hd.drag::before { background: rgb(255,190,70); }
+  .pmRingM { display: grid; grid-template-columns: 3.4em 1fr; align-items: center; column-gap: 8px; }
+  .pmRingM > span { font-size: 12px; opacity: .85; }
+  .pbarEdit input { width: 4.5em; font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.25); color: inherit; }
   /* background-loading toast */
   #toast { position: fixed; left: 50%; top: 12px; z-index: 8; min-width: 200px; max-width: calc(100vw - 32px); padding: 9px 14px 10px; border-radius: 12px;
     transform: translate(-50%, -160%); transition: transform .3s cubic-bezier(.32,.72,0,1); pointer-events: none; font-weight: 600; }
@@ -363,13 +359,15 @@ document.addEventListener('pointerdown', e => {
     </div>
     <div class="devSub">
     <h3>Pushmi transitions</h3>
-    <div class="row"><span>Turn on / off</span><button id="pmxWipe" data-grey="pmxWipe">Ring</button><button id="pmxRear" data-grey="pmxOk">Camera</button><button id="pmxSpread" data-grey="pmxSpread">Magic</button><button id="pmxPinch" data-grey="pmxPinch">Pop</button></div>
+    <div class="row"><span>Turn on / off</span><button id="pmxWipe" data-grey="pmxWipe">Ring out</button><button id="pmxWipeIn" data-grey="pmxWipe">Ring in</button><button id="pmxRear" data-grey="pmxOk">Camera</button><button id="pmxSpread" data-grey="pmxSpread">Magic</button><button id="pmxPinch" data-grey="pmxPinch">Pop</button></div>
     <div class="row"><span>Ring skin</span><button class="pill on" data-ringskin="glow">Glow</button><button class="pill" data-ringskin="gold">Gold</button></div>
     <div class="row"><span>Pushmi-pullyu button</span><button class="pill on" data-pmpick="odds">Random (odds)</button><button class="pill" data-pmpick="last">Last pressed</button></div>
-    <div class="pmOdds" id="pmOdds12"></div>
-    <div class="pmOdds" id="pmOdds21"></div>
+    <div class="pbarH">1 → 2 (one head to two)</div><div id="pmOdds12"></div>
+    <div class="pbarH">2 → 1 (two heads to one)</div><div id="pmOdds21"></div>
+    <div class="pbarH">Ring look (splits Ring's share)</div>
+    <div class="pmRingM"><span>1 → 2</span><div><div id="pmRing12"></div></div><span>2 → 1</span><div><div id="pmRing21"></div></div></div>
     <div class="row"><span>Odds</span><button id="pmOddsReset">Reset</button></div>
-    <p class="hint">Odds (pushmi-pullyu.html 1.8.22, user 2026-12-10): how often the Pushmi-pullyu button picks each transition, one graph for one head to two (1 → 2) and one for two heads to one (2 → 1). Drag a bar up or down to set it (the others share what's left, keeping their sizes to each other); drag a handle between two bars left or right to move odds between just those two (toward a bar takes from it). Always adds up to 100%. When you let go the bars sort themselves: most often on the left, least on the right. Reset: Camera 10%, Ring / Pop (Squeeze) / Magic share the other 90% (30% each). Remembered on this device. Where the picked one can't run (body sections: Ring, Magic and Pop / Squeeze) it uses the old Poof cloud, as before. Last pressed: the button uses the transition whose Dev button you pressed last (marked), as before.</p>
+    <p class="hint">Odds (user, 2026-12-10; partition bars 1.8.38, 2026-12-11): how often the Pushmi-pullyu button picks each transition, one bar for one head to two (1 → 2) and one for two heads to one (2 → 1). Drag the white line between two slices to move odds between just those two; tap a slice to type an exact % (the others share what's left, keeping their sizes to each other). Always adds up to 100%. Ring look splits Ring's slice for each direction: Out (the ring grows at his waist and slides out while he kicks) or In (it pops in at the far end and slides in while he rears) - both now work either way, 1 → 2 and 2 → 1. Reset: Camera 10%, Ring / Pop (Squeeze) / Magic 30% each, Ring Out / In 50 / 50. Remembered on this device. Where the picked one can't run (body sections: Ring, Magic and Pop / Squeeze) it uses the old Poof cloud. Last pressed: the button uses the transition whose Dev button you pressed last (marked).</p>
     <div class="row"><span>Camera on 180</span><button class="pill on" data-pmcam="auto">Stay / fly / jump</button><button class="pill" data-pmcam="snap">Snap (old)</button></div>
     <p class="hint">Camera on 180 (pushmi-pullyu.html, user 2026-12-10): what the camera does when the other head takes the lead. Stay / fly / jump: with no body sections it stays on the end it was on; with 1 to 11 sections it flies over to the new leading head (same angle, pulling back a little half way); with 12 or more it cuts straight to him. Snap (old): it jumps with him to the other end, as before, to compare.</p>
     <div class="slide"><label for="pmxSpn">Magic puffs</label><input id="pmxSpn" type="range" min="150" max="3000" step="50" value="900"><output id="pmxSpnV">900</output></div>
@@ -490,7 +488,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.37-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal, balanced kick, ring pops open)</div>
+  <div id="ver">Version 1.8.38-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal, balanced kick, ring pops open, Ring out / in both ways, odds partition bars)</div>
 </div>
 
 <script type="module">
@@ -3542,9 +3540,14 @@ function pmxEnd() {
   PMX.cam.w = 0; PMX.style = ''; refreshAvail();
   REC.pmxEnd = true;   // 1.8.16-Recorder: the recorder keeps the frame it ended in
 }
+// 1.8.38-Pushmi (user, 2026-12-11): Ring's two looks work both ways. Out = grows at his waist, slides out while he
+// kicks (was on only); In = pops in at the far end, slides in while he rears (was off only). Which half the cut keeps on
+// which side of the ring is what flips (PMX.ringSwap: the back head beyond the ring instead of between it and the waist).
 function pmxRingStart(on) {
+  const look = PMX.ringNext || (on ? 'out' : 'in'); PMX.ringNext = null;
+  PMX.ringOut = look === 'out'; PMX.ringSwap = PMX.ringOut !== on;
   if (on) pmSet(true); else whinny();   // off: the back head rears up
-  PMX.measure = true; PMX.off = on ? 0 : 1e3; PMX.k = 0; PMX.thumped = false; PMX.ringOn = true; pmxRingLook(PMX.ringSkin);
+  PMX.measure = true; PMX.off = PMX.ringOut ? 0 : 1e3; PMX.k = 0; PMX.thumped = false; PMX.ringOn = true; pmxRingLook(PMX.ringSkin);
   PMX.loin0 = { p: B.loin.position.clone(), rx: B.loin.rotation.x }; pmxRing();   // measured on its first frame, once the back head is placed
 }
 function pmxRingEnd() {
@@ -3577,8 +3580,9 @@ function pmxPlanes() {
   PM.uA.uPmAll.value = PM.uB.uPmAll.value = on ? 1 : 0;
   if (!on) { PM.uA.uPmClip2.value.set(0, 0, 0, -1); PM.uB.uPmClip2.value.set(0, 0, 0, -1); PM.uA.uPmAnd.value = PM.uB.uPmAnd.value = 0; return; }
   const n = PMX.nT, d = n.dot(PMX.p0) - PMX.off;   // the ring's plane, square to his hinged-up back: n.x = d (n points forward)
-  PM.uA.uPmClip2.value.set(-n.x, -n.y, -n.z, d); PM.uA.uPmAnd.value = 0;
-  PM.uB.uPmClip2.value.set(n.x, n.y, n.z, -d); PM.uB.uPmAnd.value = 1;
+  const sw = PMX.ringSwap ? -1 : 1;   // 1.8.38: swapped - his part on the waist side of the ring, the back head's beyond it
+  PM.uA.uPmClip2.value.set(-n.x * sw, -n.y * sw, -n.z * sw, d * sw); PM.uA.uPmAnd.value = 0;
+  PM.uB.uPmClip2.value.set(n.x * sw, n.y * sw, n.z * sw, -d * sw); PM.uB.uPmAnd.value = 1;
 }
 function pmxUpdate(dt) {
   nkUpdate(dt);   // Dev > Neck squeeze / stretch
@@ -3592,19 +3596,19 @@ function pmxUpdate(dt) {
 }
 function pmxRingUpdate(dt) {
     if (!PM.on) { PMX.dir = -1; pmxEnd(); return; }   // turned off some other way mid-way
-    const t = PMX.t, on = PMX.dir > 0, T = on ? PMX_ON : PMX_OFF, st = a => sstep(a[0], a[1], t);
+    const t = PMX.t, on = PMX.dir > 0, out = PMX.ringOut, T = out ? PMX_ON : PMX_OFF, st = a => sstep(a[0], a[1], t);   // out: the look (1.8.38), on: the direction
     PM.rA = 0; pmPlanes(false); PMX.p0.copy(PM.pW); PMX.hinge.copy(PM.pW);   // the waist, level, before anything moves this frame
     PMX.nL.set(1, 0, 0).transformDirection(horse.matrixWorld); PMX.nL.y = 0; PMX.nL.normalize(); PMX.nT.copy(PMX.nL);
     if (PMX.measure) { PMX.measure = false; pmxNeck(1, true); pmxMeasure(); if (!on) pmxNeck(-1, true); }
     // the back head's neck: on - out of the ring stretched out level, lifts slowly once the ring is past its base;
     // off - lowers level while it rears, before the ring comes
-    if (on) { if (PMX.off > PMX.sh + 0.3) PMX.up = Math.min(1, PMX.up + dt / PMX_NECK_UP);
+    if (on) { if (out ? PMX.off > PMX.sh + 0.3 : PMX.off < PMX.sh - 0.1 || t >= T.slide[1]) PMX.up = Math.min(1, PMX.up + dt / PMX_NECK_UP);   // once the ring is past its neck's base
       const u = PMX.up; PMX.nw = 1 - u * u * u * (u * (u * 6 - 15) + 10); }   // smootherstep: no jerk at either end
-    else PMX.nw = st(T.neck);
+    else PMX.nw = st(T.neck || [0, 0.35]);   // lowers level before the ring reaches it
     pmxNeck(PMX.nw);
-    const kw = on ? st(T.up) * (1 - st(T.land)) : st(T.rear) * (1 - st(T.land));   // 0..1: kicked / reared
-    PMX.k = kw * (on ? PMX_KICK : PMX_REARK);
-    PMX.off = PMX.offMax * (on ? st(T.slide) : 1 - st(T.slide));
+    const kw = out ? st(T.up) * (1 - st(T.land)) : st(T.rear) * (1 - st(T.land));   // 0..1: kicked / reared
+    PMX.k = kw * (out ? PMX_KICK : PMX_REARK);
+    PMX.off = PMX.offMax * (out ? st(T.slide) : 1 - st(T.slide));
     pmxHinge(PMX.k);
     PMX.nT.copy(PMX.nL).applyAxisAngle(_pmxA, -PMX.k);   // (user, 2026-12-10: the ring tilts to sit square to his backbone)
     PM.rA = -PMX.k / 2; pmPlanes(false);   // the waist cut mitred halfway, so the hinge stays closed
@@ -3615,16 +3619,16 @@ function pmxRingUpdate(dt) {
     const R = pmxRing(), k = PMX.k, r = 0.62;
     // grows out from under the skin (on) / shrinks back (end of off). 1.8.37-Pushmi (user, 2026-12-11: off, it faded in out
     // of thin air): off, it starts tiny and pops open with a little overshoot bounce before it takes the horse in
-    const pop = on ? 1 : pmxPopOut(THREE.MathUtils.clamp((t - T.show[0]) / (T.show[1] + 0.1 - T.show[0]), 0, 1));
-    const g = on ? 0.08 + 0.92 * st(T.grow) : (0.06 + 0.94 * pop) * (1 - 0.92 * st(T.shrink));
+    const pop = out ? 1 : pmxPopOut(THREE.MathUtils.clamp((t - T.show[0]) / (T.show[1] + 0.1 - T.show[0]), 0, 1));
+    const g = out ? 0.08 + 0.92 * st(T.grow) : (0.06 + 0.94 * pop) * (1 - 0.92 * st(T.shrink));
     // square to his back: on the hinged-up line PMX.off behind the waist, 0.22 m below the waist point (high on his back)
     R.visible = true; R.position.copy(PMX.nL).multiplyScalar(-PMX.off); R.position.y = -0.22; R.position.applyAxisAngle(_pmxA, -k).add(PMX.p0);
     R.position.y = Math.max(R.position.y, 0.15 + r * g * Math.cos(k));   // never in the grass
     R.quaternion.setFromUnitVectors(_pmxZ, PMX.nT); R.scale.setScalar(r * g);
-    pmxRingFade((on ? st(T.grow) : sstep(T.show[0], T.show[0] + 0.1, t)) * (1 - st(T.fade)));   // off: shows at once, tiny (the pop does the rest)
+    pmxRingFade((out ? st(T.grow) : sstep(T.show[0], T.show[0] + 0.1, t)) * (1 - st(T.fade)));   // off: shows at once, tiny (the pop does the rest)
     pmxPortal(R);
     if (!PMX.thumped && t >= T.thump) { PMX.thumped = true; hoofSound(1); setTimeout(() => hoofSound(0.9), 70); }   // landing
-    if (on ? t >= T.land[1] + 0.05 && PMX.up >= 1 : t >= T.end) pmxEnd();   // on: waits for the neck to finish lifting
+    if ((out ? t >= T.land[1] + 0.05 : t >= T.end) && (!on || PMX.up >= 1)) pmxEnd();   // 1 -> 2: waits for the neck to finish lifting
 }
 function pmxPoofUpdate(dt) {
     if (!PMX.swapped && PMX.t >= PMX_POOF_SWAP) { PMX.swapped = true; pmSet(PMX.dir > 0); }
@@ -4029,39 +4033,49 @@ const PMX_T = {
 };
 // The Pushmi-pullyu button uses a transition too (user, 2026-12-10): Ring by default; pressing a transition's Dev button
 // makes it the button's transition (marked on). Where it can't run it uses its fallback (Poof), then an instant swap.
-PMX.def = 'wipe';
-function pmxSetDef(s) { PMX.def = s; for (const k in PMX_T) if (PMX_T[k].btn) document.getElementById(PMX_T[k].btn).classList.toggle('on', PMX.pick === 'last' && k === s); }
+PMX.def = 'wipe'; PMX.defLook = 'out';
+function pmxSetDef(s, look) { PMX.def = s; if (look) PMX.defLook = look;
+  for (const k in PMX_T) if (PMX_T[k].btn) document.getElementById(PMX_T[k].btn).classList.toggle('on', PMX.pick === 'last' && k === s && (k !== 'wipe' || PMX.defLook === 'out'));
+  document.getElementById('pmxWipeIn').classList.toggle('on', PMX.pick === 'last' && s === 'wipe' && PMX.defLook === 'in'); }
 function pmxToggle() {   // the Pushmi-pullyu button
   if (PMX.style || PMX.preparing) return;
   const d = PMX.pick === 'odds' ? pmxOddsPick(!PM.on) : PMX.def;   // 1.8.22-Pushmi: random by the odds graphs (Dev)
+  if (d === 'wipe') PMX.ringNext = PMX.pick === 'odds' ? pmxRingPick(!PM.on) : PMX.defLook;   // 1.8.38: Ring's look
   const T = PMX_T[d], s = T.avail() || !T.fallback ? d : T.fallback;
   if (AVAIL.pmxOk()) pmxStart(s); else pmSet(!PM.on);
 }
 for (const [s, T] of Object.entries(PMX_T)) if (T.btn)
-  document.getElementById(T.btn).addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio(); pmxSetDef(s); pmxStart(s); });
-// ----- Odds (1.8.22-Pushmi, user 2026-12-10): how often the Pushmi-pullyu button picks each transition, 1 -> 2 and 2 -> 1 -----
-// Two bar graphs in Dev > Pushmi transitions. Whole percents, always 100. Drag a bar = set it, the others share the rest in
-// proportion; drag the handle between two bars = move odds between those two. Sorted most-often-left on letting go.
+  document.getElementById(T.btn).addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio();
+    if (s === 'wipe') { PMX.ringNext = 'out'; pmxSetDef(s, 'out'); } else pmxSetDef(s); pmxStart(s); });
+document.getElementById('pmxWipeIn').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio(); PMX.ringNext = 'in'; pmxSetDef('wipe', 'in'); pmxStart('wipe'); });
+// ----- Odds (1.8.22-Pushmi, user 2026-12-10; partition bars 1.8.38, 2026-12-11): how often the Pushmi-pullyu button
+// picks each transition, 1 -> 2 and 2 -> 1, plus Ring's look (Out / In) per direction. Whole percents, always 100. One
+// partition bar per direction (fixed order Ring, Pop / Squeeze, Magic, Camera): drag the line between two slices to move
+// odds between just those two; tap a slice to type an exact % (the others share the rest in proportion).
 PMX.pick = 'odds';
-const PMX_ODDS_DEF = { rear: 10, wipe: 30, pinch: 30, spread: 30 };   // Camera 10%, the rest share 90% equally (user)
-const PMX_ODDS = { on: null, off: null }, PMX_ODDS_KEY = 'horseTurnsPmxOdds';
+const PMX_ODDS_KEYS = ['wipe', 'pinch', 'spread', 'rear'];
+const PMX_ODDS_DEF = { wipe: 30, pinch: 30, spread: 30, rear: 10 };   // Camera 10%, the rest share 90% equally (user)
+const PMX_ODDS_COL = ['#f3d27a', '#9fd3ff', '#c9a6ff', '#9ee6a8'], PMX_LOOK_COL = ['#f3d27a', '#d9a441'];
+const PMX_ODDS = { on: null, off: null }, PMX_RING = { on: null, off: null }, PMX_ODDS_KEY = 'horseTurnsPmxOdds';
 const pmxOddsName = (k, on) => k === 'pinch' ? (on ? 'Pop' : 'Squeeze') : PMX_T[k].name;
-function pmxOddsSorted(o) { return Object.keys(o).sort((a, b) => o[b] - o[a] || Object.keys(PMX_ODDS_DEF).indexOf(a) - Object.keys(PMX_ODDS_DEF).indexOf(b)); }
+const pmxSum100 = (g, keys) => !!g && keys.every(k => Number.isInteger(g[k]) && g[k] >= 0) && keys.reduce((a, k) => a + g[k], 0) === 100;
 function pmxOddsLoad() {
   let j = null; try { j = JSON.parse(localStorage.getItem(PMX_ODDS_KEY)); } catch (e) {}
   for (const d of ['on', 'off']) {
-    const o = Object.assign({}, PMX_ODDS_DEF), g = j && j[d];
-    if (g && Object.keys(PMX_ODDS_DEF).every(k => Number.isInteger(g[k]) && g[k] >= 0) && Object.values(g).reduce((a, b) => a + b, 0) === 100) Object.assign(o, g);
-    PMX_ODDS[d] = { o, order: pmxOddsSorted(o) };
+    const src = pmxSum100(j && j[d], PMX_ODDS_KEYS) ? j[d] : PMX_ODDS_DEF, o = {};
+    for (const k of PMX_ODDS_KEYS) o[k] = src[k];
+    PMX_ODDS[d] = { o };
+    const r = j && j['ring_' + d]; PMX_RING[d] = { o: pmxSum100(r, ['out', 'in']) ? { out: r.out, in: r.in } : { out: 50, in: 50 } };
   }
 }
-function pmxOddsSave() { try { localStorage.setItem(PMX_ODDS_KEY, JSON.stringify({ on: PMX_ODDS.on.o, off: PMX_ODDS.off.o })); } catch (e) {} }
+function pmxOddsSave() { try { localStorage.setItem(PMX_ODDS_KEY, JSON.stringify({ on: PMX_ODDS.on.o, off: PMX_ODDS.off.o, ring_on: PMX_RING.on.o, ring_off: PMX_RING.off.o })); } catch (e) {} }
 function pmxOddsPick(on) {
   const o = PMX_ODDS[on ? 'on' : 'off'].o; let r = Math.random() * 100;
-  for (const k of Object.keys(o)) { if (o[k] <= 0) continue; r -= o[k]; if (r < 0) return k; }
+  for (const k of PMX_ODDS_KEYS) { if (o[k] <= 0) continue; r -= o[k]; if (r < 0) return k; }
   return 'rear';
 }
-function pmxOddsSet(o, k, v) {   // bar k to v%; the others share 100 - v keeping their sizes to each other (whole percents, largest remainder)
+function pmxRingPick(on) { return Math.random() * 100 < PMX_RING[on ? 'on' : 'off'].o.out ? 'out' : 'in'; }
+function pmxOddsSet(o, k, v) {   // slice k to v%; the others share 100 - v keeping their sizes to each other (whole percents, largest remainder)
   v = clamp(Math.round(v), 0, 100); const rest = Object.keys(o).filter(x => x !== k);
   const old = rest.reduce((a, x) => a + o[x], 0), left = 100 - v;
   const raw = rest.map(x => old > 0 ? o[x] * left / old : left / rest.length), fl = raw.map(Math.floor);
@@ -4069,46 +4083,55 @@ function pmxOddsSet(o, k, v) {   // bar k to v%; the others share 100 - v keepin
   raw.map((r, i) => [r - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (extra > 0) { fl[i]++; extra--; } });
   o[k] = v; rest.forEach((x, i) => { o[x] = fl[i]; });
 }
-function pmxOddsBuild(d) {
-  const el = document.getElementById(d === 'on' ? 'pmOdds12' : 'pmOdds21'), on = d === 'on', S = PMX_ODDS[d];
-  el.innerHTML = `<h4>${on ? '1 → 2 (one head to two)' : '2 → 1 (two heads to one)'}</h4><div class="bars"></div><div class="names"></div>`;
-  const bars = el.querySelector('.bars'), names = el.querySelector('.names');
+// a partition bar: S.o holds the slices (keys in order), name(k) their labels, col their colours
+function pmxPbar(el, S, keys, name, col) {
+  el.classList.add('pbar');
+  const ed = document.createElement('div'); ed.className = 'row pbarEdit'; ed.style.display = 'none'; el.after(ed);   // (.row's display beats [hidden])
   const draw = () => {
-    bars.innerHTML = ''; names.innerHTML = '';
-    S.order.forEach((k, i) => {
-      if (i) { const g = document.createElement('div'); g.className = 'gap'; g.dataset.a = S.order[i - 1]; g.dataset.b = k; g.innerHTML = '<span>⇆</span>'; bars.append(g);
-        names.append(document.createElement('em')); }
-      const b = document.createElement('div'); b.className = 'bar'; b.dataset.k = k;
-      b.innerHTML = `<b>${S.o[k]}%</b><i style="height:${S.o[k] * 0.86}px"></i>`; bars.append(b);   // 100% = 86 px (the bars area is 120 px, the label on top)
-      const n = document.createElement('span'); n.textContent = pmxOddsName(k, on); names.append(n);
-    });
+    el.innerHTML = ''; let acc = 0;
+    keys.forEach((k, i) => { const v = S.o[k], g = document.createElement('div'); g.className = 'seg' + (i === 0 ? ' first' : '') + (i === keys.length - 1 ? ' last' : '');
+      g.dataset.k = k; g.style.width = v + '%'; g.style.background = col[i];
+      g.textContent = v >= 14 ? name(k) + ' ' + v + '%' : v >= 5 ? String(v) : ''; g.title = name(k) + ' ' + v + '%'; el.append(g); });
+    keys.slice(0, -1).forEach((k, i) => { acc += S.o[k]; const h = document.createElement('div'); h.className = 'hd'; h.dataset.i = i; h.style.left = acc + '%'; el.append(h); });
   };
-  const upd = () => { for (const b of bars.querySelectorAll('.bar')) { const v = S.o[b.dataset.k]; b.firstChild.textContent = v + '%'; b.lastChild.style.height = v * 0.86 + 'px'; } };
+  const openEdit = k => {
+    ed.innerHTML = ''; ed.style.display = '';
+    const lab = document.createElement('span'); lab.textContent = name(k) + ' %';
+    const inp = document.createElement('input'); inp.type = 'number'; inp.min = 0; inp.max = 100; inp.step = 1; inp.value = S.o[k]; inp.inputMode = 'numeric';
+    const ok = document.createElement('button'); ok.className = 'pill'; ok.textContent = 'Set';
+    const no = document.createElement('button'); no.className = 'pill'; no.textContent = 'Cancel';
+    const apply = () => { const v = parseFloat(inp.value); if (isFinite(v)) { pmxOddsSet(S.o, k, v); pmxOddsSave(); draw(); } ed.style.display = 'none'; };
+    ok.addEventListener('click', apply); no.addEventListener('click', () => { ed.style.display = 'none'; });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') apply(); });
+    ed.append(lab, inp, ok, no); inp.focus(); inp.select();
+  };
   let drag = null;
-  bars.addEventListener('pointerdown', e => {
-    const g = e.target.closest('.gap'), b = e.target.closest('.bar'); if (!g && !b) return;
-    e.preventDefault(); bars.setPointerCapture(e.pointerId);
-    drag = g ? { g, x: e.clientX, a: S.o[g.dataset.a], b: S.o[g.dataset.b] } : { b };
-    (g || b).classList.add('drag'); move(e);
+  el.addEventListener('pointerdown', e => {
+    const h = e.target.closest('.hd'), g = e.target.closest('.seg');
+    if (h) { e.preventDefault(); el.setPointerCapture(e.pointerId); const i = +h.dataset.i;
+      const prev = keys.slice(0, i).reduce((a, k) => a + S.o[k], 0); drag = { i, prev, next: prev + S.o[keys[i]] + S.o[keys[i + 1]] }; h.classList.add('drag'); }
+    else if (g) drag = { tap: g.dataset.k, x: e.clientX, y: e.clientY };
   });
-  const move = e => {
+  el.addEventListener('pointermove', e => {
     if (!drag) return;
-    if (drag.g) {   // toward a bar takes from it: right = the right bar gives to the left one
-      const n = Math.round((e.clientX - drag.x) / 3), sum = drag.a + drag.b, a = clamp(drag.a + n, 0, sum);
-      S.o[drag.g.dataset.a] = a; S.o[drag.g.dataset.b] = sum - a;
-    } else {
-      const r = drag.b.getBoundingClientRect(); pmxOddsSet(S.o, drag.b.dataset.k, (r.bottom - e.clientY) / 0.86);
-    }
-    upd();
-  };
-  bars.addEventListener('pointermove', move);
-  const end = () => { if (!drag) return; drag = null; S.order = pmxOddsSorted(S.o); draw(); pmxOddsSave(); };
-  bars.addEventListener('pointerup', end); bars.addEventListener('pointercancel', end); bars.addEventListener('lostpointercapture', end);
+    if (drag.tap) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) drag = null; return; }
+    const r = el.getBoundingClientRect(), b = clamp(Math.round((e.clientX - r.left) / r.width * 100), drag.prev, drag.next);
+    S.o[keys[drag.i]] = b - drag.prev; S.o[keys[drag.i + 1]] = drag.next - b; draw();
+    const h = el.querySelector('.hd[data-i="' + drag.i + '"]'); if (h) h.classList.add('drag');
+  });
+  const end = e => { if (!drag) return; const d = drag; drag = null;
+    if (d.tap) { if (e.type === 'pointerup') openEdit(d.tap); return; }
+    draw(); pmxOddsSave(); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
   S.draw = draw; draw();
 }
-pmxOddsLoad(); pmxOddsBuild('on'); pmxOddsBuild('off');
+pmxOddsLoad();
+pmxPbar(document.getElementById('pmOdds12'), PMX_ODDS.on, PMX_ODDS_KEYS, k => pmxOddsName(k, true), PMX_ODDS_COL);
+pmxPbar(document.getElementById('pmOdds21'), PMX_ODDS.off, PMX_ODDS_KEYS, k => pmxOddsName(k, false), PMX_ODDS_COL);
+pmxPbar(document.getElementById('pmRing12'), PMX_RING.on, ['out', 'in'], k => k === 'out' ? 'Out' : 'In', PMX_LOOK_COL);
+pmxPbar(document.getElementById('pmRing21'), PMX_RING.off, ['out', 'in'], k => k === 'out' ? 'Out' : 'In', PMX_LOOK_COL);
 document.getElementById('pmOddsReset').addEventListener('click', () => {
-  for (const d of ['on', 'off']) { PMX_ODDS[d].o = Object.assign({}, PMX_ODDS_DEF); PMX_ODDS[d].order = pmxOddsSorted(PMX_ODDS[d].o); PMX_ODDS[d].draw(); }
+  for (const d of ['on', 'off']) { PMX_ODDS[d].o = Object.assign({}, PMX_ODDS_DEF); PMX_ODDS[d].draw(); PMX_RING[d].o = { out: 50, in: 50 }; PMX_RING[d].draw(); }
   pmxOddsSave();
 });
 document.querySelectorAll('[data-ringskin]').forEach(b => b.addEventListener('click', () => pmxRingSkin(b.dataset.ringskin, true)));
@@ -4117,7 +4140,7 @@ document.querySelectorAll('[data-pmpick]').forEach(b => b.addEventListener('clic
   document.querySelectorAll('[data-pmpick]').forEach(x => x.classList.toggle('on', x === b)); pmxSetDef(PMX.def); }));
 pmxSetDef('wipe');
 { const r = document.getElementById('pmxSpn'), v = document.getElementById('pmxSpnV'); r.addEventListener('input', () => { PMX.spn = +r.value; v.value = r.value; }); }
-window.pmx = { PMX_PIN, PMX_T, NK, SQB, sqUpdate, PMX, PMX_ODDS, oddsPick: pmxOddsPick, start: pmxStart, update: pmxUpdate, toggle: pmxToggle, setDef: pmxSetDef };
+window.pmx = { PMX_PIN, PMX_T, NK, SQB, sqUpdate, PMX, PMX_ODDS, PMX_RING, oddsPick: pmxOddsPick, ringPick: pmxRingPick, start: pmxStart, update: pmxUpdate, toggle: pmxToggle, setDef: pmxSetDef };
 // ===== end of Pushmi-pullyu transitions =====
 // the waist cut in a material's shader: drop the trunk on the far side of the plane (uPmClip: xyz normal, w constant,
 // world space), keep anything that is mostly leg. u: share the uniform of another material (depth for shadows)

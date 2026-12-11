@@ -875,6 +875,12 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
      off 0.6 s; off ends at 1.85 s, was 2.25). Not done: front legs bracing back under the chest.
    - Ring off pops in (user, 2026-12-11: it faded in out of thin air) DONE 1.8.37-Pushmi: it starts tiny and pops open
      with an overshoot bounce (to ~117%, settles by the slide; pmxPopOut).
+   - Ring out / in both ways (user, 2026-12-11) DONE 1.8.38-Pushmi: the Out look (grows at the waist, slides out, kick)
+     and the In look (pops in at the far end, slides in, rear) each run 1 -> 2 and 2 -> 1 (PMX.ringOut = look,
+     PMX.ringSwap = the cut keeps the back head beyond the ring instead of on the waist side). Dev buttons Ring out /
+     Ring in. Odds: partition bars per direction (drag the line between two slices; tap a slice to type) replace the
+     old bar graphs (user: too buggy), plus a 2x2 Ring look grid splitting Ring's share Out / In per direction.
+     pmreplay4 covers only the classic pairs (out 1 -> 2, in 2 -> 1).
    - Known stale test: tests/horse-tests/pmtrans1.js presses the old pmxPoof button (gone since Spread replaced it) and
      fails the same on main - needs updating to Ring / Magic / Pop / Camera.
    - Idea (user, 2026-12-11), not started, needs discussing: reuse the transitions to turn an animal into a DIFFERENT
