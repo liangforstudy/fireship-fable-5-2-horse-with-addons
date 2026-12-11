@@ -316,7 +316,8 @@ document.addEventListener('pointerdown', e => {
     <h2>Pushmi-pullyu</h2>
     <div class="row"><button id="pmBtn" class="pill" data-when="pmOk">Pushmi-pullyu</button></div>
     <p class="hint">A head at both ends. His back half is a second front facing the other way and walks backwards behind him.</p>
-    <p class="hint" data-why="pmOk">Not with the cart hitched (for now).</p>
+    <p class="hint" data-why="pmNoCart">Not with the cart hitched (for now).</p>
+    <p class="hint" data-why="pmStillOk">Pushmi-pullyu: stand still first - he can't grow a second head on the move (Dev > Pushmi transitions can).</p>
     <div class="row" data-when="pmOn"><div id="pmJog" class="jog" role="slider" aria-label="Squeeze or stretch" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="jogEnd">◀ closer</span><i></i><span class="jogEnd">apart ▶</span></div></div>
     <div class="row" data-when="pmOn"><button id="pmBack" class="pill on">Backing steps</button><button id="pmShort" class="pill" data-when="pmBack">Short steps</button></div>
     <p class="hint" data-when="pmOn">Backing steps (on): the back half steps like a horse backing up - low, fairly straight legs, toe down first, rolling back over the heel, diagonal pairs at walk and trot. Off: the old steps (the front legs' forward step played backwards), to compare. Short steps (off by default): shorter, quicker backing steps on their own beat; at canter and gallop a quick braced scramble (a horse can't canter backwards) - the planted hooves get dragged a little when he goes faster than it can step.</p>
@@ -533,7 +534,9 @@ const AVAIL = {
   springs: () => HAIR.on,                                              // Hair sliders
   brain: () => BRAIN.on,                                               // First step
   noPm: () => !PM.on,                                                 // 1.8.8-Pushmi: body sections / cart wait for P1b (long pushmi-pullyu, waist hitch)
-  pmOk: () => !CART.on,
+  pmOk: () => !CART.on && (PM.on || pmStill()),   // 1.8.39-Pushmi (user, 2026-12-11): no turning two-headed while moving (Dev > Pushmi transitions still can)
+  pmNoCart: () => !CART.on,
+  pmStillOk: () => PM.on || pmStill(),
   pmOn: () => PM.on,
   pmShortBody: () => PM.on && !LONG.n,                                // P6 Legs up first (short pushmi only)
   roomForRider: () => !(PM.on && PM.W > PM_KICK_W),                  // P6: squeezed too short for a saddle
@@ -3286,6 +3289,13 @@ function pmRingCutMat(o, u) {
 }
 // 1.8.39-Pushmi: things that only visit the back end (saddle + rider, basket, bit rings, apple mouth - pmTack moves them
 // there when the rider sits that end) are not the back head's own parts: never ring-cut or hidden with them
+function pmFlipWait() {   // 1.8.39-Pushmi: the skid before a moving 180 is over - flip, then off again at his old gait
+  if (PM.flipResume == null) return;
+  if (!PM.on || !PM.built) { PM.flipResume = null; setBusy(document.getElementById('tU'), false); return; }
+  if (state.turnWait === 'slow' || state.v >= 0.3 || longBusy) return;
+  const g = PM.flipResume; PM.flipResume = null; pmFlip('180'); if (g > 0) setGait(g); setBusy(document.getElementById('tU'), false);
+}
+function pmStill() { return Math.abs(state.v) < 0.05 && state.turnTo === null && state.rear < 0; }
 function pmNotClone(o) { for (let a = o; a; a = a.parent) if (a === tack || a === BASKET.g || a === FEED.mouth || bitMk.includes(a)) return true; return false; }
 function pmxExtras() {   // the back head's mane, ears, eyes: not on the cut material, so shown when the ring reaches them
   if (!PMX.extras) { PMX.extras = [];
@@ -6933,6 +6943,7 @@ function updateHorse(dt) {
   if (oF > 0 || oH > 0) { poseTrunk(); horse.updateMatrixWorld(true); solveAllLegs(); }
   for (const u of hairU) { u.uTime.value = state.time; u.uWind.value = state.wind; u.uStrand.value = HAIR.on ? HAIR.strand : 0; u.uGust.value = HAIR.gust; }
   pmDecideTick();   // 1.8.39-Pushmi: before the rider is posed
+  pmFlipWait();
   updateTack(dt);
   if (!LONG.n) { pmUpdate(dt); pmReinsAfter(); }   // 1.8.8-Pushmi (with body sections: at the end of updateLong, after his hindquarters are placed); 1.8.23-Pushmi: reins redrawn once the back head is posed / after a lead flip
 }
@@ -7049,7 +7060,13 @@ const Q = Math.PI / 2, turnBtns = { '1': 'tL', '-1': 'tR', '2': 'tU', '3': 'tK' 
 // otherwise the nearest main direction that way).
 function turnBy(dir) {          // 1 = left 90, -1 = right 90, 2 = turn around
   if (state.rear >= 0 || state.pendingRear) return;
-  if (dir === 2 && PM.on) { pmFlip('180'); return; }   // 1.8.8-Pushmi P2 (user): 180 hands the lead to the other head
+  if (dir === 2 && PM.on) {   // 1.8.8-Pushmi P2 (user): 180 hands the lead to the other head
+    // 1.8.39-Pushmi (user, 2026-12-11): moving, he first skids to a stand (the 180's scrape, from whatever speed), then
+    // the other head takes the lead and he sets off again at the same gait the other way (pmFlipWait). Again = call it off.
+    if (PM.flipResume != null) { PM.flipResume = null; state.turnWait = false; setBusy(document.getElementById('tU'), false); return; }
+    if (state.v > 0.3 && !CART.on) { PM.flipResume = state.gait; startSlide(0); state.sliding = null; setGait(0); state.turnWait = 'slow'; setBusy(document.getElementById('tU'), true); return; }
+    pmFlip('180'); return;
+  }
   if (state.turnTo !== null && state.turnDir === dir && state.spookT < 0) { cancelTurn(); return; }   // press the lit button again to call the turn off
   if (CORNER.H) { const same = state.turnDir === dir; endCorner('cancel'); if (same) return; }   // 1.7.10-Long
   if (dir === 2 && cornerWanted()) { startCorner(false); return; }
@@ -7314,6 +7331,9 @@ const wireBtn = document.getElementById('wire'), soundBtn = document.getElementB
     scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) {   // (three caches programs by material settings, not shader text: add the switch to the key)
       if (!m._shapeK) { const k0 = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => k0() + (THREE.ShaderChunk.dithering_fragment === DF ? '' : '|shape'); m._shapeK = true; }
       m.needsUpdate = true; } });
+    // 1.8.39-Pushmi (user, 2026-12-11): recompiling every shader froze the page with no toast - show one until it's compiled
+    toast.show(on ? 'Hallucinating in rainbow…' : 'Washing the rainbow off…', null);
+    nextFrame().then(() => renderer.compileAsync(scene, camera)).catch(() => {}).then(() => toast.hide());
   });
 }
 let xray = false, boneLines = null;

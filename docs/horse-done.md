@@ -1522,3 +1522,9 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   now pmNotClone() skips the tack, basket, bit rings and apple mouth. The hop moved before updateTack (pmDecideTick) so he
   is posed on the end he's on; the basket now goes to the rider's end too (pmTack). Pressing Let the rider decide! cancels
   apple feeding at once (endFeed, arm and head snap back). Checked with desktop Playwright screenshots (6 frames).
+- **Pushmi 180 skid, no transform on the move, Shape view toast** (pushmi-pullyu.html 1.8.39-Pushmi, 2026-12-11, user):
+  pressing 180 while moving skids to a stand with the 180's scrape (from any speed), then the other head takes the lead
+  and he sets off again at his old gait (pmFlipWait; press again during the skid to call it off). The Pushmi-pullyu
+  button can't turn him two-headed while he moves (rule pmOk + hint pmStillOk); Dev > Pushmi transitions still can.
+  Shape view shows a loading toast ("Hallucinating in rainbow…") while every shader recompiles. Checked headless: skid
+  12 -> 0 m/s with skid 1.0, then flip and gallop resume.
