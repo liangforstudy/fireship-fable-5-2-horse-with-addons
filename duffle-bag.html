@@ -3047,7 +3047,7 @@ DUF = { on: false, stage: 'off', ver: 'apple', seq: [], i: 0, t: 0, built: false
   X0: 0.33, X1: -0.6, W: 0.12, NR: 30, NC: 6, Y0: 1.5, zp: 9, zc: -9, openE: 0, light: 0, held: null, heldWhat: null,
   feet: [new V3(), new V3()], L: 0, R: 1, tq: new THREE.Quaternion(), tp: new V3(), meetW: 0, chew: 0, shake: 0, chewT: 0, chewN: 0,
   bite: false, grabbed: false, pick: -1, lightOn: false };
-const DUF_GAP = 0.32, DUF_OPEN = 1.85;   // open: the flaps stand out over his sides like an open bag (further folds them into his body)
+const DUF_GAP = 0.32, DUF_OPEN = 1.65;   // open: the flaps stand out over his sides like an open bag (further folds them into his body)
 const _dv = new V3(), _dv2 = new V3(), _dv3 = new V3(), _dq = new THREE.Quaternion(), _dm = new THREE.Matrix4();
 const dufBodyW = (x, y, z, out) => B.body.localToWorld(out.set(x - REST.body[0], y - REST.body[1], z - REST.body[2]));
 function dufSurfY(x, z) {      // the top of the body at (x, z), rest space (like topY, but a coarser first scan)
@@ -3139,14 +3139,16 @@ function dufBuild() {
     const gO = new THREE.BufferGeometry(); gO.setAttribute('position', pos); gO.setIndex(idxO);
     const gI = new THREE.BufferGeometry(); gI.setAttribute('position', pos); gI.setIndex(idxI);
     const fp = []; for (let i = 0; i <= NR; i++) for (let j = 0; j <= NC; j++) fp.push(DUF.rows[i].pts[s > 0 ? NC + j : NC - j]);
-    dufSkinAttrs(gO, fp); gI.setAttribute('skinIndex', gO.attributes.skinIndex); gI.setAttribute('skinWeight', gO.attributes.skinWeight); gI.setAttribute('aCore', gO.attributes.aCore);
+    dufSkinAttrs(gO, fp);
+    { const cc = new Float32Array(fp.length * 3); fp.forEach((q, i) => coatColor(q.x, q.y, q.z, cc, i * 3)); gO.setAttribute('color', new THREE.BufferAttribute(cc, 3)); }   // his own coat colour at each spot (coatMat reads it)
+    gI.setAttribute('skinIndex', gO.attributes.skinIndex); gI.setAttribute('skinWeight', gO.attributes.skinWeight); gI.setAttribute('aCore', gO.attributes.aCore);
     const mO = dufSkinned(gO, coatMat), mI = dufSkinned(gI, lining); mO.castShadow = mI.castShadow = true; mO.receiveShadow = mI.receiveShadow = true;
     // the cut edge along the backbone: a thin strip showing the skin's thickness
     const ePos = new THREE.BufferAttribute(new Float32Array((NR + 1) * 2 * 3), 3), eIdx = [];
     for (let i = 0; i < NR; i++) { const a = 2 * i, b = a + 1, c = a + 2, d = a + 3; eIdx.push(a, b, c, b, d, c, a, c, b, b, c, d); }
     const gE = new THREE.BufferGeometry(); gE.setAttribute('position', ePos); gE.setIndex(eIdx);
     const ep = []; for (let i = 0; i <= NR; i++) { const q = DUF.rows[i].pts[NC]; ep.push(q, q); } dufSkinAttrs(gE, ep);
-    const mE = dufSkinned(gE, cutM);
+    const mE = dufSkinned(gE, cutM); mE.material.visible = false;   // user 2026-12-12: one thin layer like a real duffle bag, no thick cut edge
     return { s, pos, gO, gI, mO, mI, ePos, gE, mE };
   });
   // the inside of the bag (1.8.19-Duffle b): a deep bowl down into the horse. The skin isn't really cut: a mask over the
