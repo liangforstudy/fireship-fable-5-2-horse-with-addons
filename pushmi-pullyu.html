@@ -490,7 +490,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.34-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground)</div>
+  <div id="ver">Version 1.8.35-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal)</div>
 </div>
 
 <script type="module">
@@ -3268,7 +3268,7 @@ function pmxMeasure() {   // where his hips, tail root, the back head's shoulder
 }
 // 1.8.32-Pushmi: a mesh's own copy of its material, cut by the Ring's plane like the coat - keeps the ring's new side
 // (u = PM.uB, the back head's bits) or the old side (u = PM.uA, his hind hooves and tail), flipped through the portal.
-// uPmRing switches it on (Ring only). Its shadow is cut too (no portal there).
+// uPmRing switches it on (Ring only). Its shadow is cut too, through the portal toward the sun (1.8.35).
 function pmRingCutMat(o, u) {
   const patch = (m, portal) => { const ob = m.onBeforeCompile, k0 = m.customProgramCacheKey;
     m.onBeforeCompile = (sh, r) => { if (ob) ob.call(m, sh, r);
@@ -3276,8 +3276,9 @@ function pmRingCutMat(o, u) {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPmRW;')
         .replace('#include <project_vertex>', '#include <project_vertex>\n  vPmRW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip2;\nuniform float uPmRing;\nvarying vec3 vPmRW;')
-        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (uPmRing > 0.5) { bool o2 = dot(uPmClip2.xyz, vPmRW) + uPmClip2.w < 0.0;' + (portal ? ' if (pmThru(vPmRW)) o2 = !o2;' : '') + ' if (o2) discard; }');
-      if (portal) { sh.uniforms.uPmPortal = u.uPmPortal; sh.uniforms.uPmPortalN = u.uPmPortalN; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PM_PORTAL_GLSL); } };
+        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (uPmRing > 0.5) { bool o2 = dot(uPmClip2.xyz, vPmRW) + uPmClip2.w < 0.0; if (pmThru(vPmRW)) o2 = !o2; if (o2) discard; }');
+      sh.uniforms.uPmPortal = u.uPmPortal; sh.uniforms.uPmPortalN = u.uPmPortalN; sh.uniforms.uPmSun = u.uPmSun;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + (portal ? PM_PORTAL_GLSL : PM_PORTAL_SUN_GLSL)); };
     m.customProgramCacheKey = () => (k0 ? k0.call(m) : '') + '|pmring' + (portal ? 'p' : '');
     m.needsUpdate = true; return m; };
   o.material = patch(o.material.clone(), true);
@@ -3364,6 +3365,7 @@ function pmxPortal(R) {   // 1.8.31-Pushmi: the ring's portal - its centre on th
     if (!open) { U.uPmPortal.value.w = 0; continue; }
     const d = n.dot(PMX.p0) - PMX.off, c = _pmxPc.copy(R.position); c.addScaledVector(n, d - n.dot(c));   // (the ring is lifted clear of the grass: back onto the plane)
     U.uPmPortal.value.set(c.x, c.y, c.z, R.scale.x * 0.965); U.uPmPortalN.value.copy(n);
+    U.uPmSun.value.subVectors(sun.position, sun.target.position).normalize();   // 1.8.35: the shadow through the portal
   }
 }
 // Ring skins (user, 2026-12-11): Glow (the original, additive light) and Gold (a metal ring, a little thicker).
@@ -4294,7 +4296,7 @@ function pmSqPatch(sh, u) {
 function pmClipPatch(mat, u) {
   u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound, uPmLegIn: { value: 0 }, uPmMeme: { value: 0 }, uPmTint: { value: 0 }, uPmLegFx: { value: 0 }, uPmShr: { value: 1 }, uPmSlide: { value: 0 },
     uPmClip2: { value: new THREE.Vector4(0, 0, 0, -1) }, uPmAnd: { value: 0 }, uPmAll: { value: 0 },
-    uPmPortal: { value: new THREE.Vector4(0, 0, 0, 0) }, uPmPortalN: { value: new V3(1, 0, 0) }, uPmRing: { value: 0 },   // uPmRing: 1.8.32 - Ring cuts the ears / eyes / hooves / tail too (pmRingCutMat)   // 1.8.31-Pushmi: Ring's portal (centre, radius 0 = shut; its plane's normal)
+    uPmPortal: { value: new THREE.Vector4(0, 0, 0, 0) }, uPmPortalN: { value: new V3(1, 0, 0) }, uPmRing: { value: 0 }, uPmSun: { value: new V3(0, 1, 0) },   // uPmSun: 1.8.35 - toward the sun, for the shadow through the portal   // uPmRing: 1.8.32 - Ring cuts the ears / eyes / hooves / tail too (pmRingCutMat)   // 1.8.31-Pushmi: Ring's portal (centre, radius 0 = shut; its plane's normal)
     uPmLegCut: { value: new THREE.Vector4(0, 1, 0, 0) }, uPmLegZone: { value: new THREE.Vector4(0, 0, 0, -1) }, uPmLegMode: { value: 0 },
     uSqC: { value: new V3() }, uSqD: { value: new V3(1, 0, 0) }, uSqU: { value: new V3(0, 1, 0) }, uSqP: { value: new THREE.Vector4(0.2, 0, 0, 0.4) } };   // squeeze band (default: thin 0 = no effect)   // Spread transition: a level cut down the legs (default: no effect)   // Ring transition: a second plane (default: no effect)
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
@@ -4314,7 +4316,7 @@ function pmClipPatch(mat, u) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  { vec4 pf = pmFold(); roughnessFactor *= 1.0 - 0.35 * pf.y + 0.1 * pf.x; }')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  { vec4 pf = pmFold(); if (pf.x > 0.0) normal = normalize(normal + normalize((viewMatrix * vec4(uPmClip.xyz, 0.0)).xyz) * pf.x * 0.6 * cos(pf.z)); }')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vLegW < 0.5 || uPmAll > 0.5) { bool o1 = dot(uPmClip.xyz, vPmW) + uPmClip.w < 0.0, o2 = dot(uPmClip2.xyz, vPmW) + uPmClip2.w < 0.0;   // Ring: and = drop outside either plane, else drop outside both\n    if (uPmAnd > 0.5 ? (o1 || o2) : (o1 && o2)) discard; }\n  if (vLegW >= 0.5 && uPmLegMode > 0.5 && dot(uPmLegZone.xyz, vPmW) + uPmLegZone.w > 0.0) { bool lo = dot(uPmLegCut.xyz, vPmW) + uPmLegCut.w < 0.0;   // Spread: legs behind the waist cut level - 1 keeps below, 2 above\n    if (uPmLegMode < 1.5 ? !lo : lo) discard; }' + (mat.isMeshDepthMaterial ? '\n  if (vPmHide > 0.05) discard;   // shadow pass: leg parts up inside his body cast nothing' : '')); };
-  { const ob2 = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { ob2(sh, r); pmSqPatch(sh, u); if (!mat.isMeshDepthMaterial) pmPortalPatch(sh, u, 'vPmW'); }; }
+  { const ob2 = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { ob2(sh, r); pmSqPatch(sh, u); pmPortalPatch(sh, u, 'vPmW', mat.isMeshDepthMaterial); }; }
   mat.customProgramCacheKey = () => (k0 ? k0.call(mat) : '') + '|pmclip';
   mat.needsUpdate = true;
   return u;
@@ -4333,9 +4335,20 @@ bool pmThru(vec3 p) {
   return distance(x, uPmPortal.xyz) < uPmPortal.w;
 }
 `;
-function pmPortalPatch(sh, u, wp) {
-  sh.uniforms.uPmPortal = u.uPmPortal; sh.uniforms.uPmPortalN = u.uPmPortalN;
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PM_PORTAL_GLSL);
+// 1.8.35-Pushmi (user, 2026-12-11): the shadow pass asks the same of sunlight - does the ray from this point toward the
+// sun pass through the ring? Then its shadow shows the other state (the sun is a direction, so one ray, no camera)
+const PM_PORTAL_SUN_GLSL = `uniform vec4 uPmPortal; uniform vec3 uPmPortalN, uPmSun;
+bool pmThru(vec3 p) {
+  if (uPmPortal.w <= 0.0) return false;
+  float sf = dot(uPmPortalN, p - uPmPortal.xyz), sl = dot(uPmPortalN, uPmSun);
+  if (abs(sl) < 1e-4) return false;
+  float t = -sf / sl; if (t <= 0.0) return false;
+  return distance(p + uPmSun * t, uPmPortal.xyz) < uPmPortal.w;
+}
+`;
+function pmPortalPatch(sh, u, wp, sun) {   // sun: the shadow pass (toward the sun instead of the camera)
+  sh.uniforms.uPmPortal = u.uPmPortal; sh.uniforms.uPmPortalN = u.uPmPortalN; sh.uniforms.uPmSun = u.uPmSun;
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + (sun ? PM_PORTAL_SUN_GLSL : PM_PORTAL_GLSL));
   const o2 = 'o2 = dot(uPmClip2.xyz, ' + wp + ') + uPmClip2.w < 0.0;';
   sh.fragmentShader = sh.fragmentShader.replace(o2, o2 + ' if (pmThru(' + wp + ')) o2 = !o2;');
 }
@@ -7448,7 +7461,7 @@ function recList() {
 // Spread's leg cut, the waist squeeze / leg-in / neck squeeze shading and the squeeze band, on both bodies (his and the
 // back head's; the shadows and the mane share them). Kept per frame like hair / grass. Frames from before the second
 // horse was built get the values it was built with (REC.puDef: no cut, no shading).
-const REC_PU_ONE = ['uPmClip', 'uPmClip2', 'uPmPortal', 'uPmPortalN', 'uPmRing', 'uPmAnd', 'uPmAll', 'uPmLegCut', 'uPmLegZone', 'uPmLegMode', 'uPmLegFx', 'uPmLegIn', 'uPmMeme', 'uPmTint', 'uPmShr', 'uPmSlide', 'uSqC', 'uSqD', 'uSqU', 'uSqP'];
+const REC_PU_ONE = ['uPmClip', 'uPmClip2', 'uPmPortal', 'uPmPortalN', 'uPmRing', 'uPmSun', 'uPmAnd', 'uPmAll', 'uPmLegCut', 'uPmLegZone', 'uPmLegMode', 'uPmLegFx', 'uPmLegIn', 'uPmMeme', 'uPmTint', 'uPmShr', 'uPmSlide', 'uSqC', 'uSqD', 'uSqU', 'uSqP'];
 function recPmU() {   // [uniform, ...] or [] before the second horse is built
   if (!PM.uA) return [];
   if (!REC.pmU || REC.pmU.a !== PM.uA) {

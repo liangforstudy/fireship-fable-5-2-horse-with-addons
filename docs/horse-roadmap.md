@@ -867,8 +867,9 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
    - Ring skins (user, 2026-12-11) DONE 1.8.33-Pushmi: Glow (the original) and Gold (metal, a little thicker) - Dev >
      Pushmi transitions > Ring skin, remembered on this device; replay shows the skin it was recorded with.
      1.8.34-Pushmi (user, 2026-12-11): Gold casts a shadow; Glow lights the ground under it (an additive pool, brighter
-     the lower the ring). Open question to the user: should the horse's shadow follow the portal too (sunlight through
-     the ring shows the other state - same pmThru test with the sun's direction in the shadow pass)?
+     the lower the ring). 1.8.35-Pushmi (user said yes): the horse's shadow follows the portal - in the shadow pass
+     pmThru asks whether the ray toward the sun (uPmSun) passes through the ring, so sunlight through the ring casts
+     the other state (coat, and the ears / eyes / hooves / tail cut materials).
    - Idea (user, 2026-12-11), not started, needs discussing: reuse the transitions to turn an animal into a DIFFERENT
      animal (or horse breed), or any body part (mix and match) - Ring, Smoke (Poof), Magic (Spread) for whole animals
      or parts; Pinch / Pop for parts only; the result keeps full locomotion. Part of the horse types plan:
