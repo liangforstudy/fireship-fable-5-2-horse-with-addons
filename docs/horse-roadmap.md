@@ -23,7 +23,7 @@ This file is the PLAN only (what's next). Done work: [horse-done.md](horse-done.
 
 ## Current status
 The status log (main page version, what's left in order, bug reports and their state) now lives in
-[horse-done.md](horse-done.md), "Status log" (moved 2026-12-12, user's ask). This file keeps the plans only.
+[horse-status.md](horse-status.md) (moved 2026-12-12, user's ask). This file keeps the plans only.
 
 
 ## Multi-horse rewrite
