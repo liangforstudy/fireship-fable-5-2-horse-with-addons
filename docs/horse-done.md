@@ -1516,3 +1516,9 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   merged into main (seal galumph in 1.8.9, Pinch one to two from the tail root in 1.8.17), so nothing was lost; their
   AGENTS.md rows (Pushmi-pullyu role) are gone. Their tests stay and now run on horse-main.html (pmseal1.js,
   pinchout1.js). Same day: pushmi-backing.html updated to main 1.8.19, title "Horse - pushmi backing".
+- **Let the rider decide! fixes** (pushmi-pullyu.html 1.8.39-Pushmi, 2026-12-11, user): the rider vanished on every
+  other frame, so the saddle and basket looked like they didn't flicker with him. Cause: the back head's Ring extras
+  (pmxExtras) collected anything under the clone, including the saddle / rider when he sat that end, and cut / hid them;
+  now pmNotClone() skips the tack, basket, bit rings and apple mouth. The hop moved before updateTack (pmDecideTick) so he
+  is posed on the end he's on; the basket now goes to the rider's end too (pmTack). Pressing Let the rider decide! cancels
+  apple feeding at once (endFeed, arm and head snap back). Checked with desktop Playwright screenshots (6 frames).

@@ -488,7 +488,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.38-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal, balanced kick, ring pops open, Ring out / in both ways, odds partition bars)</div>
+  <div id="ver">Version 1.8.39-Pushmi (= main 1.8.19 + Let the rider decide!: saddle, rider and basket flicker together, cancels the apple at once + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal, balanced kick, ring pops open, Ring out / in both ways, odds partition bars)</div>
 </div>
 
 <script type="module">
@@ -3284,9 +3284,12 @@ function pmRingCutMat(o, u) {
   o.material = patch(o.material.clone(), true);
   o.customDepthMaterial = patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), false);
 }
+// 1.8.39-Pushmi: things that only visit the back end (saddle + rider, basket, bit rings, apple mouth - pmTack moves them
+// there when the rider sits that end) are not the back head's own parts: never ring-cut or hidden with them
+function pmNotClone(o) { for (let a = o; a; a = a.parent) if (a === tack || a === BASKET.g || a === FEED.mouth || bitMk.includes(a)) return true; return false; }
 function pmxExtras() {   // the back head's mane, ears, eyes: not on the cut material, so shown when the ring reaches them
   if (!PMX.extras) { PMX.extras = [];
-    PM.root.traverse(o => { if (!(o.isMesh || o.isPoints) || o === PM.body || /hoof/.test(o.parent && o.parent.name)) return;
+    PM.root.traverse(o => { if (!(o.isMesh || o.isPoints) || o === PM.body || /hoof/.test(o.parent && o.parent.name) || pmNotClone(o)) return;
       const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
       PMX.extras.push({ o, head: !o.isSkinnedMesh && o.getWorldPosition(_pmxV).distanceTo(PM.bones.head.getWorldPosition(_pmxW)) < 0.45 }); }); }   // ears, eyes: with the head; the mane: with the neck
   if (!PMX.hooves) { PMX.hooves = []; for (const n of ['hoofL', 'hoofR']) for (const k of PM.bones[n].children) if (!k.isBone) PMX.hooves.push({ o: k }); }
@@ -4579,6 +4582,18 @@ function pmTack() {   // the saddle (and rider) and the bit rings go on the ride
   // head, so the apple's mouth goes there too, and FEED.back tells the pose / neck IK that the back head eats
   FEED.back = E.back && !PM.decide;
   if (FEED.mouth && FEED.mouth.parent !== E.head) E.head.add(FEED.mouth);
+  // 1.8.39-Pushmi (user, 2026-12-11: the basket didn't flicker with him on Let the rider decide!): the basket hangs
+  // behind the saddle on the rider's end - the clone's loin is the same bone turned round, so the same local spot
+  const L = E.back ? PM.bones.loin : B.loin;
+  if (BASKET.g && L && BASKET.g.parent !== L) L.add(BASKET.g);
+}
+// 1.8.39-Pushmi (user, 2026-12-11: the saddle didn't flicker with the rider): the Let the rider decide! hop now happens
+// BEFORE updateTack, so the rider, saddle, stirrups and basket are all posed on the end he's on this frame (it used to
+// flip after he was posed, so on every other frame his world-space legs / body were left on the old end and he vanished)
+function pmDecideTick() {
+  if (!PM.on || !PM.decide) return;
+  if (LONG.n > 0 || longBusy || !riderAdded || !PM.built || Math.abs(state.v) >= 0.05) { pmDecideStop(); return; }
+  PM.riderBack = !PM.riderBack; pmTack(); PM.reinsDirty = true;
 }
 function pmReinsAfter() {   // the bits are on the back head when the rider sits that end; it's posed in pmUpdate, after updateTack drew the reins
   pmFeedBack();
@@ -4617,10 +4632,8 @@ function pmUpdate(dt) {
   const W0 = PM.K; PM.Wprev = PM.W;
   PM.jogE = damp(PM.jogE || 0, PM.jog, 6, dt);
   if (!PM.jog && !(LONG.n > 0 || longBusy) && Math.abs(PM.jogE) > 1e-3) { PM.K = clamp(PM.K - PM.jogE * PM_RATE * dt, PM.Wmin, PM.Wmax + PM_QLEN); PM.W = Math.min(PM.K, PM.Wmax); }   // easing out after letting go
-  if (PM.decide) {   // P5 joke (user): four legs only - six or more and he's definitely on a side
-    if (LONG.n > 0 || longBusy || !riderAdded || !PM.built || Math.abs(state.v) >= 0.05) pmDecideStop();
-    else { PM.riderBack = !PM.riderBack; pmTack(); PM.reinsDirty = true; }
-  }
+  // P5 joke (user): four legs only - six or more and he's definitely on a side. The hop itself: pmDecideTick (before updateTack)
+  if (PM.decide && (LONG.n > 0 || longBusy || !riderAdded || !PM.built || Math.abs(state.v) >= 0.05)) pmDecideStop();
   if (PM.jog) {   // right = apart. Short: the waist moves. Past the stretch end (or with sections): a section snaps in / out
     const long = LONG.n > 0 || longBusy;
     if (!long) { PM.K = clamp(PM.K - PM.jogE * (1 + 0.3 * Math.sin(state.time * 8.5) * Math.min(1, Math.abs(PM.jogE) * 3)) * PM_RATE * dt, PM.Wmin, PM.Wmax + PM_QLEN); PM.W = Math.min(PM.K, PM.Wmax); }
@@ -6919,6 +6932,7 @@ function updateHorse(dt) {
   state.dropF = clamp(state.dropF + dF, 0, 0.2); state.dropH = clamp(state.dropH + dH, 0, 0.2);
   if (oF > 0 || oH > 0) { poseTrunk(); horse.updateMatrixWorld(true); solveAllLegs(); }
   for (const u of hairU) { u.uTime.value = state.time; u.uWind.value = state.wind; u.uStrand.value = HAIR.on ? HAIR.strand : 0; u.uGust.value = HAIR.gust; }
+  pmDecideTick();   // 1.8.39-Pushmi: before the rider is posed
   updateTack(dt);
   if (!LONG.n) { pmUpdate(dt); pmReinsAfter(); }   // 1.8.8-Pushmi (with body sections: at the end of updateLong, after his hindquarters are placed); 1.8.23-Pushmi: reins redrawn once the back head is posed / after a lead flip
 }
@@ -7175,7 +7189,9 @@ document.getElementById('reliefB').addEventListener('click', e => { SKIN.relief 
 }
 document.getElementById('oddB').addEventListener('click', e => { LONG.odd = LONG.odd === 'FBB' ? 'FFB' : 'FBB'; e.currentTarget.textContent = LONG.odd.split('').join(' '); layoutLong(); });
 for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => changeLong(d));
-document.getElementById('pmDecide').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; if (PM.decide) pmDecideStop(); else { PM.decide = true; e.currentTarget.classList.add('on'); } });
+document.getElementById('pmDecide').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; if (PM.decide) pmDecideStop(); else { PM.decide = true; e.currentTarget.classList.add('on');
+  // 1.8.39-Pushmi (user, 2026-12-11): pressing it cancels the apple feeding at once (no slow give-up, arm and head snap back)
+  FEED.want = false; if (FEED.t >= 0) endFeed(); state.feedF = 0; state.chew = 0; } });
 document.getElementById('pmFirst').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.first = PM.first === 'back' ? 'front' : 'back'; e.currentTarget.textContent = 'Legs up first: ' + PM.first; e.currentTarget.classList.toggle('on', PM.first === 'front'); });
 document.getElementById('pmShort').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.short = !PM.short; e.currentTarget.classList.toggle('on', PM.short); });
 document.getElementById('pmBack').addEventListener('click', e => { if (!canUse(e.currentTarget.parentElement)) return; PM.backing = !PM.backing; e.currentTarget.classList.toggle('on', PM.backing); });
