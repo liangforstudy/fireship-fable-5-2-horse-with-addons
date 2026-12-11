@@ -909,11 +909,15 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
 ### Pushmi-pullyu idle animations (user, 2026-12-11)
 Fork `animations.html` (Animations role, Claude, user 2026-12-11). Also in the claude.ai Project doc `claude/idle-animations-plan.md`.
 **Status:** pose set A FIRST PASS in `animations.html` 1.8.39-Anim (Nuzzle, Lean and giggle, Stretch and peek, Dev >
-Pushmi idles + Random idles, saddle blocks them, short only; test anim1.js). Short-pushmi adaptations of the sketch:
+Pushmi idles + Random idles, a rider added (saddle on) blocks them, short only; test anim1.js). Set B base pose
+**Lie down** FIRST PASS (same fork): both ends kneel (forearm forward along the ground, cannon folded back under it,
+LIE_FK) while he sinks onto his belly (PM.sink += PM_LEGIN_D); the legs stay planted and bend first, then tuck; rests
+~15 s with his heads low, then gets up (also when moved). Can they sit? Not like a dog (no hind legs) - lying on the
+belly is the answer. Next: lying on their backs (5 apple basket, 6 snout thumb war) from this pose. Short-pushmi adaptations of the sketch:
 the two ends face away from each other, so Nuzzle = both necks curl round to one side and the noses meet beside the
 waist (the "face cup"), and the front legs can't reach the other face. **Split (user, 2026-12-11):** A, the Dev buttons
 / timer, the lying base pose and 5 + 6 now, before the rewrite; 4 (wall, needs a bendy spine at the join) and saddle
-design 3 (saddle work waits for the rewrite) after it. Open question (user, 2026-12-11): can they sit down? See below.
+design 3 (saddle work waits for the rewrite) after it.
 
 **Reference:** "Pose ideas" sketch on DeviantArt Stash, https://www.deviantart.com/stash/0sq57d4bwr1 (signed
 TheVixFox 2022: two caracal-like characters joined at the hips). A fetch only returns the title, so the user keeps

@@ -1,6 +1,7 @@
 // anim1.js - animations.html 1.8.39-Anim (user, 2026-12-11): pushmi-pullyu idle animations, pose set A.
 //  - each of Nuzzle / Lean and giggle / Stretch and peek plays from Dev > Pushmi idles and bends both necks
 //  - Nuzzle brings the two noses together beside the waist
+//  - Lie down sinks him onto his belly and he gets back up
 //  - walking off ends an idle at once; with the saddle on (Add rider) idles can't start; Random idles starts one by itself
 // Needs the plain copy in the /tmp/t server (:8765):
 //   sed 's#https://cdn.jsdelivr.net/npm/three@0.170.0/#/node_modules/three/#g' ../../animations.html > /tmp/t/animations.html
@@ -29,6 +30,16 @@ const { chromium } = require(PW);
       await p.evaluate(() => horse.setGait(1)); await p.waitForFunction(() => !horse.IDLE.id, null, { timeout: 60000 });
       ok(true, 'walking off ends the idle'); await p.evaluate(() => horse.setGait(0)); await p.waitForFunction(() => horse.pmIdleOk(), null, { timeout: 60000 });
     } else { await p.evaluate(() => { horse.IDLE.out = true; }); await p.waitForFunction(() => !horse.IDLE.id, null, { timeout: 60000 }); }
+  }
+  {   // Lie down: he sinks onto his belly, then gets up again when told to stop
+    const y0 = await p.evaluate(() => horse.B.body.getWorldPosition(new horse.camera.position.constructor()).y);
+    await p.evaluate(() => document.getElementById('pmIdle4').click());
+    await p.waitForFunction(() => horse.IDLE.w >= 1, null, { timeout: 120000 }); await p.waitForTimeout(500);
+    const y1 = await p.evaluate(() => horse.B.body.getWorldPosition(new horse.camera.position.constructor()).y);
+    ok(y0 - y1 > 0.6, `Lie down: body sinks onto the belly (${y0.toFixed(2)} -> ${y1.toFixed(2)} m)`);
+    await p.evaluate(() => document.getElementById('pmIdle4').click()); await p.waitForFunction(() => !horse.IDLE.id, null, { timeout: 120000 }); await p.waitForTimeout(500);
+    const y2 = await p.evaluate(() => horse.B.body.getWorldPosition(new horse.camera.position.constructor()).y);
+    ok(Math.abs(y2 - y0) < 0.03, `Lie down: gets back up (${y2.toFixed(2)} m)`);
   }
   await p.evaluate(() => document.getElementById('tack').click());
   await p.waitForFunction(() => horse.state.ridden, null, { timeout: 60000 }); await p.waitForTimeout(1500);
