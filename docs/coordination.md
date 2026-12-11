@@ -157,4 +157,5 @@ user then sets the final order and the picker can stay as a debug option or go.
 it touches the coat shader (fade), camClose (+ fadeCuts) and the section build (aCore in meshField, buildHorse,
 sculpt, clipBody, buildPiece, legVariant, setBodyVariant). A pending 1.8.2 change elsewhere takes the next number.
 
+- 2026-12-11: **Duffle bag** role (new) - Claude, fork `duffle-bag.html` (🍎 Snack: unzip the horse's back, secret apple stash; plan in docs/horse-roadmap.md, "Duffle bag").
 - 2026-12-11: **Animations** role (new) - Claude, fork `animations.html` (pushmi-pullyu idle animations; plan in docs/horse-roadmap.md, "Pushmi-pullyu idle animations").

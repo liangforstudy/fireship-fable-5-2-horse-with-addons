@@ -252,3 +252,8 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
 ## Animations (animations.html; plain copy in the /tmp/t server on :8765)
 - anim1.js - pushmi idles pose set A: each idle bends both necks, Nuzzle's noses meet, Lie down sinks him onto his belly and he gets up, Sit tips him with straight standing legs, walking off ends it, the saddle blocks
   idles (buttons hidden), Random idles starts one by itself. ~6 min.
+
+## Duffle bag (duffle-bag.html, plain copy in /tmp/t)
+- duffle1.js - 🍎 Snack: Apple / Empty / Golden light each run to the end without errors; gets off, saddle off and back exactly,
+  flaps open and hidden again, one apple out (Apple, Golden), the mouth reaches his hand, the flashlight's light comes on.
+  Screenshots /tmp/duf_*.png (SHOTS=0 to skip). `node duffle1.js [apple|empty|golden]`. ~16 min for all three (~6 min each).

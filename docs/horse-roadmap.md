@@ -956,7 +956,7 @@ itself (flat / soft top, no hard horn or cantle digging into his back). Goes wit
 
 **Order:** A (1-3) -> Dev buttons + random timer -> lying base pose + saddle design 3 -> 5 and 6 -> 4 (wall).
 
-### Duffle bag (fork `duffle-bag.html`, user 2026-12-11): PLANNED, not started
+### Duffle bag (fork `duffle-bag.html`, user 2026-12-11): IN PROGRESS (1.8.19-Duffle: all three scenes on the normal horse)
 The rider opens the horse's back like a duffle bag and finds a secret stash.
 
 User's calls:
@@ -980,6 +980,8 @@ Build:
 - A "🍎 Snack" button in the drawer is active only when the horse is standing with a rider, through the "Show hidden buttons" system. Dev gets one button per stage and buttons to force each version (Apple / Empty / Golden light), plus a button to refill the stash.
 - The sequence blocks movement and idles. If it is cancelled, it rewinds cleanly (zipped, saddle on).
 - Long horse: the zip runs along the section the rider sits on. Pushmi-pullyu comes later.
+
+Status (1.8.19-Duffle, 2026-12-11): steps 1-8 done on the normal horse (test duffle1.js). Still open: the two-headed horse (one zip withers to withers, both saddles, the jealous other head), the long horse (zip on the rider's section), X-ray showing the zip line.
 
 Order: 1 seam + flaps with the leather lining, 2 cavity + apple pile, 3 saddle off / on, 4 rider hand animations, 5 horse eating + the jealous head, 6 Empty shrug, 7 Golden light flashlight, 8 join everything into one sequence, add the button and the Dev controls.
 
