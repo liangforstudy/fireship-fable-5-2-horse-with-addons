@@ -109,6 +109,10 @@ Test: `tests/horse-tests/showhidden1.js`.
 Headless Playwright tests live in `tests/horse-tests/` (setup and list in its README). Run the ones that cover the
 code you changed, add one for new behaviour, and report how long they took. Note any test you couldn't run.
 
+**Screenshots:** take screenshots of the horse with desktop Chrome in Playwright (a desktop viewport) - in mobile
+view the horse is too small to judge. Anything else (UI, drawers, buttons) can use mobile, unless you are
+troubleshooting a desktop issue.
+
 ## 8. Commits and docs
 
 - Commit as the user: name `liangforstudy`, email `36067395+liangforstudy@users.noreply.github.com`.
