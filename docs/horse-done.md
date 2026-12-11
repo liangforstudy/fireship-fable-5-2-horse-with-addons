@@ -1546,3 +1546,8 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   Pushmi-pullyu drawer: Soft waist toggle (on) + width slider (4-40 cm). Checked with desktop Playwright renders of the
   same frame on / off (rearing: seam and belly step gone; straight: identical). Squeezing: no change - the ripples there
   are the P6 fold shading, not the join.
+- **Pop wrinkles** (pushmi-pullyu.html 1.8.41-Pushmi, 2026-12-11, user: reuse the squeeze wrinkles for Pop): while his
+  hindquarters slide in on Pop (one head -> two), before the second head exists, the P6 squeeze folds bunch round his
+  waist. There's no cut yet, so they use a fold plane of their own (uPmFoldP, both sides of it), driven through the same
+  spring by how fast the rump slides in (pmxPopFolds), and carry on into the growing out after the swap; cleared at the
+  swap and in pmxEnd. Checked with desktop Playwright renders of the same Pop frame with / without.

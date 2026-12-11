@@ -492,7 +492,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.40-Pushmi (= main 1.8.19 + soft waist + X-ray on both ends + 180 skids when moving + Let the rider decide!: saddle, rider and basket flicker together, cancels the apple at once + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal, balanced kick, ring pops open, Ring out / in both ways, odds partition bars)</div>
+  <div id="ver">Version 1.8.41-Pushmi (= main 1.8.19 + Pop wrinkles + soft waist + X-ray on both ends + 180 skids when moving + Let the rider decide!: saddle, rider and basket flicker together, cancels the apple at once + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal, balanced kick, ring pops open, Ring out / in both ways, odds partition bars)</div>
 </div>
 
 <script type="module">
@@ -3598,6 +3598,7 @@ function pmxStart(style) {
   refreshAvail();
 }
 function pmxEnd() {
+  pmxPopFoldsOff();   // 1.8.41-Pushmi: Pop's own fold plane never outlives it
   const T = PMX_T[PMX.style]; if (T && T.end) T.end();
   PMX.cam.w = 0; PMX.style = ''; refreshAvail();
   REC.pmxEnd = true;   // 1.8.16-Recorder: the recorder keeps the frame it ended in
@@ -3858,6 +3859,17 @@ function pmxPinchLoin(sl) {   // his hindquarters slid forward by sl (m), the ba
   for (const L of legs) { if (L.front) continue;   // his hind hooves slide in with them (shuffled in, not left behind)
     _pmxG.copy(L.lock); horse.worldToLocal(_pmxG); _pmxG.y = 0; _pmxG.x += sl; solveLeg(L, _pmxG, 0, 0, 0, false); applyLeg(L); }
 }
+// 1.8.41-Pushmi (user, 2026-12-11: reuse the squeeze wrinkles for Pop): while his hindquarters slide in, before the
+// second head exists, the squeeze's skin folds bunch round his waist - on a fold plane of their own, since there's no
+// cut yet. Driven by how fast the rump slides in, through the same spring, so the folds carry on into the growing out.
+function pmxPopFolds(sl, dt) {
+  const P = PMX.pi; if (!PM.uA || dt <= 0) return;
+  const rate = (sl - (P.slPrev ?? sl)) / dt / PM_RATE * 2.5; P.slPrev = sl;
+  pmSpring(dt, rate);
+  _pmT.set(1, 0, 0).transformDirection(horse.matrixWorld); _pmA.set(P.W0 + sl * 0.5, 1.3, 0).applyMatrix4(horse.matrixWorld);
+  PM.uA.uPmFoldP.value.set(_pmT.x, _pmT.y, _pmT.z, -_pmT.dot(_pmA));
+}
+function pmxPopFoldsOff() { if (PM.uA) PM.uA.uPmFoldP.value.w = -1e6; if (PM.uB) PM.uB.uPmFoldP.value.w = -1e6; }
 function pmxPinchWaist(W, dt) {   // the waist set here, with the living-squeeze skin shading (PM.fx) from how fast it moves
   PM.Wprev = PM.W; PM.W = PM.K = W; if (dt > 0) pmSpring(dt);
 }
@@ -3867,14 +3879,15 @@ function pmxPinchUpdate(dt) {
   const shud = (t > PMX_PI.sq - 0.05 && t < PMX_PI.sq + PMX_PI.shud) ? 0.014 * Math.sin(t * Math.PI * 2 * 17) * Math.sin(Math.PI * clamp((t - PMX_PI.sq + 0.05) / (PMX_PI.shud + 0.05), 0, 1)) : 0;
   const k = pulse(sstep(0, PMX_PI.sq, t));   // 0 -> 1: squeezing in
   if (!P.swapped) {
-    if (P.on) { pmxPinchLoin(2 * PMX_PIN.waist * k + shud * 0.3);   // the waist in a little
+    if (P.on) { const sl = 2 * PMX_PIN.waist * k + shud * 0.3; pmxPinchLoin(sl);   // the waist in a little
+      pmxPopFolds(sl, dt);
       B.tail0.scale.setScalar(Math.max(0.02, 1 - (1 - PMX_PIN_OUT.tail) * k + shud * 4)); B.tail0.updateMatrixWorld(true); }   // the tail root pinches: the tail shrinks into it
     else { if (!PM.on) { pmxEnd(); return; }
       pmxPinchWaist(P.Wa + PMX_PIN.waist * k + shud * 0.15, dt);
       NK.b = P.nb0 + (PMX_PIN.neck - P.nb0) * k + shud * 2.5; nkUpdate(0);   // the neck squeezes in (and shudders)
       pmxPinchLook(sstep(0, 1, k)); sqUpdate(); }   // looking up; the bunched neck's bulge follows
     if (t >= PMX_PI.swap) {   // the swap, at the shortest
-      P.swapped = true; P.ts = t;
+      P.swapped = true; P.ts = t; pmxPopFoldsOff();
       if (P.on) { B.loin.position.copy(P.l0); B.tail0.scale.setScalar(1); pmSet(true); pmxPinchWaist(P.W0 + PMX_PIN.waist, 0); NK.b = PMX_PIN_OUT.outShort; nkUpdate(0); pmxPinchLook(1); }   // the back head, its neck short at the neck base, looking up
       else { pmSet(false); NK.b = P.nb0; pmxPinchLoin(2 * PMX_PIN.waist); B.tail0.scale.setScalar(0.03); B.tail0.updateMatrixWorld(true); }   // his rump comes back where the squeezed waist put it; the tail starts tiny
     }
@@ -4360,7 +4373,8 @@ function pmSmoothProfile(at, legW) {   // top, belly, half width of his trunk ev
 // along the stretch. Nothing at rest. pmFold() = (folds, stretch, phase, -)
 const PM_FOLD_GLSL = `
 uniform float uPmFx, uPmT, uPmLegFx;
-vec3 pmSide() { vec3 a = uPmClip.xyz; return normalize(vec3(-a.z, 0.0, a.x) + 1e-4); }
+uniform vec4 uPmFoldP;   // 1.8.41-Pushmi: a fold plane of its own (w > -1e5) - Pop's squeeze on the one-headed horse, which has no cut yet
+vec3 pmSide() { vec3 a = uPmFoldP.w > -1e5 ? uPmFoldP.xyz : uPmClip.xyz; return normalize(vec3(-a.z, 0.0, a.x) + 1e-4); }
 vec4 pmFold() {
   if (vLegW > 0.5) {   // P6 (user): while a pair goes up / comes out, the ripple and stretch run along its legs instead
     if (abs(uPmLegFx) < 0.002) return vec4(0.0);
@@ -4368,7 +4382,7 @@ vec4 pmFold() {
     float irr = 0.6 + 0.4 * sin(vPmW.y * 19.0 + floor(ph / 6.2832) * 1.7);
     return vec4(clamp(uPmLegFx, 0.0, 1.5) * irr, clamp(-uPmLegFx, 0.0, 1.5), ph, 0.0);
   }
-  float d = dot(uPmClip.xyz, vPmW) + uPmClip.w;
+  float d = uPmFoldP.w > -1e5 ? abs(dot(uPmFoldP.xyz, vPmW) + uPmFoldP.w) : dot(uPmClip.xyz, vPmW) + uPmClip.w;   // own plane: folds both sides of it
   if (d > 0.42 || d < -0.05 || vLegW > 0.5 || abs(uPmFx) < 0.002) return vec4(0.0);
   float near = 1.0 - smoothstep(0.02, 0.42, max(d, 0.0)), k = near * (1.0 - 2.0 * vLegW);
   float ph = d * (40.0 + 60.0 * near) + uPmT * 7.0 + 0.6 * sin(dot(vPmW, pmSide()) * 9.0);
@@ -4400,9 +4414,9 @@ function pmClipPatch(mat, u) {
     uPmPortal: { value: new THREE.Vector4(0, 0, 0, 0) }, uPmPortalN: { value: new V3(1, 0, 0) }, uPmRing: { value: 0 }, uPmSun: { value: new V3(0, 1, 0) },   // uPmSun: 1.8.35 - toward the sun, for the shadow through the portal   // uPmRing: 1.8.32 - Ring cuts the ears / eyes / hooves / tail too (pmRingCutMat)   // 1.8.31-Pushmi: Ring's portal (centre, radius 0 = shut; its plane's normal)
     uPmLegCut: { value: new THREE.Vector4(0, 1, 0, 0) }, uPmLegZone: { value: new THREE.Vector4(0, 0, 0, -1) }, uPmLegMode: { value: 0 },
     uSqC: { value: new V3() }, uSqD: { value: new V3(1, 0, 0) }, uSqU: { value: new V3(0, 1, 0) }, uSqP: { value: new THREE.Vector4(0.2, 0, 0, 0.4) },
-    uPmWeld: { value: new THREE.Matrix4() }, uPmWZ: { value: 0 } };   // 1.8.40-Pushmi soft waist: where this half's skin goes if it rode the other half (mesh space), zone width (0 = off)   // squeeze band (default: thin 0 = no effect)   // Spread transition: a level cut down the legs (default: no effect)   // Ring transition: a second plane (default: no effect)
+    uPmWeld: { value: new THREE.Matrix4() }, uPmWZ: { value: 0 }, uPmFoldP: { value: new THREE.Vector4(1, 0, 0, -1e6) } };   // 1.8.40-Pushmi soft waist: where this half's skin goes if it rode the other half (mesh space), zone width (0 = off)   // squeeze band (default: thin 0 = no effect)   // Spread transition: a level cut down the legs (default: no effect)   // Ring transition: a second plane (default: no effect)
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmTk = PM_SMOOTH.TK.u; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmTint = u.uPmTint; sh.uniforms.uPmShr = u.uPmShr; sh.uniforms.uPmSlide = u.uPmSlide; sh.uniforms.uPmLegFx = u.uPmLegFx; sh.uniforms.uPmLegCol = PM_SMOOTH.uLegCol; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2; sh.uniforms.uPmClip2 = u.uPmClip2; sh.uniforms.uPmAnd = u.uPmAnd; sh.uniforms.uPmAll = u.uPmAll; sh.uniforms.uPmLegCut = u.uPmLegCut; sh.uniforms.uPmLegZone = u.uPmLegZone; sh.uniforms.uPmLegMode = u.uPmLegMode; sh.uniforms.uPmWeld = u.uPmWeld; sh.uniforms.uPmWZ = u.uPmWZ;
+  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmTk = PM_SMOOTH.TK.u; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmTint = u.uPmTint; sh.uniforms.uPmShr = u.uPmShr; sh.uniforms.uPmSlide = u.uPmSlide; sh.uniforms.uPmLegFx = u.uPmLegFx; sh.uniforms.uPmLegCol = PM_SMOOTH.uLegCol; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2; sh.uniforms.uPmClip2 = u.uPmClip2; sh.uniforms.uPmAnd = u.uPmAnd; sh.uniforms.uPmAll = u.uPmAll; sh.uniforms.uPmLegCut = u.uPmLegCut; sh.uniforms.uPmLegZone = u.uPmLegZone; sh.uniforms.uPmLegMode = u.uPmLegMode; sh.uniforms.uPmWeld = u.uPmWeld; sh.uniforms.uPmWZ = u.uPmWZ; sh.uniforms.uPmFoldP = u.uPmFoldP;
     // 1.8.40-Pushmi (user, 2026-12-11: a step under the belly when he rears, a crease across the back when squeezed): the
     // soft waist. Near the cut each half's skin is pulled part way to where it would be if it rode the other half - half way
     // at the cut, none at uPmWZ in - so the two meet at the same points and the join bends over a stretch instead of a fold.
@@ -4503,8 +4517,8 @@ function pmFlip(why) {   // why: what changed the lead ('180', 'decide', ...) - 
   state.idle = false;
   pmCamFlip(Math.hypot(state.x - horse.position.x, state.z - horse.position.z));   // (horse.position is still the old end here)
 }
-function pmSpring(dt) {
-  const r = LONG.n > 0 || dt <= 0 ? 0 : clamp((PM.W - PM.Wprev) / dt / PM_RATE, -1.5, 1.5), K = 70, C = 2 * 0.35 * Math.sqrt(K);
+function pmSpring(dt, rate) {   // rate (1.8.41): how fast he squeezes when it isn't the waist moving (Pop's first half)
+  const r = rate !== undefined ? clamp(rate, -1.5, 1.5) : LONG.n > 0 || dt <= 0 ? 0 : clamp((PM.W - PM.Wprev) / dt / PM_RATE, -1.5, 1.5), K = 70, C = 2 * 0.35 * Math.sqrt(K);
   PM.fxV = (PM.fxV || 0) + (K * (r - (PM.fx || 0)) - C * (PM.fxV || 0)) * dt; PM.fx = (PM.fx || 0) + PM.fxV * dt;
   if (Math.abs(PM.fx) < 1e-4 && Math.abs(PM.fxV) < 1e-3) { PM.fx = 0; PM.fxV = 0; }
   PM_SMOOTH.uFx.value = PM.fx; PM_SMOOTH.uT.value = state.time;
