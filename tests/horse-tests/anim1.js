@@ -22,7 +22,7 @@ const { chromium } = require(PW);
     return { a: f(B.neck1) + f(B.neck2) + f(B.head), b: f(b.neck1) + f(b.neck2) + f(b.head), nose: m(horse.IDLE.mB || B.head).distanceTo(m(horse.IDLE.mC || b.head)) }; });
   const rest = await bend();
   for (const [id, name] of [[1, 'Nuzzle'], [2, 'Lean and giggle'], [3, 'Stretch and peek']]) {
-    await p.evaluate(id => document.getElementById('pmIdle' + id).click(), id);
+    await p.evaluate(id => { horse.refreshAvail(); document.getElementById('pmIdle' + id).click(); }, id);
     await p.waitForFunction(() => horse.IDLE.t > 3, null, { timeout: 120000 });
     const r = await bend();
     ok(r.a > rest.a + 0.2 && r.b > rest.b + 0.2, `${name}: both necks bend (${rest.a.toFixed(2)}/${rest.b.toFixed(2)} -> ${r.a.toFixed(2)}/${r.b.toFixed(2)})`);

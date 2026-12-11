@@ -258,4 +258,6 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
   flaps open and hidden again, one apple out (Apple, Golden), the mouth reaches his hand, the flashlight's light comes on.
   Screenshots /tmp/duf_*.png (SHOTS=0 to skip). `node duffle1.js [apple|empty|golden]`. ~16 min for all three (~6 min each).
 - anim2.js - on his back: Apple basket and Thumb war roll him over (both halves upside down), basket on the belly, an apple
-  in a mouth, thumb-war noses come in, rolls back and gets up. ~5 min.
+  in a mouth, thumb war squeezes the waist in and starts once the noses are close, rolls back and gets up (waist back). ~6-16 min.
+- anim3.js - one-head horse idles: Groom / Rest a hoof / Stretch and look back bend the neck (a hind heel up), Sit (hind end
+  down, chest up), Lie down, Roll (on his back, then up); horse vs pushmi buttons; a rider blocks them. ~7 min.

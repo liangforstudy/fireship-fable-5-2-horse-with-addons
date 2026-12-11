@@ -919,8 +919,9 @@ over (both halves together about the long axis through the waist, ROLL_H 0.4 m u
 join stays closed; folded legs in the air). The heads can't reach the middle of his belly (short pushmi: heads ~2.6 m
 apart), so both necks curl round to one side, like Nuzzle: the basket sits on the belly toward that side and the heads
 take turns dipping in (apple in the mouth, crunch, chew); in the thumb war the noses push and circle beside his waist
-while his hooves paw the air. Open: the thumb-war noses still end ~1.3 m apart (they come in, but don't touch) - ideas:
-squeeze the waist in while on his back, or let the front legs (arms) meet instead; the basket is a copy of the rider's. Short-pushmi adaptations of the sketch:
+while his hooves paw the air. Thumb war (user, 2026-12-11: "when they are close enough, they can do a thumbwar"): on his back the waist squeezes in
+(to PM.Wmax) until the noses are within 0.7 m (they get to ~0.4 m), then the wrestle starts; the waist goes back as he
+gets up. The basket is a copy of the rider's. Short-pushmi adaptations of the sketch:
 the two ends face away from each other, so Nuzzle = both necks curl round to one side and the noses meet beside the
 waist (the "face cup"), and the front legs can't reach the other face. **Split (user, 2026-12-11):** A, the Dev buttons
 / timer, the lying base pose and 5 + 6 now, before the rewrite; 4 (wall, needs a bendy spine at the join) and saddle
@@ -956,8 +957,10 @@ on its own. Needs saddle design 3 (below) so lying on his back with the saddle o
 
 **C. Later:** more exercise poses and idles from more sketches.
 
-**One-head horse gets the standing idles too (user, 2026-12-11).** Not started. Same timer / Dev buttons / rider rule.
-Suggested matches (to confirm with the user): Nuzzle -> nibbles / scratches his own flank or shoulder (real horse
+**One-head horse gets the idles too (user, 2026-12-11).** FIRST PASS in animations.html (Dev > Pushmi idles, Horse row; test
+anim3.js), the user said build them: Groom, Rest a hoof, Stretch and look back, Sit, Lie down, Roll. Open: on Roll his
+tail hair sticks straight up (the tail keeps its direction from the hips); hind legs folded (HIND_FK) are hard to see.
+The matches: Nuzzle -> nibbles / scratches his own flank or shoulder (real horse
 grooming); Lean and giggle -> rests a hind hoof on its toe, head low, a snort and a head shake; Stretch and peek ->
 the bow stretch (front leg reached forward) then looks back at his own tail, curious; Sit -> sits like a dog on his
 own hind legs (funny, rare in real horses); Lie down -> lies down on his belly like a real horse, with his hind legs
