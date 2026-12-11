@@ -870,6 +870,11 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
      the lower the ring). 1.8.35-Pushmi (user said yes): the horse's shadow follows the portal - in the shadow pass
      pmThru asks whether the ray toward the sun (uPmSun) passes through the ring, so sunlight through the ring casts
      the other state (coat, and the ears / eyes / hooves / tail cut materials).
+   - Ring kick balance (user, 2026-12-11: looked unbalanced, on his front legs too long) DONE 1.8.36-Pushmi: while up
+     he drops his head and neck low and forward as a counterweight (pmxBrace), and the ring slides faster (on 0.8 s,
+     off 0.6 s; off ends at 1.85 s, was 2.25). Not done: front legs bracing back under the chest.
+   - Known stale test: tests/horse-tests/pmtrans1.js presses the old pmxPoof button (gone since Spread replaced it) and
+     fails the same on main - needs updating to Ring / Magic / Pop / Camera.
    - Idea (user, 2026-12-11), not started, needs discussing: reuse the transitions to turn an animal into a DIFFERENT
      animal (or horse breed), or any body part (mix and match) - Ring, Smoke (Poof), Magic (Spread) for whole animals
      or parts; Pinch / Pop for parts only; the result keeps full locomotion. Part of the horse types plan:
