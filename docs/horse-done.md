@@ -1551,3 +1551,9 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   waist. There's no cut yet, so they use a fold plane of their own (uPmFoldP, both sides of it), driven through the same
   spring by how fast the rump slides in (pmxPopFolds), and carry on into the growing out after the swap; cleared at the
   swap and in pmxEnd. Checked with desktop Playwright renders of the same Pop frame with / without.
+- **Soft waist hole fix** (pushmi-pullyu.html 1.8.42-Pushmi, 2026-12-11, user: a hole in his back at the join when he
+  rears): the bend itself was right (measured: it moves each half onto its partner within ~2 cm), but each half was
+  still cut by the world-space waist plane, which on a rear slices the bent skin ~20 cm away from where the halves meet.
+  With the soft waist on, each half's body is now cut where the bend meets instead (rest x = W, 1.2 cm overlap; ears /
+  eyes and legs keep the old cut). Checked with desktop Playwright renders of the same frame on / off: rearing seen from
+  above (hole gone, back and belly continuous) and from the side, and squeezed (unchanged).
