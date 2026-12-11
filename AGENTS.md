@@ -126,4 +126,7 @@ troubleshooting a desktop issue.
   `docs/coordination.md`. Don't create other plan docs.
 - Status logs (main page version, what's left in order, bug reports and their state) go in `docs/horse-status.md`,
   not in `docs/horse-roadmap.md` or `docs/horse-done.md` (user, 2026-12-12). The roadmap holds plans only.
+- Keep `docs/horse-status.md` to ONE SCREEN. Rewrite it to the current state when things change (version, forks,
+  next steps, open bugs) - never append a dated log entry. Finished work goes to `docs/horse-done.md`, not here.
+- Don't read `docs/horse-done.md` top to bottom: it's a big archive. Search it (grep) for the part you need.
 - Licence: MIT.
