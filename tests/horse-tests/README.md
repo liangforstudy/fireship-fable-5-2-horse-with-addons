@@ -248,3 +248,7 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
 - pmreplay4.js - P7 replay Phase 5: EVERY transition in PMX_T, on and off - each kept frame's state against live (as
   pmreplay2) and screenshots of every 12th kept frame, live vs replayed from the same camera (mean < 0.35 / 255,
   < 0.2% of pixels off by > 40). Rendering stubbed except the screenshots. `node pmreplay4.js [page] [keys]`. ~75 s.
+
+## Animations (animations.html; plain copy in the /tmp/t server on :8765)
+- anim1.js - pushmi idles pose set A: each idle bends both necks, Nuzzle's noses meet, walking off ends it, the saddle blocks
+  idles (buttons hidden), Random idles starts one by itself. ~4 min.

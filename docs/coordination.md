@@ -156,3 +156,5 @@ user then sets the final order and the picker can stay as a debug option or go.
 2026-12-06: agent 2's close-up strands fix merged as 1.8.2 (user approved), on top of 1.8.1. Forks rebasing onto 1.8.2:
 it touches the coat shader (fade), camClose (+ fadeCuts) and the section build (aCore in meshField, buildHorse,
 sculpt, clipBody, buildPiece, legVariant, setBodyVariant). A pending 1.8.2 change elsewhere takes the next number.
+
+- 2026-12-11: **Animations** role (new) - Claude, fork `animations.html` (pushmi-pullyu idle animations; plan in docs/horse-roadmap.md, "Pushmi-pullyu idle animations").
