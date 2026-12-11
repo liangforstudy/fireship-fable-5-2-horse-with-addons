@@ -321,6 +321,9 @@ document.addEventListener('pointerdown', e => {
     <div class="row" data-when="pmOn"><div id="pmJog" class="jog" role="slider" aria-label="Squeeze or stretch" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="jogEnd">◀ closer</span><i></i><span class="jogEnd">apart ▶</span></div></div>
     <div class="row" data-when="pmOn"><button id="pmBack" class="pill on">Backing steps</button><button id="pmShort" class="pill" data-when="pmBack">Short steps</button></div>
     <p class="hint" data-when="pmOn">Backing steps (on): the back half steps like a horse backing up - low, fairly straight legs, toe down first, rolling back over the heel, diagonal pairs at walk and trot. Off: the old steps (the front legs' forward step played backwards), to compare. Short steps (off by default): shorter, quicker backing steps on their own beat; at canter and gallop a quick braced scramble (a horse can't canter backwards) - the planted hooves get dragged a little when he goes faster than it can step.</p>
+    <div class="row" data-when="pmOn"><button id="pmWeld" class="pill on">Soft waist</button></div>
+    <div class="slide" data-when="pmOn pmWeldOn"><label for="pmWeldZ">Soft waist width</label><input id="pmWeldZ" type="range" min="4" max="40" step="1" value="18"><output id="pmWeldZV">18 cm</output></div>
+    <p class="hint" data-when="pmOn">Soft waist (on): near the join each half's skin bends part way into the other half, so when he rears, crouches or gets squeezed the waist curves smoothly instead of folding (no step under the belly, no crease on the back). Off: the old hard join, to compare. Width: how far into each half the bend reaches.</p>
     <div class="row" data-when="pmOn"><button id="pmDecide" class="pill" data-when="pmDecide">Let the rider decide!</button></div>
     <div class="row" data-when="pmOn"><button id="pmFirst" class="pill" data-when="pmShortBody">Legs up first: back</button></div>
     <p class="hint" data-when="pmOn">Let the rider decide!: with four legs and the horse standing still, the rider can't make up his mind which end is the front - he hops between the two heads every frame, so the lead flickers like z-fighting.</p>
@@ -489,7 +492,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.39-Pushmi (= main 1.8.19 + X-ray on both ends + 180 skids when moving + Let the rider decide!: saddle, rider and basket flicker together, cancels the apple at once + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal, balanced kick, ring pops open, Ring out / in both ways, odds partition bars)</div>
+  <div id="ver">Version 1.8.40-Pushmi (= main 1.8.19 + soft waist + X-ray on both ends + 180 skids when moving + Let the rider decide!: saddle, rider and basket flicker together, cancels the apple at once + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal, balanced kick, ring pops open, Ring out / in both ways, odds partition bars)</div>
 </div>
 
 <script type="module">
@@ -536,6 +539,7 @@ const AVAIL = {
   noPm: () => !PM.on,                                                 // 1.8.8-Pushmi: body sections / cart wait for P1b (long pushmi-pullyu, waist hitch)
   pmOk: () => !CART.on && (PM.on || pmStill()),   // 1.8.39-Pushmi (user, 2026-12-11): no turning two-headed while moving (Dev > Pushmi transitions still can)
   pmNoCart: () => !CART.on,
+  pmWeldOn: () => WELD.on,
   pmStillOk: () => PM.on || pmStill(),
   pmOn: () => PM.on,
   pmShortBody: () => PM.on && !LONG.n,                                // P6 Legs up first (short pushmi only)
@@ -774,8 +778,35 @@ function benchCam(aspect) {   // the camera to draw this frame with (single view
   d.fov = tw.fov + (BENCH.cams[v].fov - tw.fov) * k; d.aspect = aspect; d.updateProjectionMatrix();
   BENCH.lastT.lerpVectors(tw.tgt, BENCH.tgt[v], k); BENCH.curOrb = { ...o }; return d;
 }
+// 1.8.40-Pushmi soft waist: D maps a point riding his body bone at the cut to its partner riding the back head's same
+// bone (the rest mirror about the cut: x -> 2W - x, z -> -z). Straight, D is identity; bent, the shader blends toward it.
+const WELD = { on: true, z: 0.18, bins: null, M: new THREE.Matrix4(), S: new THREE.Matrix4(), A: new THREE.Matrix4(), Bm: new THREE.Matrix4(), D: new THREE.Matrix4(), I: new THREE.Matrix4() };
+function weldBone(W) {   // the bone that carries most of the skin (not legs) at rest x = W, from a 2 cm table made once
+  if (!WELD.bins) { const g = bodyMesh.geometry.attributes, P = g.position, si = g.skinIndex, sw = g.skinWeight, lw = g.aLegW, acc = [];
+    for (let i = 0; i < P.count; i++) { if (lw && lw.getX(i) > 0.5) continue; const b = Math.round((P.getX(i) + 1.5) / 0.02); if (b < 0 || b > 150) continue;
+      const a = acc[b] ||= {}; for (let k = 0; k < 4; k++) { const j = si.getComponent(i, k), w = sw.getComponent(i, k); if (w > 0) a[j] = (a[j] || 0) + w; } }
+    WELD.bins = []; let last = boneIndex.body ?? 0;
+    for (let b = 0; b <= 150; b++) { const a = acc[b]; if (a) { let m = -1; for (const j in a) if (a[j] > m) { m = a[j]; last = +j; } } WELD.bins[b] = last; } }
+  return WELD.bins[clamp(Math.round((W + 1.5) / 0.02), 0, 150)];
+}
+function pmWeld() {
+  if (!PM.uA) return;
+  const z = WELD.on && PM.on && PM.built && !LONG.n && !longBusy && !PMX.style && !PMX.preparing ? WELD.z : 0;
+  PM.uA.uPmWZ.value = PM.uB.uPmWZ.value = z;
+  if (!z) return;
+  horse.updateMatrixWorld(); PM.root.updateMatrixWorld(true);
+  const W = PM.W + (PM.pX || 0), j = weldBone(W), skA = bodyMesh.skeleton, skB = PM.body.skeleton;
+  WELD.S.set(-1, 0, 0, 2 * W, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1);
+  WELD.A.multiplyMatrices(skA.bones[j].matrixWorld, skA.boneInverses[j]).multiply(bodyMesh.bindMatrix);     // rest -> world on his half
+  WELD.Bm.multiplyMatrices(skB.bones[j].matrixWorld, skB.boneInverses[j]).multiply(PM.body.bindMatrix);     // rest -> world on the back head's
+  WELD.D.copy(WELD.Bm).multiply(WELD.S).multiply(WELD.M.copy(WELD.A).invert());                              // world: his point -> its partner
+  PM.uA.uPmWeld.value.copy(WELD.M.copy(bodyMesh.matrixWorld).invert()).multiply(WELD.D).multiply(bodyMesh.matrixWorld);
+  WELD.I.copy(WELD.D).invert();
+  PM.uB.uPmWeld.value.copy(WELD.M.copy(PM.body.matrixWorld).invert()).multiply(WELD.I).multiply(PM.body.matrixWorld);
+}
 function drawView() {
-  if (REC.pos < 0) pmPlanes();   // 1.8.8-Pushmi: the waist cut follows the horse as drawn. 1.8.16-Recorder: on a recorded frame the cuts are the recorded ones (recApply), nothing is recomputed
+  if (REC.pos < 0) pmPlanes();
+  pmWeld();   // 1.8.8-Pushmi: the waist cut follows the horse as drawn. 1.8.16-Recorder: on a recorded frame the cuts are the recorded ones (recApply), nothing is recomputed
   if (!BENCH.on) { renderer.render(scene, camera); BENCH.last = camera; return; }
   const W = viewEl.clientWidth || innerWidth, H = viewEl.clientHeight || innerHeight;
   if (BENCH.view !== 'split') {
@@ -4368,9 +4399,16 @@ function pmClipPatch(mat, u) {
     uPmClip2: { value: new THREE.Vector4(0, 0, 0, -1) }, uPmAnd: { value: 0 }, uPmAll: { value: 0 },
     uPmPortal: { value: new THREE.Vector4(0, 0, 0, 0) }, uPmPortalN: { value: new V3(1, 0, 0) }, uPmRing: { value: 0 }, uPmSun: { value: new V3(0, 1, 0) },   // uPmSun: 1.8.35 - toward the sun, for the shadow through the portal   // uPmRing: 1.8.32 - Ring cuts the ears / eyes / hooves / tail too (pmRingCutMat)   // 1.8.31-Pushmi: Ring's portal (centre, radius 0 = shut; its plane's normal)
     uPmLegCut: { value: new THREE.Vector4(0, 1, 0, 0) }, uPmLegZone: { value: new THREE.Vector4(0, 0, 0, -1) }, uPmLegMode: { value: 0 },
-    uSqC: { value: new V3() }, uSqD: { value: new V3(1, 0, 0) }, uSqU: { value: new V3(0, 1, 0) }, uSqP: { value: new THREE.Vector4(0.2, 0, 0, 0.4) } };   // squeeze band (default: thin 0 = no effect)   // Spread transition: a level cut down the legs (default: no effect)   // Ring transition: a second plane (default: no effect)
+    uSqC: { value: new V3() }, uSqD: { value: new V3(1, 0, 0) }, uSqU: { value: new V3(0, 1, 0) }, uSqP: { value: new THREE.Vector4(0.2, 0, 0, 0.4) },
+    uPmWeld: { value: new THREE.Matrix4() }, uPmWZ: { value: 0 } };   // 1.8.40-Pushmi soft waist: where this half's skin goes if it rode the other half (mesh space), zone width (0 = off)   // squeeze band (default: thin 0 = no effect)   // Spread transition: a level cut down the legs (default: no effect)   // Ring transition: a second plane (default: no effect)
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmTk = PM_SMOOTH.TK.u; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmTint = u.uPmTint; sh.uniforms.uPmShr = u.uPmShr; sh.uniforms.uPmSlide = u.uPmSlide; sh.uniforms.uPmLegFx = u.uPmLegFx; sh.uniforms.uPmLegCol = PM_SMOOTH.uLegCol; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2; sh.uniforms.uPmClip2 = u.uPmClip2; sh.uniforms.uPmAnd = u.uPmAnd; sh.uniforms.uPmAll = u.uPmAll; sh.uniforms.uPmLegCut = u.uPmLegCut; sh.uniforms.uPmLegZone = u.uPmLegZone; sh.uniforms.uPmLegMode = u.uPmLegMode;
+  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmTk = PM_SMOOTH.TK.u; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmTint = u.uPmTint; sh.uniforms.uPmShr = u.uPmShr; sh.uniforms.uPmSlide = u.uPmSlide; sh.uniforms.uPmLegFx = u.uPmLegFx; sh.uniforms.uPmLegCol = PM_SMOOTH.uLegCol; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2; sh.uniforms.uPmClip2 = u.uPmClip2; sh.uniforms.uPmAnd = u.uPmAnd; sh.uniforms.uPmAll = u.uPmAll; sh.uniforms.uPmLegCut = u.uPmLegCut; sh.uniforms.uPmLegZone = u.uPmLegZone; sh.uniforms.uPmLegMode = u.uPmLegMode; sh.uniforms.uPmWeld = u.uPmWeld; sh.uniforms.uPmWZ = u.uPmWZ;
+    // 1.8.40-Pushmi (user, 2026-12-11: a step under the belly when he rears, a crease across the back when squeezed): the
+    // soft waist. Near the cut each half's skin is pulled part way to where it would be if it rode the other half - half way
+    // at the cut, none at uPmWZ in - so the two meet at the same points and the join bends over a stretch instead of a fold.
+    // Same body shader, so squeeze / Ring / X-ray / shadows keep it. Legs (aLegW) are left alone.
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uPmWeld;\nuniform float uPmWZ;')
+      .replace('#include <project_vertex>', '#ifdef USE_SKINNING\n  if (uPmWZ > 0.0 && uPmW < 100.0) { float pwW = 0.5 * (1.0 - smoothstep(0.0, uPmWZ, position.x - uPmW)) * (1.0 - aLegW);\n    transformed = mix(transformed, (uPmWeld * vec4(transformed, 1.0)).xyz, pwW);' + (mat.isMeshDepthMaterial ? '' : '\n#ifndef FLAT_SHADED\n    vNormal = normalize(mix(vNormal, normalize(normalMatrix * (mat3(uPmWeld) * objectNormal)), pwW));\n#endif') + '\n  }\n#endif\n#include <project_vertex>');
     // the coat's hair grain comes from the rest position, which the clone mirrors about the cut, so the grain reflected
     // there. The clone's grain now carries on from his (his frame continued past the cut: x -> 2W - x, z -> -z)
     if (sh.vertexShader.includes('vRest = position;')) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  if (uPmSide > 0.5 && uPmW < 100.0) vRest = vec3(2.0 * uPmW - vRest.x, vRest.y, -vRest.z);');
@@ -7227,6 +7265,8 @@ document.getElementById('reliefB').addEventListener('click', e => { SKIN.relief 
 }
 document.getElementById('oddB').addEventListener('click', e => { LONG.odd = LONG.odd === 'FBB' ? 'FFB' : 'FBB'; e.currentTarget.textContent = LONG.odd.split('').join(' '); layoutLong(); });
 for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => changeLong(d));
+document.getElementById('pmWeld').addEventListener('click', e => { WELD.on = !WELD.on; e.currentTarget.classList.toggle('on', WELD.on); refreshAvail(); });   // 1.8.40-Pushmi soft waist
+document.getElementById('pmWeldZ').addEventListener('input', e => { WELD.z = +e.target.value / 100; document.getElementById('pmWeldZV').textContent = e.target.value + ' cm'; });
 document.getElementById('pmDecide').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; if (PM.decide) pmDecideStop(); else { PM.decide = true; e.currentTarget.classList.add('on');
   // 1.8.39-Pushmi (user, 2026-12-11): pressing it cancels the apple feeding at once (no slow give-up, arm and head snap back)
   FEED.want = false; if (FEED.t >= 0) endFeed(); state.feedF = 0; state.chew = 0; } });

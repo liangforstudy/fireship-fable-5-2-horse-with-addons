@@ -1538,3 +1538,11 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   legs into the body and Ring keep working) and shows the back head's skeleton too (xrayPmSync, a loading toast while it
   recompiles). Checked with desktop Playwright screenshots: both ends see-through with skeletons, while squeezing, and
   back to normal when X-ray is turned off.
+- **Soft waist** (pushmi-pullyu.html 1.8.40-Pushmi, 2026-12-11, user): when he rears (one half up, one crouched) the
+  hard join showed a step under the belly and a seam down the side. Now, near the cut, each half's skin is pulled part
+  way to where it would sit if it rode the other half (half way at the cut, none 18 cm in), so both halves meet at the
+  same points and the waist bends over a stretch. Done in the body shader (uPmWeld / uPmWZ, pmWeld() each frame before
+  drawing), so squeeze, Ring, X-ray and shadows keep it; legs untouched; off during transitions and with body sections.
+  Pushmi-pullyu drawer: Soft waist toggle (on) + width slider (4-40 cm). Checked with desktop Playwright renders of the
+  same frame on / off (rearing: seam and belly step gone; straight: identical). Squeezing: no change - the ripples there
+  are the P6 fold shading, not the join.
