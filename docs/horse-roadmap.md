@@ -956,6 +956,13 @@ on its own. Needs saddle design 3 (below) so lying on his back with the saddle o
 
 **C. Later:** more exercise poses and idles from more sketches.
 
+**One-head horse gets the standing idles too (user, 2026-12-11).** Not started. Same timer / Dev buttons / rider rule.
+Suggested matches (to confirm with the user): Nuzzle -> nibbles / scratches his own flank or shoulder (real horse
+grooming); Lean and giggle -> rests a hind hoof on its toe, head low, a snort and a head shake; Stretch and peek ->
+the bow stretch (front leg reached forward) then looks back at his own tail, curious; Sit -> sits like a dog on his
+own hind legs (funny, rare in real horses); Lie down -> lies down on his belly like a real horse, with his hind legs
+too; on his back -> rolls in the grass (real horse behaviour) instead of the apple basket / thumb war.
+
 **Saddle design 3 (user, 2026-12-11):** a saddle that lets the two-headed horse lie on its back without hurting
 itself (flat / soft top, no hard horn or cantle digging into his back). Goes with the saddle types plan
 ([rider-saddle-types.md](rider-saddle-types.md), after the rewrite).
