@@ -1557,3 +1557,5 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   With the soft waist on, each half's body is now cut where the bend meets instead (rest x = W, 1.2 cm overlap; ears /
   eyes and legs keep the old cut). Checked with desktop Playwright renders of the same frame on / off: rearing seen from
   above (hole gone, back and belly continuous) and from the side, and squeezed (unchanged).
+- **Soft waist 32 cm, Let the rider decide! hints removed** (pushmi-pullyu.html 1.8.43-Pushmi, 2026-12-11, user): the
+  soft waist width now defaults to 32 cm (was 18); the two Let the rider decide! hint lines are gone from the drawer.
