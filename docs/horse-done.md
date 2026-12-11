@@ -1558,4 +1558,4 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   eyes and legs keep the old cut). Checked with desktop Playwright renders of the same frame on / off: rearing seen from
   above (hole gone, back and belly continuous) and from the side, and squeezed (unchanged).
 - **Soft waist 32 cm, Let the rider decide! hints removed** (pushmi-pullyu.html 1.8.43-Pushmi, 2026-12-11, user): the
-  soft waist width now defaults to 32 cm (was 18); the two Let the rider decide! hint lines are gone from the drawer.
+  soft waist width now defaults to 32 cm (was 18); the two Let the rider decide! hint lines and the "180 (or R)" hint under them are gone from the drawer (1.8.44).
