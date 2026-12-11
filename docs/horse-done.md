@@ -1569,3 +1569,5 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   Let the rider decide!. Pushmi transitions' puffs are called smoke in the UI (Record smoke, Magic smoke, hints).
   Tests: desktop Playwright renders of the same rearing frame (off / straight blend / stiff back + hinge, side and from
   above); showhidden1.js on this page 41.7 s - 1 FAIL that was already there (the odds editor's style.display, e233e11).
+- **Soft waist defaults** (pushmi-pullyu.html 1.8.46-Pushmi, 2026-12-11, user): width 18 cm, Stiff back on, Hinge bend
+  off (Soft waist itself stays on).

@@ -321,8 +321,8 @@ document.addEventListener('pointerdown', e => {
     <div class="row" data-when="pmOn"><div id="pmJog" class="jog" role="slider" aria-label="Squeeze or stretch" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="jogEnd">◀ closer</span><i></i><span class="jogEnd">apart ▶</span></div></div>
     <div class="row" data-when="pmOn"><button id="pmBack" class="pill on">Backing steps</button><button id="pmShort" class="pill" data-when="pmBack">Short steps</button></div>
     <p class="hint" data-when="pmOn">Backing steps (on): the back half steps like a horse backing up - low, fairly straight legs, toe down first, rolling back over the heel, diagonal pairs at walk and trot. Off: the old steps (the front legs' forward step played backwards), to compare. Short steps (off by default): shorter, quicker backing steps on their own beat; at canter and gallop a quick braced scramble (a horse can't canter backwards) - the planted hooves get dragged a little when he goes faster than it can step.</p>
-    <div class="row" data-when="pmOn"><button id="pmWeld" class="pill on">Soft waist</button><button id="pmWeldTop" class="pill on" data-when="pmWeldOn">Stiff back</button><button id="pmWeldHinge" class="pill on" data-when="pmWeldOn">Hinge bend</button></div>
-    <div class="slide" data-when="pmOn pmWeldOn"><label for="pmWeldZ">Soft waist width</label><input id="pmWeldZ" type="range" min="4" max="40" step="1" value="32"><output id="pmWeldZV">32 cm</output></div>
+    <div class="row" data-when="pmOn"><button id="pmWeld" class="pill on">Soft waist</button><button id="pmWeldTop" class="pill on" data-when="pmWeldOn">Stiff back</button><button id="pmWeldHinge" class="pill" data-when="pmWeldOn">Hinge bend</button></div>
+    <div class="slide" data-when="pmOn pmWeldOn"><label for="pmWeldZ">Soft waist width</label><input id="pmWeldZ" type="range" min="4" max="40" step="1" value="18"><output id="pmWeldZV">18 cm</output></div>
     <p class="hint" data-when="pmOn">Soft waist (on): near the join each half's skin bends part way into the other half, so when he rears, crouches or gets squeezed the waist curves smoothly instead of folding (no step under the belly, no crease on the back). Off: the old hard join, to compare. Width: how far into each half the bend reaches (under the belly). Stiff back (on): along his back the bend only reaches about a third as far, so the spine stays stiff and the withers / croup muscles keep their shape; off: the same width all round. Hinge bend (on): the skin turns round the join like a hinge, keeping his thickness; off: it slides in a straight line (the first version, more rubbery).</p>
     <p class="hint" data-when="pmOn pmDecide">Can't decide which way the rider should face?</p>
     <div class="row" data-when="pmOn"><button id="pmDecide" class="pill" data-when="pmDecide">Let the rider decide!</button></div>
@@ -491,7 +491,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.45-Pushmi (= main 1.8.19 + puffs renamed smoke + stiff back + hinge bend + 180 hint removed + soft waist 32 cm + soft waist hole fix + Pop wrinkles + soft waist + X-ray on both ends + 180 skids when moving + Let the rider decide!: saddle, rider and basket flicker together, cancels the apple at once + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal, balanced kick, ring pops open, Ring out / in both ways, odds partition bars)</div>
+  <div id="ver">Version 1.8.46-Pushmi (= main 1.8.19 + soft waist defaults: 18 cm, stiff back on, hinge off + puffs renamed smoke + stiff back + hinge bend + 180 hint removed + soft waist 32 cm + soft waist hole fix + Pop wrinkles + soft waist + X-ray on both ends + 180 skids when moving + Let the rider decide!: saddle, rider and basket flicker together, cancels the apple at once + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal, balanced kick, ring pops open, Ring out / in both ways, odds partition bars)</div>
 </div>
 
 <script type="module">
@@ -779,7 +779,7 @@ function benchCam(aspect) {   // the camera to draw this frame with (single view
 }
 // 1.8.40-Pushmi soft waist: D maps a point riding his body bone at the cut to its partner riding the back head's same
 // bone (the rest mirror about the cut: x -> 2W - x, z -> -z). Straight, D is identity; bent, the shader blends toward it.
-const WELD = { on: true, top: true, hinge: true, topK: 0.35, z: 0.32, bins: null, M: new THREE.Matrix4(), S: new THREE.Matrix4(), A: new THREE.Matrix4(), Bm: new THREE.Matrix4(), D: new THREE.Matrix4(), I: new THREE.Matrix4() };
+const WELD = { on: true, top: true, hinge: false, topK: 0.35, z: 0.18, bins: null, M: new THREE.Matrix4(), S: new THREE.Matrix4(), A: new THREE.Matrix4(), Bm: new THREE.Matrix4(), D: new THREE.Matrix4(), I: new THREE.Matrix4() };
 function weldBone(W) {   // the bone that carries most of the skin (not legs) at rest x = W, from a 2 cm table made once
   if (!WELD.bins) { const g = bodyMesh.geometry.attributes, P = g.position, si = g.skinIndex, sw = g.skinWeight, lw = g.aLegW, acc = [];
     for (let i = 0; i < P.count; i++) { if (lw && lw.getX(i) > 0.5) continue; const b = Math.round((P.getX(i) + 1.5) / 0.02); if (b < 0 || b > 150) continue;
