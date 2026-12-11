@@ -918,6 +918,16 @@ Build:
 
 Status (1.8.19-Duffle, 2026-12-11): steps 1-8 done on the normal horse (test duffle1.js). Done too (1.8.19-Duffle b): apples no longer look like a ballpit (blush and streaks over yellow-green, mostly red with a few green, stalks, some leaves, sizes +-15%, packed tight in layers, darker where deep or crowded) and the bag is deep (a bowl seen through a depth mask over the opening). Done too (1.8.19-Duffle c, user 2026-12-12: the bag follows the skin, not the other way round): the flaps, bowl and depth mask are skinned to the horse's skeleton with his skin's own weights (weightsAt), so they bend with the back, breathing and back wave; the apples / flashlight / zip tab follow the skinned bowl's middle. No need to wait for the rewrite. Still open: the two-headed horse (one zip withers to withers, both saddles, the jealous other head), the long horse (zip on the rider's section), X-ray showing the zip line.
 
+Next (user, 2026-12-12): **sagging skin instead of flaps** - PLANNED, not started. Replaces the stiff hinged flaps.
+- Closed: flush, zip invisible (as now). Unzipping: a V-shaped gap opens behind the slider and widens; ahead of it the skin stays tight.
+- Open with nothing holding it: the skin each side of the zip goes slack and droops outward / down, most in the middle, tight at the withers and croup ends (an eye-shaped opening). No hinge or crease: the slack blends into his sides.
+- How it sags (user's direction): like skin or a fursuit - thick and springy, as if it's still wrapped round something invisible. It keeps a soft rounded shape and drapes, not limp cloth.
+- Rider: his free hand holds one side open while he reaches in (that side goes taut, the other sags); letting go = the skin flops back with a small bounce. Zipping up: he lifts the lips together and the zip closes behind the slider.
+- Once open, a thin strip of zip teeth shows along each lip (brass, small); closed it's still invisible.
+- Inside the lighter lining shows on the drooping lips; heaped apples push the lips out a little.
+- Build: cloth simulation (user's choice). Each side is a grid of about 30 x 7 points (Verlet, distance + bending constraints for the springy skin feel, a soft pull back to its rest shape for the "wrapping something invisible" look), pinned along the attached edge and at the two zip ends, gravity, kept outside his body (field()) and off the apples, grabbable by the rider's hand. Simulated in rest space and skinned to his bones like now, so it still follows his back. Only runs while the bag is open.
+- Test: duffle1.js extended - lips sag below the closed line when released, the held side is taut, nothing pokes into his body, zip teeth only while open.
+
 Order: 1 seam + flaps with the leather lining, 2 cavity + apple pile, 3 saddle off / on, 4 rider hand animations, 5 horse eating + the jealous head, 6 Empty shrug, 7 Golden light flashlight, 8 join everything into one sequence, add the button and the Dev controls.
 
 ### Multi-headed horse (user, 2026-12-03)
