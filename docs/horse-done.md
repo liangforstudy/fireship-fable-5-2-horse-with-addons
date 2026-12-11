@@ -1559,3 +1559,13 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   above (hole gone, back and belly continuous) and from the side, and squeezed (unchanged).
 - **Soft waist 32 cm, Let the rider decide! hints removed** (pushmi-pullyu.html 1.8.43-Pushmi, 2026-12-11, user): the
   soft waist width now defaults to 32 cm (was 18); the two Let the rider decide! hint lines and the "180 (or R)" hint under them are gone from the drawer (1.8.44).
+- **Soft waist: stiff back + hinge bend; Legs up first hint; puffs -> smoke; decide hint** (pushmi-pullyu.html
+  1.8.45-Pushmi, 2026-12-11, user: the soft waist's top looked rubbery when rearing): Stiff back - along his topline the
+  bend reaches only ~35% as far as under the belly (by height between the trunk's top and belly lines, pmProf), so the
+  spine stays stiff and the withers / croup keep their shape. Hinge bend - the blend is a screw (turn round an axis
+  through a point + slide along it, weldHinge) applied part way, instead of a straight-line slide, so he keeps his
+  thickness; the two halves still meet exactly (D^0.5 / D^-0.5). Both on by default, each with a toggle in the
+  Pushmi-pullyu drawer. Legs up first got its own clear hint. "Can't decide which way the rider should face?" hint above
+  Let the rider decide!. Pushmi transitions' puffs are called smoke in the UI (Record smoke, Magic smoke, hints).
+  Tests: desktop Playwright renders of the same rearing frame (off / straight blend / stiff back + hinge, side and from
+  above); showhidden1.js on this page 41.7 s - 1 FAIL that was already there (the odds editor's style.display, e233e11).
