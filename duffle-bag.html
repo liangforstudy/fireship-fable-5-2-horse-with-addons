@@ -3054,6 +3054,53 @@ function dufSurfY(x, z) {      // the top of the body at (x, z), rest space (lik
   let y = 2.0; while (y > 0.6 && field(x, y, z) > 0) y -= 0.01;
   let a = y, b = y + 0.01; for (let i = 0; i < 10; i++) { const m = (a + b) / 2; if (field(x, m, z) > 0) b = m; else a = m; } return a;
 }
+const DUF_DEPTH = 0.17;   // how deep the bag goes in the middle
+const dufDepthK = (e, zz) => Math.pow(Math.max(0, 1 - zz * zz), 0.45) * Math.pow(Math.max(0, 1 - e * e), 0.45);
+const dufW = e => DUF.W * Math.pow(Math.max(0, 1 - e * e), 0.55) + 0.004;
+function dufSurfI(x, z) {     // the top of the body, interpolated from the built rows (fast)
+  const R = DUF.rows, u = clamp((DUF.X0 - x) / (DUF.X0 - DUF.X1), 0, 1) * DUF.NR, i = Math.min(DUF.NR - 1, Math.floor(u)), f = u - i;
+  const at = row => { const t = clamp(z / row.w, -1, 1) * DUF.NC + DUF.NC, j = Math.min(2 * DUF.NC - 1, Math.floor(t)), g = t - j; return lerp(row.pts[j].y, row.pts[j + 1].y, g); };
+  return lerp(at(R[i]), at(R[i + 1]), f);
+}
+// one apple: squat, wider at the shoulders, a deep stalk cavity, five little bumps at the bottom; vertex colours:
+// yellow-green ground with a red blush and fine streaks (red) or a faint blush (green), pale freckles; a stalk; maybe a leaf
+function dufAppleGeo(kind, seed, leaf) {
+  const R = 0.038, r = mulberry(seed), g = new THREE.SphereGeometry(R, 24, 18), p = g.attributes.position, n = p.count, col = new Float32Array(n * 3);
+  const ground = kind === 'red' ? new THREE.Color(0xc9b248) : new THREE.Color(0x9cbf3c), red = new THREE.Color(0xa3160f), dark = new THREE.Color(0x5e0a0b), c = new THREE.Color();
+  const ph = r() * TAU, sh = 0.7 + 0.6 * r(), st = r() * 10;
+  for (let i = 0; i < n; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const rr = Math.min(1, Math.hypot(x, z) / R), th = Math.atan2(z, x), yn = y / R;
+    const lobe = 1 + 0.035 * Math.cos(5 * th + 0.4) * Math.max(0, -yn), wide = 1 + 0.07 * yn;
+    x *= lobe * wide; z *= lobe * wide;
+    y = y * 0.86 - (y > 0 ? 0.019 : 0.011) * Math.pow(1 - rr, 2.2) * Math.sign(y);
+    p.setXYZ(i, x, y, z);
+    let blush;
+    if (kind === 'red') blush = clamp(0.62 + 0.38 * Math.cos(th - ph) * sh + 0.22 * Math.sin(th * 26 + yn * 4 + st) * (0.6 + 0.4 * Math.cos(th - ph)), 0, 1);
+    else blush = clamp(0.25 * Math.max(0, Math.cos(th - ph)) - 0.05, 0, 1);
+    blush *= 1 - 0.35 * Math.pow(Math.max(0, -yn), 3);                   // the bottom stays lighter
+    c.copy(ground).lerp(red, blush); if (kind === 'red') c.lerp(dark, 0.35 * blush * blush);
+    if (r() < 0.05) c.lerp(new THREE.Color(0xe8dc9a), 0.45);              // freckles
+    col.set([c.r, c.g, c.b], i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+  const parts = [g.toNonIndexed()];
+  const paint = (geo, hex) => { geo = geo.index ? geo.toNonIndexed() : geo; const cc = new THREE.Color(hex), a = new Float32Array(geo.attributes.position.count * 3);
+    for (let i = 0; i < a.length; i += 3) a.set([cc.r, cc.g, cc.b], i); geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo; };
+  const topY = R * 0.86 - 0.019;
+  const stalk = new THREE.CylinderGeometry(0.0018, 0.0028, 0.024, 5); stalk.translate(0, topY + 0.012, 0); stalk.rotateZ(0.25 * (r() - 0.5)); stalk.rotateX(0.2 * (r() - 0.5));
+  parts.push(paint(stalk, 0x4a3018));
+  if (leaf) {
+    const L = new THREE.PlaneGeometry(0.05, 0.022, 4, 1), lp = L.attributes.position;
+    for (let i = 0; i < lp.count; i++) { const x = lp.getX(i), t = (x + 0.025) / 0.05; lp.setY(i, lp.getY(i) * Math.sin(Math.PI * Math.min(1, t * 1.1))); lp.setZ(i, 0.01 * Math.sin(Math.PI * t)); }
+    L.rotateX(-Math.PI / 2 + 0.5); L.translate(0.026, topY + 0.02, 0); L.rotateY(r() * TAU); L.computeVertexNormals();
+    parts.push(paint(L, 0x3f7a26));
+  }
+  for (const q of parts) if (!q.attributes.normal) q.computeVertexNormals();
+  const tot = parts.reduce((s, q) => s + q.attributes.position.count, 0), P = new Float32Array(tot * 3), N = new Float32Array(tot * 3), C = new Float32Array(tot * 3);
+  let o = 0; for (const q of parts) { P.set(q.attributes.position.array, o); N.set(q.attributes.normal.array, o); C.set(q.attributes.color.array, o); o += q.attributes.position.array.length; }
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  out.computeBoundingSphere(); return out;
+}
 function dufBuild() {
   if (DUF.built) return;
   const { NR, NC, X0, X1, W } = DUF;
@@ -3088,44 +3135,70 @@ function dufBuild() {
     for (const m of [mO, mI, mE]) { m.frustumCulled = false; m.visible = false; mid.add(m); }
     return { s, pos, gO, gI, mO, mI, ePos, gE, mE };
   });
-  // the inside of the bag: lining, darker towards the middle (depth)
+  // the inside of the bag (1.8.19-Duffle b): a deep bowl down into the horse. The skin isn't really cut: a mask over the
+  // opening (drawn after everything else that's solid) clears the depth there, so the bowl and the apples drawn after
+  // it show through the hole while the rest of his body still hides them. The rider is drawn after the bowl while the
+  // bag is open, so his hand can go down into it.
   {
-    const nv = (NR + 1) * (2 * NC + 1), pos = new Float32Array(nv * 3), col = new Float32Array(nv * 3), idx = [];
-    const rim = new THREE.Color(0xb88c62), deep = new THREE.Color(0x2a170c), c = new THREE.Color();
+    const nv = (NR + 1) * (2 * NC + 1), pos = new Float32Array(nv * 3), mpos = new Float32Array(nv * 3), col = new Float32Array(nv * 3), idx = [];
+    const cut = new THREE.Color(0x9a6448), rim = new THREE.Color(0xc79c72), deep = new THREE.Color(0x1e1008), c = new THREE.Color();
     DUF.rows.forEach((r, i) => r.pts.forEach((p, j) => {
-      const k = i * (2 * NC + 1) + j, e = 2 * i / NR - 1, zz = (j - NC) / NC, d = (1 - zz * zz) * (1 - Math.pow(Math.abs(e), 3));
-      pos.set([p.x, p.y + 0.0015, p.z], k * 3); c.copy(rim).lerp(deep, Math.pow(d, 0.6)); col.set([c.r, c.g, c.b], k * 3);
+      const k = i * (2 * NC + 1) + j, e = 2 * i / NR - 1, zz = (j - NC) / NC, d = dufDepthK(e, zz);
+      pos.set([p.x, p.y - DUF_DEPTH * d, p.z], k * 3); mpos.set([p.x, p.y + 0.002, p.z], k * 3);
+      if (d < 0.08) c.copy(cut).lerp(rim, d / 0.08); else c.copy(rim).lerp(deep, Math.pow((d - 0.08) / 0.92, 0.7));
+      col.set([c.r, c.g, c.b], k * 3);
     }));
-    for (let i = 0; i < NR; i++) for (let j = 0; j < 2 * NC; j++) { const a = i * (2 * NC + 1) + j, b = a + 1, cc = a + 2 * NC + 1, d = cc + 1; idx.push(a, b, cc, b, d, cc); }
+    for (let i = 0; i < NR; i++) for (let j = 0; j < 2 * NC; j++) { const a = i * (2 * NC + 1) + j, b = a + 1, cc = a + 2 * NC + 1, d = cc + 1; idx.push(a, cc, b, b, cc, d); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
-    g.computeVertexNormals(); const nn = g.attributes.normal; for (let k = 0; k < nn.count; k++) if (nn.getY(k) < 0) nn.setXYZ(k, -nn.getX(k), -nn.getY(k), -nn.getZ(k));
-    // winding: make it face up
+    g.computeVertexNormals();
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }));
-    m.receiveShadow = true; m.visible = false; mid.add(m); DUF.lining = m;
+    m.renderOrder = 11; m.visible = false; m.frustumCulled = false; mid.add(m); DUF.lining = m;
+    const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mpos, 3)); mg.setIndex(idx);
+    const mask = new THREE.Mesh(mg, new THREE.ShaderMaterial({
+      vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'void main() { gl_FragDepth = 1.0; gl_FragColor = vec4(0.0); }',
+      colorWrite: false, depthWrite: true, depthTest: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
+    mask.renderOrder = 10; mask.visible = false; mask.frustumCulled = false; mid.add(mask); DUF.mask = mask;
   }
-  // the stash: apples heaped full to the brim (top ones first when he takes one)
+  // the stash: real-looking apples (blush and streaks over yellow-green, stalks, a few leaves, sizes +-15%), packed
+  // tight from the bottom of the bowl up to a heap above the rim, darker where they're deep or crowded
   {
-    const ag = appleGeometry(), r = mulberry(2026), list = [];
-    for (let tries = 0; list.length < 56 && tries < 4000; tries++) {
-      const u = 0.06 + 0.88 * r(), x = lerp(DUF.X0, DUF.X1, u), e = 2 * u - 1, w = W * Math.pow(Math.max(0, 1 - e * e), 0.55) * 0.82, z = (r() * 2 - 1) * w;
-      if (list.some(a => Math.hypot(a.x - x, a.z - z) < 0.058)) continue;
-      const zz = w > 0 ? z / w : 0, y = dufSurfY(x, z) + 0.018 + 0.05 * (1 - zz * zz) * (1 - e * e);
-      list.push({ x, y, z });
-    }
-    for (let tries = 0; list.length < 84 && tries < 3000; tries++) {    // a second layer in the dips
-      const u = 0.15 + 0.7 * r(), x = lerp(DUF.X0, DUF.X1, u), e = 2 * u - 1, w = W * Math.pow(Math.max(0, 1 - e * e), 0.55) * 0.6, z = (r() * 2 - 1) * w;
-      if (list.some(a => Math.hypot(a.x - x, a.z - z) < 0.05 && a.y > dufSurfY(x, z) + 0.04)) continue;
-      const zz = w > 0 ? z / w : 0; list.push({ x, z, y: dufSurfY(x, z) + 0.065 + 0.04 * (1 - zz * zz) * (1 - e * e) });
+    const r = mulberry(2026), vars = [dufAppleGeo('red', 11, false), dufAppleGeo('red', 23, false), dufAppleGeo('red', 37, true), dufAppleGeo('green', 41, false), dufAppleGeo('green', 53, true)];
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0 });
+    const list = [], R0 = 0.036;
+    for (let fails = 0; list.length < 260 && fails < 4; ) {
+      let best = null;
+      const s = 0.87 + 0.28 * r(), ra = R0 * s;
+      for (let c = 0; c < 48; c++) {
+        const u = 0.03 + 0.94 * r(), x = lerp(DUF.X0, DUF.X1, u), e = 2 * u - 1, w = dufW(e), lim = w * 0.95 - ra * 0.5;
+        if (lim <= 0) continue;
+        const z = (r() * 2 - 1) * lim, zz = z / w, surf = dufSurfI(x, z);
+        let y = surf - DUF_DEPTH * dufDepthK(e, zz) + ra * 0.85;
+        for (const a of list) { const d = Math.hypot(a.x - x, a.z - z), rr = (a.r + ra) * 0.96; if (d < rr) y = Math.max(y, a.y + Math.sqrt(rr * rr - d * d) * 0.9); }
+        const cap = surf + 0.012 + 0.06 * (1 - zz * zz) * (1 - e * e);
+        if (y > cap) continue;
+        if (!best || y < best.y) best = { x, y, z, r: ra, s };
+      }
+      if (best) { list.push(best); fails = 0; } else fails++;
     }
     list.sort((a, b) => b.y - a.y);
-    const am = new THREE.MeshStandardMaterial({ roughness: 0.38 }), im = new THREE.InstancedMesh(ag, am, list.length), c = new THREE.Color();
-    DUF.apples = list.map((a, k) => { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * 1.4, r() * TAU, (r() - 0.5) * 1.4));
-      im.setColorAt(k, c.set([0xb3201a, 0xc8361f, 0x8e1414, 0xd0802a, 0x7fa53a][k % 5])); return { ...a, q, gone: false }; });
-    im.castShadow = true; im.receiveShadow = true; im.visible = false; im.frustumCulled = false; mid.add(im); DUF.pile = im;
+    list.forEach(a => {
+      const surf = dufSurfI(a.x, a.z), crowd = list.filter(b => b !== a && Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) < (a.r + b.r) * 1.12).length;
+      a.ao = clamp((0.28 + 0.72 * sstep(-0.12, 0.035, a.y - surf)) * (1 - 0.06 * Math.max(0, crowd - 3)), 0.16, 1);
+      a.v = r() < 0.13 ? (r() < 0.3 ? 4 : 3) : (r() < 0.12 ? 2 : (r() < 0.5 ? 0 : 1));
+      a.q = new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * 1.6, r() * TAU, (r() - 0.5) * 1.6));
+    });
+    DUF.pileMeshes = vars.map((g, v) => {
+      const n = list.filter(a => a.v === v).length, im = new THREE.InstancedMesh(g, mat, Math.max(1, n));
+      im.count = n; im.castShadow = true; im.receiveShadow = false; im.visible = false; im.frustumCulled = false; im.renderOrder = 12; mid.add(im); return im;
+    });
+    const cnt = [0, 0, 0, 0, 0], c = new THREE.Color();
+    DUF.apples = list.map(a => { const k = cnt[a.v]++; DUF.pileMeshes[a.v].setColorAt(k, c.setScalar(a.ao)); return { ...a, k, gone: false }; });
+    DUF.pile = DUF.pileMeshes[0];
     DUF.n = list.length; dufPileUpd();
   }
   // the hand's apple
-  DUF.apple = new THREE.Mesh(appleGeometry(), new THREE.MeshStandardMaterial({ color: 0xb3201a, roughness: 0.38 })); DUF.apple.castShadow = true; DUF.apple.visible = false;
+  DUF.apple = new THREE.Mesh(DUF.pileMeshes[0].geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 })); DUF.apple.castShadow = true; DUF.apple.visible = false;
   // the zip's slider tab: only seen while it runs
   DUF.tab = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.008, 0.018), new THREE.MeshStandardMaterial({ color: 0xc9a54a, metalness: 0.9, roughness: 0.3 }));
   DUF.tab.visible = false; mid.add(DUF.tab);
@@ -3142,25 +3215,31 @@ function dufBuild() {
     gr.addColorStop(0, 'rgba(255,240,190,1)'); gr.addColorStop(0.25, 'rgba(255,200,90,0.55)'); gr.addColorStop(1, 'rgba(255,170,40,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
     glow.position.y = 0.24; glow.scale.setScalar(0.9); fl.add(glow); DUF.glow = glow;
-    fl.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    fl.traverse(o => { if (o.isMesh) { o.castShadow = true; o.renderOrder = 12; } });
     fl.visible = false; DUF.fl = fl; dufFlHome();
   }
   DUF.built = true;
 }
-function dufFlHome() {        // the flashlight back in the bag: lying in the stash, tipped a little, lens up
-  const x = -0.1, y = dufSurfY(x, 0) - 0.02;
-  DUF.g.add(DUF.fl); DUF.fl.position.set(x, y, 0.02); DUF.fl.quaternion.setFromEuler(new THREE.Euler(0.25, 0, -0.35)); DUF.heldWhat = DUF.heldWhat === 'fl' ? null : DUF.heldWhat;
+function dufFlHome() {        // the flashlight back in the bag: lying on the bottom of the (empty) bag, lens tipped up
+  const x = -0.05, y = dufSurfI(x, 0) - DUF_DEPTH * dufDepthK(2 * (DUF.X0 - x) / (DUF.X0 - DUF.X1) - 1, 0) + 0.02;
+  DUF.g.add(DUF.fl); DUF.fl.position.set(x + 0.08, y, 0.01); DUF.fl.quaternion.setFromEuler(new THREE.Euler(0.15, 0, 1.15)); DUF.fl.traverse(o => { if (o.isMesh) o.renderOrder = 12; }); DUF.heldWhat = DUF.heldWhat === 'fl' ? null : DUF.heldWhat;
 }
 function dufPileUpd() {
-  if (!DUF.pile) return;
-  const one = new V3(1, 1, 1), zero = new V3(0, 0, 0);
-  DUF.apples.forEach((a, k) => DUF.pile.setMatrixAt(k, _dm.compose(_dv.set(a.x, a.y, a.z), a.q, a.gone ? zero : one)));
-  DUF.pile.instanceMatrix.needsUpdate = true; if (DUF.pile.instanceColor) DUF.pile.instanceColor.needsUpdate = true;
+  if (!DUF.pileMeshes) return;
+  DUF.apples.forEach(a => DUF.pileMeshes[a.v].setMatrixAt(a.k, _dm.compose(_dv.set(a.x, a.y, a.z), a.q, _dv2.setScalar(a.gone ? 0 : a.s))));
+  for (const im of DUF.pileMeshes) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   DUF.n = DUF.apples.filter(a => !a.gone).length;
   const el = document.getElementById('dufCount'); if (el) el.textContent = DUF.n + ' apples in the stash';
 }
 function dufRefill() { if (!DUF.built) return; DUF.apples.forEach(a => a.gone = false); dufPileUpd(); }
 
+// while the bag is open the rider is drawn after the bowl, so his hand shows going down into it
+let _dufRO = false;
+function dufRiderOrder(on) {
+  if (_dufRO === on || !riderRoot) return; _dufRO = on;
+  riderRoot.traverse(o => { if (o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) o.renderOrder = on ? 13 : 0; });
+  if (DUF.apple) DUF.apple.renderOrder = on ? 13 : 0;
+}
 // the flaps' shape this frame: each row opens by its own angle about its hinge
 function dufGapAt(x) { return DUF_GAP * sstep(0, 0.07, x - DUF.zp) * (1 - sstep(0, 0.07, DUF.zc - x)); }
 function dufFlapsUpd() {
@@ -3186,9 +3265,10 @@ function dufFlapsUpd() {
   }
   const show = DUF.on && DUF.stageIdx >= 0 && any;
   for (const F of DUF.flaps) F.mO.visible = F.mI.visible = F.mE.visible = show;
-  DUF.lining.visible = show;
-  DUF.pile.visible = show && DUF.ver !== 'empty' && DUF.openE > 0.02;
-  if (DUF.pile.visible) DUF.pile.position.y = -0.09 * (1 - sstep(0.2, 1, DUF.openE));   // the heap shows as the bag opens
+  DUF.lining.visible = DUF.mask.visible = show;
+  const pv = show && DUF.ver === 'apple';
+  for (const im of DUF.pileMeshes) im.visible = pv;
+  dufRiderOrder(show);
   DUF.fl.visible = (show || DUF.heldWhat === 'fl') && DUF.ver === 'golden';
 }
 
@@ -3204,7 +3284,7 @@ function dufStart(ver) {
   dufBuild();
   if (!ver) ver = dufPick();
   if (ver === 'apple' && DUF.n <= 0) ver = 'empty';
-  const mid = ver === 'apple' ? ['apple'] : ver === 'empty' ? ['empty'] : (DUF.n > 0 ? ['golden', 'apple'] : ['golden']);
+  const mid = ver === 'apple' ? ['apple'] : ver === 'empty' ? ['empty'] : ['golden'];   // Golden light: the bag is empty but for the flashlight; then he zips up and leaves
   DUF.seq = ['saddleOff', 'unzip', 'open', ...mid, 'close', 'zip', 'saddleOn'];
   Object.assign(DUF, { on: true, ver, stage: 'stop', i: 0, t: 0, stageIdx: -1, zp: 9, zc: -9, openE: 0, light: 0, meetW: 0, chew: 0, shake: 0,
     bite: false, grabbed: false, saddleOff: false, heldWhat: null, lightOn: false });
@@ -3332,7 +3412,7 @@ function dufPose(ph, t, P) {
     const back = sstep(0.1, 0.5, t) * (1 - sstep(0.9, 1.3, t));
     P.lean = lerp(0.2, -0.12, back); P.hz = lerp(-0.5, 0.15, back); P.crouch = 0.04 * back;
     const flW = DUF.fl.getWorldPosition(_dv2);
-    if (t < 1.6) { L.W.copy(flW); L.W.y += 0.12; L.w = sstep(1.0, 1.55, t); P.hz = lerp(P.hz, -0.6, sstep(1.0, 1.4, t)); P.lean = lerp(P.lean, 0.35, sstep(1.0, 1.4, t)); }
+    if (t < 1.6) { L.W.copy(flW); L.W.y += 0.04; L.w = sstep(1.0, 1.55, t); P.hz = lerp(P.hz, -0.6, sstep(1.0, 1.4, t)); P.lean = lerp(P.lean, 0.35, sstep(1.0, 1.4, t)); }
     else if (t < 2.75) {               // in his hand, up in front of his face; head tilts
       if (D.heldWhat !== 'fl') { D.heldWhat = 'fl'; riderUp.add(DUF.fl); }
       const S = riderArms.sides[D.L], k = sstep(1.6, 2.1, t) * (1 - sstep(2.5, 2.75, t));

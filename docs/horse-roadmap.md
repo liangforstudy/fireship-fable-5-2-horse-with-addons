@@ -983,7 +983,7 @@ User's calls:
 Scene versions:
 1. **Apple:** stop → dismount → saddle off → unzip → bag opens (apples heaped) → take an apple → feed a head (chew + crunch; on the two-headed horse the other head looks jealous) → zip up → saddle on → mount → satisfied head shake.
 2. **Empty:** the same, but he finds nothing inside and gives a funny shrug instead of taking an apple and feeding.
-3. **Golden light:** on opening, golden light floods out over his face and snout and the area around him. He reaches in and pulls out... a flashlight that is switched on. He puts it back, and then the Apple version carries on.
+3. **Golden light:** the bag is empty but for a flashlight at the bottom. On opening, golden light floods out over his face and snout and the area around him. He reaches in and pulls out... the flashlight, switched on. He puts it back, zips up and leaves (user, 2026-12-11: no apple after it).
 
 Build:
 - The back skin is cut along the spine, with two flap meshes hinged at the seam that fold outward. The inner face uses a lighter leather-lining material.
@@ -994,7 +994,7 @@ Build:
 - The sequence blocks movement and idles. If it is cancelled, it rewinds cleanly (zipped, saddle on).
 - Long horse: the zip runs along the section the rider sits on. Pushmi-pullyu comes later.
 
-Status (1.8.19-Duffle, 2026-12-11): steps 1-8 done on the normal horse (test duffle1.js). Still open: the two-headed horse (one zip withers to withers, both saddles, the jealous other head), the long horse (zip on the rider's section), X-ray showing the zip line.
+Status (1.8.19-Duffle, 2026-12-11): steps 1-8 done on the normal horse (test duffle1.js). Done too (1.8.19-Duffle b): apples no longer look like a ballpit (blush and streaks over yellow-green, mostly red with a few green, stalks, some leaves, sizes +-15%, packed tight in layers, darker where deep or crowded) and the bag is deep (a bowl seen through a depth mask over the opening). Still open: the zip / flaps follow one bone (B.body) instead of the real skin, the two-headed horse (one zip withers to withers, both saddles, the jealous other head), the long horse (zip on the rider's section), X-ray showing the zip line.
 
 Order: 1 seam + flaps with the leather lining, 2 cavity + apple pile, 3 saddle off / on, 4 rider hand animations, 5 horse eating + the jealous head, 6 Empty shrug, 7 Golden light flashlight, 8 join everything into one sequence, add the button and the Dev controls.
 
