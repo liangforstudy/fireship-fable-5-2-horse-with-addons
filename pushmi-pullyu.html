@@ -489,7 +489,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.39-Pushmi (= main 1.8.19 + Let the rider decide!: saddle, rider and basket flicker together, cancels the apple at once + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal, balanced kick, ring pops open, Ring out / in both ways, odds partition bars)</div>
+  <div id="ver">Version 1.8.39-Pushmi (= main 1.8.19 + X-ray on both ends + 180 skids when moving + Let the rider decide!: saddle, rider and basket flicker together, cancels the apple at once + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal, balanced kick, ring pops open, Ring out / in both ways, odds partition bars)</div>
 </div>
 
 <script type="module">
@@ -6962,6 +6962,7 @@ function updateHorse(dt) {
   state.dropF = clamp(state.dropF + dF, 0, 0.2); state.dropH = clamp(state.dropH + dH, 0, 0.2);
   if (oF > 0 || oH > 0) { poseTrunk(); horse.updateMatrixWorld(true); solveAllLegs(); }
   for (const u of hairU) { u.uTime.value = state.time; u.uWind.value = state.wind; u.uStrand.value = HAIR.on ? HAIR.strand : 0; u.uGust.value = HAIR.gust; }
+  xrayPmSync();
   pmDecideTick();   // 1.8.39-Pushmi: before the rider is posed
   pmFlipWait();
   updateTack(dt);
@@ -7374,7 +7375,25 @@ const toggleWire = async () => {
   bodyMesh.material = xray ? xrayMat : coatMat;
   if (boneLines) boneLines.visible = xray;
   applyLongMaterials();   // 1.7-Skin: the long body (skin, legs, joins) goes see-through too
+  xrayPmSync();
 };
+// 1.8.39-Pushmi (user, 2026-12-11: X-ray should work on the pushmi-pullyu, growing and shrinking too): xrayMat is a plain
+// coat, without the pushmi shader (waist cut / smoothing, squeeze, legs into the body, Ring), and the back head's body
+// (PM.mat) never changed. So while he's a pushmi-pullyu, X-ray makes his own coat and the back head's see-through in
+// place - same materials, so every pushmi bend keeps working - and shows the back head's skeleton too. Runs every frame;
+// only does anything when pushmi-pullyu or X-ray changes.
+let xrayPmK = false, boneLinesPm = null;
+function xrayPmSync() {
+  const k = !!(xray && xrayMat && PM.on && PM.built && PM.mat);
+  if (boneLinesPm) boneLinesPm.visible = k;
+  if (k === xrayPmK) return;
+  xrayPmK = k;
+  if (k && !boneLinesPm) { boneLinesPm = new THREE.SkeletonHelper(PM.root); boneLinesPm.material.toneMapped = false; scene.add(boneLinesPm); }
+  for (const m of [coatMat, PM.mat]) if (m) { m.transparent = k; m.opacity = k ? 0.3 : 1; m.depthWrite = !k; m.needsUpdate = true; }
+  bodyMesh.material = k ? coatMat : xray ? xrayMat : coatMat;
+  toast.show(k ? 'Giving both ends a skeleton…' : 'Putting the coat back…', null);
+  nextFrame().then(() => renderer.compileAsync(scene, camera)).catch(() => {}).then(() => toast.hide());
+}
 wireBtn.addEventListener('click', toggleWire);
 soundBtn.addEventListener('click', () => { soundOn = !soundOn; soundBtn.classList.toggle('on', soundOn); if (soundOn) initAudio(); });
 

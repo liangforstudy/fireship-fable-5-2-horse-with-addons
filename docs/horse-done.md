@@ -1532,3 +1532,9 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider's tail (seated) no longer clips into the other head's neck - rtOtherNeck() adds the neck's rider-facing surface to
   the croup line it rests on, so it lies up against the neck. On Giddy up! the reins stay on his hands: they're redrawn
   every frame after both halves are posed (pmReinsAfter). Checked with desktop Playwright screenshots.
+- **X-ray on the pushmi-pullyu** (pushmi-pullyu.html 1.8.39-Pushmi, 2026-12-11, user): X-ray used a plain see-through
+  coat without the pushmi shader, and the back head's body never changed. Now, while he's a pushmi-pullyu, X-ray turns
+  his own coat and the back head's see-through in place (same materials, so the waist smoothing, squeeze / grow / shrink,
+  legs into the body and Ring keep working) and shows the back head's skeleton too (xrayPmSync, a loading toast while it
+  recompiles). Checked with desktop Playwright screenshots: both ends see-through with skeletons, while squeezing, and
+  back to normal when X-ray is turned off.
