@@ -490,7 +490,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.33-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins)</div>
+  <div id="ver">Version 1.8.34-Pushmi (= main 1.8.19 + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground)</div>
 </div>
 
 <script type="module">
@@ -3379,6 +3379,13 @@ function pmxRing() {
     PMX.ringK = {}; for (const k in RING_SKINS) PMX.ringK[k] = { g: new THREE.TorusGeometry(1, RING_SKINS[k].tube, 12, 72), m: RING_SKINS[k].mat() };
     PMX.ring = new THREE.Mesh(PMX.ringK.glow.g, PMX.ringK.glow.m);
     PMX.ring.renderOrder = 5; PMX.ring.frustumCulled = false; PMX.ring.visible = false; scene.add(PMX.ring);
+    // 1.8.34-Pushmi (user, 2026-12-11): the Glow ring lights the ground under it - a soft additive pool, stretched along
+    // the ring's width, brighter the lower the ring is (built here, in "summoning the horse…", so replay records it)
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d'), gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
+    const pg = new THREE.PlaneGeometry(1, 1); pg.rotateX(-Math.PI / 2);
+    PMX.pool = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), color: 0xfff0c8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    PMX.pool.renderOrder = 4; PMX.pool.frustumCulled = false; PMX.pool.visible = false; scene.add(PMX.pool);
     pmxRingSkin(PMX.ringSkin);
   }
   return PMX.ring;
@@ -3393,7 +3400,17 @@ function pmxRingLook(k) {   // what the mesh wears now (replay can show a record
   if (!PMX.ring) return; PMX.ringLook = k;
   PMX.ring.geometry = PMX.ringK[k].g; PMX.ring.material = PMX.ringK[k].m; pmxRingFade(PMX.ringA);
 }
-function pmxRingFade(a) { PMX.ringA = a; if (PMX.ring) PMX.ring.material.opacity = a * RING_SKINS[PMX.ringLook || 'glow'].max; }   // a: 0 hidden .. 1 fully shown
+function pmxRingFade(a) {   // a: 0 hidden .. 1 fully shown
+  PMX.ringA = a; const R = PMX.ring; if (!R) return;
+  const look = PMX.ringLook || 'glow'; R.material.opacity = a * RING_SKINS[look].max;
+  R.castShadow = look === 'gold' && a > 0.35;   // 1.8.34-Pushmi (user): the Gold ring casts a shadow (once it's mostly faded in)
+  const P = PMX.pool; if (!P) return;   // the Glow ring's light on the ground
+  const r = R.scale.x, bottom = R.position.y - r, f = a * THREE.MathUtils.clamp(1 - bottom / 1.6, 0, 1);
+  P.visible = look === 'glow' && R.visible && f > 0.01; if (!P.visible) return;
+  const n = PMX.nT, ang = Math.atan2(n.z, n.x);
+  P.position.set(R.position.x, 0.02, R.position.z); P.rotation.set(0, -ang, 0); P.scale.set(0.9 * r + 0.3, 1, 2.6 * r);
+  P.material.opacity = 0.55 * f;
+}
 // Poof (user, 2026-12-09, second design): the puffs start on his back at the waist and stream back along the back
 // half and up the back head's neck to its head, growing as they go; the swap happens once the stream reaches the head.
 // 1.8.16-Recorder (Dev > Replay > Record puffs off): the puffs' random numbers are repeatable - each puff draws from its
