@@ -1528,3 +1528,7 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   button can't turn him two-headed while he moves (rule pmOk + hint pmStillOk); Dev > Pushmi transitions still can.
   Shape view shows a loading toast ("Hallucinating in rainbow…") while every shader recompiles. Checked headless: skid
   12 -> 0 m/s with skid 1.0, then flip and gallop resume.
+- **Rider tail and Giddy up! reins on the pushmi-pullyu** (pushmi-pullyu.html 1.8.39-Pushmi, 2026-12-11, user): the
+  rider's tail (seated) no longer clips into the other head's neck - rtOtherNeck() adds the neck's rider-facing surface to
+  the croup line it rests on, so it lies up against the neck. On Giddy up! the reins stay on his hands: they're redrawn
+  every frame after both halves are posed (pmReinsAfter). Checked with desktop Playwright screenshots.

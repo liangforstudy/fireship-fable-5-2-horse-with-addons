@@ -2734,11 +2734,14 @@ function buildRiderTail() {
 function rtTargets(seated, speed, t, out) {
   if (seated) {   // along the croup: each segment's end sits on the horse's topline, then over the rump and down
     const { topline: croup, T } = riderCtx; let x = -0.24, y = T + 0.1;
+    const neck = rtOtherNeck(x, y), lo = neck ? -1.2 : -0.1;   // 1.8.39-Pushmi: the other head's neck behind him
     for (let k = 0; k < 5; k++) {
       const nx = x - RT_SEG * 0.97; let top = -9;
       for (let i = 0; i < croup.length - 1; i++) { const [x0, y0] = croup[i], [x1, y1] = croup[i + 1]; if (nx <= x0 && nx >= x1) top = lerp(y0, y1, (x0 - nx) / (x0 - x1)); }
+      if (neck) for (let i = 0; i < neck.length - 1; i++) { const [x0, y0] = neck[i], [x1, y1] = neck[i + 1]; if (nx <= x0 && nx >= x1) top = Math.max(top, lerp(y0, y1, (x0 - nx) / (x0 - x1))); }
+      if (neck && nx < neck[neck.length - 1][0]) top = Math.max(top, neck[neck.length - 1][1]);
       const want = top > -9 ? top + 0.035 : y - 0.2;
-      out[k] = clamp(Math.asin(clamp((y - want) / RT_SEG, -0.6, 1)), -0.1, 1.5); x -= RT_SEG * Math.cos(out[k]); y -= RT_SEG * Math.sin(out[k]);
+      out[k] = clamp(Math.asin(clamp((y - want) / RT_SEG, -1, 1)), lo, 1.5); x -= RT_SEG * Math.cos(out[k]); y -= RT_SEG * Math.sin(out[k]);
     }
   } else {        // hanging behind him; carried out behind as he goes faster, the odd lazy swish when standing
     const w = sstep(0.3, 4, speed), lift = [0.7, 0.55, 0.45, 0.35, 0.3];
@@ -2748,6 +2751,21 @@ function rtTargets(seated, speed, t, out) {
   return out;
 }
 const _tT = [0, 0, 0, 0, 0];
+// 1.8.39-Pushmi (user, 2026-12-11: the rider's tail clipped into the second head's neck): behind the saddle the croup
+// line is the other head's neck rising up, not a rump. Its rider-facing surface (bone line pushed out 0.12 m), in the
+// croup line's frame (tack-local moved so the dock lands on the tail's start point). null = no second head.
+const _rtN = [[0, 0], [0, 0], [0, 0], [0, 0]], _rtV = new THREE.Vector3(), _rtD = new THREE.Vector3();
+function rtOtherNeck(x0, y0) {
+  if (!PM.on || !PM.built || !tack || !RT.dock) return null;
+  const Bn = PM.riderBack ? B : PM.bones; if (!Bn.neck1 || !Bn.head) return null;
+  tack.updateMatrixWorld(true); tack.worldToLocal(RT.dock.getWorldPosition(_rtD)); const ox = x0 - _rtD.x, oy = y0 - _rtD.y;
+  const ns = ['neck1', 'neck2', 'neck3', 'head'].map(n => tack.worldToLocal(Bn[n].getWorldPosition(new THREE.Vector3())));
+  const dx = ns[2].x - ns[0].x, dy = ns[2].y - ns[0].y, l = Math.hypot(dx, dy) || 1, nx = dy / l, ny = -dx / l;
+  const sg = nx * (ns[0].x - _rtD.x) + ny * (ns[0].y - _rtD.y) > 0 ? -1 : 1;   // the side that faces the rider
+  ns.forEach((p, i) => { _rtN[i][0] = p.x + sg * nx * 0.12 + ox; _rtN[i][1] = p.y + sg * ny * 0.12 + oy; });
+  for (let i = 1; i < 4; i++) if (_rtN[i][0] > _rtN[i - 1][0]) return null;   // only a neck that leans away from him
+  return _rtN;
+}
 function rtUpdate(dt, seated, speed) {
   if (!RT.mesh) return;
   const t = state.time;
@@ -4607,7 +4625,9 @@ function pmDecideTick() {
 }
 function pmReinsAfter() {   // the bits are on the back head when the rider sits that end; it's posed in pmUpdate, after updateTack drew the reins
   pmFeedBack();
-  if (PM.reinsDirty || (PM.on && (PM.riderBack || FEED.t >= 0))) { PM.reinsDirty = false; drawReins(); }
+  // 1.8.39-Pushmi (user, 2026-12-11: on Giddy up! the reins came off his hands): pmUpdate re-poses the halves (the leading
+  // half rears, the other crouches) after updateTack drew them, so always redraw them once both halves are placed
+  if (PM.reinsDirty || PM.on) { PM.reinsDirty = false; drawReins(); }
 }
 // 1.8.27-Pushmi: whichever head eats, the other only glances round, curious (user, 2026-12-10). The clone copied his
 // pose, so add the difference to the back head's neck: riding backwards the full turn round to its right + the chew
