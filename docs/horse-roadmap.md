@@ -906,6 +906,45 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
 - Old notes: this used to wait for the rewrite (asked 2026-12-04) because a mirrored front glued on now could be
   thrown away; the fork accepts that some P1-P4 code is redone in the rewrite.
 
+### Pushmi-pullyu idle animations (user, 2026-12-11)
+Not started; no one has the role yet. Also in the claude.ai Project doc `claude/idle-animations-plan.md`.
+
+**Reference:** "Pose ideas" sketch on DeviantArt Stash, https://www.deviantart.com/stash/0sq57d4bwr1 (signed
+TheVixFox 2022: two caracal-like characters joined at the hips). A fetch only returns the title, so the user keeps
+the image as a file in the claude.ai Project. It is someone else's art: don't commit it to this public repo.
+Each half's **front legs act as the "arms"** (stretch, prop, paw at the other head, hold apples). No new limbs.
+
+**Rules:**
+- Idles play at random after he has stood still for a while; in Dev mode a button for each plays it on demand.
+- A rider blocks every idle.
+- Poses 1-3 work on short and long; the lying and vertical poses may only work well on the long version.
+
+**A. Standing idles (first, no new rig parts):**
+1. Face cup (sketch top-left): both ends sit / stand tall facing each other, one raises a front leg to the other's
+   face, both grin.
+2. Lean and giggle (sketch bottom-left): one end leans back propped on a front leg, relaxed; the other flops forward,
+   head down, giggling into its hooves.
+3. Stretch and peek (sketch middle): one end plants its front legs and stretches up and forward (downward dog); the
+   other bends down and peeks back under the body, curious.
+
+**B. Lying base pose (new rig state, unlocks 4-6):** on his side or back, legs folded or in the air, each end moving
+on its own. Needs saddle design 3 (below) so lying on his back with the saddle on doesn't hurt.
+4. Wall pose (sketch far right): one end upright with its front legs behind its head, the other upside down in a
+   handstand looking up. For the horse: one half rears straight up a wall (or the ground) while the other bows low or
+   lies down. Needs a wall / flat surface and a big bend at the join; probably long version only.
+5. Apple basket: lying on their backs, back to back, a basket of apples on the belly; they take apples with front
+   hooves or snout and eat.
+6. Snout thumb war: lying on their backs, back to back, the two heads meet in the middle and wrestle with snouts and
+   front hooves.
+
+**C. Later:** more exercise poses and idles from more sketches.
+
+**Saddle design 3 (user, 2026-12-11):** a saddle that lets the two-headed horse lie on its back without hurting
+itself (flat / soft top, no hard horn or cantle digging into his back). Goes with the saddle types plan
+([rider-saddle-types.md](rider-saddle-types.md), after the rewrite).
+
+**Order:** A (1-3) -> Dev buttons + random timer -> lying base pose + saddle design 3 -> 5 and 6 -> 4 (wall).
+
 ### Multi-headed horse (user, 2026-12-03)
 - A horse with 2 to 6 heads. Each side (the front end and the back end) can have up to six heads, so up to 12
   heads in total.
