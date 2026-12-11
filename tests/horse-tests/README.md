@@ -250,5 +250,5 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
   < 0.2% of pixels off by > 40). Rendering stubbed except the screenshots. `node pmreplay4.js [page] [keys]`. ~75 s.
 
 ## Animations (animations.html; plain copy in the /tmp/t server on :8765)
-- anim1.js - pushmi idles pose set A: each idle bends both necks, Nuzzle's noses meet, Lie down sinks him onto his belly and he gets up, walking off ends it, the saddle blocks
-  idles (buttons hidden), Random idles starts one by itself. ~5 min.
+- anim1.js - pushmi idles pose set A: each idle bends both necks, Nuzzle's noses meet, Lie down sinks him onto his belly and he gets up, Sit tips him with straight standing legs, walking off ends it, the saddle blocks
+  idles (buttons hidden), Random idles starts one by itself. ~6 min.

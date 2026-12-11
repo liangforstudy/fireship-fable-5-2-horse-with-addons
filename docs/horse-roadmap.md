@@ -912,8 +912,9 @@ Fork `animations.html` (Animations role, Claude, user 2026-12-11). Also in the c
 Pushmi idles + Random idles, a rider added (saddle on) blocks them, short only; test anim1.js). Set B base pose
 **Lie down** FIRST PASS (same fork): both ends kneel (forearm forward along the ground, cannon folded back under it,
 LIE_FK) while he sinks onto his belly (PM.sink += PM_LEGIN_D); the legs stay planted and bend first, then tuck; rests
-~15 s with his heads low, then gets up (also when moved). Can they sit? Not like a dog (no hind legs) - lying on the
-belly is the answer. Next: lying on their backs (5 apple basket, 6 snout thumb war) from this pose. Short-pushmi adaptations of the sketch:
+~15 s with his heads low, then gets up (also when moved). **Sit** FIRST PASS (user, 2026-12-11: "the arms can act like back legs"):
+one end folds its front legs under like a dog's hind legs and sits, the other stands on straight legs (its hooves follow
+the shoulders in as he tips, ~30 deg about the waist), heads set against the tip. Next: lying on their backs (5 apple basket, 6 snout thumb war) from this pose. Short-pushmi adaptations of the sketch:
 the two ends face away from each other, so Nuzzle = both necks curl round to one side and the noses meet beside the
 waist (the "face cup"), and the front legs can't reach the other face. **Split (user, 2026-12-11):** A, the Dev buttons
 / timer, the lying base pose and 5 + 6 now, before the rewrite; 4 (wall, needs a bendy spine at the join) and saddle

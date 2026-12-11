@@ -2,6 +2,7 @@
 //  - each of Nuzzle / Lean and giggle / Stretch and peek plays from Dev > Pushmi idles and bends both necks
 //  - Nuzzle brings the two noses together beside the waist
 //  - Lie down sinks him onto his belly and he gets back up
+//  - Sit: one end sits (front legs folded like a dog's hind legs), the other stands straight
 //  - walking off ends an idle at once; with the saddle on (Add rider) idles can't start; Random idles starts one by itself
 // Needs the plain copy in the /tmp/t server (:8765):
 //   sed 's#https://cdn.jsdelivr.net/npm/three@0.170.0/#/node_modules/three/#g' ../../animations.html > /tmp/t/animations.html
@@ -40,6 +41,15 @@ const { chromium } = require(PW);
     await p.evaluate(() => document.getElementById('pmIdle4').click()); await p.waitForFunction(() => !horse.IDLE.id, null, { timeout: 120000 }); await p.waitForTimeout(500);
     const y2 = await p.evaluate(() => horse.B.body.getWorldPosition(new horse.camera.position.constructor()).y);
     ok(Math.abs(y2 - y0) < 0.03, `Lie down: gets back up (${y2.toFixed(2)} m)`);
+  }
+  {   // Sit: the sitting end's chest goes down, the standing end's legs stay straight under it
+    await p.evaluate(() => { document.getElementById('pmIdle5').click(); horse.IDLE.role = 0; });
+    await p.waitForFunction(() => horse.IDLE.w >= 1, null, { timeout: 120000 }); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => { const V = horse.camera.position.constructor, L = horse.PM.legs[0], w = o => o.getWorldPosition(new V());
+      return { his: w(horse.B.chest).y, other: w(horse.PM.bones.chest).y, slant: Math.abs(w(L.bones[1]).x - w(L.bones[5]).x) }; });
+    ok(r.his < r.other - 0.3, `Sit: the sitting end is down, the other up (chests ${r.his.toFixed(2)} / ${r.other.toFixed(2)} m)`);
+    ok(r.slant < 0.25, `Sit: standing legs straight under the shoulder (hoof ${r.slant.toFixed(2)} m from the elbow along him)`);
+    await p.evaluate(() => { horse.IDLE.out = true; }); await p.waitForFunction(() => !horse.IDLE.id, null, { timeout: 120000 });
   }
   await p.evaluate(() => document.getElementById('tack').click());
   await p.waitForFunction(() => horse.state.ridden, null, { timeout: 60000 }); await p.waitForTimeout(1500);
