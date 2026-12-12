@@ -949,7 +949,10 @@ small overshoot and settle. Order: one-head Lie down + getting up (done first pa
 then the other, quarters down, tip onto a side with a bump, breathing; knee contact: a folded front leg's forearm angle
 comes from the shoulder height so the knee sits on the grass, and the chest follows the knees down (kneelFold, also the
 pushmi-pullyu's Lie down / Sit); up: sit on the chest, front legs forward, head
-heave, quarters last, shake), then Roll (lie down as above, push over, wriggle, often flop back the same side, shake),
+heave, quarters last, shake). Lying is a POSE (user, 2026-12-12: two poses so far, standing and lying): Lie down stays
+down until he's asked to move - a gait / turn / rider makes him get up first (held in place), then go; Roll only from
+lying and back to lying (rocks part-way, over, wriggles, flops back the same side or a third of the time on over to the
+other side; done first pass). Then
 Rest a hoof (weight onto the other hind first, hip drops, toe tips, dozing ears), Sit (front planted, hind folds while
 the quarters slide down), then the pushmi-pullyu idles. Walking / trotting knees: for the gait role and the rewrite's
 foot planting (note only, no change here).
