@@ -30,6 +30,14 @@ Every other fork equals an older main and has nothing to merge.
   in updateLong). Fix idea: ramp over the whole rise.
 - Camera close-up over his withers on a long body: first sections' shoulder / hip rims show as arcs through his faded front.
 - Slow stop on a long horse: user may mean stopping DISTANCE; not reproduced, waiting for a recording.
+- Shape view (main, line ~7104) doesn't fully turn off - parts stay rainbow. Found 2026-12-12 by reading the code, not run yet.
+  Cause 1: on / off only recompiles materials in the scene at that moment (`scene.traverse`), so off-scene ones keep their
+  shader (e.g. `coatMat` while X-ray is on). Cause 2: the `'|shape'` cache key is only added on the click, so a material
+  first built while Shape view is on (X-ray material, rebuilt body, rider, cart, sections, puffs) is cached under its plain key
+  with the rainbow program, and three reuses it after off. Repro: Shape on > X-ray on > Shape off > X-ray off = coat still
+  rainbow; or Shape on > add cart / rider / change type > Shape off. Fix idea: patch `THREE.Material.prototype.customProgramCacheKey`
+  once at load, and keep a list of every material that compiles (e.g. via onBeforeRender / a WeakRef set) to set needsUpdate
+  on all of them, not just the scene's. Same code is in every fork copied from main.
 - Crossing: picture-in-picture second test view still to build.
 - After the rewrite (user's call): saddle sinking + anthro hooves clipping stirrups (docs/rider-saddle-types.md);
   180 / Spook through his body in a tight channel; skin contact where he crosses himself.
