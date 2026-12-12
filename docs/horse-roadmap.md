@@ -1153,7 +1153,8 @@ Build order (`steampunk.html`):
 
 ### Melting (user, 2026-12-12): IDEA, not started
 User: melt the horse like ice cream on a hot summer day - he sags, drips and pools into a puddle (reference: a
-cartoon deer slumped into a glossy goo puddle, drips off the chin). The rest below is the agent's assessment of what
+cartoon deer slumped into a glossy goo puddle, drips off the chin; art by ©KW, saved as
+[docs/references/melt-reference.jpg](references/melt-reference.jpg)). The rest below is the agent's assessment of what
 it takes, as of horse-main.html 1.8.x.
 
 What's there already: the coat is drawn through 13 `onBeforeCompile` patches (incl. the coat shader with `aDent`),
