@@ -3566,9 +3566,10 @@ function dufPose(ph, t, P) {
   else if (ph === 'saddleOn') dufSaddlePose(DUF_PH.saddleOn - t, P);
   else if (ph === 'unzip') {          // pinch the hidden tab at the withers, pull it back along the backbone
     const pull = rfEase(clamp((t - 0.55) / 1.55, 0, 1));
-    D.zp = t < 0.55 ? DUF.X0 + 0.2 : lerp(DUF.X0 + 0.02, DUF.X1 - 0.08, pull);
-    const zx = clamp(t < 0.55 ? DUF.X0 : D.zp, DUF.X1, DUF.X0);
-    dufBodyW(zx, dufSurfRow(zx) + 0.02, -0.01, L.W); L.w = sstep(0, 0.5, t) * (1 - sstep(2.1, 2.3, t));
+    const gx = t < 0.55 ? DUF.X0 : lerp(DUF.X0, DUF.X1, pull);
+    const zx = dufZipHand(gx, pull, t, L.W, t < 0.05);       // his hand's own path; the slider follows his hand
+    D.zp = t < 0.5 ? DUF.X0 + 0.2 : zx + 0.02;
+    L.w = sstep(0, 0.5, t) * (1 - sstep(2.1, 2.3, t));
     P.lean = 0.3 + 0.12 * pull; P.hz = -0.5; P.hy = 0.35 - 0.8 * pull;
     D.tabX = zx; D.tabOn = t > 0.45 && t < 2.15;
   }
@@ -3635,9 +3636,10 @@ function dufPose(ph, t, P) {
   else if (ph === 'zip') {            // from the croup back up to the withers; the seam closes behind his hand
     D.lift = 1;
     const pull = rfEase(clamp((t - 0.45) / 1.4, 0, 1));
-    D.zc = t < 0.45 ? DUF.X1 - 0.2 : lerp(DUF.X1 - 0.02, DUF.X0 + 0.08, pull);
-    const zx = clamp(t < 0.45 ? DUF.X1 : D.zc, DUF.X1, DUF.X0);
-    dufBodyW(zx, dufSurfRow(zx) + 0.02, -0.01, R.W); R.w = sstep(0, 0.4, t) * (1 - sstep(1.9, 2.1, t));
+    const gx = t < 0.45 ? DUF.X1 : lerp(DUF.X1, DUF.X0, pull);
+    const zx = dufZipHand(gx, pull, t, R.W, t < 0.05);
+    D.zc = t < 0.4 ? DUF.X1 - 0.2 : zx - 0.02;
+    R.w = sstep(0, 0.4, t) * (1 - sstep(1.9, 2.1, t));
     P.lean = 0.3; P.hz = -0.5; P.hy = -0.4 + 0.8 * pull;
     D.tabX = zx; D.tabOn = t > 0.35 && t < 1.95;
   }
@@ -3712,12 +3714,24 @@ function dufHoldW(k, out) {   // the near lip, from where it lies zipped (k 0) t
   const D = DUF, x = D.rows[D.holdI].x, y = dufSurfRow(x), e = rfEase(clamp(k, 0, 1));
   return dufBodyW(x, y + 0.01 + 0.03 * Math.sin(Math.PI * e) - 0.07 * e, -0.01 - 0.17 * e, out);
 }
+// the zipping hand (user 2026-12-12): it doesn't trace the zip exactly - it moves on its own path a few cm above and
+// to his side of the seam, in an easy arc with little tugs, lagging a touch behind where it's heading. The slider
+// (and so where the skin opens / closes) follows the hand, not the other way round. Returns the slider's x.
+function dufZipHand(gx, pull, t, out, reset) {
+  const D = DUF, dt = Math.min(D.dt || 1 / 60, 1 / 20);
+  const lift = 0.035 + 0.025 * Math.sin(Math.PI * pull) + 0.008 * Math.sin(t * 13) * Math.sin(Math.PI * pull);
+  const tx = gx, ty = dufSurfRow(clamp(gx, D.X1, D.X0)) + lift, tz = -0.045 - 0.02 * Math.sin(Math.PI * pull);
+  if (reset || !D.zh) D.zh = new V3(tx, ty, tz);
+  const k = 1 - Math.exp(-9 * dt); D.zh.x += (tx - D.zh.x) * k; D.zh.y += (ty - D.zh.y) * k; D.zh.z += (tz - D.zh.z) * k;
+  dufBodyW(D.zh.x, D.zh.y, D.zh.z, out);
+  return clamp(D.zh.x, D.X1, D.X0);
+}
 function dufSurfRow(x) {      // backbone height at x, from the built rows
   const R = DUF.rows, u = clamp((DUF.X0 - x) / (DUF.X0 - DUF.X1), 0, 1) * DUF.NR, i = Math.min(DUF.NR - 1, Math.floor(u)), f = u - i;
   return lerp(R[i].pts[DUF.NC].y, R[i + 1].pts[DUF.NC].y, f);
 }
 function dufRider(dt) {
-  const D = DUF, P = DUFP;
+  const D = DUF, P = DUFP; D.dt = dt;
   if (D.stage !== 'run') { // between the dismount and the first phase (one frame) or after the last: just stand
     P.crouch = 0; P.lean = 0.05; P.hz = 0; P.hy = 0; P.hx = 0; P.hand[0].w = P.hand[1].w = 0; P.hand[0].loc = P.hand[1].loc = null;
   } else dufPose(dufPhase(), D.t, P);
