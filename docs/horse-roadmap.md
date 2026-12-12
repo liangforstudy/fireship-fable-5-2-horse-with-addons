@@ -57,6 +57,10 @@ Everything about the horse exists once for the whole page:
   The saddle anchor stays a named object on whichever animal carries the rider.
 - Type data (T0): `TYPES.horse` holds today's numbers - anatomy primitives, head frame, coat painter, KEYS,
   WX / HX / BMAX, hoof sizes, sounds. `defineAnatomy(type)` and `coatColor(type, ...)` read it.
+- **Merge the duplicate pushmi-pullyu and long horse code (user, 2026-12-13).** The rewrite should leave one code
+  path, not keep the old ones as toggles: the pushmi back half, long horse sections and extra heads become parts of
+  one animal built the same way (one leg / skin / section system), so the page shrinks instead of growing. Main is
+  ~800 KB at 1.8.25 and the planned cornfield, steampunk, seal to seed, more animals and melting would roughly double it.
 
 - Ragdoll-ready (user, 2026-12-08: think of it during the rewrite so it isn't rewritten again): M1-M3 must follow
   "Ragdoll for every animal" > "What the rewrite must leave room for", under Roadmap (user's ideas).
