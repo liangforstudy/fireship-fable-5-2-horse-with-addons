@@ -1086,6 +1086,22 @@ Build order (`steampunk.html`):
 5. Moving parts that make sense, all driven by one crank angle: flywheel, crankshafts + connecting rods running
    towards the legs, meshing gears (ratios that really mesh), pistons in time with the crank, belts and pulleys,
    spinning governor, boiler with a twitching pressure gauge, small puffs from the pistons.
+   Seeded machine (user, 2026-12-12): every time he opens, a new seed builds a different machine, so no two
+   repairs look the same. The generator always makes a machine that works:
+   - Fixed anchors: the boiler (steam source) and the drive points where the legs' rods leave each half; everything
+     else is generated between them.
+   - Built as a chain from the boiler to the legs: boiler -> 1-3 pistons -> crank -> a random path of parts to each
+     leg (gear trains, belt + pulleys, chain + sprockets, rocker arms, cams), with flywheel / governor / gauges /
+     whistles as random extras hung off the chain.
+   - Rules so it makes sense: gears that touch have matching teeth and turn the opposite way, speeds follow the
+     ratios, belts run tight between pulleys, nothing passes through anything else or the skin, every moving part
+     is driven by something (no part spins on its own), the chain reaches every leg.
+   - The seed also picks the details: number of pistons, gear sizes, pipe routes, which brass fittings, gauge faces.
+     Materials stay the same (iron / oak / brass / copper).
+   - Maintenance follows the machine: the oil goes on joints that exist in this build, the loose screw is on a
+     random part of it.
+   - Dev > Duffle bag: shows the seed, a dice button for a new machine, and a lock to keep one seed while testing.
+   - Same rule on the two-headed horse (one machine across the waist join).
 6. Treadmill (oak slats, iron rollers) turning with the crank; empty before the rewrite (no runner).
 7. Maintenance: oil can on each visible joint (a drip, a squeak sound that stops), then the wrench from his side
    pocket, tightening a loose screw that wobbles until he tightens it.
