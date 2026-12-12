@@ -761,6 +761,9 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
          star or blaze; each kernel's colour is the coat of the horse it grows into (with horse types later: the type
          too). The silks are horse hair (mane-coloured, they sway like a mane); the tassel looks like a little tail;
          the husk has a faint coat sheen.
+       - Corn variant B, "the cob is him" (Claude's first corn idea, user 2026-12-12: keep it as a variant of the corn
+         path): one cob instead of many seeds - the husk peels back to show the horse folded up inside, the cob drops
+         off the stalk and he unfolds out of it. Picked in Dev > Seal next to the herd version (Corn: Herd / Cob).
        - Corn grows from a planted seed (the rider plants it after the rewrite; until then a Dev button). Which seeds
          grow corn instead of a horse: picked by the Grow back picker / odds.
      - **Picker:** Dev > Seal: Grow back = Reverse / Sprout / Corn (+ odds later, like the transitions); stage readout
