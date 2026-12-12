@@ -4996,6 +4996,18 @@ function hIdleRoll() {   // Roll: on his back and wriggling (about his long axis
   _rlM.makeTranslation(0, ROLL_H, 0).multiply(_rlP.makeRotationX(ang)).multiply(_rlPi.makeTranslation(0, -ROLL_H, 0));
   B.body.updateMatrix(); B.body.matrix.premultiply(_rlM); B.body.matrix.decompose(B.body.position, B.body.quaternion, _rlS);
   horse.updateMatrixWorld(true);
+  // the neck twists back against most of the roll (a rolling horse keeps his head on its side on the grass, not upside
+  // down), then the head is kept above the grass (2026-12-12, user: "the head and neck clips through the ground")
+  _spA.set(1, 0, 0).applyQuaternion(horse.quaternion);
+  _spQ.setFromAxisAngle(_spA, -ang * 0.8); B.neck1.parent.getWorldQuaternion(_spP);
+  B.neck1.quaternion.premultiply(_spQ.premultiply(_spP.clone().invert()).multiply(_spP)); B.neck1.updateMatrixWorld(true);
+  if (idMouths()) for (let it = 0; it < 2; it++) {
+    let low = 1e9; for (const n of ['neck2', 'neck3', 'head']) { B[n].getWorldPosition(_tlP); low = Math.min(low, _tlP.y); }
+    IDLE.mB.getWorldPosition(_tlC); low = Math.min(low, _tlC.y);
+    if (low > 0.16) break;
+    _tlC.y += 0.16 - low + 0.06;   // lift the whole head end clear of the grass
+    idHeadIK(B, IDLE.mB, _tlC.clone(), 1, [0.6, 0.6, 0.5, 0.5]);
+  }
 }
 function pmIdleWire() {
   for (const i of [1, 2, 3, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16]) { const b = document.getElementById('pmIdle' + i); if (b) b.addEventListener('click', () => { if (IDLE.id === i && !IDLE.out) IDLE.out = true; else pmIdleStart(i); pmIdleUI(); }); }
