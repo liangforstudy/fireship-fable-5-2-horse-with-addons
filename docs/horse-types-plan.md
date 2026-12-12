@@ -238,6 +238,18 @@ Goal (user, rider-1.3 notes): the horse-like rider "more or less mirrors the mai
     Magic's spreading cut, Pinch band). A type change is the same swap with the clone built from the new type's part
     kit instead of a copy of him. Ring's portal then shows the new type through the ring for free. Needs the
     multi-animal rewrite (M1-M3) and the first part kits (Tier A) first; not started.
+  - **Keeps what he's doing** (user, 2026-12-12): a type change carries on the old animal's current pose or idle,
+    seamlessly - lying stays lying, sitting stays sitting, same spot, fully down, no standing up in between (as the
+    pushmi-pullyu transitions do in animations.html 1.8.40 / 1.8.41-Anim: the idle is kept through the transition and
+    mapped to the new body's matching pose at the swap, e.g. Lie down 15 <-> 4, Sit 14 <-> 5). Build it into the
+    rewrite's idle / pose state from the start, per animal, not as a patch afterwards:
+    - every type lists its poses with a shared id (lie, sit, ...) so the swap can look up the new type's match;
+    - any lean / tilt the two bodies don't share fades out before the swap and back in after, and the swap sits at
+      the transition's most hidden moment (tightest squeeze, behind the ring / smoke);
+    - the new part appears already in the pose (legs folded, trunk sunk) from the first frame drawn;
+    - no direct match: first try a silent re-arrangement that gives the same picture (like the pushmi end flip,
+      pmFlip, when it sat on its front end); only if there's none, that transition is unavailable from that pose
+      (greyed / hidden with a hint), never a stand-up mid-way.
 - **Clothes** (user, 2026-12-03): a separate clothes agent may add real cloth simulation, or faked cloth that
   moves like real cloth, for the human / Human-like riders. This plan doesn't own clothes; it only promises the
   cloth agent what it needs per type: body shape to fit clothes over (chest, waist, arm and leg sizes), where the
