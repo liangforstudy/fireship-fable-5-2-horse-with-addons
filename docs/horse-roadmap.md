@@ -742,10 +742,10 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
        (beige / brown, a little glossy, fine speckle, the seam becomes the seed's ridge), hair shells off, a tiny
        settle-and-roll as it lands. At 1.0 the horse meshes are hidden and a small seed mesh takes over (cheap: one
        sphere warped, own material), so nothing heavy runs while he is a seed.
-     - **Grow back, way 1 - reverse (first to build).** Jog the other way: everything above plays backwards, with
+     - **Grow back, way 1 - reverse (first to build; CANONICAL, user 2026-12-12).** Jog the other way: everything above plays backwards, with
        the growing look (stretched sheen, tension lines) instead of the folds; legs grow back the way they already
        do (tint, push out, hoof). Also a Dev button that plays the whole thing seed -> horse in ~6 s.
-     - **Grow back, way 2 - sprout from the soil (second).** The seed sinks into the ground (planted - until the
+     - **Grow back, way 2 - sprout from the soil (second; the 1st non-canonical variant).** The seed sinks into the ground (planted - until the
        rewrite gives the rider hands, a Dev > Seal "Plant" button does it), a green shoot comes up, the shoot tip is
        his nose, both heads unfold out of the ground, the neck and trunk rise out of the soil, the legs push out, he
        stands up and shakes the dirt off (dust puffs). Built on the same stages, with the ground as a cut plane
@@ -785,8 +785,7 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
          so a lost seed turns up later as a horse coming out of the grass.
        - Dev > Seal: Nudge (kick it a random way), Lose it (rolls into the grass out of view), Find (camera back).
        - Not on body sections / cart scenes; no holes in the ground yet, so it can never fall out of the world.
-     - **Open for the user:** which grow-back way is the canonical one (corn is the 2nd non-canonical variant); the
-       horse-corn kernel colours; the roll-away plan above.
+     - **Open for the user:** the horse-corn kernel colours; the roll-away plan above.
 - **After the rewrite:** separation at the split; types per end (T9); multi-headed ends (below).
 7. **P7 - Transitions: how he turns into a pushmi-pullyu and back (user, 2026-12-09).**
    **Design rule (user, 2026-12-10): only Merge is canonical - the one with a second horse (user's words: "the 2nd
