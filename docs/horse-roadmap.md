@@ -885,6 +885,16 @@ the bow stretch (front leg reached forward) then looks back at his own tail, cur
 own hind legs (funny, rare in real horses); Lie down -> lies down on his belly like a real horse, with his hind legs
 too; on his back -> rolls in the grass (real horse behaviour) instead of the apple basket / thumb war.
 
+**Choreography pass (user, 2026-12-12: the knees look mechanical, "motion capture from your memory").** The user points out
+what looks wrong; Claude supplies real horse movement. Rules for every idle: joints move in a chain (shoulder / hip
+first, knee next, hoof last), the weight shifts off a leg before it moves, planted hooves never slide, poses end with a
+small overshoot and settle. Order: one-head Lie down + getting up (done first pass: sniff, gather steps, one front knee
+then the other, quarters down, tip onto a side with a bump, breathing; up: sit on the chest, front legs forward, head
+heave, quarters last, shake), then Roll (lie down as above, push over, wriggle, often flop back the same side, shake),
+Rest a hoof (weight onto the other hind first, hip drops, toe tips, dozing ears), Sit (front planted, hind folds while
+the quarters slide down), then the pushmi-pullyu idles. Walking / trotting knees: for the gait role and the rewrite's
+foot planting (note only, no change here).
+
 **Saddle design 3 (user, 2026-12-11):** a saddle that lets the two-headed horse lie on its back without hurting
 itself (flat / soft top, no hard horn or cantle digging into his back). Goes with the saddle types plan
 ([rider-saddle-types.md](rider-saddle-types.md), after the rewrite).

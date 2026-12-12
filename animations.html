@@ -4729,7 +4729,7 @@ function pmIdleTick(dt) {
   if (IDLE.id) {
     IDLE.t += dt;
     if (!ok || IDLE.t > IDLE.dur) { if (!IDLE.out) { IDLE.out = true; pmIdleUI(); } }
-    const lie = isLie(IDLE.id), bk = isBack(IDLE.id); IDLE.w = IDLE.out ? Math.max(0, IDLE.w - dt / (bk ? LIE_UP + 1.6 : lie ? LIE_UP : ok ? 0.9 : 0.3)) : Math.min(1, IDLE.w + dt / (bk ? LIE_DOWN + 1.8 : lie ? LIE_DOWN : 0.9));   // on his back: down, then the roll (and back)   // lying: he gets up properly even when you ride off   // a move ends it quickly
+    const lie = isLie(IDLE.id), bk = isBack(IDLE.id), ld = IDLE.id === 15; IDLE.w = IDLE.out ? Math.max(0, IDLE.w - dt / (ld ? LD_UP : bk ? LIE_UP + 1.6 : lie ? LIE_UP : ok ? 0.9 : 0.3)) : Math.min(1, IDLE.w + dt / (ld ? LD_DOWN : bk ? LIE_DOWN + 1.8 : lie ? LIE_DOWN : 0.9));   // on his back: down, then the roll (and back)   // lying: he gets up properly even when you ride off   // a move ends it quickly
     if (IDLE.out && IDLE.w <= 0 && !IDLE.wDirty) { IDLE.id = 0; IDLE.still = 0; IDLE.next = 8 + Math.random() * 7; pmIdleUI(); }
   }
   if (!IDLE.id) { IDLE.still = ok ? IDLE.still + dt : 0; if (IDLE.auto && IDLE.still > IDLE.next) pmIdleStart(0); }
@@ -4897,8 +4897,47 @@ function pmIdleRoll() {
 }
 /* ── one-head horse idles (ids 11-16) - hooks: hIdleBody at the end of poseTrunk, hIdleNeck after poseSecondary,
    hIdleLeg / hIdleFold in solveAllLegs (front and hind legs), hIdleRoll after his legs are solved ── */
+/* ── one-head Lie down / getting up, choreographed (user, 2026-12-12: knees looked mechanical; "motion capture from your
+   memory"): real horse order, each joint after the one above it, weight off a leg before it moves, planted hooves don't slide.
+   Down (LD_DOWN s): sniffs the ground, gathers his hooves under him (a small step in front, one behind), one front knee
+   down, then the other (chest drops, quarters still up), the quarters lower with the hind legs folding to one side, tips
+   onto that side with a small bump, settles and breathes. Up (LD_UP s): sits up on his chest, front legs reach forward,
+   a heave of the head and neck lifts the front, the quarters push up last, then a shake from the head back. ── */
+const LD_DOWN = 3.6, LD_UP = 3.4;
+const ldS = (a, b, t) => sstep(a, b, t), ldArc = (a, b, t) => Math.sin(Math.PI * clamp((t - a) / (b - a), 0, 1));
+function ldPose() {   // where Lie down is: { dF, dH (front / hind drop m), roll, fF: [first, second front knee], fH, gF, gH (gather steps), neck... }
+  if (IDLE.id !== 15) return null;
+  const w = IDLE.w;
+  if (!IDLE.out) {   // going down (time from the start)
+    const d = w * LD_DOWN;
+    const bump = 0.03 * ldArc(2.95, 3.35, d);
+    return { up: false, d,
+      dF: 0.42 * ldS(1.0, 1.95, d) + 0.26 * ldS(2.15, 3.0, d) + bump, dH: 0.66 * ldS(2.05, 3.0, d) + 0.02 * ldS(3.0, 3.4, d) + bump,
+      roll: 0.13 * ldS(2.6, 3.3, d), fF: [ldS(1.0, 1.55, d), ldS(1.3, 1.95, d)], fH: ldS(2.0, 2.95, d),
+      gF: [-0.12 * ldS(0.35, 0.75, d), 0.07 * ldArc(0.35, 0.75, d)], gH: [0.12 * ldS(0.65, 1.05, d), 0.07 * ldArc(0.65, 1.05, d)],
+      sniff: ldS(0, 0.7, d) * (1 - 0.65 * ldS(2.0, 3.0, d)), heave: 0, back: 0.05 * ldArc(0.7, 1.4, d) };
+  }
+  const u = (1 - w) * LD_UP;   // getting up (time since he started)
+  const shake = ldS(2.35, 2.5, u) * (1 - ldS(3.1, 3.4, u));
+  return { up: true, d: u,
+    dF: 0.70 * (1 - ldS(0.55, 1.35, u)), dH: 0.70 * (1 - ldS(1.25, 2.05, u)), roll: 0.13 * (1 - ldS(0, 0.45, u)),
+    fF: [1 - ldS(0.25, 0.8, u), 1 - ldS(0.35, 0.9, u)], fH: 1 - ldS(1.15, 1.95, u),
+    reach: 0.14 * ldS(0.25, 0.8, u) * (1 - ldS(1.1, 1.7, u)),   // front hooves planted out in front while he pushes up
+    sniff: 0.35 * (1 - ldS(0.3, 0.8, u)), heave: ldArc(0.45, 1.45, u), back: 0, shake };
+}
 function hIdleBody() {   // his body: sink (lie / roll) or sit back on his hind legs (pitch about the hips, hips down)
   if (PM.on || !IDLE.id || IDLE.id < 11 || IDLE.w <= 0) return;
+  const P = ldPose();
+  if (P) {   // Lie down: front / hind drop as a sink + a tip about his middle, the roll onto one side, breathing
+    const breath = 0.006 * Math.sin(IDLE.t * 1.7) * ldS(3.2, 3.8, P.up ? 0 : P.d) * (P.up ? 0 : 1);
+    const dF = P.dF + breath, dH = P.dH + breath, th = Math.atan2(dF - dH, 1.25);
+    const sh = P.up ? 0.035 * P.shake * Math.sin(IDLE.t * 26) : 0;
+    B.body.updateMatrix();
+    _rlM.makeTranslation(0, -(dF + dH) / 2, 0).multiply(_rlP.makeRotationZ(-th));
+    _rlM.premultiply(_rlPi.makeTranslation(0, ROLL_H, 0).multiply(new THREE.Matrix4().makeRotationX(IDLE.side * P.roll + sh)).multiply(new THREE.Matrix4().makeTranslation(0, -ROLL_H, 0)));
+    B.body.matrix.premultiply(_rlM); B.body.matrix.decompose(B.body.position, B.body.quaternion, _rlS);
+    return;
+  }
   const k = idLie(); if (k <= 0) return;
   if (IDLE.id === 14) {
     B.body.updateMatrix();
@@ -4926,8 +4965,10 @@ function hIdleNeck() {
     if (lb > 0 && idMouths()) idHeadIK(B, IDLE.mB, horse.localToWorld(_idP.set(-0.6, 1.35, s * 0.7)).clone(), 0.8 * lb * w, [0.5, 0.45, 0.45, 0.35]);
   } else if (IDLE.id === 14) {   // Sit: the body is tipped ~29 deg nose up - the neck lowers against it, a look round
     const k = idLie(); idNeck(B, 0.4 * Math.sin(t * 0.42 + 0.6) * k, -0.4 * k, -0.12 * k, 0, 0.25 * k);
-  } else if (IDLE.id === 15) {   // Lie down: head low and easy
-    const k = idLie(); idNeck(B, 0.3 * Math.sin(t * 0.37) * k, -0.18 * k, -0.05 * k, 0, 0.12 * k);
+  } else if (IDLE.id === 15) {   // Lie down: sniffs the ground going down, rests low; the heave up; a shake
+    const P = ldPose(), rest = P.up ? 1 - ldS(0.3, 1.0, P.d) : ldS(2.6, 3.6, P.d), look = 0.3 * Math.sin(t * 0.37) * rest;
+    const sn = P.sniff, hv = P.heave, sh = P.up ? P.shake : 0, bob = 0.04 * Math.sin(t * 7) * sn * (P.up ? 0 : 1);
+    idNeck(B, look + 0.5 * sh * Math.sin(t * 18), -0.55 * sn - 0.18 * rest + 0.45 * hv + bob, -0.2 * sn - 0.05 * rest + 0.15 * hv, -0.05 * sn, 0.25 * sn + 0.12 * rest - 0.2 * hv, 0.6 * sh * Math.sin(t * 18 + 0.6));
   } else if (IDLE.id === 16) {   // Roll: the head stays down near the grass, swinging with the wriggle
     const r = idRoll(); idNeck(B, 0.25 * r * Math.sin(t * 3), -0.25 * idLie(), 0, 0, 0.15 * idLie());
   }
@@ -4935,6 +4976,13 @@ function hIdleNeck() {
 function hIdleLeg(L) {   // goal offsets (x forward, y up) while an idle plays, or null
   if (PM.on || !IDLE.id || IDLE.id < 11 || IDLE.w <= 0 || !L.stance) return null;
   const w = idW(), t = IDLE.t, s = IDLE.side;
+  if (IDLE.id === 15) {   // Lie down: the gathering steps (lifted, not slid), and the front hooves reaching out to get up
+    const P = ldPose(); if (!P) return null;
+    if (P.up) return L.front ? { x: P.reach, y: 0, k: 0, psi: 0 } : null;
+    if (L.front && L.s === -s) return { x: P.gF[0], y: P.gF[1], k: 50 * D2R * P.gF[1] / 0.07, psi: 0 };
+    if (!L.front && L.s === s) return { x: P.gH[0], y: P.gH[1], k: 30 * D2R * P.gH[1] / 0.07, psi: 0 };
+    return null;
+  }
   if (IDLE.id === 12 && !L.front && L.s === s) return { x: 0.07 * w, y: 0.04 * w, k: 40 * D2R * w, psi: -40 * D2R * w };   // resting hind hoof on its toe
   if (IDLE.id === 13 && L.front && L.s === s) {   // the bow stretch: one front leg reaches forward
     const r = sstep(0.6, 1.8, t) * (1 - sstep(3.6, 4.6, t)), lift = Math.sin(Math.PI * clamp((t - 0.6) / 1.2, 0, 1)) + Math.sin(Math.PI * clamp((t - 3.6) / 1.0, 0, 1));
@@ -4947,7 +4995,8 @@ function hIdleFold(L) {   // after the leg's IK: fold toward the lying / sitting
   if (PM.on || !IDLE.id || IDLE.id < 11) return;
   const k = idLie(); if (k <= 0) return;
   if (IDLE.id === 14 && L.front) return;   // sitting: front legs stand
-  const f = sstep(0.3, 0.95, k), T = L.front ? LIE_FK : HIND_FK, r = idRoll();
+  const P = ldPose();
+  const f = P ? (L.front ? P.fF[L.s === IDLE.side ? 0 : 1] : P.fH) : sstep(0.3, 0.95, k), T = L.front ? LIE_FK : HIND_FK, r = idRoll();
   const kick = IDLE.id === 16 ? r * Math.sin(IDLE.t * 3 + (L.front ? 0 : 1.6) + (L.s > 0 ? 0 : 0.8)) : 0;   // rolling: legs flail a little
   for (let i = 0; i < T.length; i++) L.ang[i] = lerp(L.ang[i], T[i] + (i === 1 ? 0.3 * kick : i === 2 ? -0.3 * kick : 0), f);
   L.phi *= 1 - f; L.glideW = 1 - f;
@@ -4956,7 +5005,7 @@ const _spQ = new THREE.Quaternion(), _spP = new THREE.Quaternion(), _spA = new V
 function hIdleSplay(L) {   // tip a folded hind leg's thigh out sideways (the leg solver only bends in the side view)
   if (!IDLE.id || IDLE.id < 11) return;
   const k = idLie(); if (k <= 0 || IDLE.id === 13) return;
-  const f = sstep(0.3, 0.95, k), fem = L.bones[0];
+  const P = ldPose(), f = P ? P.fH : sstep(0.3, 0.95, k), fem = L.bones[0];
   _spA.set(1, 0, 0).applyQuaternion(horse.quaternion);   // his forward axis in the world
   _spQ.setFromAxisAngle(_spA, -L.s * HIND_SPLAY * f);    // about it: +z (right) leg to +z, left to -z
   fem.parent.getWorldQuaternion(_spP);
