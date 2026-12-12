@@ -1046,6 +1046,25 @@ Next (user, 2026-12-12): **sagging skin instead of flaps** - PLANNED, not starte
 
 Order: 1 seam + flaps with the leather lining, 2 cavity + apple pile, 3 saddle off / on, 4 rider hand animations, 5 horse eating + the jealous head, 6 Empty shrug, 7 Golden light flashlight, 8 join everything into one sequence, add the button and the Dev controls.
 
+**Repair / maintenance mode (user, 2026-12-12; idea, plan only):** an alternative to the duffle bag snack, built in
+`duffle-bag.html` (not its own page), picked like the other scenes.
+1. The rider stops, gets down and takes the saddle off (same as the snack).
+2. He presses an invisible button on the horse's side. If the camera moves in to look at the "button", he pats the horse
+   instead, so it is never seen (user).
+3. Steam / smoke puffs from the middle of the horse, splitting him into front and back halves like today's two-headed
+   horse cut. The steam also covers the loading of what's inside (user).
+4. The two halves slowly slide apart, revealing that he is secretly a Victorian steampunk robot horse: wooden and metal
+   (brass / iron?) shafts, all steam powered. On a closer look there are many clever moving parts that make sense
+   (user): Claude's suggestions - crankshafts and connecting rods running to the legs, a flywheel, gears meshing,
+   a small boiler with a pressure gauge and a whistle, pistons puffing in time, belts and pulleys, a governor spinning.
+5. What powers him: a treadmill inside. Who runs on it waits for the multi-horse rewrite (more than one character):
+   another copy of the same horse with a rider, or a hamster (user).
+Open (Claude's suggestions, not decided by the user): the rider tinkers before closing up (oils a joint, taps the
+gauge, wrench); the halves slide back together, the steam clears and the seam vanishes; the inside matches how far the
+halves part (only parts near the cut are built); whether it works on the two-headed horse / long horse.
+Uses the shared per-pixel cut shader (the same one the Ring and the zip call). Before the rewrite: the reveal without
+the treadmill runner; after it: the treadmill runner.
+
 ### Multi-headed horse (user, 2026-12-03)
 - A horse with 2 to 6 heads. Each side (the front end and the back end) can have up to six heads, so up to 12
   heads in total.
