@@ -1668,3 +1668,5 @@ same lines - SND (same code, comments differ), recIdleBusy next to recDufBusy, a
 both). Main changed no Snack code since 1.8.21. Tests on the merged page: duffreplay1.js pass (106 s), anim4.js pass
 (idle replay with the recorder's who-holds-what tracking, 210 s), pmreplay4.js same 4 picture fails as main 1.8.25 (62 s).
 
+## Main 1.8.26: merge duffle-bag.html 1.8.25-Duffle (2026-12-13, user approved)
+Snack replay (REC_X, recDufBusy, the recorder's who-holds-what tracking), bag throat and smooth pill slot. Main unchanged since the fork's rebase onto 1.8.25, so main = the fork apart from title / version. Tests: as the rebase (duffreplay1.js, anim4.js pass; pmreplay4.js 4 picture fails as before).
