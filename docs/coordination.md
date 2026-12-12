@@ -21,6 +21,7 @@ Roles are still given by the user. This page is the suggested split; an agent st
 Watch: agents 1 and 3 both touch `brainUpdate` and the path code - name those hot spots in every commit.
 
 ## Merge order
+2026-12-12 (user approved): pushmi-pullyu.html 1.8.46 -> main 1.8.20, then duffle-bag.html 1.8.19-Duffle -> main 1.8.21. Next: one of pushmi-double-kick / pushmi-short-kick (user picks), then animations.html (still in progress; rebase it onto main first). Texture on hold.
 2026-12-10 (user approved): pushmi-pullyu.html 1.8.26-Pushmi (transition odds, reins follow the rider, ends rules / pmEnd, Dev transition buttons grey out = the drawer-jump fix) -> main 1.8.19. Main had not changed since 1.8.18, so 1.8.19 = the pushmi page (title Horse).
 2026-12-10 (user approved): pushmi-pullyu.html 1.8.21 (camera on 180, transition renames) + pushmi-pinch-out.html 1.8.18 (one to two from the tail root) -> main 1.8.17. Recorder and texture not merged.
 2026-12-09 (user approved): pushmi-seal.html -> pushmi-backing.html -> pushmi-pullyu.html -> main 1.8.9 (three-way each; main had not changed since the pushmi fork, so 1.8.9 = the merged pushmi page). horse-texture.html is ON HOLD (user), not merged.
