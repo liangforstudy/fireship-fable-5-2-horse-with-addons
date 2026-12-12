@@ -1630,3 +1630,18 @@ AGENTS.md section 9 for the 🍎 Snack: Dev > Replay shows all three scenes exac
   crunches recorded; with the hook switched off it fails (state 11, pictures 1.45). 116 s. Also run: duffle1.js golden
   (504 s), duffle2.js (232 s), crossing1.js (31 s), pmreplay4.js (its picture fails are the same on main 1.8.22, see status).
 
+## Duffle bag throat + smooth slot (duffle-bag.html 1.8.21-Duffle c, 2026-12-12) - NOT merged yet
+User: "the cylinder is not seamlessly connected to the flaps, a bit of green came out", then "remove this weird cross shape".
+- Cause: the pill's top sat 1-3 cm under his skin and pulled in from it, his skin's inside isn't drawn while the bag is
+  open, so at a low angle you looked between the hole's edge and the pill, out through his belly at the grass.
+- `dufCollar`: a skinned leather throat all round the opening, from exactly the flaps' hinge (4 mm up, as the cloth's
+  fixed edge) down and 3.5 cm outwards to 3 cm inside the pill's top (found by a ray down onto the pill). Its own
+  material (`dufCollarMat`): the top slumps / dents with his skin (dufBag along his skin's normal, `aDufN`), the bottom
+  sinks with the pill (4.5 cm x uDufS, `aBot`), so it stays closed while his back sags. Shown with the pill.
+- `dufPill` slot: any grid square reaching within 4.5 cm of the hole is cut (was: squares fully under it), so the
+  staircase edge ("cross shape") lies outside the throat, out of sight.
+- Checked with debug shots (ground hidden, magenta background, rider hidden, desktop viewport) from the user's camera
+  and 5 more angles, Empty / Apple / Golden light: no background through the bag. The remaining magenta in some shots is
+  sky under a lifted flap outside his back (there before too).
+- Tests: duffreplay1.js all 3 scenes pass (122 s; apple + golden again after the slot change, 93 s); duffle2.js pass (201 s).
+

@@ -13,7 +13,7 @@ as 1.8.22, animations (idles) as 1.8.23). Live: https://liangforstudy.github.io/
 ## Forks with unmerged work
 - `bugs-fixes-on-main.html` 1.8.23-Fix - menu scroll jump over the 3D view (iPhone), look at the mouse over the menu, drawer slide keeps the menu in place. Ready to merge.
 - `animations.html` 1.8.41-Anim - merged into main 1.8.23; rebase onto main before more work.
-- `duffle-bag.html` 1.8.21-Duffle b (= main 1.8.21 + Snack replay; rebase onto main 1.8.23 before merging: records and replays exactly, test duffreplay1.js; also fixes replay of getting off / on for every rider) - ready to merge when the user says; open: two-headed horse, long horse, X-ray zip line.
+- `duffle-bag.html` 1.8.21-Duffle c (= main 1.8.21 + Snack replay + bag throat / smooth slot; rebase onto main before merging) - ready to merge when the user says; open: two-headed horse, long horse, X-ray zip line.
 - `horse-texture.html` 1.8.8-Texture - ON HOLD (user).
 Every other fork equals an older main and has nothing to merge.
 
