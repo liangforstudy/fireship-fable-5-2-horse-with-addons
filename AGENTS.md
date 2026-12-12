@@ -132,3 +132,22 @@ troubleshooting a desktop issue.
   next steps, open bugs) - never append a dated log entry. Finished work goes to `docs/horse-done.md`, not here.
 - Don't read `docs/horse-done.md` top to bottom: it's a big archive. Search it (grep) for the part you need.
 - Licence: MIT.
+
+## 9. Replay rule - every new animation must record (user, 2026-12-12)
+
+Any new animation, scene or transition (pushmi transitions, idles, the duffle bag Snack, steampunk repair, seal to
+seed, and anything later) must show in Dev > Replay exactly as it ran, and the fork that adds it does the recording
+work in the same fork, before it asks to merge. The agent who owns the animation owns its replay.
+1. **It counts as movement.** The recorder only keeps frames while something moves (`recFrame`). Add a busy check
+   like `recPmxBusy` / `recIdleBusy` (e.g. `recDufBusy = () => DUF.on`) so a scene where the hooves stay still is
+   still recorded, including the frame it ends on.
+2. **Objects:** build them ahead of time (loading toast), hidden, and add them to the scene - objects and bones are
+   recorded already. Don't create objects in the middle of the animation.
+3. **Everything else** (shader uniforms, material opacity, cloth / puff buffers, canvases, text) goes through
+   `rec(exact)` / `show(d)` hooks: `rec()` returns what to keep this frame (undefined = nothing showing), `show(d)` puts
+   it back (d undefined = its resting state). Pushmi transitions use their `PMX_T` entry; anything else registers in
+   one shared list beside it (`REC_X`, added by the first agent who needs it - keep the same rec / show shape).
+4. **While looking back** (`REC.pos >= 0`) the animation's own code doesn't run: never compute what it shows from
+   live state then. Random numbers that shape what it shows come from a seed if they should be made again, not stored.
+5. **Test:** a replay test that plays it, steps back through it and fails if a replayed frame differs from live
+   (like `pmreplay4.js`). Run it with the animation's other tests.

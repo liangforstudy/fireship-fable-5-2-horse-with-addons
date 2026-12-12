@@ -12,7 +12,7 @@ as 1.8.22). Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-
 
 ## Forks with unmerged work
 - `animations.html` 1.8.41-Anim (rebase onto main 1.8.22 before merging) - pushmi-pullyu + one-head idles; lying is a pose for both; Pop / Squeeze and Magic play lying down or sitting; choreography pass done (first pass, waiting for the user's notes); open: belly too big (which pose?).
-- `duffle-bag.html` 1.8.21-Duffle (= main 1.8.21) - nothing to merge; open: two-headed horse, long horse, X-ray zip line.
+- `duffle-bag.html` 1.8.21-Duffle (= main 1.8.21) - next: Snack replay (AGENTS.md section 9; Duffle bag agent); open: two-headed horse, long horse, X-ray zip line.
 - `horse-texture.html` 1.8.8-Texture - ON HOLD (user).
 Every other fork equals an older main and has nothing to merge.
 

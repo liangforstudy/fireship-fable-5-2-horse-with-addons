@@ -21,6 +21,7 @@ Roles are still given by the user. This page is the suggested split; an agent st
 Watch: agents 1 and 3 both touch `brainUpdate` and the path code - name those hot spots in every commit.
 
 ## Merge order
+2026-12-12 (user): replay rule (AGENTS.md section 9) - each animation's owner records it in their own fork. Duffle bag Snack replay -> duffle-bag.html (Duffle bag agent); idles already record in animations.html.
 2026-12-12 (user approved): pushmi-short-kick.html 1.8.41 -> main 1.8.22 (base pushmi-pullyu 1.8.38); pushmi-double-kick.html deleted (user).
 2026-12-12 (user approved): pushmi-pullyu.html 1.8.46 -> main 1.8.20, then duffle-bag.html 1.8.19-Duffle -> main 1.8.21. Next: one of pushmi-double-kick / pushmi-short-kick (user picks), then animations.html (still in progress; rebase it onto main first). Texture on hold.
 2026-12-10 (user approved): pushmi-pullyu.html 1.8.26-Pushmi (transition odds, reins follow the rider, ends rules / pmEnd, Dev transition buttons grey out = the drawer-jump fix) -> main 1.8.19. Main had not changed since 1.8.18, so 1.8.19 = the pushmi page (title Horse).
