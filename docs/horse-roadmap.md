@@ -1098,13 +1098,14 @@ Build order (`steampunk.html`):
      is driven by something (no part spins on its own), the chain reaches every leg.
    - The seed also picks the details: number of pistons, gear sizes, pipe routes, which brass fittings, gauge faces.
      Materials stay the same (iron / oak / brass / copper).
-   - Maintenance follows the machine: the oil goes on joints that exist in this build, the loose screw is on a
-     random part of it.
+   - Maintenance follows the machine: the squeaky joint and the loose screw are on parts that exist in this build.
    - Dev > Duffle bag: shows the seed, a dice button for a new machine, and a lock to keep one seed while testing.
    - Same rule on the two-headed horse (one machine across the waist join).
 6. Treadmill (oak slats, iron rollers) turning with the crank; empty before the rewrite (no runner).
-7. Maintenance: oil can on each visible joint (a drip, a squeak sound that stops), then the wrench from his side
-   pocket, tightening a loose screw that wobbles until he tightens it.
+7. Maintenance (user, 2026-12-12): each opening picks at random - Oil (oil can on a squeaky joint: a drip, the squeak
+   stops) or Screw (wrench from his side pocket, tightens a loose screw that wobbles until it's tight), about 45% each;
+   rarely Both (~10%), the longer cutscene: oil first, then the screw. Dev > Duffle bag: buttons to force Oil / Screw /
+   Both.
 8. Closing: halves slide back, steam clears, seam fades (cut shader off), saddle on, mount, ride on.
 9. Two-headed horse support, then a test (tests/horse-tests/steam1.js) and Playwright desktop screenshots of each stage.
 
