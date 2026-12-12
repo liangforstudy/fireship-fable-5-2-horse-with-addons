@@ -87,13 +87,23 @@ quality). Either saddle adds ~0.5-1.5 % of that, so neither moves the fps; what 
   hoof entirely.
 
 ### Both, with a toggle
-"Saddle: English / Western", each built the first time it's picked, through the loading toast; the fitting code is
+"Saddle: English / Western / Treeless", each built the first time it's picked, through the loading toast; the fitting code is
 shared, so the second one is mostly modelling. Touches the drawer UI and saddle anchor hot spots; goes through the
 Show hidden system (only applies with a rider).
 
 Agent 4's suggestion: English first (matches the riding styles already built), Western as the second toggle option.
 
+### Saddle 3: treeless (user, 2026-12-11 / 2026-12-13)
+The saddle that lets the two-headed horse lie on his back (horse-roadmap.md, "Saddle design 3"). User, 2026-12-13:
+all three saddles must be realistic, so saddle 3 is a real kind of saddle, not an invented cushion: a treeless saddle
+(or bareback pad) - padded seat, flexible panel, no hard tree / horn / high cantle, girth, light stirrups.
+- Rule for all three: real construction and proportions, shader leather grain / wear / stitching / fleece and
+  buckles, fitted to his back every frame (shared height-map fit), stirrups swing, girth snug under the belly.
+- Treeless: soft, so it bends with his back more than the other two; lying on his back it squashes flat under him
+  and the stirrups / girth flop aside instead of going through the ground.
+- Cost guess: ~2-5k triangles, the cheapest of the three.
+
 ## Open questions for the user (after the rewrite)
-1. English, Western, or both with the toggle - and which first?
+1. Order of the three (English, Western, treeless), all behind one Saddle toggle?
 2. If Western: tapaderos, or open stirrups so the hooves show?
 3. Fit-only first (today's shape, just sitting on the back), then the remodel - or straight to the remodel?

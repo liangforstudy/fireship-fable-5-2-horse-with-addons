@@ -999,7 +999,8 @@ pointer. Walking / trotting knees: for the gait role and the rewrite's
 foot planting (note only, no change here).
 
 **Saddle design 3 (user, 2026-12-11):** a saddle that lets the two-headed horse lie on its back without hurting
-itself (flat / soft top, no hard horn or cantle digging into his back). Goes with the saddle types plan
+itself (flat / soft top, no hard horn or cantle digging into his back). Must be realistic like the other two (user,
+2026-12-13): a real treeless saddle / bareback pad. Goes with the saddle types plan
 ([rider-saddle-types.md](rider-saddle-types.md), after the rewrite).
 
 **Order:** A (1-3) -> Dev buttons + random timer -> lying base pose + saddle design 3 -> 5 and 6 -> 4 (wall).
