@@ -771,10 +771,7 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
          each kick punches a hole - eyes, nose, then a jagged grin - which just so happens to make a jack-o'-lantern
          face (user). You can see into the holes (the dim inside of the pumpkin, his hoof pulling back, an eye peeking
          out) before he finally bursts out in pumpkin chunks and shakes it off.
-       - **Peapod (user's version):** the plant grows a big peapod, and a pushmi-pullyu sleeps on top of it like a
-         hammock, swaying gently, under a twinkling night sky (needs the day / night cycle - dgreenheck/tidewater as the
-         reference - or at least a night scene for it).
-     - **Picker:** Dev > Seal: Grow back = Reverse / Sprout / Corn / Pumpkin / Peapod (+ odds later, like the transitions); stage readout
+     - **Picker:** Dev > Seal: Grow back = Reverse / Sprout / Corn / Pumpkin (+ odds later, like the transitions); stage readout
        (S1-S4, PM.shrink); jump-to buttons per stage for testing.
      - **Rules:** rider and saddle already come off past waist 0.15; Giddy up!, 180, Spook, cart and sections are
        greyed for the whole seal-to-seed range through the Show hidden system (one AVAIL rule `notSeed`, with a
@@ -993,6 +990,11 @@ itself (flat / soft top, no hard horn or cantle digging into his back). Goes wit
 ([rider-saddle-types.md](rider-saddle-types.md), after the rewrite).
 
 **Order:** A (1-3) -> Dev buttons + random timer -> lying base pose + saddle design 3 -> 5 and 6 -> 4 (wall).
+
+**Peapod hammock (user, 2026-12-12; idea, not planned in detail):** not from the horse seed - an item the rider gives
+his horse. A big peapod the pushmi-pullyu sleeps on top of like a hammock, swaying gently, under a twinkling night sky
+(needs the day / night cycle - dgreenheck/tidewater as the reference - or a night scene for it). Rider items need hands,
+so after the rewrite.
 
 ### Duffle bag (fork `duffle-bag.html`, user 2026-12-11): IN PROGRESS (1.8.19-Duffle: all three scenes on the normal horse)
 The rider opens the horse's back like a duffle bag and finds a secret stash.
