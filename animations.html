@@ -1918,6 +1918,7 @@ function solveAllLegs() {
     L.over = L.stance && wFK <= 0 ? over : 0;          // 1.7.3-Gait: read next frame by updateLegStates (over-reach safety net)
     if (L.front && PM.on) pmIdleFold(L, false); else if (!PM.on) hIdleFold(L);   // 1.8.39-Anim: Lie down kneels (one-head: hind legs too)
     applyLeg(L); if (L.front) pmShrLeg(L);
+    if (!PM.on && !L.front) hIdleSplay(L);   // 1.8.39-Anim: lying / sitting / rolling: hind thighs tip out
   }
   return [oF, oH];
 }
@@ -4688,7 +4689,9 @@ const ROLL_H = 0.4, onBack = id => id === 6 || id === 7;
 // back (bow stretch, then looks round at his tail), 14 Sit (like a dog, on his hind legs), 15 Lie down (belly, hind legs
 // folded too), 16 Roll (lies down, rolls onto his back and wriggles, like a real horse in the grass)
 const H_NAMES = { 11: 'Groom', 12: 'Rest a hoof', 13: 'Stretch and look back', 14: 'Sit', 15: 'Lie down', 16: 'Roll' };
-const HIND_FK = [30, -62, 92, 100, 104].map(d => d * D2R);   // hind leg folded under him (fem, tib, hcan, hpas, hhoof; + swings forward)
+// hind leg folded under him (fem, tib, hcan, hpas, hhoof; offsets from standing, + swings forward), from the measured
+// joints: thigh forward-down beside the belly, hock on the ground behind, cannon along the ground pointing forward
+const HIND_FK = [14, -22, 91, 56, 60].map(d => d * D2R), HIND_SPLAY = 24 * D2R;   // + the thighs tip out so the legs lie beside the belly, not in it
 const isLie = id => id === 4 || id === 5 || id === 14 || id === 15, isBack = id => onBack(id) || id === 16;
 // Sit (user, 2026-12-11: "the arms can act like back legs"): one end folds its front legs under like a dog's hind legs
 // and sits on the ground, the other end stands on straight legs like a dog's front legs; the body tilts about the waist
@@ -4948,6 +4951,43 @@ function hIdleFold(L) {   // after the leg's IK: fold toward the lying / sitting
   const kick = IDLE.id === 16 ? r * Math.sin(IDLE.t * 3 + (L.front ? 0 : 1.6) + (L.s > 0 ? 0 : 0.8)) : 0;   // rolling: legs flail a little
   for (let i = 0; i < T.length; i++) L.ang[i] = lerp(L.ang[i], T[i] + (i === 1 ? 0.3 * kick : i === 2 ? -0.3 * kick : 0), f);
   L.phi *= 1 - f; L.glideW = 1 - f;
+}
+const _spQ = new THREE.Quaternion(), _spP = new THREE.Quaternion(), _spA = new V3();
+function hIdleSplay(L) {   // tip a folded hind leg's thigh out sideways (the leg solver only bends in the side view)
+  if (!IDLE.id || IDLE.id < 11) return;
+  const k = idLie(); if (k <= 0 || IDLE.id === 13) return;
+  const f = sstep(0.3, 0.95, k), fem = L.bones[0];
+  _spA.set(1, 0, 0).applyQuaternion(horse.quaternion);   // his forward axis in the world
+  _spQ.setFromAxisAngle(_spA, -L.s * HIND_SPLAY * f);    // about it: +z (right) leg to +z, left to -z
+  fem.parent.getWorldQuaternion(_spP);
+  fem.quaternion.premultiply(_spQ.premultiply(_spP.clone().invert()).multiply(_spP));
+  fem.updateMatrixWorld(true);
+}
+// the tail under gravity and above the ground while he sits / lies / rolls (the tail springs only know his normal tilt):
+// each bone in turn swings toward straight down, and never below the grass - so it hangs, then lies along the ground
+const _tlP = new V3(), _tlC = new V3(), _tlD = new V3(), _tlW = new V3(), _tlQ = new THREE.Quaternion(), _tlPq = new THREE.Quaternion();
+function hIdleTail() {
+  if (PM.on || !IDLE.id || IDLE.id < 14) return;
+  const g = idLie(); if (g <= 0 || !B.tail0) return;
+  horse.updateMatrixWorld(true);
+  const G = 0.05;   // grass height the tail lies on
+  for (let k = 0; k < 5; k++) {
+    const bone = B['tail' + k], child = B['tail' + (k + 1)];
+    bone.getWorldPosition(_tlP);
+    if (child) child.getWorldPosition(_tlC); else bone.localToWorld(_tlC.copy(bone.position));   // the last one: as long as itself
+    _tlD.subVectors(_tlC, _tlP); const len = _tlD.length(); if (len < 1e-4) continue; _tlD.divideScalar(len);
+    _tlW.copy(_tlD).lerp(_tlP.set(0, -1, 0), g * 0.85); bone.getWorldPosition(_tlP);   // toward hanging straight down
+    if (_tlW.lengthSq() < 1e-6) continue; _tlW.normalize();
+    if (_tlP.y + _tlW.y * len < G) {   // would go into the ground: lie along it, keeping its sideways / backward heading
+      const y = clamp((G - _tlP.y) / len, -1, 1), hz = Math.hypot(_tlW.x, _tlW.z) || 1, h = Math.sqrt(Math.max(0, 1 - y * y));
+      if (Math.hypot(_tlW.x, _tlW.z) < 0.05) { _tlW.set(-1, 0, 0).applyQuaternion(horse.quaternion); _tlW.y = 0; }   // straight down: lay it out behind him
+      _tlW.set(_tlW.x / (Math.hypot(_tlW.x, _tlW.z) || hz) * h, y, _tlW.z / (Math.hypot(_tlW.x, _tlW.z) || hz) * h);
+    }
+    _tlQ.setFromUnitVectors(_tlD, _tlW);
+    bone.parent.getWorldQuaternion(_tlPq);
+    bone.quaternion.premultiply(_tlQ.premultiply(_tlPq.clone().invert()).multiply(_tlPq));
+    bone.updateMatrixWorld(true);
+  }
 }
 function hIdleRoll() {   // Roll: on his back and wriggling (about his long axis at ROLL_H), after his legs are solved
   if (PM.on || IDLE.id !== 16) return;
@@ -7280,7 +7320,7 @@ function updateHorse(dt) {
   xrayPmSync();
   pmDecideTick();   // 1.8.39-Pushmi: before the rider is posed
   pmFlipWait();
-  hIdleRoll();   // 1.8.39-Anim: one-head horse Roll
+  hIdleRoll(); hIdleTail();   // 1.8.39-Anim: one-head horse Roll; the tail under gravity / above the grass
   updateTack(dt);
   if (!LONG.n) { pmUpdate(dt); pmReinsAfter(); }   // 1.8.8-Pushmi (with body sections: at the end of updateLong, after his hindquarters are placed); 1.8.23-Pushmi: reins redrawn once the back head is posed / after a lead flip
 }

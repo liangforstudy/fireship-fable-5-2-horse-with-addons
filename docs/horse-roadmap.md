@@ -874,8 +874,11 @@ on its own. Needs saddle design 3 (below) so lying on his back with the saddle o
 **C. Later:** more exercise poses and idles from more sketches.
 
 **One-head horse gets the idles too (user, 2026-12-11).** FIRST PASS in animations.html (Dev > Pushmi idles, Horse row; test
-anim3.js), the user said build them: Groom, Rest a hoof, Stretch and look back, Sit, Lie down, Roll. Open: on Roll his
-tail hair sticks straight up (the tail keeps its direction from the hips); hind legs folded (HIND_FK) are hard to see.
+anim3.js), the user said build them: Groom, Rest a hoof, Stretch and look back, Sit, Lie down, Roll. Tail under gravity and
+above the grass while he sits / lies / rolls (hIdleTail), hind legs folded from measured joints and tipped out beside the
+belly (HIND_FK, HIND_SPLAY) - done 2026-12-12. Next (user, 2026-12-12: "1 and 2 first", belly later): the belly looks too
+big - which pose is still to be settled with the user: (a) lying / on his back: squash it flatter under its weight,
+(b) the pushmi thumb war: less waist squeeze, (c) always: the body model (horse types).
 The matches: Nuzzle -> nibbles / scratches his own flank or shoulder (real horse
 grooming); Lean and giggle -> rests a hind hoof on its toe, head low, a snort and a head shake; Stretch and peek ->
 the bow stretch (front leg reached forward) then looks back at his own tail, curious; Sit -> sits like a dog on his
