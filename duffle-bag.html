@@ -3395,7 +3395,9 @@ function dufFlapsUpd() {
   for (const F of DUF.flaps) F.mO.visible = F.mI.visible = F.mE.visible = show;
   DUF_U.uDuf.value.x = show ? 1 : 0; DUF.floor.visible = show;
   const pv = show && DUF.ver === 'apple';
-  for (const im of DUF.pileMeshes) im.visible = pv; DUF.bed.visible = pv;
+  // the heap pokes above the rim: it rises into view only as he spreads the bag open, and sinks again before the lips close
+  const rise = sstep(0.05, 1, DUF.openE), pv2 = pv && DUF.openE > 0.01;
+  for (const im of DUF.pileMeshes) { im.visible = pv2; im.position.y = -0.07 * (1 - rise); } DUF.bed.visible = pv2; DUF.bed.position.y = -0.07 * (1 - rise);
   dufRiderOrder(show);
   if (show) {     // the apples, flashlight and zip tab ride on B.body: nudge them to where the skinned bowl's middle really is
     const C = DUF.bowlC, v = _dv.copy(C.rest); bodyMesh.applyBoneTransform(C.k, v);
