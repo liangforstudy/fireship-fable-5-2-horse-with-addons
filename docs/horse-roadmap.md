@@ -988,7 +988,10 @@ pass. The pushmi-pullyu's Nuzzle, Lean and giggle, Stretch and peek and Sit repl
 switch): necks in a chain, shoulders follow the head down, a sideways weight shift (PM.iz / PM.ir in pmTiltM) before a leg
 lifts, hooves step instead of sliding, Sit's knees one at a time (done first pass). The pushmi's Lie down sequenced too
 (lpPose: both heads sniff, the leading end kneels a knee at a time and the other follows, both sink and settle; up: the
-leading end first, then a shake; done first pass). Choreography pass complete for now; next: whatever the user flags. Walking / trotting knees: for the gait role and the rewrite's
+leading end first, then a shake; done first pass). Choreography pass complete for now. Thumb war replaced by High five (user, 2026-12-12: the heads clipped and followed
+the pointer): the heads peek curiously at each other, a front hoof from each end straightens up and meets the other's
+above his belly with a clop, then he rolls back by himself; no waist squeeze. During any idle the heads ignore the
+pointer. Walking / trotting knees: for the gait role and the rewrite's
 foot planting (note only, no change here).
 
 **Saddle design 3 (user, 2026-12-11):** a saddle that lets the two-headed horse lie on its back without hurting

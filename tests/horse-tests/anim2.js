@@ -2,7 +2,7 @@
 //  - Lie down is a pose; Apple basket / Thumb war only from lying, and he rolls back to lying after
 //  - he rolls over: both halves' bodies upside down (the body bone's up axis points down), back on the ground
 //  - Apple basket: the basket shows on his belly, an apple appears in a mouth
-//  - Thumb war: the waist squeezes in, the noses get close enough and the wrestle starts; the waist goes back after
+//  - High five: a front hoof from each end meets the other's above his belly (clop), then he rolls back to lying by himself
 //  - when told to stop he rolls back onto his belly; Walk while lying: he gets up in place first, then walks
 // Plain copy in the /tmp/t server (:8765): sed 's#https://cdn.jsdelivr.net/npm/three@0.170.0/#/node_modules/three/#g' ../../animations.html > /tmp/t/animations.html
 // `node anim2.js` ~9 min headless (run with a long timeout).
@@ -25,7 +25,7 @@ const { chromium } = require(PW);
     await p.waitForFunction(() => horse.IDLE.id === 4 && horse.IDLE.w >= 1, null, { timeout: 400000 }); };
   await lie();
   ok(await p.evaluate(() => { horse.refreshAvail(); return !document.getElementById('pmIdle6').classList.contains('na') && document.getElementById('pmIdle1').classList.contains('na'); }), 'Lie down is a pose: on-his-back idles offered, standing ones hidden');
-  for (const [id, name] of [[6, 'Apple basket'], [7, 'Thumb war']]) {
+  for (const [id, name] of [[6, 'Apple basket'], [7, 'High five']]) {
     await p.evaluate(id => { horse.refreshAvail(); document.getElementById('pmIdle' + id).click(); }, id);
     await p.waitForFunction(id => horse.IDLE.id === id && horse.IDLE.w >= 1, id, { timeout: 400000 });
     let r = await look();
@@ -34,10 +34,14 @@ const { chromium } = require(PW);
       ok(r.basket, `${name}: basket on his belly`);
       let apple = false; for (let i = 0; i < 60 && !apple; i++) { await p.waitForTimeout(300); apple = (await look()).apple; }
       ok(apple, `${name}: an apple in a mouth`);
-    } else {   // the waist squeezes in; once the noses are close enough the wrestle starts
-      await p.waitForFunction(() => horse.IDLE.tw > 0.5, null, { timeout: 400000 }).catch(() => {});
-      r = await look(); const tw = await p.evaluate(() => ({ tw: horse.IDLE.tw, W: horse.PM.W }));
-      ok(tw.W > 0.2 && r.nose < 0.75 && tw.tw > 0.5, `${name}: waist squeezes in (${tw.W.toFixed(2)}), noses close (${r.nose.toFixed(2)} m), wrestling (${tw.tw.toFixed(2)})`);
+    } else {   // High five: a front hoof from each end meets the other's above his belly, with a clop; then he rolls back by himself
+      await p.waitForFunction(() => horse.IDLE.t7 && horse.IDLE.t - horse.IDLE.t7 >= 3.0, null, { timeout: 400000 });
+      const h = await p.evaluate(() => { const V = horse.camera.position.constructor, B = horse.B, C = horse.PM.bones, s = horse.IDLE.side;
+        const a = (s > 0 ? B.hoofR : B.hoofL).getWorldPosition(new V()), c = (s > 0 ? C.hoofL : C.hoofR).getWorldPosition(new V()); return { d: a.distanceTo(c), y: Math.min(a.y, c.y), clap: horse.IDLE.clap === horse.IDLE.n7 }; });
+      ok(h.d < 0.25 && h.y > 0.9 && h.clap, `${name}: the hooves meet above his belly (${h.d.toFixed(2)} m apart, ${h.y.toFixed(2)} m up), clop`);
+      await p.waitForFunction(() => horse.IDLE.id === 4, null, { timeout: 400000 });
+      ok(true, `${name}: rolls back by himself when it's done`);
+      continue;
     }
     await p.evaluate(id => document.getElementById('pmIdle' + id).click(), id);   // stop: rolls back onto his belly
     await p.waitForFunction(() => horse.IDLE.id === 4, null, { timeout: 400000 }); await p.waitForTimeout(500);
@@ -50,7 +54,7 @@ const { chromium } = require(PW);
     await p.evaluate(() => horse.setGait(1)); await p.waitForFunction(() => horse.IDLE.out, null, { timeout: 60000 });
     let still = true; while (await p.evaluate(() => horse.IDLE.id > 0)) { const q = await p.evaluate(() => [horse.state.x, horse.state.z]); if (Math.hypot(q[0] - p0[0], q[1] - p0[1]) > 0.02) still = false; await p.waitForTimeout(1500); }
     await p.waitForTimeout(8000); const q = await p.evaluate(() => [horse.state.x, horse.state.z]), W = await p.evaluate(() => horse.PM.W);
-    ok(still && Math.hypot(q[0] - p0[0], q[1] - p0[1]) > 0.1 && Math.abs(W) < 0.002, `Walk while lying: gets up in place, then walks off (${Math.hypot(q[0] - p0[0], q[1] - p0[1]).toFixed(2)} m), waist back (${W.toFixed(3)})`);
+    ok(still && Math.hypot(q[0] - p0[0], q[1] - p0[1]) > 0.1 && Math.abs(W) < 0.002, `Walk while lying: gets up in place, then walks off (${Math.hypot(q[0] - p0[0], q[1] - p0[1]).toFixed(2)} m), waist unchanged (${W.toFixed(3)})`);
     await p.evaluate(() => horse.setGait(0));
   }
   ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));
