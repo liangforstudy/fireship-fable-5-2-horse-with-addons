@@ -360,12 +360,12 @@ document.addEventListener('pointerdown', e => {
     </div>
     <div class="devSub">
     <h3>Pushmi idles</h3>
-    <div class="row"><span>Play</span><button id="pmIdle1" data-when="pmIdle">Nuzzle</button><button id="pmIdle2" data-when="pmIdle">Lean and giggle</button><button id="pmIdle3" data-when="pmIdle">Stretch and peek</button><button id="pmIdle4" data-when="pmIdle">Lie down</button><button id="pmIdle5" data-when="pmIdle">Sit</button><button id="pmIdle6" data-when="pmIdle">Apple basket</button><button id="pmIdle7" data-when="pmIdle">Thumb war</button></div>
+    <div class="row"><span>Play</span><button id="pmIdle1" data-when="pmIdle">Nuzzle</button><button id="pmIdle2" data-when="pmIdle">Lean and giggle</button><button id="pmIdle3" data-when="pmIdle">Stretch and peek</button><button id="pmIdle4" data-when="pmLie">Lie down</button><button id="pmIdle5" data-when="pmIdle">Sit</button><button id="pmIdle6" data-when="pmBack">Apple basket</button><button id="pmIdle7" data-when="pmBack">Thumb war</button></div>
     <div class="row"><span>Horse</span><button id="pmIdle11" data-when="hIdle">Groom</button><button id="pmIdle12" data-when="hIdle">Rest a hoof</button><button id="pmIdle13" data-when="hIdle">Stretch and look back</button><button id="pmIdle14" data-when="hIdle">Sit</button><button id="pmIdle15" data-when="hLie">Lie down</button><button id="pmIdle16" data-when="hRoll">Roll</button></div>
     <div class="row"><span>Random</span><button id="pmIdleAuto" class="pill on">Random idles</button></div>
     <p class="hint" data-why="hIdle">Horse idles: only for the one-head horse (Pushmi-pullyu off), standing still, with no rider, cart or body sections.</p>
     <p class="hint" data-why="pmIdle" data-when="pmOn">Pushmi idles: only for the short two-headed horse, standing still, with no saddle on (Delete rider takes the saddle off).</p>
-    <p class="hint">Pushmi idles (1.8.39-Anim, user 2026-12-11): pose set A. Nuzzle: both heads curl round to one side and rub noses beside the waist, one front hoof paws. Lean and giggle: one end stands tall and relaxed with a hoof rested, the other drops its head and giggles. Stretch and peek: one end stretches its neck long and reaches a front leg forward, the other ducks and peeks back under the belly. Lie down (the base pose for the lying idles): both ends kneel and he sinks onto his belly, rests about 15 s with his heads low, then gets up; moving makes him get up. Sit (user: the arms can act like back legs): one end folds its front legs under like a dog's back legs and sits, the other stands on straight legs, the body tipped up toward it. Apple basket and Thumb war: he lies down and rolls onto his back (legs folded in the air); Apple basket: a basket of apples sits on his belly toward one side and both heads curl round to it, taking turns; Thumb war: both heads curl round to one side and the noses wrestle beside his waist while his hooves paw the air. Which end does what, and which side, is random. Horse (one-head horse, user 2026-12-11): Groom nibbles his own flank; Rest a hoof rests a hind hoof on its toe, then a snort and a head shake; Stretch and look back is the bow stretch, then a curious look round at his tail; Sit sits like a dog on his hind legs; Lie down is a pose: he lies down and stays down (press it again, or pick a gait, and he gets up first, then goes); Roll (only while lying) rolls him onto his back to wriggle, then he lies down again - Random idles roll him now and then while he lies. Random idles: one plays by itself after he has stood still for 8 to 15 s (pushmi idles for the pushmi-pullyu, horse idles for the one-head horse). Moving ends an idle at once. Press a playing idle again to stop it.</p>
+    <p class="hint">Pushmi idles (1.8.39-Anim, user 2026-12-11): pose set A. Nuzzle: both heads curl round to one side and rub noses beside the waist, one front hoof paws. Lean and giggle: one end stands tall and relaxed with a hoof rested, the other drops its head and giggles. Stretch and peek: one end stretches its neck long and reaches a front leg forward, the other ducks and peeks back under the belly. Lie down (the base pose for the lying idles): both ends kneel and he sinks onto his belly, rests about 15 s with his heads low, then gets up; moving makes him get up. Sit (user: the arms can act like back legs): one end folds its front legs under like a dog's back legs and sits, the other stands on straight legs, the body tipped up toward it. Lie down is a pose: he stays down (press it again, or pick a gait, and he gets up first, then goes). Apple basket and Thumb war (only while lying): he rolls onto his back (legs folded in the air), then back onto his belly; Apple basket: a basket of apples sits on his belly toward one side and both heads curl round to it, taking turns; Thumb war: both heads curl round to one side and the noses wrestle beside his waist while his hooves paw the air. Which end does what, and which side, is random. Horse (one-head horse, user 2026-12-11): Groom nibbles his own flank; Rest a hoof rests a hind hoof on its toe, then a snort and a head shake; Stretch and look back is the bow stretch, then a curious look round at his tail; Sit sits like a dog on his hind legs; Lie down is a pose: he lies down and stays down (press it again, or pick a gait, and he gets up first, then goes); Roll (only while lying) rolls him onto his back to wriggle, then he lies down again - Random idles roll him now and then while he lies. Random idles: one plays by itself after he has stood still for 8 to 15 s (pushmi idles for the pushmi-pullyu, horse idles for the one-head horse). Moving ends an idle at once. Press a playing idle again to stop it.</p>
     </div>
     <div class="devSub">
     <h3>Pushmi transitions</h3>
@@ -547,7 +547,9 @@ const AVAIL = {
   pmNoCart: () => !CART.on,
   pmStillOk: () => PM.on || pmStill(),
   pmOn: () => PM.on,
-  pmIdle: () => pmIdleOk() || (IDLE.id > 0 && IDLE.id < 11),
+  pmIdle: () => (pmIdleOk() && !pmLying()) || [1, 2, 3, 5].includes(IDLE.id),   // standing pushmi idles
+  pmLie: () => pmIdleOk() || pmLying(),                                           // Lie down / get up
+  pmBack: () => (pmIdleOk() && pmLyingDown()) || IDLE.id === 6 || IDLE.id === 7,   // on his back: only while lying
   hIdle: () => (hIdleOk() && !hLying()) || (IDLE.id >= 11 && IDLE.id <= 14),   // 1.8.39-Anim: one-head horse idles (standing ones)
   hLie: () => hIdleOk() || hLying(),                                    // Lie down / get up
   hRoll: () => (hIdleOk() && hLyingDown()) || IDLE.id === 16,           // Roll: only while lying                           // 1.8.39-Anim: Dev > Pushmi idles
@@ -4727,12 +4729,16 @@ function pmIdleStart(id) {
     if (!(IDLE.id === 15 && IDLE.w >= 1 && !IDLE.out) || !hIdleOk()) return false;
     Object.assign(IDLE, { id: 16, last: 16, t: RL.down, out: false, over: Math.random() < 0.35, swapped: false }); IDLE.lieT = 0; pmIdleUI(); return true;
   }
-  if (hLying()) return false;   // lying: get up first (pressing Lie down again)
+  if (id === 6 || id === 7) {   // on his back: only from lying - from the lying pose straight into the roll
+    if (!(IDLE.id === 4 && IDLE.w >= 1 && !IDLE.out) || !pmIdleOk()) return false;
+    Object.assign(IDLE, { id, last: id, t: 3.0, w: 0.6, out: false, dur: 20, role: Math.random() < 0.5 ? 0 : 1, tw: 0, W0: PM.W, bite: -1 }); IDLE.lieT = 0; pmIdleUI(); return true;
+  }
+  if (hLying() || pmLying()) return false;   // lying: get up first (pressing Lie down again)
   if (!idleOkNow(id)) return false;
-  if (!id && PM.on) { id = 1 + Math.floor(Math.random() * 7); if (id === IDLE.last) id = id % 7 + 1; }
+  if (!id && PM.on) { id = 1 + Math.floor(Math.random() * 5); if (id === IDLE.last) id = id % 5 + 1; }   // standing ones + Lie down (6 / 7 come from lying)
   else if (!id) { id = 11 + Math.floor(Math.random() * 5); if (id === IDLE.last) id = (id - 10) % 5 + 11; }   // standing ones + Lie down (Roll comes from lying)
   if (IDLE.id && IDLE.id !== id && IDLE.w > 0.05) IDLE.w = 0;   // a new pick straight over an old one: start clean
-  Object.assign(IDLE, { id, last: id, t: 0, out: false, W0: PM.W, tw: 0, over: false, swapped: false, lieT: 0, dur: id === 15 ? 1e9 : onBack(id) ? 20 : id === 4 || id === 15 ? 16 : id === 5 || id === 14 ? 12 : id === 13 ? 9 : id === 1 ? 7 : 7.5, role: Math.random() < 0.5 ? 0 : 1, side: Math.random() < 0.5 ? 1 : -1 });
+  Object.assign(IDLE, { id, last: id, t: 0, out: false, W0: PM.W, tw: 0, over: false, swapped: false, lieT: 0, dur: id === 15 || id === 4 ? 1e9 : onBack(id) ? 20 : id === 4 || id === 15 ? 16 : id === 5 || id === 14 ? 12 : id === 13 ? 9 : id === 1 ? 7 : 7.5, role: Math.random() < 0.5 ? 0 : 1, side: Math.random() < 0.5 ? 1 : -1 });
   pmIdleUI(); return true;
 }
 function pmIdleUI() {
@@ -4755,12 +4761,14 @@ function pmIdleTick(dt) {
       if (IDLE.over && IDLE.t >= RL.flop && !IDLE.swapped) { IDLE.side = -IDLE.side; IDLE.swapped = true; }   // over to the other side: he lies on that one now
       IDLE.w = IDLE.t < RL.end ? 1 : 0; if (IDLE.t >= RL.end) IDLE.out = true;
     }
+    if ((IDLE.id === 6 || IDLE.id === 7) && IDLE.out && ok && IDLE.w <= 0.6) { Object.assign(IDLE, { id: 4, w: 1, t: 0, out: false, dur: 1e9 }); IDLE.lieT = 0; pmIdleUI(); }   // rolled back: lying again
     if (IDLE.out && IDLE.w <= 0 && !IDLE.wDirty) { IDLE.id = 0; IDLE.still = 0; IDLE.next = 8 + Math.random() * 7; pmIdleUI(); }
   }
   if (!IDLE.id) { IDLE.still = ok ? IDLE.still + dt : 0; if (IDLE.auto && IDLE.still > IDLE.next) pmIdleStart(0); }
+  if (PM.on && pmLyingDown() && IDLE.id === 4) { IDLE.lieT = (IDLE.lieT || 0) + dt; if (IDLE.auto && IDLE.lieT > (IDLE.lieNext || (IDLE.lieNext = 10 + Math.random() * 10))) { IDLE.lieNext = 0; pmIdleStart(Math.random() < 0.5 ? 6 : 7); } }
   if (hLyingDown() && IDLE.id === 15) { IDLE.lieT = (IDLE.lieT || 0) + dt; if (IDLE.auto && IDLE.lieT > (IDLE.lieNext || (IDLE.lieNext = 10 + Math.random() * 10))) { IDLE.lieNext = 0; pmIdleStart(16); } }
   // lying or getting up: he stays where he is (a gait or turn pressed meanwhile waits until he's up)
-  if (hLying()) { const H = IDLE.hold || (IDLE.hold = { x: state.x, z: state.z, yaw: state.yaw }); state.x = H.x; state.z = H.z; state.yaw = H.yaw; state.v = 0; state.omega = 0; }
+  if (hLying() || pmLying()) { const H = IDLE.hold || (IDLE.hold = { x: state.x, z: state.z, yaw: state.yaw }); state.x = H.x; state.z = H.z; state.yaw = H.yaw; state.v = 0; state.omega = 0; }
   else IDLE.hold = null;
 }
 // how far into the idle (0..1 smooth envelope, plus its own clock)
@@ -4944,6 +4952,10 @@ const ldS = (a, b, t) => sstep(a, b, t), ldArc = (a, b, t) => Math.sin(Math.PI *
 // he's asked to move - a gait / turn / rider makes him get up first (he's held in place meanwhile) and then go. Roll (16)
 // only starts from lying and ends lying again; Random idles roll him now and then while he lies.
 const hLying = () => !PM.on && (IDLE.id === 15 || IDLE.id === 16);
+// the pushmi-pullyu the same (user, 2026-12-12): Lie down (4) is a pose; Apple basket / Thumb war (6, 7) only from lying,
+// back to lying after (rolling back onto his belly instead of getting up), unless he's asked to move
+const pmLying = () => PM.on && (IDLE.id === 4 || IDLE.id === 6 || IDLE.id === 7);
+const pmLyingDown = () => (IDLE.id === 4 && IDLE.w >= 1 && !IDLE.out) || ((IDLE.id === 6 || IDLE.id === 7) && !IDLE.out);
 const hLyingDown = () => (IDLE.id === 15 && IDLE.w >= 1 && !IDLE.out) || (IDLE.id === 16 && !IDLE.out);
 const RL = { down: 3.6, rock: [3.7, 4.25, 4.75], over: 5.5, wrig: 8.6, flop: 9.6, up: 9.9, end: 13.4 };
 function ldPose() {   // where Lie down is: { dF, dH (front / hind drop m), roll, fF: [first, second front knee], fH, gF, gH (gather steps), neck... }

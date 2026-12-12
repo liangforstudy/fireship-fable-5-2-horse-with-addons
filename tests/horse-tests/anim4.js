@@ -32,6 +32,8 @@ const { chromium } = require(PW);
   // pushmi-pullyu Apple basket: the crunch and the apple in the mouth
   await p.evaluate(() => horse.pmSet(true)); await p.waitForFunction(() => horse.PM.on && horse.PM.built, null, { timeout: 120000 });
   await p.waitForFunction(() => horse.pmIdleOk(), null, { timeout: 120000 });
+  await p.evaluate(() => { horse.refreshAvail(); document.getElementById('pmIdle4').click(); });   // Apple basket comes from lying
+  await p.waitForFunction(() => horse.IDLE.id === 4 && horse.IDLE.w >= 1, null, { timeout: 400000 });
   await p.evaluate(() => { horse.refreshAvail(); document.getElementById('pmIdle6').click(); });
   await p.waitForFunction(() => horse.REC.frames.some(f => f.snd && f.snd.some(s => s[0] === 'crunch')), null, { timeout: 500000 }).then(() => ok(true, 'Apple basket: the crunch is in the recording'), () => ok(false, 'Apple basket: the crunch is in the recording'));
   const hit = await p.evaluate(async () => {   // step back through the last frames until one shows the apple in a mouth
