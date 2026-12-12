@@ -1091,7 +1091,13 @@ Build order (`steampunk.html`):
    repairs look the same. The generator always makes a machine that works:
    - Fixed anchors: the boiler (steam source) and the drive points where the legs' rods leave each half; everything
      else is generated between them.
-   - Built as a chain from the boiler to the legs: boiler -> 1-3 pistons -> crank -> a random path of parts to each
+   - Backbone crankshaft (user, 2026-12-12): in every machine, a main crankshaft runs along his backbone, withers to
+     croup, following the spine's curve with universal joints; the legs take their drive from its cranks (rods
+     down to the shoulders and hips). It splits at the cut with a claw coupling: the two halves of the coupling slide
+     apart with the body halves and mesh back together on closing (a clunk). On the two-headed horse it runs the
+     whole shared back, through the waist join. The seed picks its details (number of cranks, bearings, which
+     parts hang off it), not whether it's there.
+   - Built as a chain from the boiler to the legs: boiler -> 1-3 pistons -> the backbone crankshaft -> a random path of parts to each
      leg (gear trains, belt + pulleys, chain + sprockets, rocker arms, cams), with flywheel / governor / gauges /
      whistles as random extras hung off the chain.
    - Rules so it makes sense: gears that touch have matching teeth and turn the opposite way, speeds follow the
