@@ -1167,13 +1167,17 @@ What it takes:
 2. **Same pass on every material that moves with him**: mane / tail hair strands, hooves, eyes, the long horse skin,
    pushmi sections. Easiest after the multi-horse rewrite (M1-M3), when there is one material list per horse.
 3. **Wet look**: lower roughness and raise specular as `uMelt` goes up; slight colour darkening where it pools.
-4. **Drips**: a small pool of instanced teardrop meshes spawned on low-facing vertices (chin, belly, knees), stretch,
+4. **Drip start points: the user picks them** (user, 2026-12-12). The agent makes a first pass (auto-placed on
+   low-facing spots), then the user chooses where drips start: tap on the horse in a Dev > Melt edit mode to add /
+   remove / drag drip points, stored per horse type as bone + local offset so they follow the body; saved with the
+   other settings. The auto pass only seeds the first set.
+5. **Drips**: a small pool of instanced teardrop meshes spawned at the drip start points (step 4), stretch,
    thin, bead at the tip, fall and join the puddle. Cheap on iPhone if capped (say 24).
-5. **Puddle**: a flat disc / decal under him whose radius grows with `uMelt`, glossy, reflecting the sky colour.
-6. **Gaits while melting**: the gait code keeps running on the skeleton; the shader just drags the result down, so a
+6. **Puddle**: a flat disc / decal under him whose radius grows with `uMelt`, glossy, reflecting the sky colour.
+7. **Gaits while melting**: the gait code keeps running on the skeleton; the shader just drags the result down, so a
    half-melted walk or a melting gallop comes for free. A Melt slider in Dev first, then maybe a "hot day" scene.
-7. **Un-melt** (optional): play `uMelt` back to 0, drips run backwards into him.
-8. **Replay** (P7): record `uMelt` and the drip state like the pushmi shader values.
+8. **Un-melt** (optional): play `uMelt` back to 0, drips run backwards into him.
+9. **Replay** (P7): record `uMelt` and the drip state like the pushmi shader values.
 
 Risks: shadows and X-ray need the same displacement (the depth material needs the patch too, or the shadow stays
 horse-shaped); the Ring portal per-pixel cuts must still line up; fps on iPhone (one extra noise lookup per vertex is
