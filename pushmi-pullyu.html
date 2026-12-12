@@ -513,7 +513,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.47-Pushmi (= main 1.8.23, rebased 2026-12-12 + soft waist: no see-through slit while steering)</div>
+  <div id="ver">Version 1.8.48-Pushmi (= main 1.8.25, rebased 2026-12-13 + both heads bend into a turn)</div>
 </div>
 
 <script type="module">
@@ -682,7 +682,8 @@ const canUse = el => { if (typeof el === 'string') el = document.getElementById(
     const outside = () => { const R = pn().getBoundingClientRect(); return px < R.left || px > R.right || py < R.top || py > R.bottom; };
     document.addEventListener('pointerdown', e => { const P = pn(); selDrag = !!P && P.contains(e.target) && !noSel(e) && !e.target.closest('input, textarea');
       px = e.clientX; py = e.clientY; holdTop = null; }, true);
-    document.addEventListener('pointermove', e => { px = e.clientX; py = e.clientY; if (selDrag && holdTop === null && outside()) holdTop = pn().scrollTop; }, true);
+    document.addEventListener('pointermove', e => { px = e.clientX; py = e.clientY; if (selDrag && holdTop === null && outside() && !getSelection().isCollapsed) holdTop = pn().scrollTop; }, true);   // 1.8.23-Fix: only while a selection is really dragged (iOS: a finger scrolling the drawer up over the 3D view pinned it, so it jumped)
+    pn().addEventListener('scroll', () => { if (holdTop === null && getSelection().isCollapsed) selDrag = false; }, { passive: true });   // a scroll gesture is not a selection drag
     const up = () => { selDrag = false; holdTop = null; };
     document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
     addEventListener('scroll', e => { if (holdTop !== null && e.target === pn() && pn().scrollTop !== holdTop) pn().scrollTop = holdTop; }, true);
@@ -6241,6 +6242,12 @@ function pmUpdate(dt) {
   B.femL.updateMatrixWorld(true); B.femR.updateMatrixWorld(true);
   for (let i = 0; i < boneList.length; i++) { const a = boneList[i], c = PM.list[i]; c.position.copy(a.position); c.quaternion.copy(a.quaternion); c.scale.copy(a.scale); }
   if (LONG.hipsMoved) { PM.bones.hips.position.copy(HIPS_REST); PM.bones.hips.quaternion.identity(); }
+  { // 1.8.48 (user, 2026-12-13: the heads pointed opposite ways in a turn): his turn bend (poseTrunk / poseSecondary) copied
+    // as-is turns the other head the other way in the world - an S. Both ends of a body curving round a turn bend into it
+    // (a C), so the clone's bend is mirrored: his bend terms come off twice
+    const b = PM.bones, k = 2 * state.bend;
+    b.chest.rotation.y -= 0.45 * k; b.neck1.rotation.y -= 0.3 * k; b.neck2.rotation.y -= 0.25 * k; b.head.rotation.y -= 0.1 * k;
+  }
   for (const L of PM.legs) L.bones[0].position.copy(L.restPos);   // its shoulder blades back home before its legs are solved (the copy gave it his, slid by his own legs' reach)
   pmLook(dt);
   pmSealBones();   // 1.8.8-Seal: leading / trailing chest + neck, after the clone copied his pose
@@ -8824,9 +8831,13 @@ document.getElementById('autoQ').addEventListener('click', e => { PERF.auto = !P
     if (!on && mobile() && panel.scrollTop < PUSH) { pushed = true; root.style.setProperty('--push', PUSH + 'px'); } settle(); };
   if (mobile()) root.classList.add('mini');
   document.addEventListener('pointerdown', e => { if (mobile() && !sp.contains(e.target)) setMini(true); }, true);
-  sp.addEventListener('pointerdown', e => { const r = sp.getBoundingClientRect(); off = mobile() ? e.clientY - r.top : e.clientX - r.left; setMini(false); drag = true; sp.classList.add('dragging'); sp.setPointerCapture(e.pointerId); e.preventDefault(); });
+  let atTop = true;
+  sp.addEventListener('pointerdown', e => { atTop = panel.scrollTop <= 1; const r = sp.getBoundingClientRect(); off = mobile() ? e.clientY - r.top : e.clientX - r.left; setMini(false); drag = true; sp.classList.add('dragging'); sp.setPointerCapture(e.pointerId); e.preventDefault(); });
   sp.addEventListener('pointermove', e => { if (!drag) return; root.classList.add('splitDrag');
-    pct = Math.max(15, Math.min(85, mobile() ? (e.clientY - off) / innerHeight * 100 : (e.clientX - off) / innerWidth * 100)); setPct(pct); kick(); });
+    pct = Math.max(15, Math.min(85, mobile() ? (e.clientY - off) / innerHeight * 100 : (e.clientX - off) / innerWidth * 100));
+    const t0 = mobile() ? panel.getBoundingClientRect().top : 0; setPct(pct);
+    if (mobile() && !atTop) panel.scrollTop += panel.getBoundingClientRect().top - t0;   // 1.8.23-Fix (user): part scrolled, the menu stays where it is while the drawer slides over it; scrolled to the top when the slide started, it moves with the drawer
+    kick(); });
   const end = () => { if (!drag) return; drag = false; sp.classList.remove('dragging'); root.classList.remove('splitDrag'); try { localStorage.setItem(key(), pct); } catch (e) {} };
   sp.addEventListener('pointerup', end); sp.addEventListener('pointercancel', end);
 })();
@@ -8964,6 +8975,7 @@ function overHorse() {
 }
 let downAt = null;
 const setPointer = e => { const r = canvas.getBoundingClientRect(); pointer.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); pointerTime = state.time; };
+document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.target !== canvas) setPointer(e); }, { passive: true });   // 1.8.23-Fix (user): he keeps looking at the mouse while it is over the menu
 canvas.addEventListener('pointermove', e => { setPointer(e); if (e.pointerType === 'mouse' && !e.buttons) canvas.style.cursor = overHorse() ? 'pointer' : 'grab'; });
 canvas.addEventListener('pointerdown', e => { initAudio(); setPointer(e); downAt = [e.clientX, e.clientY]; });
 canvas.addEventListener('pointerup', e => {
@@ -9465,7 +9477,7 @@ setTimeout(() => {
     horse.updateMatrixWorld(true);
     for (const L of legs) { homeWorld(L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${bodyMesh.geometry.attributes.position.count} vertices, ${bodyMesh.geometry.index.count / 3} triangles, ${boneList.length} bones`);
-    window.horse = { DUFP, riderArmsF: () => riderArms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => tack, IDLE, pmIdleStart, pmIdleOk, hIdleOk, PM, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
+    window.horse = { lookPtr: () => ({ x: pointer.x, y: pointer.y, t: pointerTime }), DUFP, riderArmsF: () => riderArms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => tack, IDLE, pmIdleStart, pmIdleOk, hIdleOk, PM, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
     window.THREE_ = THREE;   // for the headless tests
     availReady = true; refreshAvail();
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));

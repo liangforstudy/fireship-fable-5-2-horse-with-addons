@@ -1653,3 +1653,11 @@ User: "the cylinder is not seamlessly connected to the flaps, a bit of green cam
   Fix: toward the cut the skin rides that one bone only (uPmWJ; full at the cut, none at the zone's edge), so both
   halves land on the same points. Checked by screenshots: steering front / side views (slit gone), Giddy up! (no hole).
 
+### pushmi-pullyu.html rebased onto main 1.8.25 + both heads bend into a turn (1.8.48-Pushmi, 2026-12-13)
+- Rebase: main 1.8.25 already had the fork's 1.8.47 (slit fix); the fork is main 1.8.25 with its own title / label.
+- Bug (user): walking and turning, the two heads pointed opposite ways (an S). The clone copies his pose, turn bend
+  included (chest / neck / head yaw from state.bend); a yaw copied into the clone's turned-round frame turns its head
+  the other way in the world. Both ends of a body curving round a turn bend into it (a C), so pmUpdate mirrors the
+  clone's bend (his bend terms come off twice). Checked by screenshots: top-down while steering left, both heads curve
+  to the inside of the turn.
+
