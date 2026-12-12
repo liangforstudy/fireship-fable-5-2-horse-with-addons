@@ -14,7 +14,7 @@ as 1.8.22, animations (idles) as 1.8.23). Live: https://liangforstudy.github.io/
 - `bugs-fixes-on-main.html` 1.8.23-Fix - merged into main 1.8.24; rebase onto main before the next fix.
 - `pushmi-pullyu.html` 1.8.47-Pushmi - merged into main 1.8.25; rebase onto main before more work.
 - `animations.html` 1.8.41-Anim - merged into main 1.8.23; rebase onto main before more work.
-- `duffle-bag.html` 1.8.21-Duffle c (= main 1.8.21 + Snack replay + bag throat / smooth slot; rebase onto main 1.8.25 before merging) - ready to merge when the user says; open: two-headed horse, long horse, X-ray zip line.
+- `duffle-bag.html` 1.8.25-Duffle (= main 1.8.25 + Snack replay + bag throat / smooth slot; rebased 2026-12-13) - ready to merge when the user says; open: two-headed horse, long horse, X-ray zip line.
 - `horse-texture.html` 1.8.8-Texture - ON HOLD (user).
 Every other fork equals an older main and has nothing to merge.
 
@@ -39,7 +39,7 @@ Every other fork equals an older main and has nothing to merge.
   rainbow; or Shape on > add cart / rider / change type > Shape off. Fix idea: patch `THREE.Material.prototype.customProgramCacheKey`
   once at load, and keep a list of every material that compiles (e.g. via onBeforeRender / a WeakRef set) to set needsUpdate
   on all of them, not just the scene's. Same code is in every fork copied from main.
-- Replay pictures: pmreplay4.js fails its screenshot checks (state checks pass) for Ring / Camera / Pinch / Poof on main 1.8.22
+- Replay pictures: pmreplay4.js fails its screenshot checks (state checks pass) for Ring / Camera / Pinch / Poof on main 1.8.25
   and duffle-bag.html alike (Camera worst: mean 24 / 255); found 2026-12-12, not looked into (Pushmi-pullyu / Crossing roles).
 - Crossing: picture-in-picture second test view still to build.
 - After the rewrite (user's call): saddle sinking + anthro hooves clipping stirrups (docs/rider-saddle-types.md);

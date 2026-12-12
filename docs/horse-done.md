@@ -1661,3 +1661,10 @@ User: "the cylinder is not seamlessly connected to the flaps, a bit of green cam
   clone's bend (his bend terms come off twice). Checked by screenshots: top-down while steering left, both heads curve
   to the inside of the turn.
 
+## duffle-bag.html rebased onto main 1.8.25 (1.8.25-Duffle, 2026-12-13, user asked)
+Three-way merge (base main 1.8.21 56c5c8b = the fork before 1.8.21-Duffle b, apart from title / version). Conflicts
+besides the version: only the recorder, where animations' idle replay (main 1.8.23) and the Snack replay touched the
+same lines - SND (same code, comments differ), recIdleBusy next to recDufBusy, and recFrame's keep-nothing check (now
+both). Main changed no Snack code since 1.8.21. Tests on the merged page: duffreplay1.js pass (106 s), anim4.js pass
+(idle replay with the recorder's who-holds-what tracking, 210 s), pmreplay4.js same 4 picture fails as main 1.8.25 (62 s).
+
