@@ -1051,8 +1051,8 @@ Order: 1 seam + flaps with the leather lining, 2 cavity + apple pile, 3 saddle o
 **Repair / maintenance mode (user, 2026-12-12; idea, plan only):** an alternative to the duffle bag snack, built in
 `duffle-bag.html` (not its own page), picked like the other scenes.
 1. The rider stops, gets down and takes the saddle off (same as the snack).
-2. He presses an invisible button on the horse's side. If the camera moves in to look at the "button", he pats the horse
-   instead, so it is never seen (user).
+2. He presses an invisible button on the horse's side. If the camera moves in to look at the "button", he pats the horse's
+   back twice instead, so it is never seen (user).
 3. Steam / smoke puffs from the middle of the horse, splitting him into front and back halves like today's two-headed
    horse cut. The steam also covers the loading of what's inside (user).
 4. The two halves slowly slide apart, revealing that he is secretly a Victorian steampunk robot horse: wooden and metal
@@ -1061,9 +1061,13 @@ Order: 1 seam + flaps with the leather lining, 2 cavity + apple pile, 3 saddle o
    a small boiler with a pressure gauge and a whistle, pistons puffing in time, belts and pulleys, a governor spinning.
 5. What powers him: a treadmill inside. Who runs on it waits for the multi-horse rewrite (more than one character):
    another copy of the same horse with a rider, or a hamster (user).
-Open (Claude's suggestions, not decided by the user): the rider tinkers before closing up (oils a joint, taps the
-gauge, wrench); the halves slide back together, the steam clears and the seam vanishes; the inside matches how far the
-halves part (only parts near the cut are built); whether it works on the two-headed horse / long horse.
+6. Maintenance (user): he oils the joints, then pulls a wrench out of his side pocket and tightens a loose screw.
+7. Closing (user): the halves slide back together, the steam clears and the seam vanishes; saddle back on, rides on.
+Works on the normal horse and the two-headed horse (user); on the two-headed horse the split is at the waist join.
+Metal (user hasn't decided; Claude's pick): blackened iron for the frame and the big shafts (strength, reads dark
+behind everything), brass for the gears, gauge, fittings and whistle (the warm Victorian shine), copper for the steam
+pipes, oak for the wooden shafts and the treadmill.
+Open: the inside matches how far the halves part (only parts near the cut are built); long horse later.
 Uses the shared per-pixel cut shader (the same one the Ring and the zip call). Before the rewrite: the reveal without
 the treadmill runner; after it: the treadmill runner.
 
