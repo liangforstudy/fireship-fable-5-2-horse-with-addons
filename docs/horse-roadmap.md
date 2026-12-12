@@ -1048,8 +1048,10 @@ Next (user, 2026-12-12): **sagging skin instead of flaps** - PLANNED, not starte
 
 Order: 1 seam + flaps with the leather lining, 2 cavity + apple pile, 3 saddle off / on, 4 rider hand animations, 5 horse eating + the jealous head, 6 Empty shrug, 7 Golden light flashlight, 8 join everything into one sequence, add the button and the Dev controls.
 
-**Repair / maintenance mode (user, 2026-12-12; idea, plan only):** an alternative to the duffle bag snack, built in
-`duffle-bag.html` (not its own page), picked like the other scenes.
+**Repair / maintenance mode (user, 2026-12-12; plan only):** an alternative to the duffle bag snack, built in its own
+fork `steampunk.html` (user, 2026-12-12: changed from "inside `duffle-bag.html`"), copied from `duffle-bag.html`, label
+`<duffle version>-Steam`, title `Horse - steampunk`. Picked like the other scenes (a 🔧 Repair scene next to Apple /
+Empty / Golden light), plus its own Dev buttons.
 1. The rider stops, gets down and takes the saddle off (same as the snack).
 2. He presses an invisible button on the horse's side. If the camera moves in to look at the "button", he pats the horse's
    back twice instead, so it is never seen (user).
@@ -1064,12 +1066,32 @@ Order: 1 seam + flaps with the leather lining, 2 cavity + apple pile, 3 saddle o
 6. Maintenance (user): he oils the joints, then pulls a wrench out of his side pocket and tightens a loose screw.
 7. Closing (user): the halves slide back together, the steam clears and the seam vanishes; saddle back on, rides on.
 Works on the normal horse and the two-headed horse (user); on the two-headed horse the split is at the waist join.
-Metal (user hasn't decided; Claude's pick): blackened iron for the frame and the big shafts (strength, reads dark
+Metal (user, 2026-12-12: going with Claude's pick): blackened iron for the frame and the big shafts (strength, reads dark
 behind everything), brass for the gears, gauge, fittings and whistle (the warm Victorian shine), copper for the steam
 pipes, oak for the wooden shafts and the treadmill.
 Open: the inside matches how far the halves part (only parts near the cut are built); long horse later.
 Uses the shared per-pixel cut shader (the same one the Ring and the zip call). Before the rewrite: the reveal without
 the treadmill runner; after it: the treadmill runner.
+Build order (`steampunk.html`):
+1. Fork + scene slot: copy `duffle-bag.html`, add the Repair scene to the picker and Dev > Duffle bag (play Repair,
+   force each stage). Reuse the snack's stop / dismount / saddle-off / saddle-on / mount.
+2. Hidden button: rider reaches to the horse's side, press pose. Camera guard: if the camera is close and aimed at
+   the spot, he turns it into two pats on the back instead.
+3. Split: steam burst from the middle (reuse the pushmi smoke puffs), the cut at the middle via the shared cut shader
+   (waist join on the two-headed horse), halves slide apart on the ground with legs stepping, not skating. Cut faces
+   capped so he's never seen as a hollow skin from outside.
+4. The machine, built only near the cut (as far as the halves part): iron frame + big shafts, oak shafts, brass
+   gears / gauge / whistle / fittings, copper steam pipes. Materials: iron dark and rough, brass and copper metallic
+   warm, oak with grain in vertex colour.
+5. Moving parts that make sense, all driven by one crank angle: flywheel, crankshafts + connecting rods running
+   towards the legs, meshing gears (ratios that really mesh), pistons in time with the crank, belts and pulleys,
+   spinning governor, boiler with a twitching pressure gauge, small puffs from the pistons.
+6. Treadmill (oak slats, iron rollers) turning with the crank; empty before the rewrite (no runner).
+7. Maintenance: oil can on each visible joint (a drip, a squeak sound that stops), then the wrench from his side
+   pocket, tightening a loose screw that wobbles until he tightens it.
+8. Closing: halves slide back, steam clears, seam fades (cut shader off), saddle on, mount, ride on.
+9. Two-headed horse support, then a test (tests/horse-tests/steam1.js) and Playwright desktop screenshots of each stage.
+
 
 ### Multi-headed horse (user, 2026-12-03)
 - A horse with 2 to 6 heads. Each side (the front end and the back end) can have up to six heads, so up to 12
