@@ -766,7 +766,15 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
          off the stalk and he unfolds out of it. Picked in Dev > Seal next to the herd version (Corn: Herd / Cob).
        - Corn grows from a planted seed (the rider plants it after the rewrite; until then a Dev button). Which seeds
          grow corn instead of a horse: picked by the Grow back picker / odds.
-     - **Picker:** Dev > Seal: Grow back = Reverse / Sprout / Corn (+ odds later, like the transitions); stage readout
+     - **More grow-back plants (user picked from Claude's list, 2026-12-12; non-canonical, after the corn):**
+       - **Pumpkin:** the seed grows one giant pumpkin with him curled up inside. He kicks it from the inside, and
+         each kick punches a hole - eyes, nose, then a jagged grin - which just so happens to make a jack-o'-lantern
+         face (user). You can see into the holes (the dim inside of the pumpkin, his hoof pulling back, an eye peeking
+         out) before he finally bursts out in pumpkin chunks and shakes it off.
+       - **Peapod (user's version):** the plant grows a big peapod, and a pushmi-pullyu sleeps on top of it like a
+         hammock, swaying gently, under a twinkling night sky (needs the day / night cycle - dgreenheck/tidewater as the
+         reference - or at least a night scene for it).
+     - **Picker:** Dev > Seal: Grow back = Reverse / Sprout / Corn / Pumpkin / Peapod (+ odds later, like the transitions); stage readout
        (S1-S4, PM.shrink); jump-to buttons per stage for testing.
      - **Rules:** rider and saddle already come off past waist 0.15; Giddy up!, 180, Spook, cart and sections are
        greyed for the whole seal-to-seed range through the Show hidden system (one AVAIL rule `notSeed`, with a
