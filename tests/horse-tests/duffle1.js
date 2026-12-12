@@ -31,7 +31,8 @@ const { chromium } = require(PW);
     for (let k = 0; k < 900; k++) {
       const s = await p.evaluate(() => { const D = horse.DUF, V = horse.camera.position.constructor;
         let meet = 9; if (D.meet && D.meetW > 0.5) { meet = horse.FEED.mouth.getWorldPosition(new V()).distanceTo(D.meet); }
-        return { on: D.on, stage: D.stage, ph: D.seq[D.i], t: D.t, mode: horse.RF.mode, off: D.saddleOff, open: D.openE, meet, light: D.pl ? D.pl.intensity : 0 }; });
+        return { fv: D.flaps && D.flaps[0].mO.visible, on: D.on, stage: D.stage, ph: D.seq[D.i], t: D.t, mode: horse.RF.mode, off: D.saddleOff, open: D.openE, meet, light: D.pl ? D.pl.intensity : 0 }; });
+      if (s.stage === 'run' && /^stool/.test(s.ph) && !s.fv) seen.stoolGone = true;
       if (s.mode === 'duffle') seen.foot = true; if (s.off) seen.saddleOff = true; if (s.open > 0.9) seen.open = true;
       seen.meet = Math.min(seen.meet, s.meet); seen.light = Math.max(seen.light, s.light); if (s.ph) seen.phases.add(s.ph);
       if (shots && s.stage === 'run') {
@@ -50,6 +51,7 @@ const { chromium } = require(PW);
     ok(end.par && tp0 && Math.hypot(end.tp[0] - tp0[0], end.tp[1] - tp0[1], end.tp[2] - tp0[2]) < 1e-6, `${ver}: saddle back where it was`);
     ok(!end.flaps, `${ver}: zip hidden again`);
     if (ver === 'apple') { ok(end.n === n0 - 1 && n0 > 40, `apple: one apple out of the stash (${n0} -> ${end.n})`); ok(seen.meet < 0.12, `apple: mouth reaches his hand (${seen.meet.toFixed(3)} m)`); }
+    if (ver !== 'apple') ok(!seen.stoolGone, `${ver}: the open zip stays while he uses the stool`);
     if (ver === 'empty') ok(end.n === n0, `empty: the stash untouched (${end.n})`);
     if (ver === 'golden') { ok(seen.light > 1, `golden: the light comes on (${seen.light.toFixed(1)})`); ok(end.n === n0, `golden: empty bag, no apple fed (${end.n})`); }
   }

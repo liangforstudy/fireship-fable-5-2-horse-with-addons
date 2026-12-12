@@ -3410,7 +3410,7 @@ function dufRiderOrder(on) {
 function dufGapAt(x) { return DUF_GAP * sstep(0, 0.07, x - DUF.zp) * (1 - sstep(0, 0.07, DUF.zc - x)); }
 function dufFlapsUpd() {
   const { NR, NC } = DUF;
-  const ph = DUF.stage === 'run' ? dufPhase() : '', clOn = ['unzip', 'open', 'golden', 'apple', 'empty', 'close', 'zip'].includes(ph);
+  const ph = DUF.stage === 'run' ? dufPhase() : '', clOn = ['unzip', 'open', 'stoolUp', 'golden', 'apple', 'empty', 'stoolDown', 'close', 'zip'].includes(ph);
   const any = clOn;
   DUF.cl.forEach((S, si) => {
     const F = DUF.flaps[si], P = F.pos.array, E = F.ePos.array;
@@ -3686,7 +3686,7 @@ function dufLeatherUpd(dt) {
   const D = DUF, ph = D.stage === 'run' ? dufPhase() : '';
   let tgt = 0;
   if (ph === 'unzip') tgt = 0.35 * sstep(0.5, 2.1, D.t);
-  else if (['open', 'golden', 'apple', 'empty', 'close'].includes(ph)) tgt = 1;
+  else if (['open', 'stoolUp', 'golden', 'apple', 'empty', 'stoolDown', 'close'].includes(ph)) tgt = 1;
   else if (ph === 'zip') tgt = 1 - rfEase(clamp((D.t - 0.3) / 1.6, 0, 1));    // blends back to his normal shape as he zips up
   D.slump = ph === 'zip' ? tgt : damp(D.slump || 0, tgt, 2.5, dt);
   DUF_U.uDufS.value = D.on ? D.slump : 0;
