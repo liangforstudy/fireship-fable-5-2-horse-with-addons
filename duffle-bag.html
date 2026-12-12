@@ -3182,21 +3182,52 @@ function dufSkinAttrs(g, pts) {        // pts: rest-space points, one per vertex
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
   if (!g.attributes.aCore) { const ac = new Float32Array(n * 4); for (let i = 0; i < n; i++) ac[i * 4 + 3] = -1; g.setAttribute('aCore', new THREE.BufferAttribute(ac, 4)); }   // w -1: the coat cut leaves these alone
 }
-const DUF_U = { uDuf: { value: new THREE.Vector4(0, 0.33, -0.6, 0.12) } };
+const DUF_U = { uDuf: { value: new THREE.Vector4(0, 0.33, -0.6, 0.12) }, uDufS: { value: 0 }, uArmR: { value: 0 },
+  uArm: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3()) } };
+// 1.8.19-Duffle f (user 2026-12-12): his torso is leather. While the bag is open (uDufS 0..1) it slumps like an emptied
+// leather bag - the back sinks between withers and croup, the belly sags, the sides bulge a little, soft creases -
+// and where the rider's arms (uArm: shoulder, elbow, wrist x2, rest space) press on him the leather gives way under
+// them. Zipped up it blends back to his normal shape. Torso only (not the head, neck or legs). The lips use coatMat
+// too, so they move with it. All in the vertex shader, on the rest-space position, before skinning.
+const DUF_BAG_GLSL = `
+uniform float uDufS, uArmR; uniform vec3 uArm[6];
+float dufTorso(vec3 p) { return smoothstep(-0.98, -0.75, p.x) * (1.0 - smoothstep(0.42, 0.62, p.x)) * smoothstep(0.88, 1.05, p.y); }
+vec3 dufSeg(vec3 p, vec3 a, vec3 b) { vec3 ab = b - a; float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0); return a + ab * t; }
+vec3 dufBag(vec3 p, vec3 n) {
+  float tw = dufTorso(p); if (tw <= 0.0) return vec3(0.0);
+  vec3 d = vec3(0.0);
+  if (uDufS > 0.001) {
+    float mid = sin(3.14159 * clamp((p.x + 0.9) / 1.45, 0.0, 1.0)), s = uDufS * tw * mid;
+    d.y -= s * (0.05 * smoothstep(1.2, 1.55, p.y) + 0.022 * (1.0 - smoothstep(1.0, 1.25, p.y)));
+    d.z += sign(p.z) * s * 0.022 * exp(-pow((p.y - 1.25) / 0.16, 2.0));
+    d += n * s * 0.004 * sin(p.x * 46.0 + p.y * 9.0) * (1.0 - smoothstep(1.35, 1.5, p.y));   // soft creases along his sides
+  }
+  if (uArmR > 0.0) for (int k = 0; k < 2; k++) {
+    vec3 c1 = dufSeg(p, uArm[k * 3], uArm[k * 3 + 1]), c2 = dufSeg(p, uArm[k * 3 + 1], uArm[k * 3 + 2]);
+    float d1 = length(p - c1), d2 = length(p - c2), dd = min(d1, d2), give = clamp(uArmR + 0.035 - dd, 0.0, 0.16);
+    d -= n * give * tw;          // the leather gives way under his arm
+  }
+  return d;
+}`;
 function dufCoatPatch() {      // cut the opening out of his coat while the bag is open; his skin's inside in lining colour
   if (coatMat.userData.dufPatched) return; coatMat.userData.dufPatched = true;
   DUF_U.uDuf.value.set(0, DUF.X0, DUF.X1, DUF.W);
   const ob = coatMat.onBeforeCompile, k0 = coatMat.customProgramCacheKey;
   coatMat.onBeforeCompile = (sh, r) => { ob.call(coatMat, sh, r); Object.assign(sh.uniforms, DUF_U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDufNC;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDufNC = aCore.w < -0.5 ? 1.0 : 0.0;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uDuf;\nvarying float vDufNC;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDufNC;' + DUF_BAG_GLSL)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDufNC = aCore.w < -0.5 ? 1.0 : 0.0;\nif (uDufS > 0.001 || uArmR > 0.0) transformed += dufBag(position, normalize(objectNormal));');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uDuf;\nuniform float uDufS;\nvarying float vDufNC;')
       .replace('#include <map_fragment>', `if (uDuf.x > 0.5 && vDufNC < 0.5 && vRest.x < uDuf.y && vRest.x > uDuf.z && vRest.y > 1.3) {
         float e = (uDuf.y - vRest.x) / (uDuf.y - uDuf.z) * 2.0 - 1.0, w = uDuf.w * pow(max(0.0, 1.0 - e * e), 0.55) + 0.004;
         if (abs(vRest.z) < w) discard;
       }
       #include <map_fragment>`)
       .replace('#include <roughnessmap_fragment>', `if (uDuf.x > 0.5 && !gl_FrontFacing) diffuseColor.rgb = vec3(0.78, 0.63, 0.47) * (0.85 + 0.3 * hairN) * mix(0.12, 0.7, clamp((vRest.y - 0.95) / 0.6, 0.0, 1.0));   // the inside of his skin, darker further down
+      if (uDufS > 0.001 && gl_FrontFacing) {   // the creases' shade
+        float tw = smoothstep(-0.98, -0.75, vRest.x) * (1.0 - smoothstep(0.42, 0.62, vRest.x)) * smoothstep(0.88, 1.05, vRest.y) * (1.0 - smoothstep(1.35, 1.5, vRest.y));
+        float mid = sin(3.14159 * clamp((vRest.x + 0.9) / 1.45, 0.0, 1.0));
+        diffuseColor.rgb *= 1.0 - 0.13 * uDufS * tw * mid * smoothstep(0.2, 1.0, sin(vRest.x * 46.0 + vRest.y * 9.0));
+      }
       #include <roughnessmap_fragment>`);
   };
   coatMat.customProgramCacheKey = () => (k0 ? k0.call(coatMat) : '') + '|duf';
@@ -3403,6 +3434,7 @@ function dufFlapsUpd() {
     const C = DUF.bowlC, v = _dv.copy(C.rest); bodyMesh.applyBoneTransform(C.k, v);
     horse.updateMatrixWorld(true); bodyMesh.localToWorld(v); B.body.worldToLocal(v);
     DUF.g.position.set(v.x - C.rest.x, v.y - C.rest.y, v.z - C.rest.z);
+    DUF.g.position.y -= 0.045 * DUF_U.uDufS.value;   // the rigid things inside sink with his slumping back
   }
   DUF.fl.visible = (show || DUF.heldWhat === 'fl') && DUF.ver === 'golden';
 }
@@ -3569,7 +3601,7 @@ function dufPose(ph, t, P) {
       const from = a ? dufBodyW(a.x, a.y + 0.05, a.z, _dv2) : dufBodyW(-0.1, D.Y0 + 0.1, 0, _dv2);
       const to = horse.localToWorld(_dv3.set(0.6, 1.3, -0.68));
       L.W.copy(from).lerp(to, bring); L.w = 1 - back; P.lean = 0.1 + 0.15 * (1 - bring); P.hz = lerp(-0.6, -0.1, bring); P.hy = 0.6 * bring * (1 - back);
-      D.meet = to; D.meetW = sstep(0.85, 1.65, t) * (1 - sstep(2.5, 3.3, t));
+      D.meet = (D.meetV || (D.meetV = new V3())).copy(to); D.meetW = sstep(0.85, 1.65, t) * (1 - sstep(2.5, 3.3, t));
     }
     if (t >= 1.62 && !D.bite) { D.bite = true; D.apple.visible = false; crunch(0.7, 0.1); setTimeout(() => crunch(0.5, 0.15), 110); D.chewT = t + 0.38; D.chewN = 0; }
     if (D.bite && D.chewT && t >= D.chewT && t < 3.3) { crunch(Math.max(0.16, 0.42 - 0.05 * D.chewN), Math.min(1, 0.2 + 0.15 * D.chewN)); D.chewN++; D.chewT += TAU / 15; }
@@ -3607,6 +3639,34 @@ function dufPose(ph, t, P) {
     D.tabX = zx; D.tabOn = t > 0.35 && t < 1.95;
   }
 }
+function dufLeatherUpd(dt) {
+  const D = DUF, ph = D.stage === 'run' ? dufPhase() : '';
+  let tgt = 0;
+  if (ph === 'unzip') tgt = 0.35 * sstep(0.5, 2.1, D.t);
+  else if (['open', 'golden', 'apple', 'empty', 'close'].includes(ph)) tgt = 1;
+  else if (ph === 'zip') tgt = 1 - rfEase(clamp((D.t - 0.3) / 1.6, 0, 1));    // blends back to his normal shape as he zips up
+  D.slump = ph === 'zip' ? tgt : damp(D.slump || 0, tgt, 2.5, dt);
+  DUF_U.uDufS.value = D.on ? D.slump : 0;
+  // the rider's arms, in rest space, for the leather to give way under
+  const on = D.on && D.stage === 'run' && riderArms;
+  DUF_U.uArmR.value = on ? 0.055 : 0;
+  if (on) riderArms.sides.forEach((S, k) => {
+    const U = DUF_U.uArm.value;
+    [S.bU, S.bL, S.bH].forEach((b, j) => { b.getWorldPosition(_dv); B.body.worldToLocal(_dv); U[k * 3 + j].set(_dv.x + REST.body[0], _dv.y + REST.body[1], _dv.z + REST.body[2]); });
+  });
+}
+// a hand going into the bag goes up over the rim first, then down (not through his side); coming out, up first
+function dufOverRim(k, W) {
+  const D = DUF, S = riderArms.sides[k], hp = S.bH.getWorldPosition(_dv2), toRest = v => B.body.worldToLocal(v).add(_dv3.set(REST.body[0], REST.body[1], REST.body[2]));
+  const h = toRest(hp.clone()), t = toRest(W.clone());
+  const inside = q => q.x < D.X0 - 0.03 && q.x > D.X1 + 0.03 && Math.abs(q.z) < dufW(2 * (D.X0 - q.x) / (D.X0 - D.X1) - 1) * 0.85;
+  const rim = x => dufSurfRow(clamp(x, D.X1, D.X0));
+  const tIn = inside(t) && t.y < rim(t.x) + 0.02, hIn = inside(h);
+  if (tIn && !hIn) { t.set(t.x, rim(t.x) + 0.14, clamp(t.z, -0.03, 0.03)); }                 // over the top first
+  else if (!tIn && hIn && h.y < rim(h.x) + 0.06) { t.set(h.x, rim(h.x) + 0.16, h.z); }       // up out of the bag first
+  else return W;
+  return dufBodyW(t.x, t.y, t.z, W);
+}
 function dufHoldW(k, out) {   // the near lip, from where it lies zipped (k 0) to held open over his side (k 1)
   const D = DUF, x = D.rows[D.holdI].x, y = dufSurfRow(x), e = rfEase(clamp(k, 0, 1));
   return dufBodyW(x, y + 0.01 + 0.03 * Math.sin(Math.PI * e) - 0.07 * e, -0.01 - 0.17 * e, out);
@@ -3629,7 +3689,7 @@ function dufRider(dt) {
   riderRoot.updateMatrixWorld(true);
   riderArms.sides.forEach((S, k) => {
     const H = P.hand[k]; rfHang(S, 0, _rA[k]);
-    if (H.w > 0.001) { if (H.loc) _rX.copy(H.loc); else riderUp.worldToLocal(_rX.copy(H.W)); _rA[k].lerp(_rX, clamp(H.w, 0, 1)); }
+    if (H.w > 0.001) { if (H.loc) _rX.copy(H.loc); else { if (D.built && D.stage === 'run') dufOverRim(k, H.W); riderUp.worldToLocal(_rX.copy(H.W)); } _rA[k].lerp(_rX, clamp(H.w, 0, 1)); }
     poseArm(S, _rA[k], 1, _fH); if (handMk[k]) handMk[k].position.copy(_fH);
     if (k === D.L) {
       if (D.apple.visible) { if (D.apple.parent !== riderUp) riderUp.add(D.apple); D.apple.position.copy(_fH); }
@@ -3645,12 +3705,14 @@ function dufRider(dt) {
     const L = D.ver === 'golden' && D.lightOn ? D.light : 0;
     D.pl.intensity = (D.heldWhat === 'fl' ? 2.2 : 7) * L; D.glow.material.opacity = (D.heldWhat === 'fl' ? 0.55 : 0.95) * L; D.glow.scale.setScalar(D.heldWhat === 'fl' ? 0.35 : 1.1);
     D.lens.material.emissiveIntensity = 3 * L;
+    // (dufLeatherUpd: the torso's slump and the arms' dents, below)
     // the free hand's hold on the near lip (rest space), then the slack skin
     const R = DUFP.hand[D.R];
     if (D.holding && R.w > 0.6 && !R.loc) { D.hold = D.hold || { s: -1, i: D.holdI, T: new V3() }; B.body.worldToLocal(D.hold.T.copy(R.W)).add(_dv.set(REST.body[0], REST.body[1], REST.body[2])); }
     else D.hold = null;
     if (D.stage === 'run') dufClothStep(dt);
     dufFlapsUpd();
+    dufLeatherUpd(dt);
   }
 }
 // the horse: head comes round to the hand (same CCD as the saddle feeding), chews, a happy shake
@@ -8318,7 +8380,7 @@ setTimeout(() => {
     horse.updateMatrixWorld(true);
     for (const L of legs) { homeWorld(L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${bodyMesh.geometry.attributes.position.count} vertices, ${bodyMesh.geometry.index.count / 3} triangles, ${boneList.length} bones`);
-    window.horse = { DUF, dufBuild, dufStart, dufCancel, tack: () => tack, PM, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
+    window.horse = { DUFP, riderArmsF: () => riderArms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => tack, PM, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
     window.THREE_ = THREE;   // for the headless tests
     availReady = true; refreshAvail();
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));
