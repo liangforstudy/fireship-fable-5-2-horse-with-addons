@@ -373,6 +373,9 @@ document.addEventListener('pointerdown', e => {
     <div class="pmRingM"><span>1 → 2</span><div><div id="pmRing12"></div></div><span>2 → 1</span><div><div id="pmRing21"></div></div></div>
     <div class="row"><span>Odds</span><button id="pmOddsReset">Reset</button></div>
     <p class="hint">Odds (user, 2026-12-10; partition bars 1.8.38, 2026-12-11): how often the Pushmi-pullyu button picks each transition, one bar for one head to two (1 → 2) and one for two heads to one (2 → 1). Drag the white line between two slices to move odds between just those two; tap a slice to type an exact % (the others share what's left, keeping their sizes to each other). Always adds up to 100%. Ring look splits Ring's slice for each direction: Out (the ring grows at his waist and slides out while he kicks) or In (it pops in at the far end and slides in while he rears) - both now work either way, 1 → 2 and 2 → 1. Reset: Camera 10%, Ring / Pop (Squeeze) / Magic 30% each, Ring Out / In 50 / 50. Remembered on this device. Where the picked one can't run (body sections: Ring, Magic and Pop / Squeeze) it uses the old Poof cloud. Last pressed: the button uses the transition whose Dev button you pressed last (marked).</p>
+    <div class="slide"><label for="pmxKHold">Ring out hold</label><input id="pmxKHold" type="range" min="0" max="1" step="0.01" value="0.15"><output id="pmxKHoldV">0.15 s</output></div>
+    <div class="slide"><label for="pmxKDrop">Ring out drop</label><input id="pmxKDrop" type="range" min="0.05" max="1" step="0.01" value="0.2"><output id="pmxKDropV">0.20 s</output></div>
+    <p class="hint">Ring out hold / drop (user, 2026-12-12; both ways, 1 → 2 and 2 → 1): once the ring is past his hind legs he keeps the kick up for Hold seconds (default 0.15; 0 = lands at once), then his legs come down over Drop seconds. Not remembered.</p>
     <div class="row"><span>Camera on 180</span><button class="pill on" data-pmcam="auto">Stay / fly / jump</button><button class="pill" data-pmcam="snap">Snap (old)</button></div>
     <p class="hint">Camera on 180 (pushmi-pullyu.html, user 2026-12-10): what the camera does when the other head takes the lead. Stay / fly / jump: with no body sections it stays on the end it was on; with 1 to 11 sections it flies over to the new leading head (same angle, pulling back a little half way); with 12 or more it cuts straight to him. Snap (old): it jumps with him to the other end, as before, to compare.</p>
     <div class="slide"><label for="pmxSpn">Magic smoke</label><input id="pmxSpn" type="range" min="150" max="3000" step="50" value="900"><output id="pmxSpnV">900</output></div>
@@ -499,7 +502,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.21</div>
+  <div id="ver">Version 1.8.22</div>
 </div>
 
 <script type="module">
@@ -4111,8 +4114,15 @@ const PMX_CAM_IN = 0.6, PMX_CAM_OUT = 0.9, PMX_CAM_HOLD = 0.25;   // Rear and la
 const PMX_KICK = 28 * D2R, PMX_REARK = 38 * D2R;
 // 1.8.36-Pushmi (user, 2026-12-11: the kick looked unbalanced, on his front legs too long): the ring slides faster while
 // he's up (on 1.1 -> 0.8 s, off 1.0 -> 0.6 s), and he balances it - pmxBrace
-const PMX_ON = { grow: [0, 0.35], up: [0.05, 0.45], slide: [0.4, 1.2], fade: [1.1, 1.35], land: [1.15, 1.5], thump: 1.48 };
-const PMX_OFF = { rear: [0, 0.6], neck: [0.1, 0.7], show: [0.45, 0.75], slide: [0.75, 1.35], land: [1.35, 1.75], shrink: [1.35, 1.65], fade: [1.45, 1.7], thump: 1.73, end: 1.85 };
+// short-kick fork (user, 2026-12-11): only the stretch with the legs needs him kicked up - the ring glides on over the
+// rest (the back head's neck, his tail) while he stands. The kick follows where the ring is (pmxKickAt), not the clock:
+// Out: up as it starts, lands once the ring is past his hind legs; In: rears as the ring nears them, lands at the end.
+const PMX_ON = { grow: [0, 0.3], up: [0.05, 0.3], slide: [0.25, 1.15], fade: [1.05, 1.3], land: [1.0, 1.3] };
+const PMX_KICK_RISE = 0.7;   // m of ring travel to rise (In)
+// 1.8.40-ShortKick (user, 2026-12-12): Ring out, both ways - once the ring is past his hind legs he holds the kick
+// PMX.kickHold s (default 0.15, user 2026-12-12), then drops over PMX.kickDrop s (default 0.20). Dev > Pushmi transitions sliders.
+PMX.kickHold = 0.15; PMX.kickDrop = 0.2;
+const PMX_OFF = { neck: [0.05, 0.45], show: [0.05, 0.35], slide: [0.35, 1.25], land: [1.25, 1.6], shrink: [1.25, 1.5], fade: [1.3, 1.55], end: 1.7 };
 const PMX_WIPE = 1.1, PMX_POOF = 1.25, PMX_POOF_SWAP = 0.42, PMX_NECK_UP = 1.3;   // NECK_UP: how long the back head takes to lift its neck after the ring (user: was too sudden)
 Object.assign(AVAIL, {
   pmxOk: () => !CART.on && !PMX.style && !PMX.preparing,
@@ -4425,7 +4435,7 @@ function pmxRingStart(on) {
   const look = PMX.ringNext || (on ? 'out' : 'in'); PMX.ringNext = null;
   PMX.ringOut = look === 'out'; PMX.ringSwap = PMX.ringOut !== on;
   if (on) pmSet(true); else whinny();   // off: the back head rears up
-  PMX.measure = true; PMX.off = PMX.ringOut ? 0 : 1e3; PMX.k = 0; PMX.thumped = false; PMX.ringOn = true; pmxRingLook(PMX.ringSkin);
+  PMX.measure = true; PMX.off = PMX.ringOut ? 0 : 1e3; PMX.k = 0; PMX.thumped = false; PMX.wasUp = false; PMX.legT = -1; PMX.ringOn = true; pmxRingLook(PMX.ringSkin);
   PMX.loin0 = { p: B.loin.position.clone(), rx: B.loin.rotation.x }; pmxRing();   // measured on its first frame, once the back head is placed
 }
 function pmxRingEnd() {
@@ -4484,9 +4494,17 @@ function pmxRingUpdate(dt) {
       const u = PMX.up; PMX.nw = 1 - u * u * u * (u * (u * 6 - 15) + 10); }   // smootherstep: no jerk at either end
     else PMX.nw = st(T.neck || [0, 0.35]);   // lowers level before the ring reaches it
     pmxNeck(PMX.nw);
-    const kw = out ? st(T.up) * (1 - st(T.land)) : st(T.rear) * (1 - st(T.land));   // 0..1: kicked / reared
+    // the ring glides at an even pace (ease only at the very ends); the kick is tied to where it is
+    const sl = st(T.slide);
+    PMX.off = PMX.offMax * (out ? sl : 1 - sl);
+    const legEnd = PMX.hip + 0.3;   // just past his hind legs: nothing beyond here touches the ground
+    if (out && PMX.legT < 0 && PMX.off > legEnd) PMX.legT = t;   // when the ring got past his hind legs
+    const landAt = PMX.legT < 0 ? 1e9 : PMX.legT + PMX.kickHold, drop = Math.max(0.02, PMX.kickDrop);
+    const kw = out ? st(T.up) * (1 - sstep(landAt, landAt + drop, t))
+                   : sstep(legEnd + PMX_KICK_RISE, legEnd, PMX.off) * (1 - st(T.land));   // 0..1: kicked / reared
     PMX.k = kw * (out ? PMX_KICK : PMX_REARK);
-    PMX.off = PMX.offMax * (out ? st(T.slide) : 1 - st(T.slide));
+    if (kw > 0.5) PMX.wasUp = true;
+    if (PMX.wasUp && kw < 0.05 && !PMX.thumped) { PMX.thumped = true; hoofSound(1); setTimeout(() => hoofSound(0.9), 70); }   // landing
     pmxHinge(PMX.k);
     PMX.nT.copy(PMX.nL).applyAxisAngle(_pmxA, -PMX.k);   // (user, 2026-12-10: the ring tilts to sit square to his backbone)
     PM.rA = -PMX.k / 2; pmPlanes(false);   // the waist cut mitred halfway, so the hinge stays closed
@@ -4505,8 +4523,8 @@ function pmxRingUpdate(dt) {
     R.quaternion.setFromUnitVectors(_pmxZ, PMX.nT); R.scale.setScalar(r * g);
     pmxRingFade((out ? st(T.grow) : sstep(T.show[0], T.show[0] + 0.1, t)) * (1 - st(T.fade)));   // off: shows at once, tiny (the pop does the rest)
     pmxPortal(R);
-    if (!PMX.thumped && t >= T.thump) { PMX.thumped = true; hoofSound(1); setTimeout(() => hoofSound(0.9), 70); }   // landing
-    if ((out ? t >= T.land[1] + 0.05 : t >= T.end) && (!on || PMX.up >= 1)) pmxEnd();   // 1 -> 2: waits for the neck to finish lifting
+
+    if ((out ? t >= Math.max(T.land[1], landAt + drop) + 0.05 : t >= T.end) && (!on || PMX.up >= 1)) pmxEnd();   // Out: also waits for the landing   // 1 -> 2: waits for the neck to finish lifting
 }
 function pmxPoofUpdate(dt) {
     if (!PMX.swapped && PMX.t >= PMX_POOF_SWAP) { PMX.swapped = true; pmSet(PMX.dir > 0); }
@@ -5029,6 +5047,8 @@ pmxRingSkin(PMX.ringSkin);
 document.querySelectorAll('[data-pmpick]').forEach(b => b.addEventListener('click', () => { PMX.pick = b.dataset.pmpick;
   document.querySelectorAll('[data-pmpick]').forEach(x => x.classList.toggle('on', x === b)); pmxSetDef(PMX.def); }));
 pmxSetDef('wipe');
+for (const [id, k] of [['pmxKHold', 'kickHold'], ['pmxKDrop', 'kickDrop']]) { const r = document.getElementById(id), v = document.getElementById(id + 'V');
+  r.addEventListener('input', () => { PMX[k] = +r.value; v.value = (+r.value).toFixed(2) + ' s'; }); }   // Ring out hold / drop (user, 2026-12-12)
 { const r = document.getElementById('pmxSpn'), v = document.getElementById('pmxSpnV'); r.addEventListener('input', () => { PMX.spn = +r.value; v.value = r.value; }); }
 window.pmx = { PMX_PIN, PMX_T, NK, SQB, sqUpdate, PMX, PMX_ODDS, PMX_RING, oddsPick: pmxOddsPick, ringPick: pmxRingPick, start: pmxStart, update: pmxUpdate, toggle: pmxToggle, setDef: pmxSetDef };
 // ===== end of Pushmi-pullyu transitions =====
