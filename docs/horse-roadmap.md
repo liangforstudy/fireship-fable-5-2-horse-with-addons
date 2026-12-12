@@ -709,6 +709,63 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
      The eyes disappear when the two noses get too close to each other.
    - It is not a seed yet until the nostrils have disappeared too and he is small enough for the rider to put him
      onto his hoof hand (user).
+   - **Seal to seed - `seal.html` plan (user, 2026-12-12; DRAFT, no fork file yet).** Covers PM.shrink 0.4 -> 1, from
+     today's legless seal galumph down to the seed, and back. User's calls: plan first and don't copy a page yet (the
+     pushmi forks merge into main first, then seal.html is copied from that main, label `<main>-Seal`, title
+     `Horse - seal`); before the rewrite only the shrink to the seed and growing back; the seed is first a tiny
+     coat-coloured bean that then hardens into a real-looking seed; growing back has 3 ways, built in this order:
+     1 reverse the shrink, 2 sprout from the soil, 3 grows into a corn plant.
+     Same control as steps 1-2: the Squeeze / stretch jog keeps going past the seal (no new gesture yet; the long
+     horse gesture replaces both later). PM.shrink stays the one value; every stage below is a slice of it, so
+     stopping the jog halfway leaves him halfway and jogging back plays it backwards (that is grow-back way 1).
+     Stages (slices are first guesses, tune by eye):
+     - **S1 Trunk into a neck (0.40-0.55).** Each half's cut (uPmClip) slides forward from behind the elbows to the
+       neck base, so the trunk gets shorter from both ends at once; the Squeeze band (SQB) is stretched over the
+       whole trunk and thins it to neck girth, round cross-section (Flatten 0). Folded leg stumps (pmTuck) shrink to
+       nothing on the way. Result: two heads on one long neck lying on the ground. Motion: the seal galumph fades
+       into an inchworm / caterpillar scoot (the middle humps up, both heads push), slower as he thins
+       (PM_CRAWL_V -> ~0.1 m/s). Needs first: mane and tail hair follow the band (open since the Squeeze band
+       first pass); the tail goes the way it does in Pinch (sucked in at its root).
+     - **S2 Heads together (0.55-0.70).** The neck shortens (Neck squeeze / stretch, both necks to their minimum,
+       then the joined neck itself) until the two polls meet; ears fold flat and sink in; the manes shrink to a
+       ridge and go. Eyes slide toward the join and merge into one pair: a two-eyed creature with a jaw at each end
+       (user: open - floating or lying on the ground; plan default: lying, bobbing as it scoots). Skin folds /
+       stretch shading from the "feel alive" system run along the whole body here, not only at the join.
+     - **S3 Down to the noses (0.70-0.85).** Both heads scale down about their muzzle tips (head bone scale + the
+       shader's head cut), so what is left is two muzzles back to back. The eyes go when the noses get close (user).
+       See-through: when the two maws touch they open into one hole you can see through - only once the mouth parts
+       exist (later plan); skip it until then. Camera: the follow distance scales with his length (down to ~0.3 m
+       at the seed), so he never becomes a speck; the jog stops being a body-length knob and becomes a size knob.
+     - **S4 Bean, then seed (0.85-1.0).** 0.85-0.93: the nostrils close (coat shader fades them out), the shape
+       rounds off into a pea-sized coat-coloured bean (~1.5 cm; small enough for the rider's hoof hand, user), a
+       faint seam where the two noses met. 0.93-1.0: it hardens into a real seed - the coat blends into a seed coat
+       (beige / brown, a little glossy, fine speckle, the seam becomes the seed's ridge), hair shells off, a tiny
+       settle-and-roll as it lands. At 1.0 the horse meshes are hidden and a small seed mesh takes over (cheap: one
+       sphere warped, own material), so nothing heavy runs while he is a seed.
+     - **Grow back, way 1 - reverse (first to build).** Jog the other way: everything above plays backwards, with
+       the growing look (stretched sheen, tension lines) instead of the folds; legs grow back the way they already
+       do (tint, push out, hoof). Also a Dev button that plays the whole thing seed -> horse in ~6 s.
+     - **Grow back, way 2 - sprout from the soil (second).** The seed sinks into the ground (planted - until the
+       rewrite gives the rider hands, a Dev > Seal "Plant" button does it), a green shoot comes up, the shoot tip is
+       his nose, both heads unfold out of the ground, the neck and trunk rise out of the soil, the legs push out, he
+       stands up and shakes the dirt off (dust puffs). Built on the same stages, with the ground as a cut plane
+       (everything under it hidden) instead of the jog.
+     - **Grow back, way 3 - corn plant (third).** The seed grows into a corn plant (stalk, leaves, tassel); the cob
+       is him: the husk peels back to show the horse folded inside, the cob drops and he unfolds. Details to plan
+       with the user when we get there.
+     - **Picker:** Dev > Seal: Grow back = Reverse / Sprout / Corn (+ odds later, like the transitions); stage readout
+       (S1-S4, PM.shrink); jump-to buttons per stage for testing.
+     - **Rules:** rider and saddle already come off past waist 0.15; Giddy up!, 180, Spook, cart and sections are
+       greyed for the whole seal-to-seed range through the Show hidden system (one AVAIL rule `notSeed`, with a
+       data-why hint); short pushmi-pullyu only (not with body sections) until the long horse growing plan.
+     - **After the rewrite:** the rider picks up the seed, holds it in his hoof hand, carries it, waters it (watering
+       can prop) and plants it - this then starts grow-back way 2 or 3; the see-through maw; two horse types per half
+       carry through to the seed (the seed coat mixes both).
+     - **Tests:** pmseed1.js - jog from 0.4 to 1 and back: no NaN bones, head-to-head distance falls steadily, the
+       seed mesh appears only at 1.0 and the horse comes back the same (golden frame at 0.4 before and after);
+       frames at each stage edge (desktop Chrome screenshots); fps on the phone budget at every stage.
+     - **Open for the user:** the eyes floating or lying (S2); seed size; whether the seed can roll away / be lost;
+       corn plant details.
 - **After the rewrite:** separation at the split; types per end (T9); multi-headed ends (below).
 7. **P7 - Transitions: how he turns into a pushmi-pullyu and back (user, 2026-12-09).**
    **Design rule (user, 2026-12-10): only Merge is canonical - the one with a second horse (user's words: "the 2nd
