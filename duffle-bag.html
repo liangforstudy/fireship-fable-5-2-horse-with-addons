@@ -3046,7 +3046,7 @@ var DUF = null;
 DUF = { on: false, stage: 'off', ver: 'apple', seq: [], i: 0, t: 0, built: false, n: 0, saddleOff: false,
   X0: 0.33, X1: -0.6, W: 0.12, NR: 30, NC: 6, Y0: 1.5, zp: 9, zc: -9, openE: 0, light: 0, held: null, heldWhat: null,
   feet: [new V3(), new V3()], L: 0, R: 1, tq: new THREE.Quaternion(), tp: new V3(), meetW: 0, chew: 0, shake: 0, chewT: 0, chewN: 0,
-  bite: false, grabbed: false, pick: -1, lightOn: false };
+  bite: false, grabbed: false, pick: -1, lightOn: false, lift: 0, hold: null, holding: false, holdI: 18 };
 const DUF_GAP = 0.32, DUF_OPEN = 1.65;   // open: the flaps stand out over his sides like an open bag (further folds them into his body)
 const _dv = new V3(), _dv2 = new V3(), _dv3 = new V3(), _dq = new THREE.Quaternion(), _dm = new THREE.Matrix4();
 const dufBodyW = (x, y, z, out) => B.body.localToWorld(out.set(x - REST.body[0], y - REST.body[1], z - REST.body[2]));
@@ -3054,7 +3054,7 @@ function dufSurfY(x, z) {      // the top of the body at (x, z), rest space (lik
   let y = 2.0; while (y > 0.6 && field(x, y, z) > 0) y -= 0.01;
   let a = y, b = y + 0.01; for (let i = 0; i < 10; i++) { const m = (a + b) / 2; if (field(x, m, z) > 0) b = m; else a = m; } return a;
 }
-const DUF_DEPTH = 0.17;   // how deep the bag goes in the middle
+const DUF_DEPTH = 0.17, DUF_SAG = 2.5;    // DUF_SAG: how far (rad) the slack skin droops over his side in the middle   // how deep the bag goes in the middle
 const dufDepthK = (e, zz) => Math.pow(Math.max(0, 1 - zz * zz), 0.45) * Math.pow(Math.max(0, 1 - e * e), 0.45);
 const dufW = e => DUF.W * Math.pow(Math.max(0, 1 - e * e), 0.55) + 0.004;
 function dufSurfI(x, z) {     // the top of the body, interpolated from the built rows (fast)
@@ -3101,6 +3101,79 @@ function dufAppleGeo(kind, seed, leaf) {
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('color', new THREE.BufferAttribute(C, 3));
   out.computeBoundingSphere(); return out;
 }
+const dufBedY = x => dufSurfRow(x) - 0.1;   // Apple scene: the top of the apples filling his belly
+function dufFloorY(x, z) {   // the floor of his (hollow) belly under (x, z), rest space
+  let y = dufSurfI(x, z) - 0.03; while (y > 0.3 && field(x, y, z) < 0) y -= 0.01; return y + 0.012;
+}
+// ---- the slack skin either side of the zip (1.8.19-Duffle d, user 2026-12-12): a small cloth simulation ----
+// Each side is the flap grid (rows along the back, NC+1 points from the lip at the zip to the edge where it stays
+// part of his skin). Verlet points with stretch / shear / bend constraints (thick, springy skin), gravity, a little
+// outward peel at the lips, a weak pull back to his shape. Pinned: the attached edge, the two zip ends, and every row
+// the zip still holds closed. Outside the opening the skin can't sink into him (field()); inside it he's hollow.
+// The rider's free hand can hold one lip. Simulated in rest space; the meshes are skinned, so it follows his back.
+function dufClothBuild() {
+  const { NR, NC } = DUF, N = (NR + 1) * (NC + 1);
+  DUF.cl = DUF.flaps.map(F => {
+    const R = new Float32Array(N * 3);
+    for (let i = 0; i <= NR; i++) for (let j = 0; j <= NC; j++) { const p = DUF.rows[i].pts[F.s > 0 ? NC + j : NC - j], k = (i * (NC + 1) + j) * 3; R[k] = p.x; R[k + 1] = p.y + 0.004; R[k + 2] = p.z; }
+    const C = [], id = (i, j) => i * (NC + 1) + j, add = (a, b, st) => C.push(a, b, Math.hypot(R[a * 3] - R[b * 3], R[a * 3 + 1] - R[b * 3 + 1], R[a * 3 + 2] - R[b * 3 + 2]), st);
+    for (let i = 0; i <= NR; i++) for (let j = 0; j <= NC; j++) {
+      if (i < NR) add(id(i, j), id(i + 1, j), 1); if (j < NC) add(id(i, j), id(i, j + 1), 1);
+      if (i < NR && j < NC) { add(id(i, j), id(i + 1, j + 1), 0.5); add(id(i + 1, j), id(i, j + 1), 0.5); }
+      if (i < NR - 1) add(id(i, j), id(i + 2, j), 0.3); if (j < NC - 1) add(id(i, j), id(i, j + 2), 0.45);
+    }
+    return { s: F.s, R, p: R.slice(), q: R.slice(), C, N };
+  });
+}
+function dufClothReset() { if (DUF.cl) for (const S of DUF.cl) { S.p.set(S.R); S.q.set(S.R); } }
+const _cn = [0, 0, 0];
+function dufOpenAmt(x) { return sstep(0, 0.05, x - DUF.zp) * (1 - sstep(0, 0.05, DUF.zc - x)); }
+function dufClothStep(dt) {
+  const D = DUF, { NR, NC } = D; if (!D.cl) return;
+  const h = Math.min(dt, 1 / 30), h2 = h * h, G = -9.8, open = D.rows.map(r => dufOpenAmt(r.x));
+  // where thick springy skin settles when nothing holds it: each row droops outward and down over his side about its
+  // attached edge, most in the middle of the opening (DUF_SAG rad), less towards the zip ends
+  const sagA = D.rows.map((r, i) => DUF_SAG * open[i] * (0.45 + 0.55 * Math.pow(Math.sin(Math.PI * i / NR), 0.7)));
+  for (const S of D.cl) {
+    const { p, q, R, C, s } = S;
+    for (let i = 0; i <= NR; i++) for (let j = 0; j <= NC; j++) {     // integrate
+      const k = (i * (NC + 1) + j) * 3, vx = (p[k] - q[k]) * 0.95, vy = (p[k + 1] - q[k + 1]) * 0.95, vz = (p[k + 2] - q[k + 2]) * 0.95;
+      q[k] = p[k]; q[k + 1] = p[k + 1]; q[k + 2] = p[k + 2];
+      p[k] += vx; p[k + 1] += vy + G * h2 * open[i]; p[k + 2] += vz;
+    }
+    for (let it = 0; it < 8; it++) {
+      for (let c = 0; c < C.length; c += 4) {
+        const a = C[c] * 3, b = C[c + 1] * 3, L0 = C[c + 2], st = C[c + 3];
+        const dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], dz = p[b + 2] - p[a + 2], L = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, f = st * 0.5 * (L - L0) / L;
+        p[a] += dx * f; p[a + 1] += dy * f; p[a + 2] += dz * f; p[b] -= dx * f; p[b + 1] -= dy * f; p[b + 2] -= dz * f;
+      }
+      for (let i = 0; i <= NR; i++) {   // pins and pulls
+        const hk = (i * (NC + 1) + NC) * 3, hy = R[hk + 1], hz = R[hk + 2], a = sagA[i] * (1 - D.lift), c = Math.cos(s * a), sn = Math.sin(s * a);
+        for (let j = 0; j <= NC; j++) {
+          const k = (i * (NC + 1) + j) * 3;
+          const pin = (j === NC || i === 0 || i === NR) ? 1 : 1 - open[i];      // attached edge, zip ends, rows still zipped
+          // target: the drooped shape (or back to closed while he lifts the lips together)
+          const dy = R[k + 1] - hy, dz = R[k + 2] - hz, tx = R[k], ty = hy + dy * c - dz * sn, tz = hz + dy * sn + dz * c;
+          const w = Math.max(pin, 0.05 + 0.25 * D.lift);
+          p[k] += (tx - p[k]) * w; p[k + 1] += (ty - p[k + 1]) * w; p[k + 2] += (tz - p[k + 2]) * w;
+        }
+      }
+      if (D.hold && s === D.hold.s) {                                         // his free hand holds this lip open
+        for (const [di, wt] of [[0, 1], [-1, 0.55], [1, 0.55], [-2, 0.2], [2, 0.2]]) {
+          const i = D.hold.i + di; if (i <= 0 || i >= NR) continue; const k = i * (NC + 1) * 3, T = D.hold.T;
+          p[k] += (T.x - p[k]) * wt; p[k + 1] += (T.y - p[k + 1]) * wt; p[k + 2] += (T.z - p[k + 2]) * wt;
+        }
+      }
+    }
+    for (let i = 1; i < NR; i++) { if (open[i] < 0.01) continue; const w = D.rows[i].w;   // outside the opening it lies on him, not in him
+      for (let j = 0; j < NC; j++) {
+        const k = (i * (NC + 1) + j) * 3;
+        if (s * p[k + 2] < -0.004) p[k + 2] = -0.004 * s;                    // not over to the other side
+        if (s * p[k + 2] > w * 0.92) { const f = field(p[k], p[k + 1], p[k + 2]); if (f < 0.005) { fieldNormal(p[k], p[k + 1], p[k + 2], _cn); const m = 0.005 - f; p[k] += _cn[0] * m; p[k + 1] += _cn[1] * m; p[k + 2] += _cn[2] * m; } }
+      }
+    }
+  }
+}
 // 1.8.19-Duffle c: the flaps, the bowl and the mask are skinned to the horse's own skeleton with the same weights as his
 // skin at that spot (weightsAt), so they bend with his back, breathing and the back wave instead of riding one bone
 function dufSkinAttrs(g, pts) {        // pts: rest-space points, one per vertex (where the weights are taken)
@@ -3108,6 +3181,13 @@ function dufSkinAttrs(g, pts) {        // pts: rest-space points, one per vertex
   pts.forEach((p, i) => weightsAt(p.x, p.y, p.z, si, sw, i * 4));
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
   if (!g.attributes.aCore) g.setAttribute('aCore', new THREE.BufferAttribute(new Float32Array(n * 4), 4));
+}
+let _dufTeeth = null;
+function dufTeethMat() {
+  if (_dufTeeth) return _dufTeeth;
+  const cv = document.createElement('canvas'); cv.width = 16; cv.height = 4; const cx = cv.getContext('2d'); cx.clearRect(0, 0, 16, 4); cx.fillStyle = '#fff'; cx.fillRect(0, 0, 9, 4);
+  const tx = new THREE.CanvasTexture(cv); tx.wrapS = THREE.RepeatWrapping; tx.magFilter = THREE.NearestFilter;
+  return (_dufTeeth = new THREE.MeshStandardMaterial({ color: 0xd2ad5c, map: tx, alphaTest: 0.5, metalness: 0.85, roughness: 0.35, side: THREE.DoubleSide }));
 }
 function dufSkinned(g, mat) {
   const m = new THREE.SkinnedMesh(g, mat); m.frustumCulled = false; m.visible = false;
@@ -3148,33 +3228,44 @@ function dufBuild() {
     for (let i = 0; i < NR; i++) { const a = 2 * i, b = a + 1, c = a + 2, d = a + 3; eIdx.push(a, b, c, b, d, c, a, c, b, b, c, d); }
     const gE = new THREE.BufferGeometry(); gE.setAttribute('position', ePos); gE.setIndex(eIdx);
     const ep = []; for (let i = 0; i <= NR; i++) { const q = DUF.rows[i].pts[NC]; ep.push(q, q); } dufSkinAttrs(gE, ep);
-    const mE = dufSkinned(gE, cutM); mE.material.visible = false;   // user 2026-12-12: one thin layer like a real duffle bag, no thick cut edge
+    { const uv = new Float32Array((NR + 1) * 4), per = (DUF.X0 - DUF.X1) / NR / 0.005; for (let i = 0; i <= NR; i++) uv.set([i * per, 0, i * per, 1], i * 4); gE.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+    const mE = dufSkinned(gE, dufTeethMat());   // the zip's teeth along the lip, only where it's open (user 2026-12-12)
     return { s, pos, gO, gI, mO, mI, ePos, gE, mE };
   });
-  // the inside of the bag (1.8.19-Duffle b): a deep bowl down into the horse. The skin isn't really cut: a mask over the
-  // opening (drawn after everything else that's solid) clears the depth there, so the bowl and the apples drawn after
-  // it show through the hole while the rest of his body still hides them. The rider is drawn after the bowl while the
-  // bag is open, so his hand can go down into it.
+  // the inside (1.8.19-Duffle d, user 2026-12-12): he's hollow - no muscles, no bones, just the inside of his skin.
+  // The skin isn't really cut: a mask over the opening (drawn after everything else that's solid) clears the depth
+  // there, so his skin's inside (the body mesh drawn again, back faces, lining colour, in his own shadow so it's dark
+  // further in) and the apples drawn after it show through the hole while the rest of his body still hides them. The
+  // rider is drawn after that while the bag is open, so his arm can go down into it.
   {
-    const bp = [], nv = (NR + 1) * (2 * NC + 1), pos = new Float32Array(nv * 3), mpos = new Float32Array(nv * 3), col = new Float32Array(nv * 3), idx = [];
-    const cut = new THREE.Color(0x9a6448), rim = new THREE.Color(0xc79c72), deep = new THREE.Color(0x1e1008), c = new THREE.Color();
-    DUF.rows.forEach((r, i) => r.pts.forEach((p, j) => {
-      const k = i * (2 * NC + 1) + j, e = 2 * i / NR - 1, zz = (j - NC) / NC, d = dufDepthK(e, zz);
-      pos.set([p.x, p.y - 0.004 - DUF_DEPTH * d, p.z], k * 3); mpos.set([p.x, p.y + 0.002, p.z], k * 3); bp[k] = p;
-      if (d < 0.08) c.copy(cut).lerp(rim, d / 0.08); else c.copy(rim).lerp(deep, Math.pow((d - 0.08) / 0.92, 0.7));
-      col.set([c.r, c.g, c.b], k * 3);
-    }));
+    const bp = [], nv = (NR + 1) * (2 * NC + 1), mpos = new Float32Array(nv * 3), idx = [];
+    DUF.rows.forEach((r, i) => r.pts.forEach((p, j) => { const k = i * (2 * NC + 1) + j; mpos.set([p.x, p.y + 0.002, p.z], k * 3); bp[k] = p; }));
     for (let i = 0; i < NR; i++) for (let j = 0; j < 2 * NC; j++) { const a = i * (2 * NC + 1) + j, b = a + 1, cc = a + 2 * NC + 1, d = cc + 1; idx.push(a, cc, b, b, cc, d); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
-    g.computeVertexNormals(); dufSkinAttrs(g, bp);
-    const m = dufSkinned(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }));
-    m.renderOrder = 11; DUF.lining = m; DUF.bowlC = { k: Math.floor(NR / 2) * (2 * NC + 1) + NC, rest: new V3(pos[(Math.floor(NR / 2) * (2 * NC + 1) + NC) * 3], pos[(Math.floor(NR / 2) * (2 * NC + 1) + NC) * 3 + 1], pos[(Math.floor(NR / 2) * (2 * NC + 1) + NC) * 3 + 2]) };
+    const inside = new THREE.SkinnedMesh(bodyMesh.geometry, new THREE.MeshStandardMaterial({ color: 0xe2c49c, roughness: 0.95, side: THREE.BackSide }));
+    inside.frustumCulled = false; inside.visible = false; inside.receiveShadow = true; horse.add(inside); horse.updateMatrixWorld(true); inside.bind(skeleton, bodyMesh.bindMatrix);
+    inside.renderOrder = 11; DUF.lining = inside;
+    // the body vertex nearest the middle of the opening: where the rigid things (apples, flashlight, tab) are nudged to
+    const bpos = bodyMesh.geometry.attributes.position, mx = lerp(DUF.X0, DUF.X1, 0.5), my = dufSurfRow(mx); let bk = 0, bd = 1e9;
+    for (let k = 0; k < bpos.count; k++) { const d = (bpos.getX(k) - mx) ** 2 + (bpos.getY(k) - my) ** 2 + bpos.getZ(k) ** 2; if (d < bd) { bd = d; bk = k; } }
+    DUF.bowlC = { k: bk, rest: new V3(bpos.getX(bk), bpos.getY(bk), bpos.getZ(bk)) };
     const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mpos, 3)); mg.setIndex(idx); dufSkinAttrs(mg, bp);
     const mask = dufSkinned(mg, new THREE.ShaderMaterial({
       vertexShader: '#include <common>\n#include <skinning_pars_vertex>\nvoid main() {\n#include <skinbase_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n#include <project_vertex>\n}',
       fragmentShader: 'void main() { gl_FragDepth = 1.0; gl_FragColor = vec4(0.0); }',
       colorWrite: false, depthWrite: true, depthTest: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
     mask.renderOrder = 10; DUF.mask = mask;
+    // Apple scene: his belly is full of apples up to just under the opening - a bed of apples (dark, bumpy) across his
+    // inside, under the real apples on top, so you don't see empty space under the heap
+    const K = 8, bpts = [], bcol = [], bidx = [], c = new THREE.Color(), rr = mulberry(77);
+    for (let i = 0; i <= NR; i++) {
+      const x = DUF.rows[i].x, yb = dufBedY(x); let hw = 0; while (hw < 0.4 && field(x, yb, hw + 0.01) < -0.012) hw += 0.01;
+      for (let k = -K; k <= K; k++) { const z = hw * k / K; bpts.push(x, yb + 0.012 * (rr() - 0.5), z);
+        c.set(0x6e1610).lerp(new THREE.Color(0xa88a2a), rr() * 0.5).multiplyScalar(0.45 + 0.3 * rr()); bcol.push(c.r, c.g, c.b); }
+    }
+    for (let i = 0; i < NR; i++) for (let k = 0; k < 2 * K; k++) { const a = i * (2 * K + 1) + k, b = a + 1, cc = a + 2 * K + 1, d = cc + 1; bidx.push(a, cc, b, b, cc, d); }
+    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(bpts, 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(bcol, 3)); bg.setIndex(bidx); bg.computeVertexNormals();
+    const bed = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }));
+    bed.renderOrder = 12; bed.visible = false; bed.frustumCulled = false; mid.add(bed); DUF.bed = bed;
   }
   // the stash: real-looking apples (blush and streaks over yellow-green, stalks, a few leaves, sizes +-15%), packed
   // tight from the bottom of the bowl up to a heap above the rim, darker where they're deep or crowded
@@ -3189,9 +3280,9 @@ function dufBuild() {
         const u = 0.03 + 0.94 * r(), x = lerp(DUF.X0, DUF.X1, u), e = 2 * u - 1, w = dufW(e), lim = w * 0.95 - ra * 0.5;
         if (lim <= 0) continue;
         const z = (r() * 2 - 1) * lim, zz = z / w, surf = dufSurfI(x, z);
-        let y = surf - DUF_DEPTH * dufDepthK(e, zz) + ra * 0.85;
+        let y = dufBedY(x) + ra * 0.85;
         for (const a of list) { const d = Math.hypot(a.x - x, a.z - z), rr = (a.r + ra) * 0.96; if (d < rr) y = Math.max(y, a.y + Math.sqrt(rr * rr - d * d) * 0.9); }
-        const cap = surf + 0.012 + 0.06 * (1 - zz * zz) * (1 - e * e);
+        const cap = surf - 0.004 + 0.035 * (1 - zz * zz) * (1 - e * e);   // full to the brim, a low heap
         if (y > cap) continue;
         if (!best || y < best.y) best = { x, y, z, r: ra, s };
       }
@@ -3234,11 +3325,12 @@ function dufBuild() {
     fl.traverse(o => { if (o.isMesh) { o.castShadow = true; o.renderOrder = 12; } });
     fl.visible = false; DUF.fl = fl; dufFlHome();
   }
+  dufClothBuild();
   DUF.built = true;
 }
 function dufFlHome() {        // the flashlight back in the bag: lying on the bottom of the (empty) bag, lens tipped up
-  const x = -0.05, y = dufSurfI(x, 0) - DUF_DEPTH * dufDepthK(2 * (DUF.X0 - x) / (DUF.X0 - DUF.X1) - 1, 0) + 0.02;
-  DUF.g.add(DUF.fl); DUF.fl.position.set(x + 0.08, y, 0.01); DUF.fl.quaternion.setFromEuler(new THREE.Euler(0.15, 0, 1.15)); DUF.fl.traverse(o => { if (o.isMesh) o.renderOrder = 12; }); DUF.heldWhat = DUF.heldWhat === 'fl' ? null : DUF.heldWhat;
+  const x = -0.1, y = dufFloorY(x, 0.02) + 0.027;   // lying on its side on the floor of his hollow belly
+  DUF.g.add(DUF.fl); DUF.fl.position.set(x + 0.09, y, 0.02); DUF.fl.quaternion.setFromEuler(new THREE.Euler(0.3, 0, Math.PI / 2)); DUF.fl.traverse(o => { if (o.isMesh) o.renderOrder = 12; }); DUF.heldWhat = DUF.heldWhat === 'fl' ? null : DUF.heldWhat;
 }
 function dufPileUpd() {
   if (!DUF.pileMeshes) return;
@@ -3259,31 +3351,25 @@ function dufRiderOrder(on) {
 // the flaps' shape this frame: each row opens by its own angle about its hinge
 function dufGapAt(x) { return DUF_GAP * sstep(0, 0.07, x - DUF.zp) * (1 - sstep(0, 0.07, DUF.zc - x)); }
 function dufFlapsUpd() {
-  const { NR, NC, rows } = DUF;
-  let any = false;
-  for (const F of DUF.flaps) {
-    const P = F.pos.array, E = F.ePos.array;
-    rows.forEach((r, i) => {
-      const a = Math.max(dufGapAt(r.x), DUF.openE * DUF_OPEN); if (a > 0.002) any = true;
-      const hinge = r.pts[F.s > 0 ? 2 * NC : 0], th = F.s * a, c = Math.cos(th), sn = Math.sin(th);
-      for (let j = 0; j <= NC; j++) {
-        const p = r.pts[F.s > 0 ? NC + j : NC - j], dy = p.y + 0.004 - hinge.y, dz = p.z - hinge.z, k = (i * (NC + 1) + j) * 3;
-        P[k] = p.x; P[k + 1] = hinge.y + dy * c - dz * sn; P[k + 2] = hinge.z + dy * sn + dz * c;
-      }
-      // cut edge: from the backbone edge, inwards (towards the lining side) by the skin's thickness
-      const k0 = i * (NC + 1) * 3, ex = P[k0], ey = P[k0 + 1], ez = P[k0 + 2], k1 = k0 + 3;
-      let ny = P[k1 + 2] - ez, nz = -(P[k1 + 1] - ey); const L = Math.hypot(ny, nz) || 1; ny /= L; nz /= L;   // in-plane normal of the flap (y, z)
-      const T = 0.014;   // down into the bag when closed (for either flap)
-      E.set([ex, ey, ez, ex, ey - F.s * ny * T, ez - F.s * nz * T], i * 6);
-    });
+  const { NR, NC } = DUF;
+  const ph = DUF.stage === 'run' ? dufPhase() : '', clOn = ['unzip', 'open', 'golden', 'apple', 'empty', 'close', 'zip'].includes(ph);
+  const any = clOn;
+  DUF.cl.forEach((S, si) => {
+    const F = DUF.flaps[si], P = F.pos.array, E = F.ePos.array;
+    P.set(S.p);
+    for (let i = 0; i <= NR; i++) {        // teeth: a 6 mm strip sticking out from the lip, only where the zip is open
+      const k0 = i * (NC + 1) * 3, k1 = k0 + 3, op = dufOpenAmt(DUF.rows[i].x);
+      let dx = P[k0] - P[k1], dy = P[k0 + 1] - P[k1 + 1], dz = P[k0 + 2] - P[k1 + 2]; const L = Math.hypot(dx, dy, dz) || 1, T = op > 0.5 ? 0.006 : 0;
+      E.set([P[k0], P[k0 + 1], P[k0 + 2], P[k0] + dx / L * T, P[k0 + 1] + dy / L * T, P[k0 + 2] + dz / L * T], i * 6);
+    }
     F.pos.needsUpdate = true; F.ePos.needsUpdate = true;
     F.gO.computeVertexNormals(); F.gI.computeVertexNormals(); F.gE.computeVertexNormals();
-  }
+  });
   const show = DUF.on && DUF.stageIdx >= 0 && any;
   for (const F of DUF.flaps) F.mO.visible = F.mI.visible = F.mE.visible = show;
   DUF.lining.visible = DUF.mask.visible = show;
   const pv = show && DUF.ver === 'apple';
-  for (const im of DUF.pileMeshes) im.visible = pv;
+  for (const im of DUF.pileMeshes) im.visible = pv; DUF.bed.visible = pv;
   dufRiderOrder(show);
   if (show) {     // the apples, flashlight and zip tab ride on B.body: nudge them to where the skinned bowl's middle really is
     const C = DUF.bowlC, v = _dv.copy(C.rest); DUF.lining.applyBoneTransform(C.k, v);
@@ -3308,7 +3394,7 @@ function dufStart(ver) {
   const mid = ver === 'apple' ? ['apple'] : ver === 'empty' ? ['empty'] : ['golden'];   // Golden light: the bag is empty but for the flashlight; then he zips up and leaves
   DUF.seq = ['saddleOff', 'unzip', 'open', ...mid, 'close', 'zip', 'saddleOn'];
   Object.assign(DUF, { on: true, ver, stage: 'stop', i: 0, t: 0, stageIdx: -1, zp: 9, zc: -9, openE: 0, light: 0, meetW: 0, chew: 0, shake: 0,
-    bite: false, grabbed: false, saddleOff: false, heldWhat: null, lightOn: false });
+    bite: false, grabbed: false, saddleOff: false, heldWhat: null, lightOn: false, lift: 0, hold: null, holding: false });
   if (FEED.t >= 0) endFeed(); FEED.want = false;
   if (state.v > 0.15) setGait(0, true, true);
   refreshAvail(); return true;
@@ -3342,7 +3428,7 @@ function dufTick(dt) {
 function dufEnter(ph) {
   const D = DUF;
   if (ph === 'saddleOff') { tack.updateMatrixWorld(true); D.tp.copy(tack.position); D.tq.copy(tack.quaternion); }
-  if (ph === 'unzip') { D.zp = DUF.X0 + 0.2; }
+  if (ph === 'unzip') { D.zp = DUF.X0 + 0.2; D.zc = -9; D.lift = 0; dufClothReset(); }
   if (ph === 'golden') { D.heldWhat = null; }
   if (ph === 'apple') { D.grabbed = false; D.bite = false; D.pick = D.apples.findIndex(a => !a.gone); }
   if (ph === 'zip') { D.zc = DUF.X1 - 0.2; }
@@ -3352,7 +3438,7 @@ function dufLeave(ph) {
   if (ph === 'unzip') D.zp = DUF.X1 - 1;
   if (ph === 'open') D.openE = 1;
   if (ph === 'close') D.openE = 0;
-  if (ph === 'zip') { D.zc = DUF.X0 + 1; D.zp = 9; D.zc = -9; }
+  if (ph === 'zip') { D.zc = DUF.X0 + 1; D.zp = 9; D.zc = -9; D.lift = 0; dufClothReset(); }
   if (ph === 'saddleOn') dufTackHome();
   if (ph === 'apple') { D.apple.visible = false; D.meetW = 0; D.chew = 0; D.shake = 0; }
   if (ph === 'golden') { D.lightOn = false; D.light = 0; if (D.heldWhat === 'fl') dufFlHome(); }
@@ -3367,7 +3453,8 @@ function dufCancel() {        // rewind cleanly: zipped, saddle on, rider back i
   if (D.saddleOff || (tack && tack.parent !== B.body)) dufTackHome();
   if (D.apple) { D.apple.visible = false; }
   if (D.heldWhat === 'fl') dufFlHome();
-  if (D.built) { dufFlapsUpd(); D.tab.visible = false; D.pl.intensity = 0; }
+  D.holding = false; D.hold = null; D.lift = 0;
+  if (D.built) { dufClothReset(); dufFlapsUpd(); D.tab.visible = false; D.pl.intensity = 0; }
   if (RF.mode !== 'seated' && riderRoot) rfSnapSeat();
   refreshAvail();
 }
@@ -3423,28 +3510,29 @@ function dufPose(ph, t, P) {
     P.lean = 0.3 + 0.12 * pull; P.hz = -0.5; P.hy = 0.35 - 0.8 * pull;
     D.tabX = zx; D.tabOn = t > 0.45 && t < 2.15;
   }
-  else if (ph === 'open') {           // the flaps fold out: he spreads them with both hands
+  else if (ph === 'open') {           // his free hand takes the near lip and holds it open; the far side just sags
     D.openE = rfEase(t / DUF_PH.open);
-    dufBodyW(0.02, D.Y0 + 0.08 + 0.08 * D.openE, -0.06 - 0.1 * D.openE, L.W); dufBodyW(-0.3, D.Y0 + 0.08 + 0.08 * D.openE, -0.06 - 0.1 * D.openE, R.W);
-    L.w = R.w = Math.sin(Math.PI * t / DUF_PH.open) * 0.9; P.lean = 0.28; P.hz = -0.6;
+    dufHoldW(t / DUF_PH.open, R.W); R.w = sstep(0, 0.35, t); D.holding = t > 0.3; P.lean = 0.28; P.hz = -0.6;
   }
   else if (ph === 'golden') {         // light floods out; he leans back... reaches in: a flashlight. Looks at it, puts it back.
+    dufHoldW(1, R.W); R.w = 1; D.holding = true;
     D.light = sstep(0, 0.35, t) * (1 - sstep(3.05, 3.15, t)); D.lightOn = t < 3.1;
     const back = sstep(0.1, 0.5, t) * (1 - sstep(0.9, 1.3, t));
     P.lean = lerp(0.2, -0.12, back); P.hz = lerp(-0.5, 0.15, back); P.crouch = 0.04 * back;
     const flW = DUF.fl.getWorldPosition(_dv2);
-    if (t < 1.6) { L.W.copy(flW); L.W.y += 0.04; L.w = sstep(1.0, 1.55, t); P.hz = lerp(P.hz, -0.6, sstep(1.0, 1.4, t)); P.lean = lerp(P.lean, 0.35, sstep(1.0, 1.4, t)); }
+    if (t < 1.6) { L.W.copy(flW); L.W.y += 0.03; L.w = sstep(1.0, 1.55, t); P.hz = lerp(P.hz, -0.7, sstep(1.0, 1.4, t)); P.lean = lerp(P.lean, 1.0, sstep(0.95, 1.45, t)); P.crouch = lerp(P.crouch, -0.06, sstep(0.95, 1.45, t)); }   // leans right over his back and reaches deep inside
     else if (t < 2.75) {               // in his hand, up in front of his face; head tilts
       if (D.heldWhat !== 'fl') { D.heldWhat = 'fl'; riderUp.add(DUF.fl); }
       const S = riderArms.sides[D.L], k = sstep(1.6, 2.1, t) * (1 - sstep(2.5, 2.75, t));
       L.loc = _dv3.set(lerp(S.sh.x + 0.25, S.sh.x + 0.34, k), lerp(S.sh.y - 0.2, S.sh.y + 0.02, k), S.sh.z * 0.3);
-      L.w = 1; P.hz = lerp(-0.4, 0.0, k); P.hx = 0.28 * sstep(2.0, 2.3, t) * (1 - sstep(2.5, 2.7, t)); P.lean = lerp(0.3, 0.05, k);
+      L.w = 1; P.hz = lerp(-0.4, 0.0, k); P.hx = 0.28 * sstep(2.0, 2.3, t) * (1 - sstep(2.5, 2.7, t)); P.lean = lerp(1.0, 0.05, sstep(1.6, 2.0, t)) * (t < 2.5 ? 1 : 0) + (t >= 2.5 ? lerp(0.05, 1.0, sstep(2.5, 2.75, t)) : 0); P.crouch = -0.06 * (1 - k);
     } else {                           // back in the bag
       if (D.heldWhat === 'fl' && t > 3.15) dufFlHome();
-      dufBodyW(-0.1, D.Y0 + 0.12, -0.02, L.W); L.w = 1 - sstep(3.2, 3.7, t); P.lean = 0.3; P.hz = -0.55;
+      L.W.copy(DUF.fl.getWorldPosition(_dv2)); L.W.y += 0.03; L.w = 1 - sstep(3.2, 3.7, t); P.lean = lerp(1.0, 0.3, sstep(3.15, 3.7, t)); P.crouch = -0.06 * (1 - sstep(3.15, 3.7, t)); P.hz = -0.65;
     }
   }
   else if (ph === 'apple') {          // take the top apple, the head comes round for it, crunch, chew, a happy shake
+    dufHoldW(1, R.W); R.w = 1; D.holding = true;
     const a = D.apples[D.pick];
     if (t < 0.75 && a) { dufBodyW(a.x, a.y + 0.02, a.z, L.W); L.w = sstep(0, 0.6, t); P.lean = 0.3 * sstep(0, 0.4, t) + 0.1; P.hz = -0.6; }
     if (t >= 0.7 && !D.grabbed && a) { D.grabbed = true; a.gone = true; dufPileUpd(); D.apple.visible = true; }
@@ -3460,12 +3548,13 @@ function dufPose(ph, t, P) {
     D.chew = t > 1.62 && t < 3.4 ? 1 : 0;
     D.shake = t > 3.45 && t < 4.3 ? Math.sin(Math.PI * (t - 3.45) / 0.85) : 0;
   }
-  else if (ph === 'empty') {          // reach in... nothing. Pat around. Shrug.
+  else if (ph === 'empty') {          // reach deep in... nothing. Pat around. Let go of the lip (it flops back) and shrug.
     const S0 = riderArms.sides[D.L], S1 = riderArms.sides[D.R];
+    dufHoldW(1, R.W); R.w = 1 - sstep(1.6, 1.85, t); D.holding = t < 1.7;
     if (t < 1.75) {
       const rum = sstep(0.7, 0.9, t) * (1 - sstep(1.45, 1.6, t));
-      dufBodyW(-0.12 + 0.1 * Math.sin(t * 9) * rum, D.Y0 - 0.01, 0.04 * Math.sin(t * 13) * rum, L.W);
-      L.w = sstep(0, 0.6, t) * (1 - sstep(1.5, 1.75, t)); P.lean = 0.35 * sstep(0, 0.4, t) * (1 - sstep(1.5, 1.8, t)) + 0.08; P.hz = -0.65 * (1 - sstep(1.5, 1.8, t));
+      dufBodyW(-0.12 + 0.1 * Math.sin(t * 9) * rum, D.Y0 - 0.28, 0.05 * Math.sin(t * 13) * rum, L.W);
+      L.w = sstep(0, 0.6, t) * (1 - sstep(1.5, 1.75, t)); P.lean = 0.95 * sstep(0, 0.5, t) * (1 - sstep(1.5, 1.8, t)) + 0.08; P.crouch = -0.06 * sstep(0, 0.5, t) * (1 - sstep(1.5, 1.8, t)); P.hz = -0.65 * (1 - sstep(1.5, 1.8, t));
       P.hy = -0.25 * Math.sin(t * 5) * rum;
     }
     const sh = sstep(1.85, 2.15, t) * (1 - sstep(2.65, 2.95, t));   // the shrug: palms out, head tilted
@@ -3475,12 +3564,13 @@ function dufPose(ph, t, P) {
       P.hx = 0.3 * sh; P.hz = lerp(P.hz, 0.12, sh); P.lean = lerp(P.lean, -0.05, sh); P.crouch = -0.03 * sh;
     }
   }
-  else if (ph === 'close') {
-    D.openE = 1 - rfEase(t / DUF_PH.close);
-    dufBodyW(0.02, D.Y0 + 0.08 + 0.08 * D.openE, -0.06 - 0.1 * D.openE, L.W); dufBodyW(-0.3, D.Y0 + 0.08 + 0.08 * D.openE, -0.06 - 0.1 * D.openE, R.W);
-    L.w = R.w = Math.sin(Math.PI * t / DUF_PH.close) * 0.9; P.lean = 0.28; P.hz = -0.6;
+  else if (ph === 'close') {          // lets go, then lifts the two lips together
+    D.openE = 1 - rfEase(t / DUF_PH.close); D.holding = false; D.lift = sstep(0.15, 0.8, t);
+    dufBodyW(0.0, D.Y0 + 0.05, -0.04, L.W); dufBodyW(-0.32, D.Y0 + 0.05, -0.04, R.W);
+    L.w = R.w = sstep(0, 0.3, t) * 0.9; P.lean = 0.3; P.hz = -0.6;
   }
   else if (ph === 'zip') {            // from the croup back up to the withers; the seam closes behind his hand
+    D.lift = 1;
     const pull = rfEase(clamp((t - 0.45) / 1.4, 0, 1));
     D.zc = t < 0.45 ? DUF.X1 - 0.2 : lerp(DUF.X1 - 0.02, DUF.X0 + 0.08, pull);
     const zx = clamp(t < 0.45 ? DUF.X1 : D.zc, DUF.X1, DUF.X0);
@@ -3488,6 +3578,10 @@ function dufPose(ph, t, P) {
     P.lean = 0.3; P.hz = -0.5; P.hy = -0.4 + 0.8 * pull;
     D.tabX = zx; D.tabOn = t > 0.35 && t < 1.95;
   }
+}
+function dufHoldW(k, out) {   // the near lip, from where it lies zipped (k 0) to held open over his side (k 1)
+  const D = DUF, x = D.rows[D.holdI].x, y = dufSurfRow(x), e = rfEase(clamp(k, 0, 1));
+  return dufBodyW(x, y + 0.01 + 0.03 * Math.sin(Math.PI * e) - 0.07 * e, -0.01 - 0.17 * e, out);
 }
 function dufSurfRow(x) {      // backbone height at x, from the built rows
   const R = DUF.rows, u = clamp((DUF.X0 - x) / (DUF.X0 - DUF.X1), 0, 1) * DUF.NR, i = Math.min(DUF.NR - 1, Math.floor(u)), f = u - i;
@@ -3523,6 +3617,11 @@ function dufRider(dt) {
     const L = D.ver === 'golden' && D.lightOn ? D.light : 0;
     D.pl.intensity = (D.heldWhat === 'fl' ? 2.2 : 7) * L; D.glow.material.opacity = (D.heldWhat === 'fl' ? 0.55 : 0.95) * L; D.glow.scale.setScalar(D.heldWhat === 'fl' ? 0.35 : 1.1);
     D.lens.material.emissiveIntensity = 3 * L;
+    // the free hand's hold on the near lip (rest space), then the slack skin
+    const R = DUFP.hand[D.R];
+    if (D.holding && R.w > 0.6 && !R.loc) { D.hold = D.hold || { s: -1, i: D.holdI, T: new V3() }; B.body.worldToLocal(D.hold.T.copy(R.W)).add(_dv.set(REST.body[0], REST.body[1], REST.body[2])); }
+    else D.hold = null;
+    if (D.stage === 'run') dufClothStep(dt);
     dufFlapsUpd();
   }
 }

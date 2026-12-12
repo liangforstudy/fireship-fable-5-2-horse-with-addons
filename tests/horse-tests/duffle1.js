@@ -49,7 +49,7 @@ const { chromium } = require(PW);
     ok(!end.on && end.mode === 'seated' && end.ridden, `${ver}: back in the saddle at the end (${end.mode})`);
     ok(end.par && tp0 && Math.hypot(end.tp[0] - tp0[0], end.tp[1] - tp0[1], end.tp[2] - tp0[2]) < 1e-6, `${ver}: saddle back where it was`);
     ok(!end.flaps, `${ver}: zip hidden again`);
-    if (ver === 'apple') { ok(end.n === n0 - 1 && n0 > 60, `apple: one apple out of the stash (${n0} -> ${end.n})`); ok(seen.meet < 0.12, `apple: mouth reaches his hand (${seen.meet.toFixed(3)} m)`); }
+    if (ver === 'apple') { ok(end.n === n0 - 1 && n0 > 40, `apple: one apple out of the stash (${n0} -> ${end.n})`); ok(seen.meet < 0.12, `apple: mouth reaches his hand (${seen.meet.toFixed(3)} m)`); }
     if (ver === 'empty') ok(end.n === n0, `empty: the stash untouched (${end.n})`);
     if (ver === 'golden') { ok(seen.light > 1, `golden: the light comes on (${seen.light.toFixed(1)})`); ok(end.n === n0, `golden: empty bag, no apple fed (${end.n})`); }
   }
