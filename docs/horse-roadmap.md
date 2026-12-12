@@ -984,8 +984,10 @@ other side; done first pass). The pushmi-pullyu the same (user, 2026-12-12): Lie
 war only from lying and back to lying after (done first pass). Rest a hoof (weight onto the other hind first - body
 over, the resting hip drops - then the hoof lifts and tips onto its toe; dozes, snorts and shakes awake) and Sit (head up
 as he shifts back, hind hooves planted while the quarters slide down, legs tuck at the end, a small settle) done first
-pass. Then
-the pushmi-pullyu idles. Walking / trotting knees: for the gait role and the rewrite's
+pass. The pushmi-pullyu's Nuzzle, Lean and giggle, Stretch and peek and Sit replaced in place (user, 2026-12-12: no
+switch): necks in a chain, shoulders follow the head down, a sideways weight shift (PM.iz / PM.ir in pmTiltM) before a leg
+lifts, hooves step instead of sliding, Sit's knees one at a time (done first pass). Next: the pushmi's Lie down sequence
+(both ends kneel like the one-head horse). Walking / trotting knees: for the gait role and the rewrite's
 foot planting (note only, no change here).
 
 **Saddle design 3 (user, 2026-12-11):** a saddle that lets the two-headed horse lie on its back without hurting

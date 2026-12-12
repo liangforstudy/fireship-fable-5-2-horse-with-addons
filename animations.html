@@ -1875,9 +1875,9 @@ function poseTrunk() {
   const sway = a * Math.sin(TAU * state.phase) * (state.v < 2.5 ? 0.012 : 0.004);
   B.body.position.set(hx - (c * rx - s * ry), hy - (s * rx + c * ry) + WAVE.lift, sway + Math.sin(state.time * 0.4) * 0.004 * (1 - a));
   B.body.rotation.set(-state.omega * state.v * 0.012 + a * 0.012 * Math.sin(TAU * state.phase + 1), a * 0.014 * Math.sin(TAU * state.phase), pitch);
-  PM.T_s = 0; PM.T_th = 0; PM.T_yw = 0; PM.T_dx = 0; PM.T_a = 0;
-  if (PM.on && !LONG.n && r <= 0 && (PM.sink > 1e-5 || Math.abs(PM.th) > 1e-6 || Math.abs(PM.yw || 0) > 1e-6 || Math.abs(PM.dx || 0) > 1e-6 || Math.abs(PM.arch || 0) > 1e-6)) {   // P6 step 2: sunk / tipped about the waist (legs going up); his legs are solved after this
-    PM.T_s = PM.sink; PM.T_th = PM.th; PM.T_yw = PM.yw || 0; PM.T_dx = PM.dx || 0; PM.T_W = PM.W; PM.T_a = PM.arch || 0;
+  PM.T_s = 0; PM.T_th = 0; PM.T_yw = 0; PM.T_dx = 0; PM.T_a = 0; PM.T_iz = 0; PM.T_ir = 0;
+  if (PM.on && !LONG.n && r <= 0 && (PM.sink > 1e-5 || Math.abs(PM.iz || 0) > 1e-6 || Math.abs(PM.th) > 1e-6 || Math.abs(PM.yw || 0) > 1e-6 || Math.abs(PM.dx || 0) > 1e-6 || Math.abs(PM.arch || 0) > 1e-6)) {   // P6 step 2: sunk / tipped about the waist (legs going up); his legs are solved after this
+    PM.T_s = PM.sink; PM.T_th = PM.th; PM.T_yw = PM.yw || 0; PM.T_dx = PM.dx || 0; PM.T_W = PM.W; PM.T_a = PM.arch || 0; PM.T_iz = PM.iz || 0; PM.T_ir = PM.ir || 0;
     B.body.updateMatrix(); pmTiltM(_ptM).multiply(pmArchM(_ptM2)).multiply(B.body.matrix).decompose(B.body.position, B.body.quaternion, _ptS);   // 1.8.8-Seal: + the seal arch (his half only; the clone copies it)
   }
   hIdleBody();   // 1.8.39-Anim: one-head horse idles (sink / sit)
@@ -4599,9 +4599,9 @@ function pmArchM(m) {   // his half bent about the waist, far end down (the clon
   return m.makeTranslation(PM.T_W, 1.30, 0).multiply(_ptA.makeRotationZ(-(PM.T_a || 0))).multiply(_ptA2.makeTranslation(-PM.T_W, -1.30, 0));
 }
 function pmTiltM(m) {   // the sink / tip as one matrix in horse space: about the waist (T_W, 1.30), down by T_s
-  return m.makeTranslation(PM.T_W + PM.T_dx, 1.30 - PM.T_s, 0).multiply(_ptR.makeRotationZ(PM.T_th)).multiply(_ptR3.makeRotationY(PM.T_yw || 0)).multiply(_ptR2.makeTranslation(-PM.T_W, -1.30, 0));
+  return m.makeTranslation(PM.T_W + PM.T_dx, 1.30 - PM.T_s, PM.T_iz || 0).multiply(_ptR.makeRotationZ(PM.T_th)).multiply(_ptR3.makeRotationY(PM.T_yw || 0)).multiply(_ptR4.makeRotationX(PM.T_ir || 0)).multiply(_ptR2.makeTranslation(-PM.T_W, -1.30, 0))   // 1.8.39-Anim: + idle weight shift sideways (T_iz) and its small roll (T_ir);
 }
-const _ptR3 = new THREE.Matrix4(), _ptR = new THREE.Matrix4(), _ptR2 = new THREE.Matrix4();
+const _ptR3 = new THREE.Matrix4(), _ptR = new THREE.Matrix4(), _ptR2 = new THREE.Matrix4(), _ptR4 = new THREE.Matrix4();
 function pmTackOff() { if (RF.mode !== 'seated') rfSnapSeat(); RF.pendingOff = false; if (FEED.t >= 0) endFeed(); state.ridden = false; tackBtn.textContent = '+ Add rider'; tackBtn.classList.remove('on'); setTack(false); }
 function pmTackBack() { state.ridden = true; tackBtn.textContent = 'Delete rider'; tackBtn.classList.add('on'); setTack(true); }
 // ===== Ends: the ONE place that says which end is which (user, 2026-12-10) =====
@@ -4738,7 +4738,7 @@ function pmIdleStart(id) {
   if (!id && PM.on) { id = 1 + Math.floor(Math.random() * 5); if (id === IDLE.last) id = id % 5 + 1; }   // standing ones + Lie down (6 / 7 come from lying)
   else if (!id) { id = 11 + Math.floor(Math.random() * 5); if (id === IDLE.last) id = (id - 10) % 5 + 11; }   // standing ones + Lie down (Roll comes from lying)
   if (IDLE.id && IDLE.id !== id && IDLE.w > 0.05) IDLE.w = 0;   // a new pick straight over an old one: start clean
-  Object.assign(IDLE, { id, last: id, t: 0, out: false, W0: PM.W, tw: 0, over: false, swapped: false, lieT: 0, dur: id === 15 || id === 4 ? 1e9 : id === 12 ? 10 : onBack(id) ? 20 : id === 4 || id === 15 ? 16 : id === 5 || id === 14 ? 12 : id === 13 ? 9 : id === 1 ? 7 : 7.5, role: Math.random() < 0.5 ? 0 : 1, side: Math.random() < 0.5 ? 1 : -1 });
+  Object.assign(IDLE, { id, last: id, t: 0, out: false, W0: PM.W, tw: 0, over: false, swapped: false, lieT: 0, dur: id === 15 || id === 4 ? 1e9 : id === 12 ? 10 : id === 3 ? 7.4 : onBack(id) ? 20 : id === 4 || id === 15 ? 16 : id === 5 || id === 14 ? 12 : id === 13 ? 9 : id === 1 ? 7 : 7.5, role: Math.random() < 0.5 ? 0 : 1, side: Math.random() < 0.5 ? 1 : -1 });
   pmIdleUI(); return true;
 }
 function pmIdleUI() {
@@ -4795,6 +4795,11 @@ function idHeadIK(Bn, mouth, tgt, w, lim) {   // like feedHeadIK, any neck, any 
   });
 }
 // neck bones: rotation.y turns the head to its -z side, rotation.z raises the neck / the nose (head)
+function idNeckS(Bn, t, t0, len, yaw, n1, n2, n3, hz, roll = 0, w = 1) {   // like idNeck, but neck1 starts first, then neck2, neck3, the head
+  const g = i => ldS(t0 + i * 0.12, t0 + i * 0.12 + len, t) * w;
+  Bn.neck1.rotation.y += 0.3 * yaw * g(0); Bn.neck2.rotation.y += 0.3 * yaw * g(1); Bn.neck3.rotation.y += 0.25 * yaw * g(2); Bn.head.rotation.y += 0.15 * yaw * g(3);
+  Bn.neck1.rotation.z += n1 * g(0); Bn.neck2.rotation.z += n2 * g(1); Bn.neck3.rotation.z += n3 * g(2); Bn.head.rotation.z += hz * g(3); Bn.head.rotation.x += roll * g(3);
+}
 function idNeck(Bn, yaw, n1, n2, n3, hz, roll = 0) {
   Bn.neck1.rotation.y += 0.3 * yaw; Bn.neck2.rotation.y += 0.3 * yaw; Bn.neck3.rotation.y += 0.25 * yaw; Bn.head.rotation.y += 0.15 * yaw;
   Bn.neck1.rotation.z += n1; Bn.neck2.rotation.z += n2; Bn.neck3.rotation.z += n3; Bn.head.rotation.z += hz; Bn.head.rotation.x += roll;
@@ -4804,16 +4809,36 @@ function pmIdleNeck() {
   const w = idW(), t = IDLE.t, s = IDLE.side, b = PM.bones;
   const ends = IDLE.role ? [b, B] : [B, b];     // [A, B]: A does the first part (relaxed / stretch), B the second
   const loc = Bn => (Bn === B ? 1 : -1);        // the clone's local z is his -z
-  if (IDLE.id === 1) {   // Nuzzle: both curl round to side s, noses meet beside the waist, a little nuzzle
-    idNeck(B, -s * 1.0 * w, -0.08 * w, 0, 0.05 * w, 0.1 * w);
-    idNeck(b, s * 1.0 * w, -0.08 * w, 0, 0.05 * w, 0.1 * w);
+  if (IDLE.id === 1) {   // Nuzzle: both curl round to side s (neck first, head last, a little overshoot), noses meet beside the waist
+    const ov = 1 + 0.12 * ldArc(0.95, 1.7, t);
+    idNeckS(B, t, 0.25, 0.8, -s * 1.0 * ov, -0.08, 0, 0.05, 0.1, 0, w);
+    idNeckS(b, t, 0.3, 0.8, s * 1.0 * ov, -0.08, 0, 0.05, 0.1, 0, w);
     if (idMouths()) {
-      const nz = 0.025 * Math.sin(t * 6) * sstep(1.2, 2, t), y = 1.12 + 0.03 * Math.sin(t * 2.3);
+      const nz = 0.025 * Math.sin(t * 6) * sstep(1.4, 2.2, t), y = 1.12 + 0.03 * Math.sin(t * 2.3), wi = w * ldS(0.6, 1.5, t);
       horse.updateMatrixWorld(true);
-      idHeadIK(B, IDLE.mB, horse.localToWorld(_idP.set(PM.W + 0.07 + nz, y, s * 0.72)).clone(), w, [0.6, 0.5, 0.5, 0.4]);
-      idHeadIK(b, IDLE.mC, horse.localToWorld(_idP.set(PM.W - 0.07 - nz, y, s * 0.72)).clone(), w, [0.6, 0.5, 0.5, 0.4]);
-      B.head.rotation.x += 0.12 * w * s * Math.sin(t * 3); b.head.rotation.x -= 0.12 * w * s * Math.sin(t * 3 + 0.7);   // cheek rubbing
+      idHeadIK(B, IDLE.mB, horse.localToWorld(_idP.set(PM.W + 0.07 + nz, y, s * 0.72)).clone(), wi, [0.6, 0.5, 0.5, 0.4]);
+      idHeadIK(b, IDLE.mC, horse.localToWorld(_idP.set(PM.W - 0.07 - nz, y, s * 0.72)).clone(), wi, [0.6, 0.5, 0.5, 0.4]);
+      const rub = sstep(1.4, 2.0, t) * w;
+      B.head.rotation.x += 0.12 * rub * s * Math.sin(t * 3); b.head.rotation.x -= 0.12 * rub * s * Math.sin(t * 3 + 0.7);   // cheek rubbing
       B.neck1.updateMatrixWorld(true); b.neck1.updateMatrixWorld(true);
+    }
+  } else if (IDLE.id === 2) {   // Lean and giggle: the relaxed end straightens up tall; the giggler drops its head and giggles - the
+    // nods ripple down the neck (neck1 first, the head a beat later), with a shake now and then
+    const [A, G] = ends, D = IDLE.dur;
+    idNeckS(A, t, 0.2, 0.9, loc(A) * 0.25 * Math.sin(t * 0.7), 0.22, 0.12, 0.05, -0.12, 0, w);
+    const gig = ldS(1.0, 1.5, t) * (1 - ldS(D - 1.3, D - 0.5, t)) * w, amp = 0.06 * gig * (0.6 + 0.4 * Math.sin(t * 1.7));
+    const bob = i => amp * Math.sin(t * 13 - i * 0.7), shake = Math.sin(t * 9) * 0.18 * gig * Math.max(0, Math.sin(t * 0.9));
+    idNeckS(G, t, 0.45, 0.9, loc(G) * shake * 0.6, -0.45, -0.25, -0.12, 0.28, shake * 0.5, w);
+    G.neck1.rotation.z += bob(0); G.neck2.rotation.z += bob(1) * 0.7; G.neck3.rotation.z += bob(2) * 0.4; G.head.rotation.z -= bob(3) * 0.8;
+  } else if (IDLE.id === 3) {   // Stretch and peek: the stretcher's neck goes long as it bows; the peeker ducks (shoulders follow) and
+    // looks back under the belly, head tilted
+    const [A, P] = ends, st = ldS(1.4, 2.4, t) * (1 - ldS(4.8, 5.6, t));
+    idNeckS(A, t, 0, 1, 0, -0.4 * st, 0.06 * st, 0.2 * st, 0.55 * st, 0, w);
+    const pk = ldS(0.9, 2.0, t) * (1 - ldS(5.2, 6.0, t));
+    idNeckS(P, t, 0, 1, loc(P) * 0.15 * Math.sin(t * 1.1) * pk, -0.3 * pk, -0.32 * pk, -0.12 * pk, 0.05 * pk, loc(P) * 0.35 * pk * (0.7 + 0.3 * Math.sin(t * 0.8)), w);
+    if (idMouths()) {
+      horse.updateMatrixWorld(true);
+      idHeadIK(P, P === B ? IDLE.mB : IDLE.mC, horse.localToWorld(_idP.set(PM.W + (P === B ? 0.55 : -0.55), 0.38, 0)).clone(), 0.5 * w * pk * ldS(1.5, 2.3, t), [0.3, 0.25, 0.2, 0.15]);
     }
   } else if (onBack(IDLE.id)) {   // on his back: curl both necks round toward side s (like Nuzzle; the heads can't reach
     // the middle of the belly). Done before the roll, which turns his sides over: they end up on world side +s
@@ -4829,22 +4854,7 @@ function pmIdleNeck() {
     // (the body is tipped ~30 deg: the sitting end's neck lifts against it, the standing end's lowers)
     idNeck(S, 0.2 * Math.sin(t * 0.5) * k, 0.45 * k, 0.2 * k, 0.05 * k, 0.05 * k);
     idNeck(U, (U === B ? 1 : -1) * 0.45 * Math.sin(t * 0.42 + 0.6) * k, -0.45 * k, -0.15 * k, 0, 0.3 * k);
-  } else if (IDLE.id === 2) {   // Lean and giggle
-    const [A, G] = ends;
-    idNeck(A, loc(A) * 0.25 * Math.sin(t * 0.7) * w, 0.22 * w, 0.12 * w, 0.05 * w, -0.12 * w);   // tall, relaxed, a slow look round
-    const gig = sstep(0.8, 1.4, t) * (1 - sstep(IDLE.dur - 1.2, IDLE.dur - 0.4, t));
-    const bob = Math.sin(t * 13) * 0.06 * gig * (0.6 + 0.4 * Math.sin(t * 1.7)), shake = Math.sin(t * 9) * 0.18 * gig * Math.max(0, Math.sin(t * 0.9));
-    idNeck(G, loc(G) * shake * 0.6 * w, -0.45 * w + bob, -0.25 * w + bob * 0.6, -0.12 * w, 0.28 * w - bob * 0.8, shake * 0.5 * w);
-  } else {   // Stretch and peek
-    const [A, P] = ends;
-    const st = sstep(0.3, 2.2, t) * (1 - 0.35 * sstep(4.5, 6, t));
-    idNeck(A, 0, -0.4 * w * st, 0.06 * w * st, 0.2 * w * st, 0.55 * w * st);                    // neck stretched long, nose forward
-    const pk = sstep(0.8, 2.2, t);
-    idNeck(P, loc(P) * 0.15 * Math.sin(t * 1.1) * w * pk, -0.3 * w * pk, -0.32 * w * pk, -0.12 * w * pk, 0.05 * w * pk, loc(P) * 0.35 * w * pk * (0.7 + 0.3 * Math.sin(t * 0.8)));   // head down low, tilted, curious
-    if (idMouths()) {   // ...and a little back between its own front legs, toward the other half's
-      horse.updateMatrixWorld(true);
-      idHeadIK(P, P === B ? IDLE.mB : IDLE.mC, horse.localToWorld(_idP.set(PM.W + (P === B ? 0.55 : -0.55), 0.38, 0)).clone(), 0.5 * w * pk, [0.3, 0.25, 0.2, 0.15]);
-    }
+
   }
 }
 // a front leg's offset in its own end's frame (x forward, y up) while an idle plays, or null
@@ -4853,17 +4863,35 @@ function idLie() { if (IDLE.id === 16) { const P = ldPose(); return clamp(Math.m
   return idLieOld(); }
 function idLieOld() { if (!isLie(IDLE.id) && !isBack(IDLE.id)) return 0; const w = isBack(IDLE.id) ? Math.min(1, IDLE.w / 0.6) : IDLE.w; return w * w * (3 - 2 * w); }
 function idRoll() { if (IDLE.id === 16) return clamp(Math.abs(rlSwap()) / (0.9 * Math.PI), 0, 1); if (!isBack(IDLE.id)) return 0; const w = clamp((IDLE.w - 0.6) / 0.4, 0, 1); return w * w * (3 - 2 * w); }   // 0 on his belly .. 1 on his back
+/* ── pushmi-pullyu standing idles and Sit, choreographed (user, 2026-12-12: replace the first pass, legs too): necks move
+   in a chain (neck1, then neck2, neck3, the head), an end's shoulders follow its head down, the body shifts its weight off a
+   leg before that leg lifts (pmSh: sideways shift PM.iz + a small roll PM.ir, in pmTiltM), hooves step instead of sliding,
+   Sit's knees land one at a time. pmIdleSink sets the end drops (dH = his end, dC = the back half's) and the shift. ── */
+function pmSh() {   // { z: sideways shift toward his +z, d: [his end drop, back end drop] } for the playing idle
+  const t = IDLE.t, s = IDLE.side, w = idW(), D = IDLE.dur, A = IDLE.role ? 1 : 0, G = 1 - A, o = { z: 0, d: [0, 0] };
+  if (IDLE.id === 1) o.z = s * 0.035 * ldS(0, 0.6, t);   // Nuzzle: leans toward the side the heads go (unloads the far legs: one paws)
+  else if (IDLE.id === 2) { o.z = -s * 0.03 * ldS(0, 0.6, t); o.d[G] = 0.06 * ldS(0.45, 1.2, t) * (1 - ldS(D - 1.2, D - 0.4, t)); o.d[A] = -0.02 * ldS(0.2, 0.9, t); }   // the giggler's shoulders drop with its head, the relaxed end stands tall
+  else if (IDLE.id === 3) { o.z = -s * 0.03 * ldS(0.3, 0.8, t) * (1 - ldS(6.3, 6.8, t)); o.d[A] = 0.12 * ldS(1.5, 2.5, t) * (1 - ldS(4.8, 5.5, t)); o.d[G] = 0.07 * ldS(0.9, 1.8, t) * (1 - ldS(5.2, 6.0, t)); }   // weight off the reaching leg; the bow; the peeker's shoulders follow its head
+  o.z *= w; o.d[0] *= w; o.d[1] *= w; return o;
+}
+const SIT_P = { up: [0, 0.5], k: [[0.7, 1.3], [1.0, 1.6]], drop: [0.8, 2.2], settle: [2.15, 2.55], step: [[0.25, 0.65], [0.55, 0.95]] };   // Sit's timeline (s, on w * LIE_DOWN)
+function sitKnee(first) { const T = IDLE.w * LIE_DOWN, K = SIT_P.k[first ? 0 : 1]; return ldS(K[0], K[1], T); }
 function pmIdleSink() {
-  const k = idLie(); if (k <= 0 || IDLE.id >= 11) return;
+  PM.iz = 0; PM.ir = 0;
+  if (!IDLE.id || IDLE.id >= 11 || IDLE.w <= 0) return;
+  const lev = Math.max(0.2, PM_SHOULDER_X - PM.W), tip = (dH, dC) => { PM.sink += (dC + dH) / 2; PM.th += Math.asin(clamp((dC - dH) / (2 * lev), -1, 1)); };
+  if (IDLE.id <= 3) { const o = pmSh(); PM.iz = o.z; PM.ir = o.z * 0.5; tip(o.d[0], o.d[1]); return; }
+  const k = idLie(); if (k <= 0) return;
   if (IDLE.id === 4 || onBack(IDLE.id)) { PM.sink += k * (PM_LEGIN_D - 0.04); return; }
-  // Sit: only the sitting end goes down (like pmLegsIn: dH = his end, dC = the back half's), tipping about the waist
-  const d = k * (PM_LEGIN_D - 0.1), dH = IDLE.role ? 0 : d, dC = IDLE.role ? d : 0, lev = Math.max(0.2, PM_SHOULDER_X - PM.W);
-  PM.sink += (dC + dH) / 2; PM.th += Math.asin(clamp((dC - dH) / (2 * lev), -1, 1));
+  // Sit: only the sitting end goes down, as far as its kneeling knees let it (they land one at a time), with a small settle
+  const T = IDLE.w * LIE_DOWN, kn = Math.max(sitKnee(true), sitKnee(false));
+  const d = Math.max((PM_LEGIN_D - 0.1) * ldS(SIT_P.drop[0], SIT_P.drop[1], T), KNEE_DROP * kn) + (IDLE.out ? 0 : 0.03 * ldArc(SIT_P.settle[0], SIT_P.settle[1], T));
+  tip(IDLE.role ? 0 : d, IDLE.role ? d : 0);
 }
 function pmIdleFold(L, back) {   // after the leg's IK: blend its angles toward the kneel (both ends; Sit: the sitting end only)
   const k = idLie(); if (k <= 0 || IDLE.id >= 11) return;
   if (IDLE.id === 5 && (IDLE.role === 1) !== back) return;
-  const f = sstep(0.3, 0.95, k);   // hooves stay planted and the legs bend under the sinking body first, then tuck
+  const f = IDLE.id === 5 ? sitKnee((back ? -L.s : L.s) === IDLE.side) : sstep(0.3, 0.95, k);   // Sit: one knee, then the other; else hooves planted while the body sinks, then tuck
   const pw = IDLE.id === 7 ? idRoll() * (0.3 + 0.7 * (IDLE.tw || 0)) * Math.sin(IDLE.t * 4.2 + (L.s > 0 ? 0 : 1.9)) : 0;   // thumb war: hooves paw the air (more once they're wrestling)
   if (!onBack(IDLE.id)) kneelFold(L, f);   // knees on the grass (Lie down, Sit's sitting end)
   else for (let i = 0; i < 6; i++) L.ang[i] = lerp(L.ang[i], LIE_FK[i] + (i === 2 ? 0.35 * pw : i === 3 ? -0.3 * pw : 0) - (i === 1 ? 0.25 * idRoll() : 0), f);
@@ -4871,19 +4899,24 @@ function pmIdleFold(L, back) {   // after the leg's IK: blend its angles toward 
 }
 function pmIdleLeg(back, L) {
   if (!IDLE.id || IDLE.w <= 0 || !L.stance || IDLE.id === 4 || onBack(IDLE.id) || IDLE.id >= 11) return null;
-  if (IDLE.id === 5) { if ((IDLE.role === 1) === back) return null; const k = idLie(); return { x: -0.13 * k, y: 0, k: 0, psi: 0 }; }   // Sit: tipping pulls the standing end's shoulders in toward the waist - its hooves follow, so the legs stay straight under them (like a dog's)
   const w = idW(), t = IDLE.t, s = IDLE.side, isA = (IDLE.role === 1) === back, ls = back ? -L.s : L.s;   // ls: its side in his frame
-  if (IDLE.id === 1) {   // nuzzle: his near-side hoof paws now and then
-    if (back || ls !== s) return null;
-    const paw = sstep(2, 2.4, t) * (1 - sstep(4.6, 5, t)), u = Math.max(0, Math.sin(t * 5.5));
+  if (IDLE.id === 5) {   // Sit: the standing end's hooves come in under its tipping chest - two lifted steps, one leg at a time
+    if (isA) return null;
+    const T = IDLE.w * LIE_DOWN, S = SIT_P.step[ls === s ? 0 : 1], st = ldS(S[0], S[1], T), lift = ldArc(S[0], S[1], T);
+    return { x: -0.13 * st, y: 0.06 * lift, k: 45 * D2R * lift, psi: 0 };
+  }
+  if (IDLE.id === 1) {   // Nuzzle: a far-side front hoof (the weight is leaning off it) paws now and then
+    if (back || ls !== -s) return null;
+    const paw = ldS(2, 2.4, t) * (1 - ldS(4.6, 5, t)), u = Math.max(0, Math.sin(t * 5.5));
     return { x: 0.06 * u * paw * w, y: 0.12 * u * paw * w, k: 55 * D2R * u * paw * w, psi: -25 * D2R * u * paw * w };
   }
-  if (IDLE.id === 2) {   // the relaxed end rests one front hoof on its toe
+  if (IDLE.id === 2) {   // the relaxed end rests one front hoof on its toe - once the weight is off it (a small lift, then down)
     if (!isA || ls !== s) return null;
-    return { x: -0.05 * w, y: 0.03 * w, k: 30 * D2R * w, psi: -35 * D2R * w };
+    const r = ldS(0.6, 1.2, t) * (1 - ldS(IDLE.dur - 1.1, IDLE.dur - 0.5, t)) * w, lift = 0.05 * (ldArc(0.6, 1.2, t) + ldArc(IDLE.dur - 1.1, IDLE.dur - 0.5, t)) * w;
+    return { x: -0.05 * r, y: 0.03 * r + lift, k: 30 * D2R * r + 30 * D2R * lift / 0.05, psi: -35 * D2R * r };
   }
-  if (!isA || ls !== s) return null;   // stretch: one front leg reaches forward, lifts over and plants far out
-  const r = sstep(0.8, 2.0, t) * (1 - sstep(5.2, 6.4, t)), lift = Math.sin(Math.PI * clamp((t - 0.8) / 1.2, 0, 1)) + Math.sin(Math.PI * clamp((t - 5.2) / 1.2, 0, 1));
+  if (!isA || ls !== s) return null;   // Stretch: the weight goes off it, it lifts, reaches and plants far out; later steps back
+  const r = ldS(0.8, 1.6, t) * (1 - ldS(5.5, 6.3, t)), lift = ldArc(0.8, 1.6, t) + ldArc(5.5, 6.3, t);
   return { x: 0.32 * r * w, y: 0.1 * lift * w, k: 35 * D2R * lift * w, psi: 0 };
 }
 const _rlM = new THREE.Matrix4(), _rlP = new THREE.Matrix4(), _rlPi = new THREE.Matrix4(), _rlS = new V3(), _rlT = new V3(), _rlU = new V3();
