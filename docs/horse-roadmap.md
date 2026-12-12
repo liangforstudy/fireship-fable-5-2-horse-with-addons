@@ -1000,25 +1000,7 @@ itself (flat / soft top, no hard horn or cantle digging into his back). Goes wit
 
 **Order:** A (1-3) -> Dev buttons + random timer -> lying base pose + saddle design 3 -> 5 and 6 -> 4 (wall).
 
-**Pushmi-pullyu transitions while lying (user, 2026-12-12): PLANNED.** Now, pressing Pushmi-pullyu while he lies makes
-him stand up partway through: lying is two separate poses (one-head Lie down 15, pushmi Lie down 4), the transition
-swaps which horse he is, the old pose no longer counts, and the idle ends (`pmIdleOk` / `hIdleOk` also fail while a
-transition runs). Plan (user's answers):
-- **He stays down.** A transition started while he's fully down carries the pose across the swap: one-head lying <->
-  pushmi lying, fully down, same spot (`IDLE.xLie` while it runs; at `pmSet` the id maps 15 <-> 4 with w = 1). After the
-  switch he stays lying as the new horse (so the pushmi can then do Apple basket / High five, the horse Roll).
-- **Match the two poses at the swap:** the one-head horse leans onto one side, the pushmi lies square - fade the lean
-  out while the transition runs and do the swap at the squeeze's tightest point, so it's hidden; the new half's legs
-  appear already folded.
-- **Which transitions:** Pop / Squeeze and Magic play lying down. Ring (he kicks) and Camera (he rears) can't:
-  the Pushmi-pullyu button's odds pick only from the ones that work while he lies (Last pressed = Ring / Camera ->
-  Pop / Squeeze instead).
-- **Dev > Pushmi transitions:** Ring out / Ring in / Camera are HIDDEN while he lies (through Show hidden buttons:
-  those buttons are opted out to grey only, so they need a `data-when` rule that still hides them; hint explains why).
-- **Only from the plain lying pose:** not while getting down / up or on his back (Roll, Apple basket, High five) - the
-  Pushmi-pullyu button is unavailable then.
-- Test: lying one-head -> Pop -> pushmi lying (never stood up, didn't move); and back with Squeeze and with Magic;
-  Ring / Camera hidden while lying.
+**Pushmi-pullyu transitions while lying:** DONE 2026-12-12 in animations.html 1.8.40-Anim (docs/horse-done.md).
 
 **Peapod hammock (user, 2026-12-12; idea, not planned in detail):** not from the horse seed - an item the rider gives
 his horse. A big peapod the pushmi-pullyu sleeps on top of like a hammock, swaying gently, under a twinkling night sky

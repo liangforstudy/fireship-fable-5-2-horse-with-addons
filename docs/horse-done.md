@@ -1587,3 +1587,17 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   from a fixed camera beside him (pixel diff in check). Baseline: tests/horse-tests/golden-rewrite/ (json.gz + png, 9 MB).
 - Tests: record 117 s; check vs itself 120 s, twice, all match; check vs a copy with one tail-swish timer changed
   0.1 s fails as it should (bones / clump).
+
+### Pushmi-pullyu transitions while lying (animations.html 1.8.40-Anim, 2026-12-12)
+Plan: user 2026-12-12. Pressing Pushmi-pullyu while he lies no longer makes him stand up.
+- A transition started from the plain lying pose keeps him down (`IDLE.xLie`: `pmIdleOk` / `hIdleOk` pass while it runs);
+  `pmSet` maps Lie down 15 <-> 4 fully down, same spot; he lies on as the new horse (pushmi: Apple basket / High five
+  next, horse: Roll). His trunk is sunk from the swap frame (PM.sink primed in pmSet).
+- The one-head lean onto his side fades out for the transition (`IDLE.lean`, ldPose's roll) and back in after: Pop /
+  Squeeze swap at the squeeze's tightest point; Magic (which swaps as it starts) waits for the lean to fade first. The
+  new half's legs are already folded; his own hind legs stay folded during Pop's slide and Magic's wipe (`pmHindFold`).
+- Only Pop / Squeeze and Magic play lying down: the button's odds pick only from those, Last pressed Ring / Camera ->
+  Pop / Squeeze. Dev > Pushmi transitions: Ring out / Ring in / Camera hidden while he lies (`data-when="pmUp"` beside
+  their `data-grey`; refreshAvail now honours both), with a hint. Getting down / up or on his back: the Pushmi-pullyu
+  button, Pop and Magic are unavailable (`pmLieOk`), with a hint.
+- Test: tests/horse-tests/anim5.js (22 checks, ~3.5 min).

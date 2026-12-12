@@ -280,4 +280,7 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
   down, chest up), Lie down (kneeling: front knees on the grass; hind legs beside the belly, tail on the grass), Lie down stays down, Roll from lying (on his back, tail on the grass, back to lying), Walk while lying gets up in place first; horse vs pushmi buttons; a rider blocks them. ~9 min.
 - anim4.js - Dev > Replay with the idles: Groom (only the neck moves) is recorded, scrubbing back shows it, back to live;
   Apple basket's crunch is recorded and a recorded frame shows the apple in a mouth. ~4 min.
+- anim5.js - Pushmi-pullyu transitions while lying (1.8.40-Anim): one-head lying -> Pop -> pushmi lying and back with Squeeze,
+  both ways with Magic - the idle never ends, he never rises or moves; Ring / Camera hidden while lying; the Pushmi-pullyu button with
+  Last pressed = Ring plays Pop; unavailable while getting up. ~3.5 min.
 - duffle2.js - no shaking while he unzips / zips: the rider's wrists' motion reversals per frame (< 3%, no jump > 2 cm). ~4 min.
