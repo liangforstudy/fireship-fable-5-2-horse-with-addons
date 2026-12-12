@@ -729,7 +729,7 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
      - **S2 Heads together (0.55-0.70).** The neck shortens (Neck squeeze / stretch, both necks to their minimum,
        then the joined neck itself) until the two polls meet; ears fold flat and sink in; the manes shrink to a
        ridge and go. Eyes slide toward the join and merge into one pair: a two-eyed creature with a jaw at each end
-       (user: open - floating or lying on the ground; plan default: lying, bobbing as it scoots). Skin folds /
+       (user, 2026-12-12: lying on the ground now, bobbing as it scoots; floating later). Skin folds /
        stretch shading from the "feel alive" system run along the whole body here, not only at the join.
      - **S3 Down to the noses (0.70-0.85).** Both heads scale down about their muzzle tips (head bone scale + the
        shader's head cut), so what is left is two muzzles back to back. The eyes go when the noses get close (user).
@@ -737,7 +737,7 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
        exist (later plan); skip it until then. Camera: the follow distance scales with his length (down to ~0.3 m
        at the seed), so he never becomes a speck; the jog stops being a body-length knob and becomes a size knob.
      - **S4 Bean, then seed (0.85-1.0).** 0.85-0.93: the nostrils close (coat shader fades them out), the shape
-       rounds off into a pea-sized coat-coloured bean (~1.5 cm; small enough for the rider's hoof hand, user), a
+       rounds off into a pea-sized coat-coloured bean (~1.5 cm, user: "around there-ish"; small enough for the rider's hoof hand, user), a
        faint seam where the two noses met. 0.93-1.0: it hardens into a real seed - the coat blends into a seed coat
        (beige / brown, a little glossy, fine speckle, the seam becomes the seed's ridge), hair shells off, a tiny
        settle-and-roll as it lands. At 1.0 the horse meshes are hidden and a small seed mesh takes over (cheap: one
@@ -750,7 +750,7 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
        his nose, both heads unfold out of the ground, the neck and trunk rise out of the soil, the legs push out, he
        stands up and shakes the dirt off (dust puffs). Built on the same stages, with the ground as a cut plane
        (everything under it hidden) instead of the jog.
-     - **Grow back, way 3 - corn plant (third).** The seed grows into a corn plant (stalk, leaves, tassel); the cob
+     - **Grow back, way 3 - corn plant (third; user, 2026-12-12: the 2nd non-canonical variant).** The seed grows into a corn plant (stalk, leaves, tassel); the cob
        is him: the husk peels back to show the horse folded inside, the cob drops and he unfolds. Details to plan
        with the user when we get there.
      - **Picker:** Dev > Seal: Grow back = Reverse / Sprout / Corn (+ odds later, like the transitions); stage readout
@@ -764,8 +764,19 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
      - **Tests:** pmseed1.js - jog from 0.4 to 1 and back: no NaN bones, head-to-head distance falls steadily, the
        seed mesh appears only at 1.0 and the horse comes back the same (golden frame at 0.4 before and after);
        frames at each stage edge (desktop Chrome screenshots); fps on the phone budget at every stage.
-     - **Open for the user:** the eyes floating or lying (S2); seed size; whether the seed can roll away / be lost;
-       corn plant details.
+     - **Rolling away / getting lost (user liked the idea, 2026-12-12; plan, not decided):**
+       - The seed is a real little rolling thing: it lands with a tiny bounce, rolls on, slows with grass friction,
+         rolls down any slope, and gets nudged by hooves / the rider's feet, the other horse, a gust (wind fork later).
+       - Getting lost: tall grass blades hide it once it rolls in (the grass already covers the lowered body in P6);
+         the camera keeps following it by default, so it is only "lost" when the player turns the camera away.
+       - Finding it: a faint glint every few seconds, brighter the closer the camera; off screen, a small edge arrow
+         after ~5 s (Dev toggle). After the rewrite the rider walks around looking for it (head turns, crouch to pick up).
+       - Left alone long enough (e.g. 60 s) it plants itself where it lies and starts grow-back way 2 (sprout) there,
+         so a lost seed turns up later as a horse coming out of the grass.
+       - Dev > Seal: Nudge (kick it a random way), Lose it (rolls into the grass out of view), Find (camera back).
+       - Not on body sections / cart scenes; no holes in the ground yet, so it can never fall out of the world.
+     - **Open for the user:** which grow-back way is the canonical one (corn is the 2nd non-canonical variant); corn
+       plant details; the roll-away plan above.
 - **After the rewrite:** separation at the split; types per end (T9); multi-headed ends (below).
 7. **P7 - Transitions: how he turns into a pushmi-pullyu and back (user, 2026-12-09).**
    **Design rule (user, 2026-12-10): only Merge is canonical - the one with a second horse (user's words: "the 2nd
