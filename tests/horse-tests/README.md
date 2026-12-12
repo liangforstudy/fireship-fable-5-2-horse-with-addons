@@ -230,8 +230,8 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
 ## Pushmi-pullyu (stepped copy pm.html; /tmp/t server on :8765)
 - pmtrans1.js - Dev > Pushmi transitions: Ring / Poof / Rear and land each turn it on and off and end cleanly; Ring: starts
   at the waist, kick, ring sliding back, tail in, lands with no hinge left; off: back head rears, ring slides to the waist. Stepped copy saved as /tmp/t/pushmi-pullyu.html (or pushmi-backing.html). `node pmtrans1.js [page]` ~30 s.
-- shortkick1.js - pushmi-short-kick.html 1.8.39-ShortKick: Ring out, 1 -> 2 and 2 -> 1, holds the kick >= 0.2 s after the ring passes his hind
-  legs, lands smoothly with one thump, ends with no hinge left. Stepped copy saved as /tmp/t/sk.html. `node shortkick1.js` ~20 s.
+- shortkick1.js - pushmi-short-kick.html 1.8.40-ShortKick: Ring out hold / drop sliders, 1 -> 2 at the defaults (no hold, 0.20 s drop) and
+  2 -> 1 with the sliders at 0.30 / 0.40; lands smoothly with one thump, ends with no hinge left. Stepped copy saved as /tmp/t/sk.html. `node shortkick1.js` ~20 s.
 - sel2.js - a selection in the drawer stops at its visible edge (no drawer scroll, no hidden text) when dragged over
   the 3D view, desktop and phone. Plain copy saved as live.html. `node sel2.js [url]` ~80 s.
 - pmbtn1.js - 1.8.10: Pushmi-pullyu button uses Wipe by default and the last pressed Dev transition; the drawer stays
