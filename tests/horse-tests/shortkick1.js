@@ -1,5 +1,5 @@
-// shortkick1.js - pushmi-short-kick.html 1.8.40-ShortKick: Ring out (1 -> 2 and 2 -> 1) hold / drop sliders (user,
-// 2026-12-12). Defaults: no hold, drop over 0.20 s once the ring passes his hind legs; with the Hold slider at 0.30 he
+// shortkick1.js - pushmi-short-kick.html 1.8.41-ShortKick: Ring out (1 -> 2 and 2 -> 1) hold / drop sliders (user,
+// 2026-12-12). Defaults: hold 0.15 s, drop over 0.20 s once the ring passes his hind legs; with the Hold slider at 0.30 he
 // holds that long. Lands smoothly with one thump; the transition waits for the landing before it ends. Stepped copy in the /tmp/t server (:8765):
 //   sed 's#https://cdn.jsdelivr.net/npm/three@0.170.0/#/node_modules/three/#g; s#window.horse = { #window.horse = { upd: updateHorse, #' ../../pushmi-short-kick.html > /tmp/t/sk.html
 // `node shortkick1.js [sk]` ~25 s.
@@ -35,7 +35,7 @@ const page = process.argv[2] || 'sk';
       ok(maxDrop < 0.15, `${name}: lands smoothly (biggest drop in one frame ${maxDrop.toFixed(3)})`);
       ok(thumps === 1 && X.k === 0 && !X.style, `${name}: one thump, no hinge left, finished`);
     };
-    ok(X.kickHold === 0 && X.kickDrop === 0.2, 'defaults: hold 0, drop 0.20'); run('1 -> 2 (defaults)', 0, 0.2); ok(h.PM.on, 'two heads now');
+    ok(X.kickHold === 0.15 && X.kickDrop === 0.2, 'defaults: hold 0.15, drop 0.20'); run('1 -> 2 (defaults)', 0.15, 0.2); ok(h.PM.on, 'two heads now');
     for (let i = 0; i < 30; i++) step();
     slide('pmxKHold', 0.3); slide('pmxKDrop', 0.4); ok(X.kickHold === 0.3 && X.kickDrop === 0.4, 'sliders set hold 0.30, drop 0.40');
     X.ringNext = 'out'; h.refreshAvail(); document.getElementById('pmxWipe').click(); run('2 -> 1 (sliders)', 0.3, 0.4); ok(!h.PM.on, 'one head again');

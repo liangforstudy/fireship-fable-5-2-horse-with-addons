@@ -368,9 +368,9 @@ document.addEventListener('pointerdown', e => {
     <div class="pmRingM"><span>1 → 2</span><div><div id="pmRing12"></div></div><span>2 → 1</span><div><div id="pmRing21"></div></div></div>
     <div class="row"><span>Odds</span><button id="pmOddsReset">Reset</button></div>
     <p class="hint">Odds (user, 2026-12-10; partition bars 1.8.38, 2026-12-11): how often the Pushmi-pullyu button picks each transition, one bar for one head to two (1 → 2) and one for two heads to one (2 → 1). Drag the white line between two slices to move odds between just those two; tap a slice to type an exact % (the others share what's left, keeping their sizes to each other). Always adds up to 100%. Ring look splits Ring's slice for each direction: Out (the ring grows at his waist and slides out while he kicks) or In (it pops in at the far end and slides in while he rears) - both now work either way, 1 → 2 and 2 → 1. Reset: Camera 10%, Ring / Pop (Squeeze) / Magic 30% each, Ring Out / In 50 / 50. Remembered on this device. Where the picked one can't run (body sections: Ring, Magic and Pop / Squeeze) it uses the old Poof cloud. Last pressed: the button uses the transition whose Dev button you pressed last (marked).</p>
-    <div class="slide"><label for="pmxKHold">Ring out hold</label><input id="pmxKHold" type="range" min="0" max="1" step="0.01" value="0"><output id="pmxKHoldV">0.00 s</output></div>
+    <div class="slide"><label for="pmxKHold">Ring out hold</label><input id="pmxKHold" type="range" min="0" max="1" step="0.01" value="0.15"><output id="pmxKHoldV">0.15 s</output></div>
     <div class="slide"><label for="pmxKDrop">Ring out drop</label><input id="pmxKDrop" type="range" min="0.05" max="1" step="0.01" value="0.2"><output id="pmxKDropV">0.20 s</output></div>
-    <p class="hint">Ring out hold / drop (user, 2026-12-12; both ways, 1 → 2 and 2 → 1): once the ring is past his hind legs he keeps the kick up for Hold seconds (0 = lands at once), then his legs come down over Drop seconds. Not remembered.</p>
+    <p class="hint">Ring out hold / drop (user, 2026-12-12; both ways, 1 → 2 and 2 → 1): once the ring is past his hind legs he keeps the kick up for Hold seconds (default 0.15; 0 = lands at once), then his legs come down over Drop seconds. Not remembered.</p>
     <div class="row"><span>Camera on 180</span><button class="pill on" data-pmcam="auto">Stay / fly / jump</button><button class="pill" data-pmcam="snap">Snap (old)</button></div>
     <p class="hint">Camera on 180 (pushmi-pullyu.html, user 2026-12-10): what the camera does when the other head takes the lead. Stay / fly / jump: with no body sections it stays on the end it was on; with 1 to 11 sections it flies over to the new leading head (same angle, pulling back a little half way); with 12 or more it cuts straight to him. Snap (old): it jumps with him to the other end, as before, to compare.</p>
     <div class="slide"><label for="pmxSpn">Magic puffs</label><input id="pmxSpn" type="range" min="150" max="3000" step="50" value="900"><output id="pmxSpnV">900</output></div>
@@ -491,7 +491,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.40-ShortKick (= pushmi-pullyu.html 1.8.38 + Ring kicks only over the legs + Ring out hold / drop sliders)</div>
+  <div id="ver">Version 1.8.41-ShortKick (= pushmi-pullyu.html 1.8.38 + Ring kicks only over the legs + Ring out hold / drop sliders)</div>
 </div>
 
 <script type="module">
@@ -3253,8 +3253,8 @@ const PMX_KICK = 28 * D2R, PMX_REARK = 38 * D2R;
 const PMX_ON = { grow: [0, 0.3], up: [0.05, 0.3], slide: [0.25, 1.15], fade: [1.05, 1.3], land: [1.0, 1.3] };
 const PMX_KICK_RISE = 0.7;   // m of ring travel to rise (In)
 // 1.8.40-ShortKick (user, 2026-12-12): Ring out, both ways - once the ring is past his hind legs he holds the kick
-// PMX.kickHold s (default 0: lands at once), then drops over PMX.kickDrop s (default 0.20). Dev > Pushmi transitions sliders.
-PMX.kickHold = 0; PMX.kickDrop = 0.2;
+// PMX.kickHold s (default 0.15, user 2026-12-12), then drops over PMX.kickDrop s (default 0.20). Dev > Pushmi transitions sliders.
+PMX.kickHold = 0.15; PMX.kickDrop = 0.2;
 const PMX_OFF = { neck: [0.05, 0.45], show: [0.05, 0.35], slide: [0.35, 1.25], land: [1.25, 1.6], shrink: [1.25, 1.5], fade: [1.3, 1.55], end: 1.7 };
 const PMX_WIPE = 1.1, PMX_POOF = 1.25, PMX_POOF_SWAP = 0.42, PMX_NECK_UP = 1.3;   // NECK_UP: how long the back head takes to lift its neck after the ring (user: was too sudden)
 Object.assign(AVAIL, {
