@@ -54,21 +54,17 @@
   .slide input { width: 100%; accent-color: #fff; }
   .slide output { text-align: right; font-variant-numeric: tabular-nums; }
   /* 1.8.22-Pushmi: Dev > Pushmi transitions > odds bar graphs (drag a bar's height, or a handle between two bars) */
-  .pmOdds { margin-top: 10px; }
-  .pmOdds h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; opacity: .85; }
-  .pmOdds .bars { display: flex; align-items: stretch; height: 120px; touch-action: none; user-select: none; -webkit-user-select: none; }
-  .pmOdds .bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; cursor: ns-resize; min-width: 0; }
-  .pmOdds .bar b { display: block; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; margin-bottom: 2px; }
-  .pmOdds .bar i { display: block; background: rgba(255,255,255,.75); border-radius: 4px 4px 0 0; min-height: 2px; }
-  .pmOdds .bar.drag i { background: rgba(255,190,70,.95); }
-  .pmOdds .gap { width: 22px; flex: none; position: relative; cursor: ew-resize; }
-  .pmOdds .gap::before { content: ''; position: absolute; left: 10px; top: 8px; bottom: 0; width: 2px; background: rgba(255,255,255,.18); }
-  .pmOdds .gap span { position: absolute; left: 1px; right: 1px; bottom: 34px; height: 30px; border-radius: 8px; background: rgba(255,255,255,.22);
-    display: flex; align-items: center; justify-content: center; font-size: 11px; }
-  .pmOdds .gap.drag span { background: rgba(255,190,70,.9); color: #1b1305; }
-  .pmOdds .names { display: flex; border-top: 1px solid rgba(255,255,255,.3); }
-  .pmOdds .names span { flex: 1; text-align: center; font-size: 11px; padding-top: 3px; opacity: .8; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pmOdds .names em { width: 22px; flex: none; }
+  /* 1.8.38-Pushmi: Dev > Pushmi transitions > odds as partition bars (drag the line between two slices; tap a slice to type) */
+  .pbarH { margin: 10px 0 2px; font-size: 12px; font-weight: 600; opacity: .85; }
+  .pbar { position: relative; height: 36px; display: flex; border-radius: 8px; margin: 6px 0 2px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .pbar .seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; color: #15120c; min-width: 0; cursor: pointer; }
+  .pbar .seg.first { border-radius: 8px 0 0 8px; } .pbar .seg.last { border-radius: 0 8px 8px 0; }
+  .pbar .hd { position: absolute; top: -6px; bottom: -6px; width: 28px; margin-left: -14px; cursor: ew-resize; z-index: 2; }
+  .pbar .hd::before { content: ''; position: absolute; left: 13px; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+  .pbar .hd.drag::before { background: rgb(255,190,70); }
+  .pmRingM { display: grid; grid-template-columns: 3.4em 1fr; align-items: center; column-gap: 8px; }
+  .pmRingM > span { font-size: 12px; opacity: .85; }
+  .pbarEdit input { width: 4.5em; font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.25); color: inherit; }
   /* background-loading toast */
   #toast { position: fixed; left: 50%; top: 12px; z-index: 8; min-width: 200px; max-width: calc(100vw - 32px); padding: 9px 14px 10px; border-radius: 12px;
     transform: translate(-50%, -160%); transition: transform .3s cubic-bezier(.32,.72,0,1); pointer-events: none; font-weight: 600; }
@@ -322,15 +318,18 @@ document.addEventListener('pointerdown', e => {
     <h2>Pushmi-pullyu</h2>
     <div class="row"><button id="pmBtn" class="pill" data-when="pmOk">Pushmi-pullyu</button></div>
     <p class="hint">A head at both ends. His back half is a second front facing the other way and walks backwards behind him.</p>
-    <p class="hint" data-why="pmOk">Not with the cart hitched (for now).</p>
+    <p class="hint" data-why="pmNoCart">Not with the cart hitched (for now).</p>
+    <p class="hint" data-why="pmStillOk">Pushmi-pullyu: stand still first - he can't grow a second head on the move (Dev > Pushmi transitions can).</p>
     <div class="row" data-when="pmOn"><div id="pmJog" class="jog" role="slider" aria-label="Squeeze or stretch" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="jogEnd">◀ closer</span><i></i><span class="jogEnd">apart ▶</span></div></div>
     <div class="row" data-when="pmOn"><button id="pmBack" class="pill on">Backing steps</button><button id="pmShort" class="pill" data-when="pmBack">Short steps</button></div>
     <p class="hint" data-when="pmOn">Backing steps (on): the back half steps like a horse backing up - low, fairly straight legs, toe down first, rolling back over the heel, diagonal pairs at walk and trot. Off: the old steps (the front legs' forward step played backwards), to compare. Short steps (off by default): shorter, quicker backing steps on their own beat; at canter and gallop a quick braced scramble (a horse can't canter backwards) - the planted hooves get dragged a little when he goes faster than it can step.</p>
+    <div class="row" data-when="pmOn"><button id="pmWeld" class="pill on">Soft waist</button><button id="pmWeldTop" class="pill on" data-when="pmWeldOn">Stiff back</button><button id="pmWeldHinge" class="pill" data-when="pmWeldOn">Hinge bend</button></div>
+    <div class="slide" data-when="pmOn pmWeldOn"><label for="pmWeldZ">Soft waist width</label><input id="pmWeldZ" type="range" min="4" max="40" step="1" value="18"><output id="pmWeldZV">18 cm</output></div>
+    <p class="hint" data-when="pmOn">Soft waist (on): near the join each half's skin bends part way into the other half, so when he rears, crouches or gets squeezed the waist curves smoothly instead of folding (no step under the belly, no crease on the back). Off: the old hard join, to compare. Width: how far into each half the bend reaches (under the belly). Stiff back (on): along his back the bend only reaches about a third as far, so the spine stays stiff and the withers / croup muscles keep their shape; off: the same width all round. Hinge bend (on): the skin turns round the join like a hinge, keeping his thickness; off: it slides in a straight line (the first version, more rubbery).</p>
+    <p class="hint" data-when="pmOn pmDecide">Can't decide which way the rider should face?</p>
     <div class="row" data-when="pmOn"><button id="pmDecide" class="pill" data-when="pmDecide">Let the rider decide!</button></div>
     <div class="row" data-when="pmOn"><button id="pmFirst" class="pill" data-when="pmShortBody">Legs up first: back</button></div>
-    <p class="hint" data-when="pmOn">Let the rider decide!: with four legs and the horse standing still, the rider can't make up his mind which end is the front - he hops between the two heads every frame, so the lead flickers like z-fighting.</p>
-    <p class="hint" data-when="pmOn" data-why="pmDecide">Let the rider decide!: needs a rider, four legs and a horse standing still. With six or more legs the joke is defeated: he's definitely on a side! Once he moves it's defeated too: whichever head he walks toward is clearly the front.</p>
-    <p class="hint" data-when="pmOn">180 (or R): the other head takes the lead and he sets off its way. A rider stays on the end he got on (riding backwards when it trails). The camera stays on the end it was on; with body sections it flies over to the new leading head (with more than 11 it cuts straight there).</p>
+    <p class="hint" data-when="pmShortBody">Legs up first: keep pushing the squeeze knob left past his shortest and his legs pull up into his body, one pair at a time. This picks which pair goes up first - "back" = the back head's legs, "front" = the front head's. He balances on the other pair, then the second pair goes up and he sinks down.</p>
     <p class="hint" data-when="pmOn">Squeeze / stretch: hold the knob and push it left to pull the two halves together (past the old closest point he keeps squeezing: the first step of shrinking him down to a seed; keep going and his legs pull up into the body, one end's pair and then the other's - "Legs up first" picks which end), right to stretch them apart - the further from the middle, the faster. Stretched all the way, a body section with a pair of legs snaps in (and out again when you squeeze). Let go and it springs back to the middle; he stays as he is.</p>
   </section>
   <section id="perf">
@@ -350,9 +349,9 @@ document.addEventListener('pointerdown', e => {
     <h3>Replay</h3>
     <div id="bFrame"><button id="bViewV" data-when="testCam" title="Switch view (numpad 1 = side, 3 = low, 0 = free)">Side</button><button id="bPrevV" aria-label="Previous frame" title="Previous frame (, or left arrow while paused)">&#10073;&#9664;</button><button id="bPlayV" aria-label="Pause">&#10074;&#10074;</button><button id="bNextV" aria-label="Next frame" title="Next frame (. or right arrow while paused)">&#9654;&#10073;</button><span id="bTime">live</span><input id="bScrub" type="range" min="0" max="0" step="1" value="0" aria-label="Recorded frames"></div>
     <div class="row"><span>Speed</span><button class="pill" data-bs="0.25">¼×</button><button class="pill" data-bs="0.5">½×</button><button class="pill on" data-bs="1">1×</button></div>
-    <div class="row"><span>Puffs</span><button id="bPuffRec" class="pill on" title="Off: puffs aren't stored, the replay makes them again">Record puffs</button></div>
+    <div class="row"><span>Smoke</span><button id="bPuffRec" class="pill on" title="Off: smoke isn't stored, the replay makes it again">Record smoke</button></div>
     <div class="slide"><label for="bRec">Record</label><input id="bRec" type="range" min="0" max="60" step="1" value="10"><output id="bRecV">10 s</output></div>
-    <p class="hint">Replay works in any scene and in normal play. ❙◀ / ▶❙: previous / next frame (also the , and . keys, or ← → while paused); ▶ / ❚❚: play or pause; the bar goes back through the recording. The first button (while Walk over himself runs) switches the test camera. Speed: slow motion. On past frames the game camera stays locked on him (no lag), so he holds still in the picture as you scrub. Record keeps the last seconds of what really happened while his legs are moving (standing still isn't kept, the bar shows "still"; that time is cut out of the replay), 30 frames a second of watching (every frame when you step), 0 = off, up to 60 s; the size is an estimate once full (a phone tab gets well under the phone's memory, keep it to about 150–250 MB). Play from a past frame runs the recording forward and he carries on live from the newest one. Sounds (hooves, skids, whinny) are recorded with their frames and heard again going forward. Nothing is made up: past frames are only replayed, he can't carry on from an earlier one. Views and X-ray work on a past frame; Body and Detail by distance show from the next live frame. A rebuilt body starts a new recording; anything new in the scene (the second horse, the ring, the puffs) joins it, hidden in the frames from before it came. On a frame from a transition the bar also says which one was running and how far in it was. Record puffs (on): the transitions' puffs are stored with each frame, exactly as they were (about 10 KB a frame while Spread's puffs are out). Off: they aren't stored, the replay makes them again - Poof's exactly, Spread's run again from the start of the Spread over the recorded frames, the same puffs in the same order but 30 steps a second instead of every frame, so they sit a little differently.</p>
+    <p class="hint">Replay works in any scene and in normal play. ❙◀ / ▶❙: previous / next frame (also the , and . keys, or ← → while paused); ▶ / ❚❚: play or pause; the bar goes back through the recording. The first button (while Walk over himself runs) switches the test camera. Speed: slow motion. On past frames the game camera stays locked on him (no lag), so he holds still in the picture as you scrub. Record keeps the last seconds of what really happened while his legs are moving (standing still isn't kept, the bar shows "still"; that time is cut out of the replay), 30 frames a second of watching (every frame when you step), 0 = off, up to 60 s; the size is an estimate once full (a phone tab gets well under the phone's memory, keep it to about 150–250 MB). Play from a past frame runs the recording forward and he carries on live from the newest one. Sounds (hooves, skids, whinny) are recorded with their frames and heard again going forward. Nothing is made up: past frames are only replayed, he can't carry on from an earlier one. Views and X-ray work on a past frame; Body and Detail by distance show from the next live frame. A rebuilt body starts a new recording; anything new in the scene (the second horse, the ring, the smoke) joins it, hidden in the frames from before it came. On a frame from a transition the bar also says which one was running and how far in it was. Record smoke (on): the transitions' smoke is stored with each frame, exactly as they were (about 10 KB a frame while Spread's smoke is out). Off: it isn't stored, the replay makes it again - Poof's exactly, Spread's run again from the start of the Spread over the recorded frames, the same smoke in the same order but 30 steps a second instead of every frame, so it sits a little differently.</p>
     </div>
     <div class="devSub">
     <h3>Test scenes</h3>
@@ -365,16 +364,19 @@ document.addEventListener('pointerdown', e => {
     </div>
     <div class="devSub">
     <h3>Pushmi transitions</h3>
-    <div class="row"><span>Turn on / off</span><button id="pmxWipe" data-grey="pmxWipe">Ring</button><button id="pmxRear" data-grey="pmxOk">Camera</button><button id="pmxSpread" data-grey="pmxSpread">Magic</button><button id="pmxPinch" data-grey="pmxPinch">Pop</button></div>
+    <div class="row"><span>Turn on / off</span><button id="pmxWipe" data-grey="pmxWipe">Ring out</button><button id="pmxWipeIn" data-grey="pmxWipe">Ring in</button><button id="pmxRear" data-grey="pmxOk">Camera</button><button id="pmxSpread" data-grey="pmxSpread">Magic</button><button id="pmxPinch" data-grey="pmxPinch">Pop</button></div>
+    <div class="row"><span>Ring skin</span><button class="pill on" data-ringskin="glow">Glow</button><button class="pill" data-ringskin="gold">Gold</button></div>
     <div class="row"><span>Pushmi-pullyu button</span><button class="pill on" data-pmpick="odds">Random (odds)</button><button class="pill" data-pmpick="last">Last pressed</button></div>
-    <div class="pmOdds" id="pmOdds12"></div>
-    <div class="pmOdds" id="pmOdds21"></div>
+    <div class="pbarH">1 → 2 (one head to two)</div><div id="pmOdds12"></div>
+    <div class="pbarH">2 → 1 (two heads to one)</div><div id="pmOdds21"></div>
+    <div class="pbarH">Ring look (splits Ring's share)</div>
+    <div class="pmRingM"><span>1 → 2</span><div><div id="pmRing12"></div></div><span>2 → 1</span><div><div id="pmRing21"></div></div></div>
     <div class="row"><span>Odds</span><button id="pmOddsReset">Reset</button></div>
-    <p class="hint">Odds (pushmi-pullyu.html 1.8.22, user 2026-12-10): how often the Pushmi-pullyu button picks each transition, one graph for one head to two (1 → 2) and one for two heads to one (2 → 1). Drag a bar up or down to set it (the others share what's left, keeping their sizes to each other); drag a handle between two bars left or right to move odds between just those two (toward a bar takes from it). Always adds up to 100%. When you let go the bars sort themselves: most often on the left, least on the right. Reset: Camera 10%, Ring / Pop (Squeeze) / Magic share the other 90% (30% each). Remembered on this device. Where the picked one can't run (body sections: Ring, Magic and Pop / Squeeze) it uses the old Poof cloud, as before. Last pressed: the button uses the transition whose Dev button you pressed last (marked), as before.</p>
+    <p class="hint">Odds (user, 2026-12-10; partition bars 1.8.38, 2026-12-11): how often the Pushmi-pullyu button picks each transition, one bar for one head to two (1 → 2) and one for two heads to one (2 → 1). Drag the white line between two slices to move odds between just those two; tap a slice to type an exact % (the others share what's left, keeping their sizes to each other). Always adds up to 100%. Ring look splits Ring's slice for each direction: Out (the ring grows at his waist and slides out while he kicks) or In (it pops in at the far end and slides in while he rears) - both now work either way, 1 → 2 and 2 → 1. Reset: Camera 10%, Ring / Pop (Squeeze) / Magic 30% each, Ring Out / In 50 / 50. Remembered on this device. Where the picked one can't run (body sections: Ring, Magic and Pop / Squeeze) it uses the old Poof cloud. Last pressed: the button uses the transition whose Dev button you pressed last (marked).</p>
     <div class="row"><span>Camera on 180</span><button class="pill on" data-pmcam="auto">Stay / fly / jump</button><button class="pill" data-pmcam="snap">Snap (old)</button></div>
     <p class="hint">Camera on 180 (pushmi-pullyu.html, user 2026-12-10): what the camera does when the other head takes the lead. Stay / fly / jump: with no body sections it stays on the end it was on; with 1 to 11 sections it flies over to the new leading head (same angle, pulling back a little half way); with 12 or more it cuts straight to him. Snap (old): it jumps with him to the other end, as before, to compare.</p>
-    <div class="slide"><label for="pmxSpn">Magic puffs</label><input id="pmxSpn" type="range" min="150" max="3000" step="50" value="900"><output id="pmxSpnV">900</output></div>
-    <p class="hint">Pushmi transitions (quick test versions; renamed by the user 2026-12-10: Rear and land is now Camera, Spread is now Magic, and Pinch is Pop with one head (the back head pops out of the body) or Squeeze with two (it squeezes back in)): each button turns the pushmi-pullyu on, or off if it's already on, and (with Pushmi-pullyu button: Last pressed) becomes the transition the Pushmi-pullyu button uses (marked; Ring by default; with body sections, where Ring and Spread can't run yet, it uses the old Poof cloud). Ring: a glowing ring grows out from under the skin at his waist while he kicks back, then slides back along him - his hindquarters, hind legs and tail go into it and the back head's half comes out of it in the air, then lands on the back head's forelegs (thump) and the ring fades past its nose. Off: the back head rears up, a ring fades in past its nose and slides to the waist swallowing it, his hindquarters come back out of it and land, and the ring shrinks back under the skin. Short pushmi-pullyu only for now. Rear and land: he rears (Giddy up!) and the swap happens as his front comes back down; where Giddy up! isn't available it just swaps. Spread (pushmi-pullyu.html, replaces Poof): a simple wipe from his middle out - the cut starts at the waist and runs back along his body, splits where it reaches the legs and runs down each leg to the hoof, and carries on along the body to the tail / the back head's nose; on the waist side of the cut is the new body, beyond it the old one. A stream of white puffs rides every cut to hide it. Spread puffs: how many (more = thicker but slower on a phone; about 1,000 ran at 48-54 fps on the iPhone particle test). Short pushmi-pullyu only for now. Pinch (one to two from the tail root, pushmi-pinch-out.html merged 1.8.17): his tail root pinches (the tail shrinks into it, small pulses) while his waist squeezes in a little, shudders, then snaps - the back head appears with its neck squeezed short at the neck base, looking up, and its neck pushes out to full length with a little overshoot while its head comes down and the waist springs back. Off (user, 2026-12-10): the back head's neck squeezes shorter to 62% while it looks up, shudders there, then snaps - the back head is gone and his rump springs back out with a wobble while his tail pops back out of its root (the waist squeezes in just a little too). Short pushmi-pullyu only for now.</p>
+    <div class="slide"><label for="pmxSpn">Magic smoke</label><input id="pmxSpn" type="range" min="150" max="3000" step="50" value="900"><output id="pmxSpnV">900</output></div>
+    <p class="hint">Pushmi transitions (quick test versions; renamed by the user 2026-12-10: Rear and land is now Camera, Spread is now Magic, and Pinch is Pop with one head (the back head pops out of the body) or Squeeze with two (it squeezes back in)): each button turns the pushmi-pullyu on, or off if it's already on, and (with Pushmi-pullyu button: Last pressed) becomes the transition the Pushmi-pullyu button uses (marked; Ring by default; with body sections, where Ring and Spread can't run yet, it uses the old Poof cloud). Ring: a glowing ring grows out from under the skin at his waist while he kicks back, then slides back along him - his hindquarters, hind legs and tail go into it and the back head's half comes out of it in the air, then lands on the back head's forelegs (thump) and the ring fades past its nose. Off: the back head rears up, a ring fades in past its nose and slides to the waist swallowing it, his hindquarters come back out of it and land, and the ring shrinks back under the skin. Short pushmi-pullyu only for now. Rear and land: he rears (Giddy up!) and the swap happens as his front comes back down; where Giddy up! isn't available it just swaps. Spread (pushmi-pullyu.html, replaces Poof): a simple wipe from his middle out - the cut starts at the waist and runs back along his body, splits where it reaches the legs and runs down each leg to the hoof, and carries on along the body to the tail / the back head's nose; on the waist side of the cut is the new body, beyond it the old one. A stream of white smoke rides every cut to hide it. Magic smoke: how many puffs of it (more = thicker but slower on a phone; about 1,000 ran at 48-54 fps on the iPhone particle test). Short pushmi-pullyu only for now. Pinch (one to two from the tail root, pushmi-pinch-out.html merged 1.8.17): his tail root pinches (the tail shrinks into it, small pulses) while his waist squeezes in a little, shudders, then snaps - the back head appears with its neck squeezed short at the neck base, looking up, and its neck pushes out to full length with a little overshoot while its head comes down and the waist springs back. Off (user, 2026-12-10): the back head's neck squeezes shorter to 62% while it looks up, shudders there, then snaps - the back head is gone and his rump springs back out with a wobble while his tail pops back out of its root (the waist squeezes in just a little too). Short pushmi-pullyu only for now.</p>
     <p class="hint" data-why="pmxPinch">Pop / Squeeze: needs no body sections and no cart, and no transition already running.</p>
     <p class="hint" data-why="pmxSpread">Magic: needs no body sections and no cart, and no transition already running.</p>
     <p class="hint" data-why="pmxWipe">Ring: needs no body sections and no cart, no Giddy up! running, and no transition already running.</p>
@@ -497,7 +499,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.19-Duffle</div>
+  <div id="ver">Version 1.8.21-Duffle (= main 1.8.21)</div>
 </div>
 
 <script type="module">
@@ -543,7 +545,10 @@ const AVAIL = {
   springs: () => HAIR.on,                                              // Hair sliders
   brain: () => BRAIN.on,                                               // First step
   noPm: () => !PM.on,                                                 // 1.8.8-Pushmi: body sections / cart wait for P1b (long pushmi-pullyu, waist hitch)
-  pmOk: () => !CART.on,
+  pmOk: () => !CART.on && (PM.on || pmStill()),   // 1.8.39-Pushmi (user, 2026-12-11): no turning two-headed while moving (Dev > Pushmi transitions still can)
+  pmNoCart: () => !CART.on,
+  pmWeldOn: () => WELD.on,
+  pmStillOk: () => PM.on || pmStill(),
   pmOn: () => PM.on,
   pmShortBody: () => PM.on && !LONG.n,                                // P6 Legs up first (short pushmi only)
   roomForRider: () => !(PM.on && PM.W > PM_KICK_W),                  // P6: squeezed too short for a saddle
@@ -781,8 +786,52 @@ function benchCam(aspect) {   // the camera to draw this frame with (single view
   d.fov = tw.fov + (BENCH.cams[v].fov - tw.fov) * k; d.aspect = aspect; d.updateProjectionMatrix();
   BENCH.lastT.lerpVectors(tw.tgt, BENCH.tgt[v], k); BENCH.curOrb = { ...o }; return d;
 }
+// 1.8.40-Pushmi soft waist: D maps a point riding his body bone at the cut to its partner riding the back head's same
+// bone (the rest mirror about the cut: x -> 2W - x, z -> -z). Straight, D is identity; bent, the shader blends toward it.
+const WELD = { on: true, top: true, hinge: false, topK: 0.35, z: 0.18, bins: null, M: new THREE.Matrix4(), S: new THREE.Matrix4(), A: new THREE.Matrix4(), Bm: new THREE.Matrix4(), D: new THREE.Matrix4(), I: new THREE.Matrix4() };
+function weldBone(W) {   // the bone that carries most of the skin (not legs) at rest x = W, from a 2 cm table made once
+  if (!WELD.bins) { const g = bodyMesh.geometry.attributes, P = g.position, si = g.skinIndex, sw = g.skinWeight, lw = g.aLegW, acc = [];
+    for (let i = 0; i < P.count; i++) { if (lw && lw.getX(i) > 0.5) continue; const b = Math.round((P.getX(i) + 1.5) / 0.02); if (b < 0 || b > 150) continue;
+      const a = acc[b] ||= {}; for (let k = 0; k < 4; k++) { const j = si.getComponent(i, k), w = sw.getComponent(i, k); if (w > 0) a[j] = (a[j] || 0) + w; } }
+    WELD.bins = []; let last = boneIndex.body ?? 0;
+    for (let b = 0; b <= 150; b++) { const a = acc[b]; if (a) { let m = -1; for (const j in a) if (a[j] > m) { m = a[j]; last = +j; } } WELD.bins[b] = last; } }
+  return WELD.bins[clamp(Math.round((W + 1.5) / 0.02), 0, 150)];
+}
+function pmWeld() {
+  if (!PM.uA) return;
+  const z = WELD.on && PM.on && PM.built && !LONG.n && !longBusy && !PMX.style && !PMX.preparing ? WELD.z : 0;
+  PM.uA.uPmWZ.value = PM.uB.uPmWZ.value = z;
+  if (!z) return;
+  horse.updateMatrixWorld(); PM.root.updateMatrixWorld(true);
+  const W = PM.W + (PM.pX || 0), j = weldBone(W), skA = bodyMesh.skeleton, skB = PM.body.skeleton;
+  WELD.S.set(-1, 0, 0, 2 * W, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1);
+  WELD.A.multiplyMatrices(skA.bones[j].matrixWorld, skA.boneInverses[j]).multiply(bodyMesh.bindMatrix);     // rest -> world on his half
+  WELD.Bm.multiplyMatrices(skB.bones[j].matrixWorld, skB.boneInverses[j]).multiply(PM.body.bindMatrix);     // rest -> world on the back head's
+  WELD.D.copy(WELD.Bm).multiply(WELD.S).multiply(WELD.M.copy(WELD.A).invert());                              // world: his point -> its partner
+  PM.uA.uPmWeld.value.copy(WELD.M.copy(bodyMesh.matrixWorld).invert()).multiply(WELD.D).multiply(bodyMesh.matrixWorld);
+  WELD.I.copy(WELD.D).invert();
+  PM.uB.uPmWeld.value.copy(WELD.M.copy(PM.body.matrixWorld).invert()).multiply(WELD.I).multiply(PM.body.matrixWorld);
+  for (const u of [PM.uA, PM.uB]) { u.uPmWTop.value = WELD.top ? WELD.topK : 1; weldHinge(u); }
+}
+// 1.8.45-Pushmi hinge (user, 2026-12-11: the soft waist looked rubbery): D as a screw - a turn of angle th round an axis
+// through point c plus a slide s along it - so the shader can turn the skin part way (w th, w s) instead of sliding it
+// in a straight line. D^0.5 on his side and D^-0.5 on the back head's meet at the same points, like the straight blend.
+const _whT = new V3(), _whQ = new THREE.Quaternion(), _whS = new V3(), _whA = new V3(), _whP = new V3(), _whX = new V3();
+function weldHinge(u) {
+  u.uPmWeld.value.decompose(_whT, _whQ, _whS);
+  if (!WELD.hinge) { u.uPmWA.value.w = 0; return; }
+  if (_whQ.w < 0) { _whQ.x = -_whQ.x; _whQ.y = -_whQ.y; _whQ.z = -_whQ.z; _whQ.w = -_whQ.w; }
+  const th = 2 * Math.acos(Math.min(1, _whQ.w)), sh = Math.sqrt(Math.max(0, 1 - _whQ.w * _whQ.w));
+  if (th < 1e-4 || sh < 1e-6) { u.uPmWA.value.set(1, 0, 0, 1e-6); u.uPmWC.value.set(0, 0, 0); u.uPmWS.value.copy(_whT); return; }   // (a tiny angle keeps the hinge path on: a pure slide)
+  _whA.set(_whQ.x / sh, _whQ.y / sh, _whQ.z / sh);
+  const ta = _whT.dot(_whA); _whP.copy(_whT).addScaledVector(_whA, -ta);           // the slide along the axis, the rest across it
+  _whX.crossVectors(_whA, _whP).multiplyScalar(1 / Math.tan(th / 2));
+  u.uPmWC.value.copy(_whP).add(_whX).multiplyScalar(0.5);                            // the point the turn goes round
+  u.uPmWS.value.copy(_whA).multiplyScalar(ta); u.uPmWA.value.set(_whA.x, _whA.y, _whA.z, th);
+}
 function drawView() {
-  if (REC.pos < 0) pmPlanes();   // 1.8.8-Pushmi: the waist cut follows the horse as drawn. 1.8.16-Recorder: on a recorded frame the cuts are the recorded ones (recApply), nothing is recomputed
+  if (REC.pos < 0) pmPlanes();
+  pmWeld();   // 1.8.8-Pushmi: the waist cut follows the horse as drawn. 1.8.16-Recorder: on a recorded frame the cuts are the recorded ones (recApply), nothing is recomputed
   if (!BENCH.on) { renderer.render(scene, camera); BENCH.last = camera; return; }
   const W = viewEl.clientWidth || innerWidth, H = viewEl.clientHeight || innerHeight;
   if (BENCH.view !== 'split') {
@@ -1951,7 +2000,11 @@ function poseSecondary(dt) {
   state.annoy = damp(state.annoy || 0, state.ridden && trotStyle >= 2 && state.v > 1.2 ? 1 : 0, 1.5, dt);
   state.tossT = (state.tossT ?? 2) - dt; if (state.tossT < -0.6) state.tossT = state.annoy > 0.5 ? 1.5 + Math.random() * 2.5 : 3;
   const toss = state.annoy * (state.tossT < 0 ? Math.sin(Math.PI * -state.tossT / 0.6) : 0);
-  const ff = state.feedF || 0, fy = -ff, chew = (state.chew || 0) * ff * Math.sin(t * 15) * 0.045;   // feeding: head round to his right
+  const ff0 = state.feedF || 0, chew0 = (state.chew || 0) * ff0 * Math.sin(t * 15) * 0.045;   // feeding: head round to his right
+  // 1.8.27-Pushmi (user, 2026-12-10): riding backwards, the BACK head eats (pmFeedBack adds the turn + chew to it after the
+  // clone copies this pose) and his head only glances round, curious, to the other side (the back head's right is his left)
+  const backEats = FEED.back, ff = backEats ? 0 : ff0, chew = backEats ? 0 : chew0, fy = backEats ? 0.45 * ff0 : -ff0;
+  FEED.pose = { ff0, chew0, fyL: fy, ffL: ff, chewL: chew };
   B.neck1.rotation.set(fy * 0.12, ly * 0.22 + state.bend * 0.3 + fy * 0.5, -low * 0.55 + nod + lp * 0.3 + comp * 0.6 - r * 0.3 - state.spook * 0.35 + 0.35 * toss + idle);
   B.neck1.rotation.z -= 1.1 * WAVE.chest;   // neck pump: the neck dips as the withers rise, so the head stays steadier
   B.neck2.rotation.set(fy * 0.1, ly * 0.24 + state.bend * 0.25 + fy * 0.6, -low * 0.3 + nod * 0.4 + lp * 0.25 - r * 0.2);
@@ -2111,7 +2164,7 @@ function appleGeometry() {
 }
 const cartReachable = () => CART.on && CART.built && CART.group.visible && LONG.n === 0;
 function startFeed() {
-  if (FEED.t >= 0 || !state.ridden || !riderArms || !tack || !tack.visible || state.v > 0.2 || state.rear >= 0 || state.turnTo !== null) return false;
+  if (FEED.t >= 0 || !state.ridden || !riderArms || !tack || !tack.visible || state.v > 0.2 || state.rear >= 0 || state.turnTo !== null || PM.decide) return false;   // 1.8.27-Pushmi: not while Let the rider decide! flickers (user)
   if (basketOn) FEED.far = false; else if (cartReachable()) FEED.far = true; else return false;
   Object.assign(FEED, { t: 0, grabbed: false, eaten: false, chewT: 0 }); return true;
 }
@@ -2145,10 +2198,10 @@ function crunch(v = 1, wet = 0) {
 // 1.8.3: the horse's neck and head bend so his lips come to the meeting point (CCD over head, neck3, neck2, neck1, a
 // little per bone), blended in by fd.meetW. Runs after his own pose each frame, so nothing builds up.
 const _ikP = new V3(), _ikM = new V3(), _ikT = new V3(), _ikA = new V3(), _ikB = new V3(), _ikQ = new THREE.Quaternion(), _ikPq = new THREE.Quaternion();
-function feedHeadIK(fd) {
+function feedHeadIK(fd, Bn = B) {   // Bn: whose neck (B, or PM.bones when the back head eats - 1.8.27-Pushmi)
   if (!fd || !(fd.meetW > 0.001) || !FEED.mouth) return;
-  const chain = [B.head, B.neck3, B.neck2, B.neck1], lim = [0.5, 0.35, 0.35, 0.3];
-  B.neck1.updateMatrixWorld(true); FEED.mouth.getWorldPosition(_ikM);
+  const chain = [Bn.head, Bn.neck3, Bn.neck2, Bn.neck1], lim = [0.5, 0.35, 0.35, 0.3];
+  Bn.neck1.updateMatrixWorld(true); FEED.mouth.getWorldPosition(_ikM);
   _ikT.copy(_ikM).lerp(fd.meet, fd.meetW);
   for (let it = 0; it < 3; it++) chain.forEach((bone, i) => {
     bone.getWorldPosition(_ikP); FEED.mouth.getWorldPosition(_ikM);
@@ -2178,7 +2231,7 @@ function updateFeed(dt) {
   if (F.t < 0) { state.feedF = damp(state.feedF || 0, 0, 3, dt); state.chew = 0; return NOFEED; }
   F.t += dt; const t = F.t, o0 = F.far ? 0.7 : 0;                  // the long reach to the cart takes a bit longer
   const wait = F.mode === 'wait' && !F.far, o = o0 + (wait ? 0.8 : 0);   // 1.8.3 Wait, then reach: everything from the reach to the mouth on is later
-  if ((state.v > 0.3 || state.rear >= 0 || state.turnTo !== null) && t < 2.6 + o) { F.t = 2.6 + o; F.eaten = true; F.apple.visible = false; }   // moved off: he gives up
+  if ((state.v > 0.3 || state.rear >= 0 || state.turnTo !== null || PM.decide) && t < 2.6 + o) { F.t = 2.6 + o; F.eaten = true; F.apple.visible = false; }   // moved off: he gives up
   const reach = sstep(0, 0.8 + o0, F.t), bring = sstep(1.05 + o, 2.1 + o, F.t), back = sstep(2.6 + o, 3.5 + o, F.t);
   const hold = wait ? sstep(1.0 + o0, 1.75 + o0, F.t) : 0;          // ...meanwhile the hand comes up out of the basket and waits by his thigh
   if (F.t > 0.85 + o0 && !F.grabbed) { F.grabbed = true; F.apple.visible = true; }          // hand is down inside: an apple appears in it
@@ -2633,7 +2686,7 @@ function updateTack(dt = 1 / 60) {
   if (DUF && DUF.on) dufTick(dt);
   if (RF.mode === 'seated' && RF.pendingOff && riderUp) { if (!state.ridden) RF.pendingOff = false; else if (state.v < 0.15) { RF.pendingOff = false; rfStartDismount(); } }
   if (RF.mode !== 'seated' && riderUp) { state.feedF = damp(state.feedF || 0, 0, 3, dt); rfUpdate(dt); if (RF.mode === 'duffle') dufHorse(dt); rtUpdate(dt, RF.mode === 'mount' || RF.mode === 'dismount' ? RF.t > 0.85 : false, RF.mode === 'jump' ? Math.hypot(RF.vel.x, RF.vel.z) : RF.v); return; }
-  const fd = updateFeed(dt); feedHeadIK(fd);
+  const fd = updateFeed(dt); FEED.fd = fd; if (!(PM.on && PM.built)) feedHeadIK(fd);   // pushmi-pullyu: pmFeedBack does it, after the clone copies his pose
   // keep the upper body roughly upright (counter the horse's pitch), lean into turns and back in a skid, post at the trot
   // rising trot: ONE rise per stride, timed to the diagonal with the outside foreleg swinging forward.
   // The horse's push lifts him: hips go forward and up in an arc, hover briefly, then a soft sit.
@@ -2738,11 +2791,14 @@ function buildRiderTail() {
 function rtTargets(seated, speed, t, out) {
   if (seated) {   // along the croup: each segment's end sits on the horse's topline, then over the rump and down
     const { topline: croup, T } = riderCtx; let x = -0.24, y = T + 0.1;
+    const neck = rtOtherNeck(x, y), lo = neck ? -1.2 : -0.1;   // 1.8.39-Pushmi: the other head's neck behind him
     for (let k = 0; k < 5; k++) {
       const nx = x - RT_SEG * 0.97; let top = -9;
       for (let i = 0; i < croup.length - 1; i++) { const [x0, y0] = croup[i], [x1, y1] = croup[i + 1]; if (nx <= x0 && nx >= x1) top = lerp(y0, y1, (x0 - nx) / (x0 - x1)); }
+      if (neck) for (let i = 0; i < neck.length - 1; i++) { const [x0, y0] = neck[i], [x1, y1] = neck[i + 1]; if (nx <= x0 && nx >= x1) top = Math.max(top, lerp(y0, y1, (x0 - nx) / (x0 - x1))); }
+      if (neck && nx < neck[neck.length - 1][0]) top = Math.max(top, neck[neck.length - 1][1]);
       const want = top > -9 ? top + 0.035 : y - 0.2;
-      out[k] = clamp(Math.asin(clamp((y - want) / RT_SEG, -0.6, 1)), -0.1, 1.5); x -= RT_SEG * Math.cos(out[k]); y -= RT_SEG * Math.sin(out[k]);
+      out[k] = clamp(Math.asin(clamp((y - want) / RT_SEG, -1, 1)), lo, 1.5); x -= RT_SEG * Math.cos(out[k]); y -= RT_SEG * Math.sin(out[k]);
     }
   } else {        // hanging behind him; carried out behind as he goes faster, the odd lazy swish when standing
     const w = sstep(0.3, 4, speed), lift = [0.7, 0.55, 0.45, 0.35, 0.3];
@@ -2752,6 +2808,21 @@ function rtTargets(seated, speed, t, out) {
   return out;
 }
 const _tT = [0, 0, 0, 0, 0];
+// 1.8.39-Pushmi (user, 2026-12-11: the rider's tail clipped into the second head's neck): behind the saddle the croup
+// line is the other head's neck rising up, not a rump. Its rider-facing surface (bone line pushed out 0.12 m), in the
+// croup line's frame (tack-local moved so the dock lands on the tail's start point). null = no second head.
+const _rtN = [[0, 0], [0, 0], [0, 0], [0, 0]], _rtV = new THREE.Vector3(), _rtD = new THREE.Vector3();
+function rtOtherNeck(x0, y0) {
+  if (!PM.on || !PM.built || !tack || !RT.dock) return null;
+  const Bn = PM.riderBack ? B : PM.bones; if (!Bn.neck1 || !Bn.head) return null;
+  tack.updateMatrixWorld(true); tack.worldToLocal(RT.dock.getWorldPosition(_rtD)); const ox = x0 - _rtD.x, oy = y0 - _rtD.y;
+  const ns = ['neck1', 'neck2', 'neck3', 'head'].map(n => tack.worldToLocal(Bn[n].getWorldPosition(new THREE.Vector3())));
+  const dx = ns[2].x - ns[0].x, dy = ns[2].y - ns[0].y, l = Math.hypot(dx, dy) || 1, nx = dy / l, ny = -dx / l;
+  const sg = nx * (ns[0].x - _rtD.x) + ny * (ns[0].y - _rtD.y) > 0 ? -1 : 1;   // the side that faces the rider
+  ns.forEach((p, i) => { _rtN[i][0] = p.x + sg * nx * 0.12 + ox; _rtN[i][1] = p.y + sg * ny * 0.12 + oy; });
+  for (let i = 1; i < 4; i++) if (_rtN[i][0] > _rtN[i - 1][0]) return null;   // only a neck that leans away from him
+  return _rtN;
+}
 function rtUpdate(dt, seated, speed) {
   if (!RT.mesh) return;
   const t = state.time;
@@ -2888,7 +2959,7 @@ function rfFoot(dt) {
     rfHang(S, -0.14 * mv * lx, _rA[k]);
     if (RF.qw > 0.01) _rA[k].lerp(rfQuadHand(S, k, A, lift, runK, _rX), RF.qw);
     poseArm(S, _rA[k], 1, _fH); if (handMk[k]) handMk[k].position.copy(_fH);
-    if (k === D.R) D.hR = (D.hR || new V3()).copy(_fH);
+    if (DUF && k === DUF.R) DUF.hR = (DUF.hR || new V3()).copy(_fH);   // merge fix 1.8.21: was D (undefined here)
   });
   solveRiderLegs(0, _rFeet, null);
 }
@@ -3904,12 +3975,19 @@ function pmManeMat(src) {
       .replace('#include <project_vertex>', '#include <project_vertex>\n  vPmMW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip, uPmClip2;\nuniform float uPmAnd;\nvarying vec3 vPmMW;')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  { bool o1 = dot(uPmClip.xyz, vPmMW) + uPmClip.w < 0.0, o2 = dot(uPmClip2.xyz, vPmMW) + uPmClip2.w < 0.0; if (uPmAnd > 0.5 ? (o1 || o2) : (o1 && o2)) discard; }'); };
+  { const ob3 = mm.onBeforeCompile; mm.onBeforeCompile = (sh, r) => { ob3(sh, r); pmPortalPatch(sh, PM.uB, 'vPmMW'); }; }   // 1.8.31-Pushmi: Ring's portal
   mm.customProgramCacheKey = () => (k0 ? k0.call(src) : '') + '|pmmane';
   return mm;
 }
 function pmBuild() {
   const root = new THREE.Group(); root.matrixAutoUpdate = false; scene.add(root); PM.root = root;
+  // 1.8.29-Pushmi (user, 2026-12-10: two riders at once): his rider rides ON his bones (the saddle on B.body, the bit
+  // rings and the apple's mouth on B.head), so cloning B.body copied the rider too whenever he was added before the
+  // first pushmi-pullyu. Take them off for the copy and put them back; pmTack puts them on the clone when needed.
+  const offB = [typeof tack !== 'undefined' ? tack : null, ...bitMk, FEED.mouth].filter(o => o && o.parent), offP = offB.map(o => o.parent);
+  for (const o of offB) o.parent.remove(o);
   const bRoot = B.body.clone(true); root.add(bRoot);                      // bones + the meshes on them (ears, eyes, hooves)
+  offB.forEach((o, i) => offP[i].add(o));
   bRoot.traverse(o => { if (o.isBone) PM.bones[o.name] = o; });
   PM.list = boneList.map(b => PM.bones[b.name]);
   const skel = new THREE.Skeleton(PM.list, skeleton.boneInverses);
@@ -4031,8 +4109,10 @@ const PMX_CAM_IN = 0.6, PMX_CAM_OUT = 0.9, PMX_CAM_HOLD = 0.25;   // Rear and la
 // hindquarters come back out reaching down, he lands (thump) and the ring shrinks back under the skin. The ring stays
 // square to his back (tilts with the hinge, user 2026-12-10), the back half hinges up about the waist; both bodies are cut on the ring's plane.
 const PMX_KICK = 28 * D2R, PMX_REARK = 38 * D2R;
-const PMX_ON = { grow: [0, 0.35], up: [0.05, 0.45], slide: [0.4, 1.5], fade: [1.4, 1.65], land: [1.45, 1.8], thump: 1.78 };
-const PMX_OFF = { rear: [0, 0.6], neck: [0.1, 0.7], show: [0.45, 0.75], slide: [0.75, 1.75], land: [1.75, 2.15], shrink: [1.75, 2.05], fade: [1.85, 2.1], thump: 2.13, end: 2.25 };
+// 1.8.36-Pushmi (user, 2026-12-11: the kick looked unbalanced, on his front legs too long): the ring slides faster while
+// he's up (on 1.1 -> 0.8 s, off 1.0 -> 0.6 s), and he balances it - pmxBrace
+const PMX_ON = { grow: [0, 0.35], up: [0.05, 0.45], slide: [0.4, 1.2], fade: [1.1, 1.35], land: [1.15, 1.5], thump: 1.48 };
+const PMX_OFF = { rear: [0, 0.6], neck: [0.1, 0.7], show: [0.45, 0.75], slide: [0.75, 1.35], land: [1.35, 1.75], shrink: [1.35, 1.65], fade: [1.45, 1.7], thump: 1.73, end: 1.85 };
 const PMX_WIPE = 1.1, PMX_POOF = 1.25, PMX_POOF_SWAP = 0.42, PMX_NECK_UP = 1.3;   // NECK_UP: how long the back head takes to lift its neck after the ring (user: was too sudden)
 Object.assign(AVAIL, {
   pmxOk: () => !CART.on && !PMX.style && !PMX.preparing,
@@ -4053,12 +4133,48 @@ function pmxMeasure() {   // where his hips, tail root, the back head's shoulder
   far = Math.max(far, pmxBehind(PM.bones.head.getWorldPosition(_pmxV)) + 0.7);   // the stretched-out nose (the box is the unbent model)
   PMX.offMax = far + 0.1;
 }
+// 1.8.32-Pushmi: a mesh's own copy of its material, cut by the Ring's plane like the coat - keeps the ring's new side
+// (u = PM.uB, the back head's bits) or the old side (u = PM.uA, his hind hooves and tail), flipped through the portal.
+// uPmRing switches it on (Ring only). Its shadow is cut too, through the portal toward the sun (1.8.35).
+function pmRingCutMat(o, u) {
+  const patch = (m, portal) => { const ob = m.onBeforeCompile, k0 = m.customProgramCacheKey;
+    m.onBeforeCompile = (sh, r) => { if (ob) ob.call(m, sh, r);
+      sh.uniforms.uPmClip2 = u.uPmClip2; sh.uniforms.uPmRing = u.uPmRing;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPmRW;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n  vPmRW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPmClip2;\nuniform float uPmRing;\nvarying vec3 vPmRW;')
+        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (uPmRing > 0.5) { bool o2 = dot(uPmClip2.xyz, vPmRW) + uPmClip2.w < 0.0; if (pmThru(vPmRW)) o2 = !o2; if (o2) discard; }');
+      sh.uniforms.uPmPortal = u.uPmPortal; sh.uniforms.uPmPortalN = u.uPmPortalN; sh.uniforms.uPmSun = u.uPmSun;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + (portal ? PM_PORTAL_GLSL : PM_PORTAL_SUN_GLSL)); };
+    m.customProgramCacheKey = () => (k0 ? k0.call(m) : '') + '|pmring' + (portal ? 'p' : '');
+    m.needsUpdate = true; return m; };
+  o.material = patch(o.material.clone(), true);
+  o.customDepthMaterial = patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), false);
+}
+// 1.8.39-Pushmi: things that only visit the back end (saddle + rider, basket, bit rings, apple mouth - pmTack moves them
+// there when the rider sits that end) are not the back head's own parts: never ring-cut or hidden with them
+function pmFlipWait() {   // 1.8.39-Pushmi: the skid before a moving 180 is over - flip, then off again at his old gait
+  if (PM.flipResume == null) return;
+  if (!PM.on || !PM.built) { PM.flipResume = null; setBusy(document.getElementById('tU'), false); return; }
+  if (state.turnWait === 'slow' || state.v >= 0.3 || longBusy) return;
+  const g = PM.flipResume; PM.flipResume = null; pmFlip('180'); if (g > 0) setGait(g); setBusy(document.getElementById('tU'), false);
+}
+function pmStill() { return Math.abs(state.v) < 0.05 && state.turnTo === null && state.rear < 0; }
+function pmNotClone(o) { for (let a = o; a; a = a.parent) if (a === tack || a === BASKET.g || a === FEED.mouth || bitMk.includes(a)) return true; return false; }
 function pmxExtras() {   // the back head's mane, ears, eyes: not on the cut material, so shown when the ring reaches them
   if (!PMX.extras) { PMX.extras = [];
-    PM.root.traverse(o => { if (!(o.isMesh || o.isPoints) || o === PM.body || /hoof/.test(o.parent && o.parent.name)) return;
+    PM.root.traverse(o => { if (!(o.isMesh || o.isPoints) || o === PM.body || /hoof/.test(o.parent && o.parent.name) || pmNotClone(o)) return;
       const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
       PMX.extras.push({ o, head: !o.isSkinnedMesh && o.getWorldPosition(_pmxV).distanceTo(PM.bones.head.getWorldPosition(_pmxW)) < 0.45 }); }); }   // ears, eyes: with the head; the mane: with the neck
   if (!PMX.hooves) { PMX.hooves = []; for (const n of ['hoofL', 'hoofR']) for (const k of PM.bones[n].children) if (!k.isBone) PMX.hooves.push({ o: k }); }
+  if (!PMX.cutMats) { PMX.cutMats = true;   // 1.8.32-Pushmi: their own cut materials (shared with his front ones otherwise)
+    for (const E of [...PMX.extras, ...PMX.hooves]) if (!E.o.isSkinnedMesh) pmRingCutMat(E.o, PM.uB);   // the back head's: the ring's new side
+    for (const m of [...PM.hide, ...PM.tailMeshes]) pmRingCutMat(m, PM.uA); }                              // his: the old side
+  if (PMX.ringOn) {   // 1.8.32-Pushmi (user, 2026-12-11): Ring cuts them per pixel like the coat (and through the portal), not on / off
+    for (const E of [...PMX.extras, ...PMX.hooves]) { if (E.v0 === undefined) E.v0 = E.o.visible; E.o.visible = E.v0; }
+    for (const m of PM.hide) m.visible = true; for (const m of PM.tailMeshes) m.visible = true;
+    return;
+  }
   const dH = pmxBehind(PM.bones.head.getWorldPosition(_pmxV)) + 0.05, dN = pmxBehind(PM.bones.neck2.getWorldPosition(_pmxV));
   for (const E of PMX.extras) { if (E.v0 === undefined) E.v0 = E.o.visible; E.o.visible = E.v0 && (E.o.isSkinnedMesh || PMX.off > (E.head ? dH : dN)); }   // the mane is cut by the ring itself (pmManeMat)
   for (const E of PMX.hooves) { if (E.v0 === undefined) E.v0 = E.o.visible; E.o.visible = E.v0 && PMX.off > pmxBehind(E.o.getWorldPosition(_pmxV)); }
@@ -4084,6 +4200,16 @@ function pmxHinge(k) {
   _pmxM.copy(_pmxHw).multiply(L.matrixWorld); _pmxM.premultiply(_pmxT.copy(L.parent.matrixWorld).invert());
   _pmxM.decompose(L.position, L.quaternion, _pmxSc); L.updateMatrixWorld(true);
 }
+// ease-out with a bounce: overshoots to ~1.12, settles back to 1 (Ring off's pop)
+function pmxPopOut(x) { if (x >= 1) return 1; const c = 2.4, u = x - 1; return 1 + (c + 1) * u * u * u + c * u * u; }
+// 1.8.36-Pushmi (user, 2026-12-11): balancing the kick - a kicking horse drops its head and neck low and forward as a
+// counterweight (the same terms as his pose's 'low', added after it; the back head has already copied his pose).
+function pmxBrace(w) {
+  if (w <= 0.001) return;
+  const L = 0.85 * w;
+  B.neck1.rotation.z -= 0.55 * L; B.neck2.rotation.z -= 0.3 * L; B.neck3.rotation.z -= 0.15 * L; B.head.rotation.z += 0.6 * L;
+  B.neck1.updateMatrixWorld(true);
+}
 // his hind legs while they show: stretched straight out behind (the kick; also coming back out, off), blended back to standing
 function pmxHindLegs(w, kick) {
   B.femL.scale.setScalar(1); B.femR.scale.setScalar(1); horse.updateMatrixWorld(true);
@@ -4092,7 +4218,11 @@ function pmxHindLegs(w, kick) {
     if (w > 0.001) {
       _pmxV.setFromMatrixPosition(L.bones[0].matrixWorld); horse.worldToLocal(_pmxV);   // the hip, hinged up
       if (kick) { const th = -PMX.k, ox = -0.85, oy = -0.55, c = Math.cos(th), s = Math.sin(th);
-        _pmxW.set(_pmxV.x + ox * c - oy * s, _pmxV.y + ox * s + oy * c, _pmxG.z); }
+        _pmxW.set(_pmxV.x + ox * c - oy * s, _pmxV.y + ox * s + oy * c, _pmxG.z);
+        // 1.8.30-Pushmi (user, 2026-12-10: Ring off, the hind legs turned 180 just before landing): Ring off rears further
+        // (PMX_REARK 38 deg vs the kick's 28) and that lifted this goal ABOVE the hip - solveLeg's sideways angle
+        // (atan2(dz, dy)) then jumps half a turn and the legs spin round. Keep the goal a little below the hip.
+        _pmxW.y = Math.min(_pmxW.y, _pmxV.y - 0.08); }
       else _pmxW.set(_pmxG.x, (_pmxV.y - PMX.hipY) * 0.85, _pmxG.z);   // lifted with the hip, legs nearly straight
       _pmxG.lerp(_pmxW, w);
     }
@@ -4113,13 +4243,62 @@ function pmxFrontLegs(w) {   // after the hinge: the back head's forelegs reach 
   }
   PM.list[0].parent.updateMatrixWorld(true);
 }
+const _pmxPc = new V3();
+function pmxPortal(R) {   // 1.8.31-Pushmi: the ring's portal - its centre on the cut plane, just inside the ring, shut when it fades out
+  if (!PM.uA) return;
+  for (const U of [PM.uA, PM.uB]) U.uPmRing.value = R ? 1 : 0;   // 1.8.32: the ears / eyes / hooves / tail cut (pmRingCutMat)
+  const open = R && R.visible && PMX.ringA > 0.02, n = PMX.nT;
+  for (const U of [PM.uA, PM.uB]) {
+    if (!open) { U.uPmPortal.value.w = 0; continue; }
+    const d = n.dot(PMX.p0) - PMX.off, c = _pmxPc.copy(R.position); c.addScaledVector(n, d - n.dot(c));   // (the ring is lifted clear of the grass: back onto the plane)
+    U.uPmPortal.value.set(c.x, c.y, c.z, R.scale.x * 0.965); U.uPmPortalN.value.copy(n);
+    U.uPmSun.value.subVectors(sun.position, sun.target.position).normalize();   // 1.8.35: the shadow through the portal
+  }
+}
+// Ring skins (user, 2026-12-11): Glow (the original, additive light) and Gold (a metal ring, a little thicker).
+// Chosen in Dev > Pushmi transitions, remembered on this device. One mesh: the skin swaps its geometry + material.
+const RING_SKINS = {
+  glow: { tube: 0.035, mat: () => new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), max: 0.9 },
+  gold: { tube: 0.05, mat: () => new THREE.MeshStandardMaterial({ color: 0xe0a93a, metalness: 1, roughness: 0.28, emissive: 0x3a2400, envMapIntensity: 1.6, transparent: true, opacity: 0 }), max: 1 },
+};
+PMX.ringSkin = (() => { try { const v = localStorage.getItem('horseTurnsRingSkin'); return RING_SKINS[v] ? v : 'glow'; } catch (e) { return 'glow'; } })();
+PMX.ringA = 0;
 function pmxRing() {
   if (!PMX.ring) {
-    PMX.ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 10, 64),
-      new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    PMX.ringK = {}; for (const k in RING_SKINS) PMX.ringK[k] = { g: new THREE.TorusGeometry(1, RING_SKINS[k].tube, 12, 72), m: RING_SKINS[k].mat() };
+    PMX.ring = new THREE.Mesh(PMX.ringK.glow.g, PMX.ringK.glow.m);
     PMX.ring.renderOrder = 5; PMX.ring.frustumCulled = false; PMX.ring.visible = false; scene.add(PMX.ring);
+    // 1.8.34-Pushmi (user, 2026-12-11): the Glow ring lights the ground under it - a soft additive pool, stretched along
+    // the ring's width, brighter the lower the ring is (built here, in "summoning the horse…", so replay records it)
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d'), gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
+    const pg = new THREE.PlaneGeometry(1, 1); pg.rotateX(-Math.PI / 2);
+    PMX.pool = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), color: 0xfff0c8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    PMX.pool.renderOrder = 4; PMX.pool.frustumCulled = false; PMX.pool.visible = false; scene.add(PMX.pool);
+    pmxRingSkin(PMX.ringSkin);
   }
   return PMX.ring;
+}
+function pmxRingSkin(k, save) {
+  if (!RING_SKINS[k]) k = 'glow'; PMX.ringSkin = k;
+  if (save) try { localStorage.setItem('horseTurnsRingSkin', k); } catch (e) {}
+  document.querySelectorAll('[data-ringskin]').forEach(b => b.classList.toggle('on', b.dataset.ringskin === k));
+  pmxRingLook(k);
+}
+function pmxRingLook(k) {   // what the mesh wears now (replay can show a recorded skin without changing the choice)
+  if (!PMX.ring) return; PMX.ringLook = k;
+  PMX.ring.geometry = PMX.ringK[k].g; PMX.ring.material = PMX.ringK[k].m; pmxRingFade(PMX.ringA);
+}
+function pmxRingFade(a) {   // a: 0 hidden .. 1 fully shown
+  PMX.ringA = a; const R = PMX.ring; if (!R) return;
+  const look = PMX.ringLook || 'glow'; R.material.opacity = a * RING_SKINS[look].max;
+  R.castShadow = look === 'gold' && a > 0.35;   // 1.8.34-Pushmi (user): the Gold ring casts a shadow (once it's mostly faded in)
+  const P = PMX.pool; if (!P) return;   // the Glow ring's light on the ground
+  const r = R.scale.x, bottom = R.position.y - r, f = a * THREE.MathUtils.clamp(1 - bottom / 1.6, 0, 1);
+  P.visible = look === 'glow' && R.visible && f > 0.01; if (!P.visible) return;
+  const n = PMX.nT, ang = Math.atan2(n.z, n.x);
+  P.position.set(R.position.x, 0.02, R.position.z); P.rotation.set(0, -ang, 0); P.scale.set(0.9 * r + 0.3, 1, 2.6 * r);
+  P.material.opacity = 0.55 * f;
 }
 // Poof (user, 2026-12-09, second design): the puffs start on his back at the waist and stream back along the back
 // half and up the back head's neck to its head, growing as they go; the swap happens once the stream reaches the head.
@@ -4234,20 +4413,27 @@ function pmxStart(style) {
   refreshAvail();
 }
 function pmxEnd() {
+  pmxPopFoldsOff();   // 1.8.41-Pushmi: Pop's own fold plane never outlives it
   const T = PMX_T[PMX.style]; if (T && T.end) T.end();
   PMX.cam.w = 0; PMX.style = ''; refreshAvail();
   REC.pmxEnd = true;   // 1.8.16-Recorder: the recorder keeps the frame it ended in
 }
+// 1.8.38-Pushmi (user, 2026-12-11): Ring's two looks work both ways. Out = grows at his waist, slides out while he
+// kicks (was on only); In = pops in at the far end, slides in while he rears (was off only). Which half the cut keeps on
+// which side of the ring is what flips (PMX.ringSwap: the back head beyond the ring instead of between it and the waist).
 function pmxRingStart(on) {
+  const look = PMX.ringNext || (on ? 'out' : 'in'); PMX.ringNext = null;
+  PMX.ringOut = look === 'out'; PMX.ringSwap = PMX.ringOut !== on;
   if (on) pmSet(true); else whinny();   // off: the back head rears up
-  PMX.measure = true; PMX.off = on ? 0 : 1e3; PMX.k = 0; PMX.thumped = false; PMX.ringOn = true;
+  PMX.measure = true; PMX.off = PMX.ringOut ? 0 : 1e3; PMX.k = 0; PMX.thumped = false; PMX.ringOn = true; pmxRingLook(PMX.ringSkin);
   PMX.loin0 = { p: B.loin.position.clone(), rx: B.loin.rotation.x }; pmxRing();   // measured on its first frame, once the back head is placed
 }
 function pmxRingEnd() {
+  pmxPortal(null);
   PMX.ringOn = false; PMX.k = 0; PM.rA = 0;
   if (PMX.loin0) { B.loin.position.copy(PMX.loin0.p); B.loin.rotation.x = PMX.loin0.rx; PMX.loin0 = null; }
   if (PMX.dir < 0 && PM.on) pmSet(false);
-  PMX.off = 0; if (PMX.ring) { PMX.ring.material.opacity = 0; PMX.ring.visible = false; }
+  PMX.off = 0; if (PMX.ring) { pmxRingFade(0); PMX.ring.visible = false; }
   for (const E of [...(PMX.extras || []), ...(PMX.hooves || [])]) if (E.v0 !== undefined) { E.o.visible = E.v0; E.v0 = undefined; }
   for (const m of PM.tailMeshes) m.visible = !PM.on; for (const k of PM.hide) k.visible = !PM.on;
   if (PM.on) pmPlanes(false); else pmxPlanes();
@@ -4272,8 +4458,9 @@ function pmxPlanes() {
   PM.uA.uPmAll.value = PM.uB.uPmAll.value = on ? 1 : 0;
   if (!on) { PM.uA.uPmClip2.value.set(0, 0, 0, -1); PM.uB.uPmClip2.value.set(0, 0, 0, -1); PM.uA.uPmAnd.value = PM.uB.uPmAnd.value = 0; return; }
   const n = PMX.nT, d = n.dot(PMX.p0) - PMX.off;   // the ring's plane, square to his hinged-up back: n.x = d (n points forward)
-  PM.uA.uPmClip2.value.set(-n.x, -n.y, -n.z, d); PM.uA.uPmAnd.value = 0;
-  PM.uB.uPmClip2.value.set(n.x, n.y, n.z, -d); PM.uB.uPmAnd.value = 1;
+  const sw = PMX.ringSwap ? -1 : 1;   // 1.8.38: swapped - his part on the waist side of the ring, the back head's beyond it
+  PM.uA.uPmClip2.value.set(-n.x * sw, -n.y * sw, -n.z * sw, d * sw); PM.uA.uPmAnd.value = 0;
+  PM.uB.uPmClip2.value.set(n.x * sw, n.y * sw, n.z * sw, -d * sw); PM.uB.uPmAnd.value = 1;
 }
 function pmxUpdate(dt) {
   nkUpdate(dt);   // Dev > Neck squeeze / stretch
@@ -4287,34 +4474,39 @@ function pmxUpdate(dt) {
 }
 function pmxRingUpdate(dt) {
     if (!PM.on) { PMX.dir = -1; pmxEnd(); return; }   // turned off some other way mid-way
-    const t = PMX.t, on = PMX.dir > 0, T = on ? PMX_ON : PMX_OFF, st = a => sstep(a[0], a[1], t);
+    const t = PMX.t, on = PMX.dir > 0, out = PMX.ringOut, T = out ? PMX_ON : PMX_OFF, st = a => sstep(a[0], a[1], t);   // out: the look (1.8.38), on: the direction
     PM.rA = 0; pmPlanes(false); PMX.p0.copy(PM.pW); PMX.hinge.copy(PM.pW);   // the waist, level, before anything moves this frame
     PMX.nL.set(1, 0, 0).transformDirection(horse.matrixWorld); PMX.nL.y = 0; PMX.nL.normalize(); PMX.nT.copy(PMX.nL);
     if (PMX.measure) { PMX.measure = false; pmxNeck(1, true); pmxMeasure(); if (!on) pmxNeck(-1, true); }
     // the back head's neck: on - out of the ring stretched out level, lifts slowly once the ring is past its base;
     // off - lowers level while it rears, before the ring comes
-    if (on) { if (PMX.off > PMX.sh + 0.3) PMX.up = Math.min(1, PMX.up + dt / PMX_NECK_UP);
+    if (on) { if (out ? PMX.off > PMX.sh + 0.3 : PMX.off < PMX.sh - 0.1 || t >= T.slide[1]) PMX.up = Math.min(1, PMX.up + dt / PMX_NECK_UP);   // once the ring is past its neck's base
       const u = PMX.up; PMX.nw = 1 - u * u * u * (u * (u * 6 - 15) + 10); }   // smootherstep: no jerk at either end
-    else PMX.nw = st(T.neck);
+    else PMX.nw = st(T.neck || [0, 0.35]);   // lowers level before the ring reaches it
     pmxNeck(PMX.nw);
-    const kw = on ? st(T.up) * (1 - st(T.land)) : st(T.rear) * (1 - st(T.land));   // 0..1: kicked / reared
-    PMX.k = kw * (on ? PMX_KICK : PMX_REARK);
-    PMX.off = PMX.offMax * (on ? st(T.slide) : 1 - st(T.slide));
+    const kw = out ? st(T.up) * (1 - st(T.land)) : st(T.rear) * (1 - st(T.land));   // 0..1: kicked / reared
+    PMX.k = kw * (out ? PMX_KICK : PMX_REARK);
+    PMX.off = PMX.offMax * (out ? st(T.slide) : 1 - st(T.slide));
     pmxHinge(PMX.k);
     PMX.nT.copy(PMX.nL).applyAxisAngle(_pmxA, -PMX.k);   // (user, 2026-12-10: the ring tilts to sit square to his backbone)
     PM.rA = -PMX.k / 2; pmPlanes(false);   // the waist cut mitred halfway, so the hinge stays closed
     pmxHindLegs(kw, true);   // (user, 2026-12-10: coming out of the ring too, his hind legs are stretched out behind like the kick)
     pmxFrontLegs(kw);        // the back head's forelegs folded forward along its body while it's up, so the ring passes them; they unfold to land
+    pmxBrace(kw);
     pmxExtras();
     const R = pmxRing(), k = PMX.k, r = 0.62;
-    const g = on ? 0.08 + 0.92 * st(T.grow) : 1 - 0.92 * st(T.shrink);   // grows out from under the skin / shrinks back
+    // grows out from under the skin (on) / shrinks back (end of off). 1.8.37-Pushmi (user, 2026-12-11: off, it faded in out
+    // of thin air): off, it starts tiny and pops open with a little overshoot bounce before it takes the horse in
+    const pop = out ? 1 : pmxPopOut(THREE.MathUtils.clamp((t - T.show[0]) / (T.show[1] + 0.1 - T.show[0]), 0, 1));
+    const g = out ? 0.08 + 0.92 * st(T.grow) : (0.06 + 0.94 * pop) * (1 - 0.92 * st(T.shrink));
     // square to his back: on the hinged-up line PMX.off behind the waist, 0.22 m below the waist point (high on his back)
     R.visible = true; R.position.copy(PMX.nL).multiplyScalar(-PMX.off); R.position.y = -0.22; R.position.applyAxisAngle(_pmxA, -k).add(PMX.p0);
     R.position.y = Math.max(R.position.y, 0.15 + r * g * Math.cos(k));   // never in the grass
     R.quaternion.setFromUnitVectors(_pmxZ, PMX.nT); R.scale.setScalar(r * g);
-    R.material.opacity = 0.9 * (on ? st(T.grow) : st(T.show)) * (1 - st(T.fade));
+    pmxRingFade((out ? st(T.grow) : sstep(T.show[0], T.show[0] + 0.1, t)) * (1 - st(T.fade)));   // off: shows at once, tiny (the pop does the rest)
+    pmxPortal(R);
     if (!PMX.thumped && t >= T.thump) { PMX.thumped = true; hoofSound(1); setTimeout(() => hoofSound(0.9), 70); }   // landing
-    if (on ? t >= T.land[1] + 0.05 && PMX.up >= 1 : t >= T.end) pmxEnd();   // on: waits for the neck to finish lifting
+    if ((out ? t >= T.land[1] + 0.05 : t >= T.end) && (!on || PMX.up >= 1)) pmxEnd();   // 1 -> 2: waits for the neck to finish lifting
 }
 function pmxPoofUpdate(dt) {
     if (!PMX.swapped && PMX.t >= PMX_POOF_SWAP) { PMX.swapped = true; pmSet(PMX.dir > 0); }
@@ -4482,6 +4674,17 @@ function pmxPinchLoin(sl) {   // his hindquarters slid forward by sl (m), the ba
   for (const L of legs) { if (L.front) continue;   // his hind hooves slide in with them (shuffled in, not left behind)
     _pmxG.copy(L.lock); horse.worldToLocal(_pmxG); _pmxG.y = 0; _pmxG.x += sl; solveLeg(L, _pmxG, 0, 0, 0, false); applyLeg(L); }
 }
+// 1.8.41-Pushmi (user, 2026-12-11: reuse the squeeze wrinkles for Pop): while his hindquarters slide in, before the
+// second head exists, the squeeze's skin folds bunch round his waist - on a fold plane of their own, since there's no
+// cut yet. Driven by how fast the rump slides in, through the same spring, so the folds carry on into the growing out.
+function pmxPopFolds(sl, dt) {
+  const P = PMX.pi; if (!PM.uA || dt <= 0) return;
+  const rate = (sl - (P.slPrev ?? sl)) / dt / PM_RATE * 2.5; P.slPrev = sl;
+  pmSpring(dt, rate);
+  _pmT.set(1, 0, 0).transformDirection(horse.matrixWorld); _pmA.set(P.W0 + sl * 0.5, 1.3, 0).applyMatrix4(horse.matrixWorld);
+  PM.uA.uPmFoldP.value.set(_pmT.x, _pmT.y, _pmT.z, -_pmT.dot(_pmA));
+}
+function pmxPopFoldsOff() { if (PM.uA) PM.uA.uPmFoldP.value.w = -1e6; if (PM.uB) PM.uB.uPmFoldP.value.w = -1e6; }
 function pmxPinchWaist(W, dt) {   // the waist set here, with the living-squeeze skin shading (PM.fx) from how fast it moves
   PM.Wprev = PM.W; PM.W = PM.K = W; if (dt > 0) pmSpring(dt);
 }
@@ -4491,14 +4694,15 @@ function pmxPinchUpdate(dt) {
   const shud = (t > PMX_PI.sq - 0.05 && t < PMX_PI.sq + PMX_PI.shud) ? 0.014 * Math.sin(t * Math.PI * 2 * 17) * Math.sin(Math.PI * clamp((t - PMX_PI.sq + 0.05) / (PMX_PI.shud + 0.05), 0, 1)) : 0;
   const k = pulse(sstep(0, PMX_PI.sq, t));   // 0 -> 1: squeezing in
   if (!P.swapped) {
-    if (P.on) { pmxPinchLoin(2 * PMX_PIN.waist * k + shud * 0.3);   // the waist in a little
+    if (P.on) { const sl = 2 * PMX_PIN.waist * k + shud * 0.3; pmxPinchLoin(sl);   // the waist in a little
+      pmxPopFolds(sl, dt);
       B.tail0.scale.setScalar(Math.max(0.02, 1 - (1 - PMX_PIN_OUT.tail) * k + shud * 4)); B.tail0.updateMatrixWorld(true); }   // the tail root pinches: the tail shrinks into it
     else { if (!PM.on) { pmxEnd(); return; }
       pmxPinchWaist(P.Wa + PMX_PIN.waist * k + shud * 0.15, dt);
       NK.b = P.nb0 + (PMX_PIN.neck - P.nb0) * k + shud * 2.5; nkUpdate(0);   // the neck squeezes in (and shudders)
       pmxPinchLook(sstep(0, 1, k)); sqUpdate(); }   // looking up; the bunched neck's bulge follows
     if (t >= PMX_PI.swap) {   // the swap, at the shortest
-      P.swapped = true; P.ts = t;
+      P.swapped = true; P.ts = t; pmxPopFoldsOff();
       if (P.on) { B.loin.position.copy(P.l0); B.tail0.scale.setScalar(1); pmSet(true); pmxPinchWaist(P.W0 + PMX_PIN.waist, 0); NK.b = PMX_PIN_OUT.outShort; nkUpdate(0); pmxPinchLook(1); }   // the back head, its neck short at the neck base, looking up
       else { pmSet(false); NK.b = P.nb0; pmxPinchLoin(2 * PMX_PIN.waist); B.tail0.scale.setScalar(0.03); B.tail0.updateMatrixWorld(true); }   // his rump comes back where the squeezed waist put it; the tail starts tiny
     }
@@ -4706,8 +4910,8 @@ function spRegen(seed) {
 // tests/horse-tests/pmreplay4.js runs every entry here, on and off, and fails if a replayed frame differs from live.
 const PMX_T = {
   wipe:   { name: 'Ring',          btn: 'pmxWipe',   avail: () => AVAIL.pmxWipe(),   start: pmxRingStart, update: pmxRingUpdate, end: pmxRingEnd, fallback: 'poof',
-            rec: () => PMX.ring && PMX.ring.visible ? PMX.ring.material.opacity : undefined,   // 1.8.16-Recorder (replay Phase 1): the ring's fade
-            show: d => { if (PMX.ring) PMX.ring.material.opacity = d ?? 0; } },
+            rec: () => PMX.ring && PMX.ring.visible ? { a: PMX.ringA, s: PMX.ringSkin } : undefined,   // 1.8.16-Recorder (replay Phase 1): the ring's fade; 1.8.33: + its skin
+            show: d => { if (!PMX.ring) return; pmxRingLook(d && RING_SKINS[d.s] ? d.s : PMX.ringSkin); pmxRingFade(d ? d.a : 0); } },
   rear:   { name: 'Camera',        btn: 'pmxRear',   avail: () => AVAIL.pmxOk(),     start: pmxRearStart, update: pmxRearUpdate },
   spread: { name: 'Magic',         btn: 'pmxSpread', avail: () => AVAIL.pmxSpread(), start: pmxSpStart,   update: pmxSpUpdate,   end: pmxSpEnd,   fallback: 'poof',
             rec: ex => !PMX.sp ? undefined : ex || REC.puffs ? recPts(PMX.sp.P, ex) : PMX.sp.live || PMX.spOn ? { s: PMX.sp.seed } : undefined,
@@ -4719,39 +4923,49 @@ const PMX_T = {
 };
 // The Pushmi-pullyu button uses a transition too (user, 2026-12-10): Ring by default; pressing a transition's Dev button
 // makes it the button's transition (marked on). Where it can't run it uses its fallback (Poof), then an instant swap.
-PMX.def = 'wipe';
-function pmxSetDef(s) { PMX.def = s; for (const k in PMX_T) if (PMX_T[k].btn) document.getElementById(PMX_T[k].btn).classList.toggle('on', PMX.pick === 'last' && k === s); }
+PMX.def = 'wipe'; PMX.defLook = 'out';
+function pmxSetDef(s, look) { PMX.def = s; if (look) PMX.defLook = look;
+  for (const k in PMX_T) if (PMX_T[k].btn) document.getElementById(PMX_T[k].btn).classList.toggle('on', PMX.pick === 'last' && k === s && (k !== 'wipe' || PMX.defLook === 'out'));
+  document.getElementById('pmxWipeIn').classList.toggle('on', PMX.pick === 'last' && s === 'wipe' && PMX.defLook === 'in'); }
 function pmxToggle() {   // the Pushmi-pullyu button
   if (PMX.style || PMX.preparing) return;
   const d = PMX.pick === 'odds' ? pmxOddsPick(!PM.on) : PMX.def;   // 1.8.22-Pushmi: random by the odds graphs (Dev)
+  if (d === 'wipe') PMX.ringNext = PMX.pick === 'odds' ? pmxRingPick(!PM.on) : PMX.defLook;   // 1.8.38: Ring's look
   const T = PMX_T[d], s = T.avail() || !T.fallback ? d : T.fallback;
   if (AVAIL.pmxOk()) pmxStart(s); else pmSet(!PM.on);
 }
 for (const [s, T] of Object.entries(PMX_T)) if (T.btn)
-  document.getElementById(T.btn).addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio(); pmxSetDef(s); pmxStart(s); });
-// ----- Odds (1.8.22-Pushmi, user 2026-12-10): how often the Pushmi-pullyu button picks each transition, 1 -> 2 and 2 -> 1 -----
-// Two bar graphs in Dev > Pushmi transitions. Whole percents, always 100. Drag a bar = set it, the others share the rest in
-// proportion; drag the handle between two bars = move odds between those two. Sorted most-often-left on letting go.
+  document.getElementById(T.btn).addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio();
+    if (s === 'wipe') { PMX.ringNext = 'out'; pmxSetDef(s, 'out'); } else pmxSetDef(s); pmxStart(s); });
+document.getElementById('pmxWipeIn').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; initAudio(); PMX.ringNext = 'in'; pmxSetDef('wipe', 'in'); pmxStart('wipe'); });
+// ----- Odds (1.8.22-Pushmi, user 2026-12-10; partition bars 1.8.38, 2026-12-11): how often the Pushmi-pullyu button
+// picks each transition, 1 -> 2 and 2 -> 1, plus Ring's look (Out / In) per direction. Whole percents, always 100. One
+// partition bar per direction (fixed order Ring, Pop / Squeeze, Magic, Camera): drag the line between two slices to move
+// odds between just those two; tap a slice to type an exact % (the others share the rest in proportion).
 PMX.pick = 'odds';
-const PMX_ODDS_DEF = { rear: 10, wipe: 30, pinch: 30, spread: 30 };   // Camera 10%, the rest share 90% equally (user)
-const PMX_ODDS = { on: null, off: null }, PMX_ODDS_KEY = 'horseTurnsPmxOdds';
+const PMX_ODDS_KEYS = ['wipe', 'pinch', 'spread', 'rear'];
+const PMX_ODDS_DEF = { wipe: 30, pinch: 30, spread: 30, rear: 10 };   // Camera 10%, the rest share 90% equally (user)
+const PMX_ODDS_COL = ['#f3d27a', '#9fd3ff', '#c9a6ff', '#9ee6a8'], PMX_LOOK_COL = ['#f3d27a', '#d9a441'];
+const PMX_ODDS = { on: null, off: null }, PMX_RING = { on: null, off: null }, PMX_ODDS_KEY = 'horseTurnsPmxOdds';
 const pmxOddsName = (k, on) => k === 'pinch' ? (on ? 'Pop' : 'Squeeze') : PMX_T[k].name;
-function pmxOddsSorted(o) { return Object.keys(o).sort((a, b) => o[b] - o[a] || Object.keys(PMX_ODDS_DEF).indexOf(a) - Object.keys(PMX_ODDS_DEF).indexOf(b)); }
+const pmxSum100 = (g, keys) => !!g && keys.every(k => Number.isInteger(g[k]) && g[k] >= 0) && keys.reduce((a, k) => a + g[k], 0) === 100;
 function pmxOddsLoad() {
   let j = null; try { j = JSON.parse(localStorage.getItem(PMX_ODDS_KEY)); } catch (e) {}
   for (const d of ['on', 'off']) {
-    const o = Object.assign({}, PMX_ODDS_DEF), g = j && j[d];
-    if (g && Object.keys(PMX_ODDS_DEF).every(k => Number.isInteger(g[k]) && g[k] >= 0) && Object.values(g).reduce((a, b) => a + b, 0) === 100) Object.assign(o, g);
-    PMX_ODDS[d] = { o, order: pmxOddsSorted(o) };
+    const src = pmxSum100(j && j[d], PMX_ODDS_KEYS) ? j[d] : PMX_ODDS_DEF, o = {};
+    for (const k of PMX_ODDS_KEYS) o[k] = src[k];
+    PMX_ODDS[d] = { o };
+    const r = j && j['ring_' + d]; PMX_RING[d] = { o: pmxSum100(r, ['out', 'in']) ? { out: r.out, in: r.in } : { out: 50, in: 50 } };
   }
 }
-function pmxOddsSave() { try { localStorage.setItem(PMX_ODDS_KEY, JSON.stringify({ on: PMX_ODDS.on.o, off: PMX_ODDS.off.o })); } catch (e) {} }
+function pmxOddsSave() { try { localStorage.setItem(PMX_ODDS_KEY, JSON.stringify({ on: PMX_ODDS.on.o, off: PMX_ODDS.off.o, ring_on: PMX_RING.on.o, ring_off: PMX_RING.off.o })); } catch (e) {} }
 function pmxOddsPick(on) {
   const o = PMX_ODDS[on ? 'on' : 'off'].o; let r = Math.random() * 100;
-  for (const k of Object.keys(o)) { if (o[k] <= 0) continue; r -= o[k]; if (r < 0) return k; }
+  for (const k of PMX_ODDS_KEYS) { if (o[k] <= 0) continue; r -= o[k]; if (r < 0) return k; }
   return 'rear';
 }
-function pmxOddsSet(o, k, v) {   // bar k to v%; the others share 100 - v keeping their sizes to each other (whole percents, largest remainder)
+function pmxRingPick(on) { return Math.random() * 100 < PMX_RING[on ? 'on' : 'off'].o.out ? 'out' : 'in'; }
+function pmxOddsSet(o, k, v) {   // slice k to v%; the others share 100 - v keeping their sizes to each other (whole percents, largest remainder)
   v = clamp(Math.round(v), 0, 100); const rest = Object.keys(o).filter(x => x !== k);
   const old = rest.reduce((a, x) => a + o[x], 0), left = 100 - v;
   const raw = rest.map(x => old > 0 ? o[x] * left / old : left / rest.length), fl = raw.map(Math.floor);
@@ -4759,53 +4973,64 @@ function pmxOddsSet(o, k, v) {   // bar k to v%; the others share 100 - v keepin
   raw.map((r, i) => [r - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (extra > 0) { fl[i]++; extra--; } });
   o[k] = v; rest.forEach((x, i) => { o[x] = fl[i]; });
 }
-function pmxOddsBuild(d) {
-  const el = document.getElementById(d === 'on' ? 'pmOdds12' : 'pmOdds21'), on = d === 'on', S = PMX_ODDS[d];
-  el.innerHTML = `<h4>${on ? '1 → 2 (one head to two)' : '2 → 1 (two heads to one)'}</h4><div class="bars"></div><div class="names"></div>`;
-  const bars = el.querySelector('.bars'), names = el.querySelector('.names');
+// a partition bar: S.o holds the slices (keys in order), name(k) their labels, col their colours
+function pmxPbar(el, S, keys, name, col) {
+  el.classList.add('pbar');
+  const ed = document.createElement('div'); ed.className = 'row pbarEdit'; ed.style.display = 'none'; el.after(ed);   // (.row's display beats [hidden])
   const draw = () => {
-    bars.innerHTML = ''; names.innerHTML = '';
-    S.order.forEach((k, i) => {
-      if (i) { const g = document.createElement('div'); g.className = 'gap'; g.dataset.a = S.order[i - 1]; g.dataset.b = k; g.innerHTML = '<span>⇆</span>'; bars.append(g);
-        names.append(document.createElement('em')); }
-      const b = document.createElement('div'); b.className = 'bar'; b.dataset.k = k;
-      b.innerHTML = `<b>${S.o[k]}%</b><i style="height:${S.o[k] * 0.86}px"></i>`; bars.append(b);   // 100% = 86 px (the bars area is 120 px, the label on top)
-      const n = document.createElement('span'); n.textContent = pmxOddsName(k, on); names.append(n);
-    });
+    el.innerHTML = ''; let acc = 0;
+    keys.forEach((k, i) => { const v = S.o[k], g = document.createElement('div'); g.className = 'seg' + (i === 0 ? ' first' : '') + (i === keys.length - 1 ? ' last' : '');
+      g.dataset.k = k; g.style.width = v + '%'; g.style.background = col[i];
+      g.textContent = v >= 14 ? name(k) + ' ' + v + '%' : v >= 5 ? String(v) : ''; g.title = name(k) + ' ' + v + '%'; el.append(g); });
+    keys.slice(0, -1).forEach((k, i) => { acc += S.o[k]; const h = document.createElement('div'); h.className = 'hd'; h.dataset.i = i; h.style.left = acc + '%'; el.append(h); });
   };
-  const upd = () => { for (const b of bars.querySelectorAll('.bar')) { const v = S.o[b.dataset.k]; b.firstChild.textContent = v + '%'; b.lastChild.style.height = v * 0.86 + 'px'; } };
+  const openEdit = k => {
+    ed.innerHTML = ''; ed.style.display = '';
+    const lab = document.createElement('span'); lab.textContent = name(k) + ' %';
+    const inp = document.createElement('input'); inp.type = 'number'; inp.min = 0; inp.max = 100; inp.step = 1; inp.value = S.o[k]; inp.inputMode = 'numeric';
+    const ok = document.createElement('button'); ok.className = 'pill'; ok.textContent = 'Set';
+    const no = document.createElement('button'); no.className = 'pill'; no.textContent = 'Cancel';
+    const apply = () => { const v = parseFloat(inp.value); if (isFinite(v)) { pmxOddsSet(S.o, k, v); pmxOddsSave(); draw(); } ed.style.display = 'none'; };
+    ok.addEventListener('click', apply); no.addEventListener('click', () => { ed.style.display = 'none'; });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') apply(); });
+    ed.append(lab, inp, ok, no); inp.focus(); inp.select();
+  };
   let drag = null;
-  bars.addEventListener('pointerdown', e => {
-    const g = e.target.closest('.gap'), b = e.target.closest('.bar'); if (!g && !b) return;
-    e.preventDefault(); bars.setPointerCapture(e.pointerId);
-    drag = g ? { g, x: e.clientX, a: S.o[g.dataset.a], b: S.o[g.dataset.b] } : { b };
-    (g || b).classList.add('drag'); move(e);
+  el.addEventListener('pointerdown', e => {
+    const h = e.target.closest('.hd'), g = e.target.closest('.seg');
+    if (h) { e.preventDefault(); el.setPointerCapture(e.pointerId); const i = +h.dataset.i;
+      const prev = keys.slice(0, i).reduce((a, k) => a + S.o[k], 0); drag = { i, prev, next: prev + S.o[keys[i]] + S.o[keys[i + 1]] }; h.classList.add('drag'); }
+    else if (g) drag = { tap: g.dataset.k, x: e.clientX, y: e.clientY };
   });
-  const move = e => {
+  el.addEventListener('pointermove', e => {
     if (!drag) return;
-    if (drag.g) {   // toward a bar takes from it: right = the right bar gives to the left one
-      const n = Math.round((e.clientX - drag.x) / 3), sum = drag.a + drag.b, a = clamp(drag.a + n, 0, sum);
-      S.o[drag.g.dataset.a] = a; S.o[drag.g.dataset.b] = sum - a;
-    } else {
-      const r = drag.b.getBoundingClientRect(); pmxOddsSet(S.o, drag.b.dataset.k, (r.bottom - e.clientY) / 0.86);
-    }
-    upd();
-  };
-  bars.addEventListener('pointermove', move);
-  const end = () => { if (!drag) return; drag = null; S.order = pmxOddsSorted(S.o); draw(); pmxOddsSave(); };
-  bars.addEventListener('pointerup', end); bars.addEventListener('pointercancel', end); bars.addEventListener('lostpointercapture', end);
+    if (drag.tap) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) drag = null; return; }
+    const r = el.getBoundingClientRect(), b = clamp(Math.round((e.clientX - r.left) / r.width * 100), drag.prev, drag.next);
+    S.o[keys[drag.i]] = b - drag.prev; S.o[keys[drag.i + 1]] = drag.next - b; draw();
+    const h = el.querySelector('.hd[data-i="' + drag.i + '"]'); if (h) h.classList.add('drag');
+  });
+  const end = e => { if (!drag) return; const d = drag; drag = null;
+    if (d.tap) { if (e.type === 'pointerup') openEdit(d.tap); return; }
+    draw(); pmxOddsSave(); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
   S.draw = draw; draw();
 }
-pmxOddsLoad(); pmxOddsBuild('on'); pmxOddsBuild('off');
+pmxOddsLoad();
+pmxPbar(document.getElementById('pmOdds12'), PMX_ODDS.on, PMX_ODDS_KEYS, k => pmxOddsName(k, true), PMX_ODDS_COL);
+pmxPbar(document.getElementById('pmOdds21'), PMX_ODDS.off, PMX_ODDS_KEYS, k => pmxOddsName(k, false), PMX_ODDS_COL);
+pmxPbar(document.getElementById('pmRing12'), PMX_RING.on, ['out', 'in'], k => k === 'out' ? 'Out' : 'In', PMX_LOOK_COL);
+pmxPbar(document.getElementById('pmRing21'), PMX_RING.off, ['out', 'in'], k => k === 'out' ? 'Out' : 'In', PMX_LOOK_COL);
 document.getElementById('pmOddsReset').addEventListener('click', () => {
-  for (const d of ['on', 'off']) { PMX_ODDS[d].o = Object.assign({}, PMX_ODDS_DEF); PMX_ODDS[d].order = pmxOddsSorted(PMX_ODDS[d].o); PMX_ODDS[d].draw(); }
+  for (const d of ['on', 'off']) { PMX_ODDS[d].o = Object.assign({}, PMX_ODDS_DEF); PMX_ODDS[d].draw(); PMX_RING[d].o = { out: 50, in: 50 }; PMX_RING[d].draw(); }
   pmxOddsSave();
 });
+document.querySelectorAll('[data-ringskin]').forEach(b => b.addEventListener('click', () => pmxRingSkin(b.dataset.ringskin, true)));
+pmxRingSkin(PMX.ringSkin);
 document.querySelectorAll('[data-pmpick]').forEach(b => b.addEventListener('click', () => { PMX.pick = b.dataset.pmpick;
   document.querySelectorAll('[data-pmpick]').forEach(x => x.classList.toggle('on', x === b)); pmxSetDef(PMX.def); }));
 pmxSetDef('wipe');
 { const r = document.getElementById('pmxSpn'), v = document.getElementById('pmxSpnV'); r.addEventListener('input', () => { PMX.spn = +r.value; v.value = r.value; }); }
-window.pmx = { PMX_PIN, PMX_T, NK, SQB, sqUpdate, PMX, PMX_ODDS, oddsPick: pmxOddsPick, start: pmxStart, update: pmxUpdate, toggle: pmxToggle, setDef: pmxSetDef };
+window.pmx = { PMX_PIN, PMX_T, NK, SQB, sqUpdate, PMX, PMX_ODDS, PMX_RING, oddsPick: pmxOddsPick, ringPick: pmxRingPick, start: pmxStart, update: pmxUpdate, toggle: pmxToggle, setDef: pmxSetDef };
 // ===== end of Pushmi-pullyu transitions =====
 // the waist cut in a material's shader: drop the trunk on the far side of the plane (uPmClip: xyz normal, w constant,
 // world space), keep anything that is mostly leg. u: share the uniform of another material (depth for shadows)
@@ -4963,7 +5188,8 @@ function pmSmoothProfile(at, legW) {   // top, belly, half width of his trunk ev
 // along the stretch. Nothing at rest. pmFold() = (folds, stretch, phase, -)
 const PM_FOLD_GLSL = `
 uniform float uPmFx, uPmT, uPmLegFx;
-vec3 pmSide() { vec3 a = uPmClip.xyz; return normalize(vec3(-a.z, 0.0, a.x) + 1e-4); }
+uniform vec4 uPmFoldP;   // 1.8.41-Pushmi: a fold plane of its own (w > -1e5) - Pop's squeeze on the one-headed horse, which has no cut yet
+vec3 pmSide() { vec3 a = uPmFoldP.w > -1e5 ? uPmFoldP.xyz : uPmClip.xyz; return normalize(vec3(-a.z, 0.0, a.x) + 1e-4); }
 vec4 pmFold() {
   if (vLegW > 0.5) {   // P6 (user): while a pair goes up / comes out, the ripple and stretch run along its legs instead
     if (abs(uPmLegFx) < 0.002) return vec4(0.0);
@@ -4971,7 +5197,7 @@ vec4 pmFold() {
     float irr = 0.6 + 0.4 * sin(vPmW.y * 19.0 + floor(ph / 6.2832) * 1.7);
     return vec4(clamp(uPmLegFx, 0.0, 1.5) * irr, clamp(-uPmLegFx, 0.0, 1.5), ph, 0.0);
   }
-  float d = dot(uPmClip.xyz, vPmW) + uPmClip.w;
+  float d = uPmFoldP.w > -1e5 ? abs(dot(uPmFoldP.xyz, vPmW) + uPmFoldP.w) : dot(uPmClip.xyz, vPmW) + uPmClip.w;   // own plane: folds both sides of it
   if (d > 0.42 || d < -0.05 || vLegW > 0.5 || abs(uPmFx) < 0.002) return vec4(0.0);
   float near = 1.0 - smoothstep(0.02, 0.42, max(d, 0.0)), k = near * (1.0 - 2.0 * vLegW);
   float ph = d * (40.0 + 60.0 * near) + uPmT * 7.0 + 0.6 * sin(dot(vPmW, pmSide()) * 9.0);
@@ -5000,10 +5226,20 @@ function pmSqPatch(sh, u) {
 function pmClipPatch(mat, u) {
   u ||= { uPmClip: { value: new THREE.Vector4(0, 1, 0, 1e6) }, uPmW: PM_SMOOTH.uW, uPmProf: PM_SMOOTH.uProf, uPmFx: PM_SMOOTH.uFx, uPmT: PM_SMOOTH.uT, uPmSide: { value: 0 }, uPmRound: PM_SMOOTH.uRound, uPmLegIn: { value: 0 }, uPmMeme: { value: 0 }, uPmTint: { value: 0 }, uPmLegFx: { value: 0 }, uPmShr: { value: 1 }, uPmSlide: { value: 0 },
     uPmClip2: { value: new THREE.Vector4(0, 0, 0, -1) }, uPmAnd: { value: 0 }, uPmAll: { value: 0 },
+    uPmPortal: { value: new THREE.Vector4(0, 0, 0, 0) }, uPmPortalN: { value: new V3(1, 0, 0) }, uPmRing: { value: 0 }, uPmSun: { value: new V3(0, 1, 0) },   // uPmSun: 1.8.35 - toward the sun, for the shadow through the portal   // uPmRing: 1.8.32 - Ring cuts the ears / eyes / hooves / tail too (pmRingCutMat)   // 1.8.31-Pushmi: Ring's portal (centre, radius 0 = shut; its plane's normal)
     uPmLegCut: { value: new THREE.Vector4(0, 1, 0, 0) }, uPmLegZone: { value: new THREE.Vector4(0, 0, 0, -1) }, uPmLegMode: { value: 0 },
-    uSqC: { value: new V3() }, uSqD: { value: new V3(1, 0, 0) }, uSqU: { value: new V3(0, 1, 0) }, uSqP: { value: new THREE.Vector4(0.2, 0, 0, 0.4) } };   // squeeze band (default: thin 0 = no effect)   // Spread transition: a level cut down the legs (default: no effect)   // Ring transition: a second plane (default: no effect)
+    uSqC: { value: new V3() }, uSqD: { value: new V3(1, 0, 0) }, uSqU: { value: new V3(0, 1, 0) }, uSqP: { value: new THREE.Vector4(0.2, 0, 0, 0.4) },
+    uPmWeld: { value: new THREE.Matrix4() }, uPmWZ: { value: 0 }, uPmWTop: { value: 1 }, uPmWA: { value: new THREE.Vector4(1, 0, 0, 0) }, uPmWC: { value: new V3() }, uPmWS: { value: new V3() }, uPmFoldP: { value: new THREE.Vector4(1, 0, 0, -1e6) } };   // 1.8.40-Pushmi soft waist: where this half's skin goes if it rode the other half (mesh space), zone width (0 = off)   // squeeze band (default: thin 0 = no effect)   // Spread transition: a level cut down the legs (default: no effect)   // Ring transition: a second plane (default: no effect)
   const ob = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
-  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmTk = PM_SMOOTH.TK.u; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmTint = u.uPmTint; sh.uniforms.uPmShr = u.uPmShr; sh.uniforms.uPmSlide = u.uPmSlide; sh.uniforms.uPmLegFx = u.uPmLegFx; sh.uniforms.uPmLegCol = PM_SMOOTH.uLegCol; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2; sh.uniforms.uPmClip2 = u.uPmClip2; sh.uniforms.uPmAnd = u.uPmAnd; sh.uniforms.uPmAll = u.uPmAll; sh.uniforms.uPmLegCut = u.uPmLegCut; sh.uniforms.uPmLegZone = u.uPmLegZone; sh.uniforms.uPmLegMode = u.uPmLegMode;
+  mat.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); sh.uniforms.uPmClip = u.uPmClip; sh.uniforms.uPmW = u.uPmW; sh.uniforms.uPmProf = u.uPmProf; sh.uniforms.uPmTk = PM_SMOOTH.TK.u; sh.uniforms.uPmFx = u.uPmFx; sh.uniforms.uPmRound = u.uPmRound; sh.uniforms.uPmLegIn = u.uPmLegIn; sh.uniforms.uPmMeme = u.uPmMeme; sh.uniforms.uPmTint = u.uPmTint; sh.uniforms.uPmShr = u.uPmShr; sh.uniforms.uPmSlide = u.uPmSlide; sh.uniforms.uPmLegFx = u.uPmLegFx; sh.uniforms.uPmLegCol = PM_SMOOTH.uLegCol; sh.uniforms.uPmT = u.uPmT; sh.uniforms.uPmSide = u.uPmSide; sh.uniforms.uPmCol2 = PM_SMOOTH.uCol2; sh.uniforms.uPmClip2 = u.uPmClip2; sh.uniforms.uPmAnd = u.uPmAnd; sh.uniforms.uPmAll = u.uPmAll; sh.uniforms.uPmLegCut = u.uPmLegCut; sh.uniforms.uPmLegZone = u.uPmLegZone; sh.uniforms.uPmLegMode = u.uPmLegMode; sh.uniforms.uPmWeld = u.uPmWeld; sh.uniforms.uPmWZ = u.uPmWZ; sh.uniforms.uPmWTop = u.uPmWTop; sh.uniforms.uPmWA = u.uPmWA; sh.uniforms.uPmWC = u.uPmWC; sh.uniforms.uPmWS = u.uPmWS; sh.uniforms.uPmFoldP = u.uPmFoldP;
+    // 1.8.40-Pushmi (user, 2026-12-11: a step under the belly when he rears, a crease across the back when squeezed): the
+    // soft waist. Near the cut each half's skin is pulled part way to where it would be if it rode the other half - half way
+    // at the cut, none at uPmWZ in - so the two meet at the same points and the join bends over a stretch instead of a fold.
+    // Same body shader, so squeeze / Ring / X-ray / shadows keep it. Legs (aLegW) are left alone.
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uPmWeld;\nuniform float uPmWZ, uPmWTop;\nuniform vec4 uPmWA;\nuniform vec3 uPmWC, uPmWS;\nvarying float vPmRx;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uPmWZ;\nvarying float vPmRx;');
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <project_vertex>', '#ifdef USE_SKINNING\n  vPmRx = position.x - uPmW;\n#else\n  vPmRx = 1.0;   // ears / eyes sit in their bone\'s own space: never cut this way\n#endif\n  // 1.8.42: with the soft waist on, each half is cut where the bend meets (rest x = W), not by the world plane - that sliced the bent skin ~20 cm off the meeting line and left a hole in his back when he rears (user, 2026-12-11)\n#ifdef USE_SKINNING\n  if (uPmWZ > 0.0 && uPmW < 100.0) {\n    vec3 pwP = pmProf(clamp(uPmW, -0.79, 0.8)); float pwH = smoothstep(0.0, 1.0, clamp((pwP.x - position.y) / max(pwP.x - pwP.y, 0.05), 0.0, 1.0));   // 0 on his back, 1 under the belly\n    float pwZ = uPmWZ * mix(uPmWTop, 1.0, pwH);   // 1.8.45 stiff back: a narrow zone along the topline, the full width under the belly\n    float pwW = 0.5 * (1.0 - smoothstep(0.0, pwZ, position.x - uPmW)) * (1.0 - aLegW);\n    vec3 pwT = (uPmWeld * vec4(transformed, 1.0)).xyz;\n    if (uPmWA.w > 0.0) { float pa = uPmWA.w * pwW, ca = cos(pa), sa = sin(pa); vec3 q = transformed - uPmWC;   // 1.8.45 hinge: turn part way round the join axis (keeps his thickness)\n      pwT = q * ca + cross(uPmWA.xyz, q) * sa + uPmWA.xyz * dot(uPmWA.xyz, q) * (1.0 - ca) + uPmWC + uPmWS * pwW; }\n    else pwT = mix(transformed, pwT, pwW);\n    transformed = pwT;' + (mat.isMeshDepthMaterial ? '' : '\n#ifndef FLAT_SHADED\n    if (uPmWA.w > 0.0) { float pa = uPmWA.w * pwW, ca = cos(pa), sa = sin(pa); vec3 n = objectNormal; vNormal = normalize(normalMatrix * (n * ca + cross(uPmWA.xyz, n) * sa + uPmWA.xyz * dot(uPmWA.xyz, n) * (1.0 - ca))); }\n    else vNormal = normalize(mix(vNormal, normalize(normalMatrix * (mat3(uPmWeld) * objectNormal)), pwW));\n#endif') + '\n  }\n#endif\n#include <project_vertex>');
     // the coat's hair grain comes from the rest position, which the clone mirrors about the cut, so the grain reflected
     // there. The clone's grain now carries on from his (his frame continued past the cut: x -> 2W - x, z -> -z)
     if (sh.vertexShader.includes('vRest = position;')) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  if (uPmSide > 0.5 && uPmW < 100.0) vRest = vec3(2.0 * uPmW - vRest.x, vRest.y, -vRest.z);');
@@ -5018,11 +5254,42 @@ function pmClipPatch(mat, u) {
       .replace('#include <color_fragment>', '#include <color_fragment>\n  { vec4 pf = pmFold(); diffuseColor.rgb *= (1.0 - pf.x * 0.2 * pow(0.5 + 0.5 * sin(pf.z), 3.0)) * (1.0 + 0.05 * pf.y)\n      * (1.0 - pf.y * 0.07 * smoothstep(0.55, 1.0, sin(dot(vPmW, pmSide()) * 150.0 + vPmW.y * 150.0))); }')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  { vec4 pf = pmFold(); roughnessFactor *= 1.0 - 0.35 * pf.y + 0.1 * pf.x; }')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  { vec4 pf = pmFold(); if (pf.x > 0.0) normal = normalize(normal + normalize((viewMatrix * vec4(uPmClip.xyz, 0.0)).xyz) * pf.x * 0.6 * cos(pf.z)); }')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vLegW < 0.5 || uPmAll > 0.5) { bool o1 = dot(uPmClip.xyz, vPmW) + uPmClip.w < 0.0, o2 = dot(uPmClip2.xyz, vPmW) + uPmClip2.w < 0.0;   // Ring: and = drop outside either plane, else drop outside both\n    if (uPmAnd > 0.5 ? (o1 || o2) : (o1 && o2)) discard; }\n  if (vLegW >= 0.5 && uPmLegMode > 0.5 && dot(uPmLegZone.xyz, vPmW) + uPmLegZone.w > 0.0) { bool lo = dot(uPmLegCut.xyz, vPmW) + uPmLegCut.w < 0.0;   // Spread: legs behind the waist cut level - 1 keeps below, 2 above\n    if (uPmLegMode < 1.5 ? !lo : lo) discard; }' + (mat.isMeshDepthMaterial ? '\n  if (vPmHide > 0.05) discard;   // shadow pass: leg parts up inside his body cast nothing' : '')); };
-  { const ob2 = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { ob2(sh, r); pmSqPatch(sh, u); }; }
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vLegW < 0.5 || uPmAll > 0.5) { bool o1 = uPmWZ > 0.0 && vLegW < 0.5 ? vPmRx < -0.012 : dot(uPmClip.xyz, vPmW) + uPmClip.w < 0.0, o2 = dot(uPmClip2.xyz, vPmW) + uPmClip2.w < 0.0;   // Ring: and = drop outside either plane, else drop outside both\n    if (uPmAnd > 0.5 ? (o1 || o2) : (o1 && o2)) discard; }\n  if (vLegW >= 0.5 && uPmLegMode > 0.5 && dot(uPmLegZone.xyz, vPmW) + uPmLegZone.w > 0.0) { bool lo = dot(uPmLegCut.xyz, vPmW) + uPmLegCut.w < 0.0;   // Spread: legs behind the waist cut level - 1 keeps below, 2 above\n    if (uPmLegMode < 1.5 ? !lo : lo) discard; }' + (mat.isMeshDepthMaterial ? '\n  if (vPmHide > 0.05) discard;   // shadow pass: leg parts up inside his body cast nothing' : '')); };
+  { const ob2 = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { ob2(sh, r); pmSqPatch(sh, u); pmPortalPatch(sh, u, 'vPmW', mat.isMeshDepthMaterial); }; }
   mat.customProgramCacheKey = () => (k0 ? k0.call(mat) : '') + '|pmclip';
   mat.needsUpdate = true;
   return u;
+}
+// 1.8.31-Pushmi (user, 2026-12-10): Ring as a portal. Seen THROUGH the ring (the camera on one side of the ring's
+// plane, the fragment on the other, and the line between them crossing the plane inside the ring), the ring plane's
+// test is flipped: you see the other side of the transition - from the new side, what he is about to become; from the
+// old side, where the old part is going. Per fragment in the coat / mane shaders, so it works paused (replay) and
+// playing, from any camera. Not in the shadow pass (that keeps the plain cut).
+const PM_PORTAL_GLSL = `uniform vec4 uPmPortal; uniform vec3 uPmPortalN;
+bool pmThru(vec3 p) {
+  if (uPmPortal.w <= 0.0) return false;
+  float sc = dot(uPmPortalN, cameraPosition - uPmPortal.xyz), sf = dot(uPmPortalN, p - uPmPortal.xyz);
+  if (sc * sf >= 0.0) return false;
+  vec3 x = cameraPosition + (p - cameraPosition) * (sc / (sc - sf));
+  return distance(x, uPmPortal.xyz) < uPmPortal.w;
+}
+`;
+// 1.8.35-Pushmi (user, 2026-12-11): the shadow pass asks the same of sunlight - does the ray from this point toward the
+// sun pass through the ring? Then its shadow shows the other state (the sun is a direction, so one ray, no camera)
+const PM_PORTAL_SUN_GLSL = `uniform vec4 uPmPortal; uniform vec3 uPmPortalN, uPmSun;
+bool pmThru(vec3 p) {
+  if (uPmPortal.w <= 0.0) return false;
+  float sf = dot(uPmPortalN, p - uPmPortal.xyz), sl = dot(uPmPortalN, uPmSun);
+  if (abs(sl) < 1e-4) return false;
+  float t = -sf / sl; if (t <= 0.0) return false;
+  return distance(p + uPmSun * t, uPmPortal.xyz) < uPmPortal.w;
+}
+`;
+function pmPortalPatch(sh, u, wp, sun) {   // sun: the shadow pass (toward the sun instead of the camera)
+  sh.uniforms.uPmPortal = u.uPmPortal; sh.uniforms.uPmPortalN = u.uPmPortalN; sh.uniforms.uPmSun = u.uPmSun;
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + (sun ? PM_PORTAL_SUN_GLSL : PM_PORTAL_GLSL));
+  const o2 = 'o2 = dot(uPmClip2.xyz, ' + wp + ') + uPmClip2.w < 0.0;';
+  sh.fragmentShader = sh.fragmentShader.replace(o2, o2 + ' if (pmThru(' + wp + ')) o2 = !o2;');
 }
 const pmDepth = u => { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); pmClipPatch(d, u); return d; };
 function pmRevMat() {
@@ -5067,8 +5334,8 @@ function pmFlip(why) {   // why: what changed the lead ('180', 'decide', ...) - 
   state.idle = false;
   pmCamFlip(Math.hypot(state.x - horse.position.x, state.z - horse.position.z));   // (horse.position is still the old end here)
 }
-function pmSpring(dt) {
-  const r = LONG.n > 0 || dt <= 0 ? 0 : clamp((PM.W - PM.Wprev) / dt / PM_RATE, -1.5, 1.5), K = 70, C = 2 * 0.35 * Math.sqrt(K);
+function pmSpring(dt, rate) {   // rate (1.8.41): how fast he squeezes when it isn't the waist moving (Pop's first half)
+  const r = rate !== undefined ? clamp(rate, -1.5, 1.5) : LONG.n > 0 || dt <= 0 ? 0 : clamp((PM.W - PM.Wprev) / dt / PM_RATE, -1.5, 1.5), K = 70, C = 2 * 0.35 * Math.sqrt(K);
   PM.fxV = (PM.fxV || 0) + (K * (r - (PM.fx || 0)) - C * (PM.fxV || 0)) * dt; PM.fx = (PM.fx || 0) + PM.fxV * dt;
   if (Math.abs(PM.fx) < 1e-4 && Math.abs(PM.fxV) < 1e-3) { PM.fx = 0; PM.fxV = 0; }
   PM_SMOOTH.uFx.value = PM.fx; PM_SMOOTH.uT.value = state.time;
@@ -5206,12 +5473,47 @@ function pmTack() {   // the saddle (and rider) and the bit rings go on the ride
   if (tack.parent !== E.body) E.body.add(tack);
   // 1.8.23-Pushmi (user, 2026-12-10: the reins didn't flicker with him on Let the rider decide!): the bit rings (the
   // reins' far ends) go on the head the rider faces - the clone's head is the same bone turned round, so the same local
-  // spot. The apple's mouth (FEED.mouth) stays on B.head = pmEnd('lead').head: the rider is always on the lead now, and
-  // the feeding neck IK bends his own neck bones (moving it to the clone for decide's one-frame flips would fight that)
+  // spot.
   for (const m of bitMk) if (m.parent !== E.head) E.head.add(m);
+  // 1.8.27-Pushmi (user, 2026-12-10): the rider feeds the head he faces - riding backwards (after a 180) that's the back
+  // head, so the apple's mouth goes there too, and FEED.back tells the pose / neck IK that the back head eats
+  FEED.back = E.back && !PM.decide;
+  if (FEED.mouth && FEED.mouth.parent !== E.head) E.head.add(FEED.mouth);
+  // 1.8.39-Pushmi (user, 2026-12-11: the basket didn't flicker with him on Let the rider decide!): the basket hangs
+  // behind the saddle on the rider's end - the clone's loin is the same bone turned round, so the same local spot
+  const L = E.back ? PM.bones.loin : B.loin;
+  if (BASKET.g && L && BASKET.g.parent !== L) L.add(BASKET.g);
+}
+// 1.8.39-Pushmi (user, 2026-12-11: the saddle didn't flicker with the rider): the Let the rider decide! hop now happens
+// BEFORE updateTack, so the rider, saddle, stirrups and basket are all posed on the end he's on this frame (it used to
+// flip after he was posed, so on every other frame his world-space legs / body were left on the old end and he vanished)
+function pmDecideTick() {
+  if (!PM.on || !PM.decide) return;
+  if (LONG.n > 0 || longBusy || !riderAdded || !PM.built || Math.abs(state.v) >= 0.05) { pmDecideStop(); return; }
+  PM.riderBack = !PM.riderBack; pmTack(); PM.reinsDirty = true;
 }
 function pmReinsAfter() {   // the bits are on the back head when the rider sits that end; it's posed in pmUpdate, after updateTack drew the reins
-  if (PM.reinsDirty || (PM.on && PM.riderBack)) { PM.reinsDirty = false; drawReins(); }
+  pmFeedBack();
+  // 1.8.39-Pushmi (user, 2026-12-11: on Giddy up! the reins came off his hands): pmUpdate re-poses the halves (the leading
+  // half rears, the other crouches) after updateTack drew them, so always redraw them once both halves are placed
+  if (PM.reinsDirty || PM.on) { PM.reinsDirty = false; drawReins(); }
+}
+// 1.8.27-Pushmi: whichever head eats, the other only glances round, curious (user, 2026-12-10). The clone copied his
+// pose, so add the difference to the back head's neck: riding backwards the full turn round to its right + the chew
+// (same terms as his pose); riding forwards (1.8.28) just the glance instead of the copied eating turn. Then bend the
+// eating head's neck to the meeting point (feedHeadIK - his, or PM.bones), after the copy so the clone doesn't get it.
+function pmFeedBack() {
+  if (!PM.on || !PM.built || !FEED.pose) return;
+  const P = FEED.pose, b = PM.bones, bk = FEED.back;
+  const d = (bk ? -P.ff0 : 0.45 * P.ff0) - P.fyL, df = (bk ? P.ff0 : 0) - P.ffL, dc = (bk ? P.chew0 : 0) - P.chewL;
+  if (Math.abs(d) + Math.abs(df) + Math.abs(dc) > 1e-5) {
+    b.neck1.rotation.x += 0.12 * d; b.neck1.rotation.y += 0.5 * d;
+    b.neck2.rotation.x += 0.1 * d; b.neck2.rotation.y += 0.6 * d;
+    b.neck3.rotation.y += 0.5 * d; b.neck3.rotation.z += 0.1 * df;
+    b.head.rotation.x += 0.3 * d; b.head.rotation.y += 0.45 * d; b.head.rotation.z += dc + (state.rein || 0) * 0.32 * 0.6 * df;
+    b.neck1.updateMatrixWorld(true);
+  }
+  feedHeadIK(FEED.fd, bk ? b : B);
 }
 // 1.8.24-Pushmi (user, 2026-12-10): where the rider faces when he stops flickering is the way the horse faces - if he
 // stopped on the back head's end, that head takes the lead (pmFlip: he moves to that end, the rider stays put on it).
@@ -5229,10 +5531,8 @@ function pmUpdate(dt) {
   const W0 = PM.K; PM.Wprev = PM.W;
   PM.jogE = damp(PM.jogE || 0, PM.jog, 6, dt);
   if (!PM.jog && !(LONG.n > 0 || longBusy) && Math.abs(PM.jogE) > 1e-3) { PM.K = clamp(PM.K - PM.jogE * PM_RATE * dt, PM.Wmin, PM.Wmax + PM_QLEN); PM.W = Math.min(PM.K, PM.Wmax); }   // easing out after letting go
-  if (PM.decide) {   // P5 joke (user): four legs only - six or more and he's definitely on a side
-    if (LONG.n > 0 || longBusy || !riderAdded || !PM.built || Math.abs(state.v) >= 0.05) pmDecideStop();
-    else { PM.riderBack = !PM.riderBack; pmTack(); PM.reinsDirty = true; }
-  }
+  // P5 joke (user): four legs only - six or more and he's definitely on a side. The hop itself: pmDecideTick (before updateTack)
+  if (PM.decide && (LONG.n > 0 || longBusy || !riderAdded || !PM.built || Math.abs(state.v) >= 0.05)) pmDecideStop();
   if (PM.jog) {   // right = apart. Short: the waist moves. Past the stretch end (or with sections): a section snaps in / out
     const long = LONG.n > 0 || longBusy;
     if (!long) { PM.K = clamp(PM.K - PM.jogE * (1 + 0.3 * Math.sin(state.time * 8.5) * Math.min(1, Math.abs(PM.jogE) * 3)) * PM_RATE * dt, PM.Wmin, PM.Wmax + PM_QLEN); PM.W = Math.min(PM.K, PM.Wmax); }
@@ -7531,6 +7831,9 @@ function updateHorse(dt) {
   state.dropF = clamp(state.dropF + dF, 0, 0.2); state.dropH = clamp(state.dropH + dH, 0, 0.2);
   if (oF > 0 || oH > 0) { poseTrunk(); horse.updateMatrixWorld(true); solveAllLegs(); }
   for (const u of hairU) { u.uTime.value = state.time; u.uWind.value = state.wind; u.uStrand.value = HAIR.on ? HAIR.strand : 0; u.uGust.value = HAIR.gust; }
+  xrayPmSync();
+  pmDecideTick();   // 1.8.39-Pushmi: before the rider is posed
+  pmFlipWait();
   updateTack(dt);
   if (!LONG.n) { pmUpdate(dt); pmReinsAfter(); }   // 1.8.8-Pushmi (with body sections: at the end of updateLong, after his hindquarters are placed); 1.8.23-Pushmi: reins redrawn once the back head is posed / after a lead flip
 }
@@ -7648,7 +7951,13 @@ const Q = Math.PI / 2, turnBtns = { '1': 'tL', '-1': 'tR', '2': 'tU', '3': 'tK' 
 // otherwise the nearest main direction that way).
 function turnBy(dir) {          // 1 = left 90, -1 = right 90, 2 = turn around
   if (state.rear >= 0 || state.pendingRear) return;
-  if (dir === 2 && PM.on) { pmFlip('180'); return; }   // 1.8.8-Pushmi P2 (user): 180 hands the lead to the other head
+  if (dir === 2 && PM.on) {   // 1.8.8-Pushmi P2 (user): 180 hands the lead to the other head
+    // 1.8.39-Pushmi (user, 2026-12-11): moving, he first skids to a stand (the 180's scrape, from whatever speed), then
+    // the other head takes the lead and he sets off again at the same gait the other way (pmFlipWait). Again = call it off.
+    if (PM.flipResume != null) { PM.flipResume = null; state.turnWait = false; setBusy(document.getElementById('tU'), false); return; }
+    if (state.v > 0.3 && !CART.on) { PM.flipResume = state.gait; startSlide(0); state.sliding = null; setGait(0); state.turnWait = 'slow'; setBusy(document.getElementById('tU'), true); return; }
+    pmFlip('180'); return;
+  }
   if (state.turnTo !== null && state.turnDir === dir && state.spookT < 0) { cancelTurn(); return; }   // press the lit button again to call the turn off
   if (CORNER.H) { const same = state.turnDir === dir; endCorner('cancel'); if (same) return; }   // 1.7.10-Long
   if (dir === 2 && cornerWanted()) { startCorner(false); return; }
@@ -7788,7 +8097,13 @@ document.getElementById('reliefB').addEventListener('click', e => { SKIN.relief 
 }
 document.getElementById('oddB').addEventListener('click', e => { LONG.odd = LONG.odd === 'FBB' ? 'FFB' : 'FBB'; e.currentTarget.textContent = LONG.odd.split('').join(' '); layoutLong(); });
 for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => changeLong(d));
-document.getElementById('pmDecide').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; if (PM.decide) pmDecideStop(); else { PM.decide = true; e.currentTarget.classList.add('on'); } });
+document.getElementById('pmWeld').addEventListener('click', e => { WELD.on = !WELD.on; e.currentTarget.classList.toggle('on', WELD.on); refreshAvail(); });   // 1.8.40-Pushmi soft waist
+document.getElementById('pmWeldTop').addEventListener('click', e => { WELD.top = !WELD.top; e.currentTarget.classList.toggle('on', WELD.top); });   // 1.8.45-Pushmi
+document.getElementById('pmWeldHinge').addEventListener('click', e => { WELD.hinge = !WELD.hinge; e.currentTarget.classList.toggle('on', WELD.hinge); });
+document.getElementById('pmWeldZ').addEventListener('input', e => { WELD.z = +e.target.value / 100; document.getElementById('pmWeldZV').textContent = e.target.value + ' cm'; });
+document.getElementById('pmDecide').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; if (PM.decide) pmDecideStop(); else { PM.decide = true; e.currentTarget.classList.add('on');
+  // 1.8.39-Pushmi (user, 2026-12-11): pressing it cancels the apple feeding at once (no slow give-up, arm and head snap back)
+  FEED.want = false; if (FEED.t >= 0) endFeed(); state.feedF = 0; state.chew = 0; } });
 document.getElementById('pmFirst').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.first = PM.first === 'back' ? 'front' : 'back'; e.currentTarget.textContent = 'Legs up first: ' + PM.first; e.currentTarget.classList.toggle('on', PM.first === 'front'); });
 document.getElementById('pmShort').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.short = !PM.short; e.currentTarget.classList.toggle('on', PM.short); });
 document.getElementById('pmBack').addEventListener('click', e => { if (!canUse(e.currentTarget.parentElement)) return; PM.backing = !PM.backing; e.currentTarget.classList.toggle('on', PM.backing); });
@@ -7911,6 +8226,9 @@ const wireBtn = document.getElementById('wire'), soundBtn = document.getElementB
     scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) {   // (three caches programs by material settings, not shader text: add the switch to the key)
       if (!m._shapeK) { const k0 = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => k0() + (THREE.ShaderChunk.dithering_fragment === DF ? '' : '|shape'); m._shapeK = true; }
       m.needsUpdate = true; } });
+    // 1.8.39-Pushmi (user, 2026-12-11): recompiling every shader froze the page with no toast - show one until it's compiled
+    toast.show(on ? 'Hallucinating in rainbow…' : 'Washing the rainbow off…', null);
+    nextFrame().then(() => renderer.compileAsync(scene, camera)).catch(() => {}).then(() => toast.hide());
   });
 }
 let xray = false, boneLines = null;
@@ -7931,7 +8249,25 @@ const toggleWire = async () => {
   bodyMesh.material = xray ? xrayMat : coatMat;
   if (boneLines) boneLines.visible = xray;
   applyLongMaterials();   // 1.7-Skin: the long body (skin, legs, joins) goes see-through too
+  xrayPmSync();
 };
+// 1.8.39-Pushmi (user, 2026-12-11: X-ray should work on the pushmi-pullyu, growing and shrinking too): xrayMat is a plain
+// coat, without the pushmi shader (waist cut / smoothing, squeeze, legs into the body, Ring), and the back head's body
+// (PM.mat) never changed. So while he's a pushmi-pullyu, X-ray makes his own coat and the back head's see-through in
+// place - same materials, so every pushmi bend keeps working - and shows the back head's skeleton too. Runs every frame;
+// only does anything when pushmi-pullyu or X-ray changes.
+let xrayPmK = false, boneLinesPm = null;
+function xrayPmSync() {
+  const k = !!(xray && xrayMat && PM.on && PM.built && PM.mat);
+  if (boneLinesPm) boneLinesPm.visible = k;
+  if (k === xrayPmK) return;
+  xrayPmK = k;
+  if (k && !boneLinesPm) { boneLinesPm = new THREE.SkeletonHelper(PM.root); boneLinesPm.material.toneMapped = false; scene.add(boneLinesPm); }
+  for (const m of [coatMat, PM.mat]) if (m) { m.transparent = k; m.opacity = k ? 0.3 : 1; m.depthWrite = !k; m.needsUpdate = true; }
+  bodyMesh.material = k ? coatMat : xray ? xrayMat : coatMat;
+  toast.show(k ? 'Giving both ends a skeleton…' : 'Putting the coat back…', null);
+  nextFrame().then(() => renderer.compileAsync(scene, camera)).catch(() => {}).then(() => toast.hide());
+}
 wireBtn.addEventListener('click', toggleWire);
 soundBtn.addEventListener('click', () => { soundOn = !soundOn; soundBtn.classList.toggle('on', soundOn); if (soundOn) initAudio(); });
 
@@ -8113,7 +8449,7 @@ function recList() {
 // Spread's leg cut, the waist squeeze / leg-in / neck squeeze shading and the squeeze band, on both bodies (his and the
 // back head's; the shadows and the mane share them). Kept per frame like hair / grass. Frames from before the second
 // horse was built get the values it was built with (REC.puDef: no cut, no shading).
-const REC_PU_ONE = ['uPmClip', 'uPmClip2', 'uPmAnd', 'uPmAll', 'uPmLegCut', 'uPmLegZone', 'uPmLegMode', 'uPmLegFx', 'uPmLegIn', 'uPmMeme', 'uPmTint', 'uPmShr', 'uPmSlide', 'uSqC', 'uSqD', 'uSqU', 'uSqP'];
+const REC_PU_ONE = ['uPmClip', 'uPmClip2', 'uPmPortal', 'uPmPortalN', 'uPmRing', 'uPmSun', 'uPmAnd', 'uPmAll', 'uPmLegCut', 'uPmLegZone', 'uPmLegMode', 'uPmLegFx', 'uPmLegIn', 'uPmMeme', 'uPmTint', 'uPmShr', 'uPmSlide', 'uSqC', 'uSqD', 'uSqU', 'uSqP'];
 function recPmU() {   // [uniform, ...] or [] before the second horse is built
   if (!PM.uA) return [];
   if (!REC.pmU || REC.pmU.a !== PM.uA) {
@@ -8538,7 +8874,7 @@ document.querySelectorAll('#panel .slide').forEach(row => {
 // No tick when the tap does nothing: an unavailable control, a reset already at default, a choice already picked.
 { const HAP_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   // choice pills: one of a group is on, pressing it again does nothing
-  const isChoice = b => b.matches('[data-hand],[data-corner],[data-scstop],[data-scgap],[data-scang],[data-pmcam],[data-pmpick],[data-g],[id^="camM_"],[id^="camS_"]');
+  const isChoice = b => b.matches('[data-hand],[data-corner],[data-scstop],[data-scgap],[data-scang],[data-pmcam],[data-pmpick],[data-ringskin],[data-g],[id^="camM_"],[id^="camS_"]');
   document.querySelectorAll('button').forEach(b => { if (isChoice(b)) b.classList.add('choice'); });
   const tapDoesNothing = b => b.disabled || b.classList.contains('na') || b.getAttribute('aria-disabled') === 'true' ||
     (b.classList.contains('rs') && !b.closest('.slide.changed')) || (b.classList.contains('choice') && b.classList.contains('on'));
