@@ -25,7 +25,7 @@ Watch: agents 1 and 3 both touch `brainUpdate` and the path code - name those ho
 2026-12-10 (user approved): pushmi-pullyu.html 1.8.21 (camera on 180, transition renames) + pushmi-pinch-out.html 1.8.18 (one to two from the tail root) -> main 1.8.17. Recorder and texture not merged.
 2026-12-09 (user approved): pushmi-seal.html -> pushmi-backing.html -> pushmi-pullyu.html -> main 1.8.9 (three-way each; main had not changed since the pushmi fork, so 1.8.9 = the merged pushmi page). horse-texture.html is ON HOLD (user), not merged.
 Wind (5) first, since it starts first. Then 3 -> 2 -> 1 (4's saddle bugs wait for the rewrite) (smallest first, the big path change last). After all
-of them: record the M0 golden baseline from the main page and fork `multi-horse.html`.
+of them: record the M0 golden baseline from the main page (done 2026-12-12, from 1.8.19) and fork `Rewrite.html` (user's name, 2026-12-12).
 2026-12-04: agent 2 merged first, as 1.7.11 (user's approval), ahead of 3. Agents 3 and 1: rebase your fork onto
 main 1.7.11 (base 1.7.10, three-way) before your own merge - 1.7.11 touches updateLong (skinNeighbours), the coat
 shader, buildLongShapes (now the longSteps generator) and legVariant.

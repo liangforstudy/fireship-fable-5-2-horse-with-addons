@@ -1572,3 +1572,18 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   above); showhidden1.js on this page 41.7 s - 1 FAIL that was already there (the odds editor's style.display, e233e11).
 - **Soft waist defaults** (pushmi-pullyu.html 1.8.46-Pushmi, 2026-12-11, user): width 18 cm, Stiff back on, Hinge bend
   off (Soft waist itself stays on).
+
+## M0 golden baseline for the rewrite (Rewrite.html) - DONE 2026-12-12, recorded from main 1.8.19
+- tests/horse-tests/golden-mh.js rewritten: it now runs (the old one hung growing the long sections with the page loop
+  stopped) and repeats itself exactly (0 error on every channel, two check runs in a row). Fixes: things load and grow
+  with the page loop running but no time passing (__dt = 0), then it is stepped at 60 fps; a frame the browser still had
+  queued when stepping starts is dropped; Math.random re-seeded before every stepped frame and every click.
+- 11 scenarios, each in its own fresh page: gaits, slide, rider, cart, long (+ Giddy up!), pushmi (backing / short
+  steps / 180), seal, pmx (every transition on and off), bench (Walk over himself, 12 sections), scene (Stuck between
+  halves), replay (Dev > Replay step back / forward / live). New since the 1.6 plan: slide stops, pushmi-pullyu, seal,
+  transitions, crossing scene, test scene, replay.
+- Saves hoof positions every frame (every hoof mesh: his, sections', pushmi back half), bones / state / tail springs /
+  rider / cart / sections (+ their bones) / pushmi bones + PM numbers / transition state every 5th frame, and 20 renders
+  from a fixed camera beside him (pixel diff in check). Baseline: tests/horse-tests/golden-rewrite/ (json.gz + png, 9 MB).
+- Tests: record 117 s; check vs itself 120 s, twice, all match; check vs a copy with one tail-swish timer changed
+  0.1 s fails as it should (bones / clump).

@@ -62,12 +62,9 @@ Everything about the horse exists once for the whole page:
   "Ragdoll for every animal" > "What the rewrite must leave room for", under Roadmap (user's ideas).
 
 ### Steps (each one ends with the page looking and moving exactly the same unless it says otherwise)
-- M0 Golden baseline (before touching code) - recorder written (tests/horse-tests/golden-mh.js), not yet run
-  successfully (README says why it hung and how to fix it); baseline recorded from the main page after the remaining
-  bug fixes (1.7.2 or later; the script still names the json golden-mh-1.6.json - rename it to that version): stand, walk, trot, canter, gallop,
-  turns, skid, rear, rider on / off / mount, cart, long horse n=3 Brain gait - saving bone positions and hoof
-  positions every frame at a fixed 60 fps, plus a few renders. New test tests/horse-tests/golden-mh.js compares
-  against it (numbers within 1e-5, renders pixel diff ~0).
+- M0 Golden baseline: DONE 2026-12-12 (docs/horse-done.md) - baseline recorded from main 1.8.19 in
+  tests/horse-tests/golden-rewrite/, `node golden-mh.js check ../../Rewrite.html` compares (README). If main gets more
+  merges before M1 starts, re-record it from the newest main first (and add a scenario for anything new).
 - M1 Wrap (pure refactor): move every "Body" and "Motion" global into `ANIMALS[0]`, pass `A` through the
   functions. No new features. Golden must match. This is the big step (touches most of the file).
 - M2 Types T0: `TYPES.horse`, `defineAnatomy(type)`, coat painter, KEYS from the type. Golden must match.
@@ -117,7 +114,7 @@ Everything about the horse exists once for the whole page:
   record the patch as the baseline. Goes with foot planting and the bendy spine, after M3 (sections on `A`).
 
 ### Working rules for the rewrite
-- Fork: multi-horse.html from the main page as it is after the bug fixes (1.7.2 today), label e.g. "1.7.2-MH".
+- Fork: Rewrite.html (user, 2026-12-12) from the main page the golden baseline was recorded from (1.8.19), label e.g. "1.8.19-Rewrite".
   Merged into the main page after M3, then again after M5 (user's answer 2); the user picks the version numbers.
 - Code freeze on the other forks while M1-M3 run (docs are fine): M1 renames hundreds of lines, so any feature
   added elsewhere meanwhile would have to be redone by hand.

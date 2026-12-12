@@ -121,19 +121,34 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   sections for the reference (no replay): 1.7.2 matches it at every gait. `node gaitstop2.js ../../horse-main.html
   gs.html 3 1 4` (sections, first step 0 front / 1 behind, gait 2-4). ~1 min per case; 3 cases in parallel ~2 min.
 
-## Multi-horse rewrite golden test (M0)
-- golden-mh.js - steps the page at a fixed 60 fps with a seeded Math.random through a scripted run (gaits, turns,
-  skid, rear, rider trot / gallop / get off / walk back / get on, cart, long horse 3 sections Brain gait) and records
-  every bone, the tail springs, horse state, rider, cart and long sections every 5th frame.
-  `node golden-mh.js record ../../horse-main.html` writes golden-mh-1.6.json (rename to the page's version);
-  `node golden-mh.js check ../../multi-horse.html` compares (env TOL, default 2e-4). Needs the live-page server setup
-  above (/tmp/t on :8765, the server must stay running for the whole run).
-  STATUS: written, NOT yet run successfully. Likely cause (found while building stopstart1.js, 2026-12-03): it stops
-  the page's frame loop (__manual) before the long horse sections are grown, and growing them (#lp1 / changeLong)
-  then never finishes - restart the loop while building (`__manual = false; requestAnimationFrame(__frame)`, as
-  stopstart1.js does), or grow the sections before stopping it. Also run one scenario per browser: switching
-  between manual and live frames in one page made runs crawl. Keep the server running for the whole run (it gets
-  stopped a few minutes after a session goes idle). Then record the baseline from the current main page (1.7.1).
+## Multi-horse rewrite golden test (M0) - for Rewrite.html
+- golden-mh.js - records how the main page moves so each rewrite step (M1-M3) can prove it moves exactly the same.
+  `node golden-mh.js record ../../horse-main.html` writes the baseline into the folder `golden-rewrite/`;
+  `node golden-mh.js check ../../Rewrite.html` compares; `node golden-mh.js list` names the scenarios; add a comma list
+  (`... check ../../Rewrite.html gaits,rider`) to run only some. Needs the /tmp/t server on :8765 (Setup above).
+  ~2 min for all 11, two at a time (env JOBS).
+- Baseline in the repo: main **1.8.19** (recorded 2026-12-12). `golden-rewrite/<scenario>.json.gz` + a few
+  `<scenario>--<moment>.png` renders. Re-record only on purpose (a deliberate change of motion), and say so in the commit.
+- Scenarios (each in its own fresh page): gaits (walk-gallop, gallop turn, skid 180, stop, standing turn, Giddy up!,
+  spook) · slide (sliding stops, gallop -> trot) · rider (rising trot, gallop, get off, walk back, get on) · cart ·
+  long (3 sections, Brain gait, turn, stop, Giddy up!) · pushmi (backing steps, short steps, trot, 180 hands the lead
+  over) · seal (legless galumph) · pmx (every Dev > Pushmi transition button, on and off) · bench (Walk over himself,
+  12 sections, coming down) · scene (Stuck between halves) · replay (Dev > Replay: step back, step forward, back to live).
+- What it saves: every frame every hoof's world position (all hoof meshes in the scene); every 5th frame every bone of
+  his body, his state, the tail springs, rider, cart, every section's group + bones, the pushmi-pullyu's bones and PM
+  numbers, the transition state; renders from a fixed camera beside him. Check: numbers within 2e-4 (env TOL), renders
+  mean diff <= 0.35/255 and <= 0.2% pixels off by > 40 (env PIX). A failing render saves this run's picture in /tmp.
+- How it stays repeatable (it matches itself exactly, 0 error, run after run): the page's own loop runs with no time
+  passing (__dt = 0) while things load and grow (rider, sections, pushmi parts, test scenes), then it is stopped and
+  stepped at 60 fps with rendering stubbed; a frame the browser still had queued is dropped; Math.random is re-seeded
+  before every stepped frame and every click, so timers, async builds and events can't shift the numbers.
+- For the rewrite: the script reads `window.horse.ANIMALS[0]` when it exists (else today's globals), and needs the
+  page to keep `window.horse` (setGait, rearUp, spook, turnBy, pmSet, riderRoot, rfToggle, RF, toggleCart, CART,
+  LONG, PM, BENCH, benchStart, sceneGo, SCENE, REC, recGo, refreshAvail, canUse) and the button ids it clicks
+  (tL tR tU tack lp1 pmShort pmxWipe pmxRear pmxSpread pmxPinch). Within one frame the rewrite must draw random
+  numbers in the same order as today, or tail swishes / idles will differ.
+- Known: the rider's walk-off timers after getting off (RF.timers) run on wall-clock setTimeout; the rider scenario
+  has matched every run so far, but if it ever flickers, that's why.
 
 ## Long horse and grass
 - corner1.js  - long-horse-test.html, Cornered by his own body (1.7.11-Long): 180 / Spook / 180 from a walk / ring
