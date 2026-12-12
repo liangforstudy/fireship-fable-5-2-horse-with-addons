@@ -750,9 +750,19 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
        his nose, both heads unfold out of the ground, the neck and trunk rise out of the soil, the legs push out, he
        stands up and shakes the dirt off (dust puffs). Built on the same stages, with the ground as a cut plane
        (everything under it hidden) instead of the jog.
-     - **Grow back, way 3 - corn plant (third; user, 2026-12-12: the 2nd non-canonical variant).** The seed grows into a corn plant (stalk, leaves, tassel); the cob
-       is him: the husk peels back to show the horse folded inside, the cob drops and he unfolds. Details to plan
-       with the user when we get there.
+     - **Grow back, way 3 - corn plant (third; user, 2026-12-12: the 2nd non-canonical variant).** This is how the
+       seed makes more of itself (user): the seed grows into a corn plant (stalk, leaves, tassel), and every kernel on
+       the cob is another horse seed. Ripe kernels drop off, roll like the seed does (roll-away plan below) and each
+       grows into its own horse - one seed, a whole herd. Needs the multi-horse rewrite (more than one animal at once),
+       so it comes after it; a cap on how many grow at once (phone budget), the rest stay seeds in the grass.
+       - The look must say "this is a horse corn that makes more horses" (user). Plan: the kernels are horse coat
+         colours instead of yellow - bay, chestnut, black, grey, palomino, dun, roan, pinto (two-tone kernels) - mixed
+         along the cob like glass-gem / Indian corn, glossy like the hardened seed; some kernels carry a tiny white
+         star or blaze; each kernel's colour is the coat of the horse it grows into (with horse types later: the type
+         too). The silks are horse hair (mane-coloured, they sway like a mane); the tassel looks like a little tail;
+         the husk has a faint coat sheen.
+       - Corn grows from a planted seed (the rider plants it after the rewrite; until then a Dev button). Which seeds
+         grow corn instead of a horse: picked by the Grow back picker / odds.
      - **Picker:** Dev > Seal: Grow back = Reverse / Sprout / Corn (+ odds later, like the transitions); stage readout
        (S1-S4, PM.shrink); jump-to buttons per stage for testing.
      - **Rules:** rider and saddle already come off past waist 0.15; Giddy up!, 180, Spook, cart and sections are
@@ -775,8 +785,8 @@ agent 1 built it so the pushmi-pullyu can reuse it). At the waist the halves mee
          so a lost seed turns up later as a horse coming out of the grass.
        - Dev > Seal: Nudge (kick it a random way), Lose it (rolls into the grass out of view), Find (camera back).
        - Not on body sections / cart scenes; no holes in the ground yet, so it can never fall out of the world.
-     - **Open for the user:** which grow-back way is the canonical one (corn is the 2nd non-canonical variant); corn
-       plant details; the roll-away plan above.
+     - **Open for the user:** which grow-back way is the canonical one (corn is the 2nd non-canonical variant); the
+       horse-corn kernel colours; the roll-away plan above.
 - **After the rewrite:** separation at the split; types per end (T9); multi-headed ends (below).
 7. **P7 - Transitions: how he turns into a pushmi-pullyu and back (user, 2026-12-09).**
    **Design rule (user, 2026-12-10): only Merge is canonical - the one with a second horse (user's words: "the 2nd
