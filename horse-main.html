@@ -151,6 +151,7 @@
   button.small { min-height: 22px; min-width: 22px; height: 22px; padding: 0 6px; font-size: 13px; line-height: 1; }   /* small helper buttons: 22 px (user, 2026-12-07; AGENTS.md 6) */
   .slide .rs { grid-column: 3; grid-row: 1; border-radius: 999px; opacity: .3; }
   .slide input { grid-column: 1 / -1; grid-row: 2; margin: 2px 0 0; }
+  .slide .jog { grid-column: 1 / -1; grid-row: 2; margin-top: 4px; }   /* 1.8.27: the closer / apart knob as a slider row, its ↺ (Reset) top right */
   .slide.changed .rs { opacity: 1; background: rgba(255,255,255,.14); }
   /* iPhone haptic trick (from Mixmo): an invisible native switch over each button; the finger taps it and iOS ticks */
   .hapOv { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; z-index: 2; cursor: inherit; }
@@ -321,7 +322,7 @@ document.addEventListener('pointerdown', e => {
     <p class="hint" data-why="pmNoCart">Not with the cart hitched (for now).</p>
     <p class="hint" data-why="pmLieOk">Pushmi-pullyu: wait until he's lying or sitting still - not while he gets down / up, or while he's on his back (Roll, Apple basket, High five).</p>
     <p class="hint" data-why="pmStillOk">Pushmi-pullyu: stand still first - he can't grow a second head on the move (Dev > Pushmi transitions can).</p>
-    <div class="row" data-when="pmOn"><div id="pmJog" class="jog" role="slider" aria-label="Squeeze or stretch" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="jogEnd">◀ closer</span><i></i><span class="jogEnd">apart ▶</span></div></div>
+    <div class="slide" id="pmJogRow" data-when="pmOn"><label for="pmJog">Length</label><button id="pmJogReset" type="button" class="rs small" aria-label="Reset his length" title="Reset his length">↺</button><div id="pmJog" class="jog" role="slider" aria-label="Squeeze or stretch" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="jogEnd">◀ closer</span><i></i><span class="jogEnd">apart ▶</span></div></div>
     <div class="row" data-when="pmOn"><button id="pmBack" class="pill on">Backing steps</button><button id="pmShort" class="pill" data-when="pmBack">Short steps</button></div>
     <p class="hint" data-when="pmOn">Backing steps (on): the back half steps like a horse backing up - low, fairly straight legs, toe down first, rolling back over the heel, diagonal pairs at walk and trot. Off: the old steps (the front legs' forward step played backwards), to compare. Short steps (off by default): shorter, quicker backing steps on their own beat; at canter and gallop a quick braced scramble (a horse can't canter backwards) - the planted hooves get dragged a little when he goes faster than it can step.</p>
     <div class="row" data-when="pmOn"><button id="pmWeld" class="pill on">Soft waist</button><button id="pmWeldTop" class="pill on" data-when="pmWeldOn">Stiff back</button><button id="pmWeldHinge" class="pill" data-when="pmWeldOn">Hinge bend</button></div>
@@ -513,7 +514,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.26</div>
+  <div id="ver">Version 1.8.27</div>
 </div>
 
 <script type="module">
@@ -6287,6 +6288,15 @@ function pmUpdate(dt) {
       else if (PM.acc <= -1) { PM.acc = 0; if (LONG.n <= 1 && !longBusy) PM.W = PM.Wmin; changeLong(-1); }
     } else PM.acc = 0;
   } else PM.acc = 0;
+  // Reset (1.8.27, user 2026-12-13): back to his starting length - any body sections snap out one by one, then the
+  // waist eases home to 0 (the living squeeze's folds / stretch play on the way, as when you let go of the knob)
+  if (PM.reset) {
+    if (PM.jog || PMX.style || IDLE.id) PM.reset = false;
+    else if (LONG.n > 0 || longBusy) { if (!longBusy) { if (LONG.n <= 1) PM.W = PM.Wmin; changeLong(-1); } }
+    else { const d = -PM.K, st = Math.max(0.25 * PM_RATE * dt, Math.abs(d) * Math.min(1, 4 * dt));
+      PM.K = Math.abs(d) <= st ? 0 : PM.K + Math.sign(d) * st; PM.W = Math.min(PM.K, PM.Wmax); if (PM.K === 0) PM.reset = false; }
+  }
+  { const ch = LONG.n > 0 || longBusy || Math.abs(PM.K) > 1e-4; if (ch !== PM.lenCh) { PM.lenCh = ch; document.getElementById('pmJogRow').classList.toggle('changed', ch); } }   // the ↺ lights up
   // P6 step 1 (user, 2026-12-09): squeeze on past the old closest point (Wsq) - the start of shrinking him to a seed.
   // PM.shrink = the one "how much is gone" value for all of P6 (0 = whole, 1 = seed); step 1 is its first 0.2.
   // P6 step 2 (user, 2026-12-09): past the waist limit the knob (PM.K) keeps going: PM.Q 0..1 = legs up into the body (shrink 0.2-0.4)
@@ -9076,6 +9086,7 @@ const PM_WIDE = 0.11, PM_NARROW = 0.08;   // back pair out / his front hooves in
 const SHORT_K = 0.6, SHORT_MAX = 0.85, SHORT_TMIN = 0.32;   // Short steps: step length share, longest step (m), quickest stride (s)    // squeezed short: the back pair's hooves this much further out than his (m)  // P4: how far both halves sink while one rears (m)
 const PM_RATE = 0.35;   // waist movement at full push, m/s
 const PM_SNAP = 2.5;    // body sections a second at full push
+document.getElementById('pmJogReset').addEventListener('click', () => { if (PM.on && !PMX.style && !IDLE.id && document.getElementById('pmJogRow').classList.contains('changed')) { PM.reset = true; PM.jogE = 0; } });   // 1.8.27: Reset his length (lit once he's not at his starting length, like the sliders' ↺)
 { const j = document.getElementById('pmJog'), knob = j.querySelector('i'); let id = -1;
   const set = e => { const r = j.getBoundingClientRect(), half = (r.width - 56) / 2;
     const x = clamp(e.clientX - (r.left + r.width / 2), -half, half); PM.jog = half > 0 ? x / half : 0;

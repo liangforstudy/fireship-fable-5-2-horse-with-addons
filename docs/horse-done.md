@@ -1670,3 +1670,11 @@ both). Main changed no Snack code since 1.8.21. Tests on the merged page: duffre
 
 ## Main 1.8.26: merge duffle-bag.html 1.8.25-Duffle (2026-12-13, user approved)
 Snack replay (REC_X, recDufBusy, the recorder's who-holds-what tracking), bag throat and smooth pill slot. Main unchanged since the fork's rebase onto 1.8.25, so main = the fork apart from title / version. Tests: as the rebase (duffreplay1.js, anim4.js pass; pmreplay4.js 4 picture fails as before).
+
+## Main 1.8.27: Length ↺ reset on the closer / apart knob (2026-12-13, user asked for it directly on main)
+The pushmi-pullyu's closer / apart knob is now a slider row ("Length") with a ↺ on top, right, like the other sliders:
+faded at his starting length, lit once he's squeezed / stretched or has body sections. Tap: any sections snap out one
+by one, then the waist eases home to 0 (PM.reset in pmUpdate; the living squeeze's folds play on the way). Grabbing
+the knob, a transition or an idle cancels it. Checked headless: W -0.30 -> 0, 5 sections -> 0, ↺ lit / unlit; screenshot.
+Forks with the knob pick this up on their next rebase.
+

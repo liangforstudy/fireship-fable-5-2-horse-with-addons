@@ -7,7 +7,7 @@ Detail lives elsewhere - plans: [horse-roadmap.md](horse-roadmap.md); done work 
 Last updated: 2026-12-13.
 
 ## Main page
-`horse-main.html` **Version 1.8.26** (2026-12-13: duffle bag Snack replay + bag throat as 1.8.26, bug fixes on main as 1.8.24, pushmi-pullyu 1.8.47 soft waist slit fix as 1.8.25; 2026-12-12: pushmi-pullyu 1.8.46 as 1.8.20, duffle bag as 1.8.21, short kick
+`horse-main.html` **Version 1.8.27** (2026-12-13: Length ↺ reset on the closer / apart knob as 1.8.27, duffle bag Snack replay + bag throat as 1.8.26, bug fixes on main as 1.8.24, pushmi-pullyu 1.8.47 soft waist slit fix as 1.8.25; 2026-12-12: pushmi-pullyu 1.8.46 as 1.8.20, duffle bag as 1.8.21, short kick
 as 1.8.22, animations (idles) as 1.8.23). Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html
 
 ## Forks with unmerged work
