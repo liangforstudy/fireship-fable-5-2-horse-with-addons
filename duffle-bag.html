@@ -3138,7 +3138,7 @@ function dufClothStep(dt) {
   for (const S of D.cl) {
     const { p, q, R, C, s } = S;
     for (let i = 0; i <= NR; i++) for (let j = 0; j <= NC; j++) {     // integrate
-      const k = (i * (NC + 1) + j) * 3, vx = (p[k] - q[k]) * 0.95, vy = (p[k + 1] - q[k + 1]) * 0.95, vz = (p[k + 2] - q[k + 2]) * 0.95;
+      const k = (i * (NC + 1) + j) * 3, dmp = 0.95 * (1 - 0.85 * D.lift), vx = (p[k] - q[k]) * dmp, vy = (p[k + 1] - q[k + 1]) * dmp, vz = (p[k + 2] - q[k + 2]) * dmp;   // lifting the lips together: no swinging
       q[k] = p[k]; q[k + 1] = p[k + 1]; q[k + 2] = p[k + 2];
       p[k] += vx; p[k + 1] += vy + G * h2 * open[i]; p[k + 2] += vz;
     }
@@ -3155,7 +3155,7 @@ function dufClothStep(dt) {
           const pin = (j === NC || i === 0 || i === NR) ? 1 : 1 - open[i];      // attached edge, zip ends, rows still zipped
           // target: the drooped shape (or back to closed while he lifts the lips together)
           const dy = R[k + 1] - hy, dz = R[k + 2] - hz, tx = R[k], ty = hy + dy * c - dz * sn, tz = hz + dy * sn + dz * c;
-          const w = Math.max(pin, 0.05 + 0.25 * D.lift);
+          const w = Math.max(pin, 0.05 + 0.06 * D.lift);   // gentle: a hard pull every iteration made it shake
           p[k] += (tx - p[k]) * w; p[k + 1] += (ty - p[k + 1]) * w; p[k + 2] += (tz - p[k + 2]) * w;
         }
       }
@@ -3166,7 +3166,7 @@ function dufClothStep(dt) {
         }
       }
     }
-    for (let i = 1; i < NR; i++) { if (open[i] < 0.01) continue; const w = D.rows[i].w;   // outside the opening it lies on him, not in him
+    for (let i = 1; i < NR; i++) { if (open[i] < 0.01 || D.lift > 0.3) continue; const w = D.rows[i].w;   // outside the opening it lies on him, not in him (not while he lifts the lips: it fought the pull and shook)
       for (let j = 0; j < NC; j++) {
         const k = (i * (NC + 1) + j) * 3;
         if (s * p[k + 2] < -0.004) p[k + 2] = -0.004 * s;                    // not over to the other side
@@ -3702,9 +3702,9 @@ function dufOverRim(k, W) {
   const h = toRest(hp.clone()), t = toRest(W.clone());
   const inside = q => q.x < D.X0 - 0.03 && q.x > D.X1 + 0.03 && Math.abs(q.z) < dufW(2 * (D.X0 - q.x) / (D.X0 - D.X1) - 1) * 0.85;
   const rim = x => dufSurfRow(clamp(x, D.X1, D.X0));
-  const tIn = inside(t) && t.y < rim(t.x) + 0.02, hIn = inside(h);
+  const tIn = inside(t) && t.y < rim(t.x) - 0.05, hIn = inside(h);   // only for real reaches down into the bag (a target right at the seam flipped in and out: the hand shook while zipping)
   if (tIn && !hIn) { t.set(t.x, rim(t.x) + 0.14, clamp(t.z, -0.03, 0.03)); }                 // over the top first
-  else if (!tIn && hIn && h.y < rim(h.x) + 0.06) { t.set(h.x, rim(h.x) + 0.16, h.z); }       // up out of the bag first
+  else if (!tIn && hIn && h.y < rim(h.x) - 0.06 && !(inside(t) && t.y > rim(t.x) - 0.05 && t.y < rim(t.x) + 0.1)) { t.set(h.x, rim(h.x) + 0.16, h.z); }       // up out of the bag first
   else return W;
   return dufBodyW(t.x, t.y, t.z, W);
 }

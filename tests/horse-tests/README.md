@@ -278,3 +278,4 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
   down, chest up), Lie down (kneeling: front knees on the grass; hind legs beside the belly, tail on the grass), Roll (on his back, tail on the grass, then up); horse vs pushmi buttons; a rider blocks them. ~7 min.
 - anim4.js - Dev > Replay with the idles: Groom (only the neck moves) is recorded, scrubbing back shows it, back to live;
   Apple basket's crunch is recorded and a recorded frame shows the apple in a mouth. ~4 min.
+- duffle2.js - no shaking while he unzips / zips: the rider's wrists' motion reversals per frame (< 3%, no jump > 2 cm). ~4 min.
