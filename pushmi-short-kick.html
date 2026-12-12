@@ -488,7 +488,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.38-ShortKick (= pushmi-pullyu.html 1.8.38 + Ring kicks only over the legs)</div>
+  <div id="ver">Version 1.8.39-ShortKick (= pushmi-pullyu.html 1.8.38 + Ring kicks only over the legs + Ring out holds the kick a moment past his legs)</div>
 </div>
 
 <script type="module">
@@ -3248,7 +3248,10 @@ const PMX_KICK = 28 * D2R, PMX_REARK = 38 * D2R;
 // rest (the back head's neck, his tail) while he stands. The kick follows where the ring is (pmxKickAt), not the clock:
 // Out: up as it starts, lands once the ring is past his hind legs; In: rears as the ring nears them, lands at the end.
 const PMX_ON = { grow: [0, 0.3], up: [0.05, 0.3], slide: [0.25, 1.15], fade: [1.05, 1.3], land: [1.0, 1.3] };
-const PMX_KICK_LAND = 0.6, PMX_KICK_RISE = 0.7;   // m of ring travel to land (Out) / to rise (In)
+const PMX_KICK_RISE = 0.7;   // m of ring travel to rise (In)
+// 1.8.39-ShortKick (user, 2026-12-12: Ring out, both ways, he dropped his legs the moment the ring passed them): Out
+// holds the kick a moment once the ring is past his hind legs, then lands more slowly (seconds, from when it passed)
+const PMX_KICK_HOLD = 0.25, PMX_KICK_LAND = 0.3;
 const PMX_OFF = { neck: [0.05, 0.45], show: [0.05, 0.35], slide: [0.35, 1.25], land: [1.25, 1.6], shrink: [1.25, 1.5], fade: [1.3, 1.55], end: 1.7 };
 const PMX_WIPE = 1.1, PMX_POOF = 1.25, PMX_POOF_SWAP = 0.42, PMX_NECK_UP = 1.3;   // NECK_UP: how long the back head takes to lift its neck after the ring (user: was too sudden)
 Object.assign(AVAIL, {
@@ -3551,7 +3554,7 @@ function pmxRingStart(on) {
   const look = PMX.ringNext || (on ? 'out' : 'in'); PMX.ringNext = null;
   PMX.ringOut = look === 'out'; PMX.ringSwap = PMX.ringOut !== on;
   if (on) pmSet(true); else whinny();   // off: the back head rears up
-  PMX.measure = true; PMX.off = PMX.ringOut ? 0 : 1e3; PMX.k = 0; PMX.thumped = false; PMX.wasUp = false; PMX.ringOn = true; pmxRingLook(PMX.ringSkin);
+  PMX.measure = true; PMX.off = PMX.ringOut ? 0 : 1e3; PMX.k = 0; PMX.thumped = false; PMX.wasUp = false; PMX.legT = -1; PMX.ringOn = true; pmxRingLook(PMX.ringSkin);
   PMX.loin0 = { p: B.loin.position.clone(), rx: B.loin.rotation.x }; pmxRing();   // measured on its first frame, once the back head is placed
 }
 function pmxRingEnd() {
@@ -3614,7 +3617,9 @@ function pmxRingUpdate(dt) {
     const sl = st(T.slide);
     PMX.off = PMX.offMax * (out ? sl : 1 - sl);
     const legEnd = PMX.hip + 0.3;   // just past his hind legs: nothing beyond here touches the ground
-    const kw = out ? st(T.up) * (1 - sstep(legEnd, legEnd + PMX_KICK_LAND, PMX.off))
+    if (out && PMX.legT < 0 && PMX.off > legEnd) PMX.legT = t;   // when the ring got past his hind legs
+    const landAt = PMX.legT < 0 ? 1e9 : PMX.legT + PMX_KICK_HOLD;
+    const kw = out ? st(T.up) * (1 - sstep(landAt, landAt + PMX_KICK_LAND, t))
                    : sstep(legEnd + PMX_KICK_RISE, legEnd, PMX.off) * (1 - st(T.land));   // 0..1: kicked / reared
     PMX.k = kw * (out ? PMX_KICK : PMX_REARK);
     if (kw > 0.5) PMX.wasUp = true;
@@ -3638,7 +3643,7 @@ function pmxRingUpdate(dt) {
     pmxRingFade((out ? st(T.grow) : sstep(T.show[0], T.show[0] + 0.1, t)) * (1 - st(T.fade)));   // off: shows at once, tiny (the pop does the rest)
     pmxPortal(R);
 
-    if ((out ? t >= T.land[1] + 0.05 : t >= T.end) && (!on || PMX.up >= 1)) pmxEnd();   // 1 -> 2: waits for the neck to finish lifting
+    if ((out ? t >= Math.max(T.land[1], landAt + PMX_KICK_LAND) + 0.05 : t >= T.end) && (!on || PMX.up >= 1)) pmxEnd();   // Out: also waits for the landing   // 1 -> 2: waits for the neck to finish lifting
 }
 function pmxPoofUpdate(dt) {
     if (!PMX.swapped && PMX.t >= PMX_POOF_SWAP) { PMX.swapped = true; pmSet(PMX.dir > 0); }
