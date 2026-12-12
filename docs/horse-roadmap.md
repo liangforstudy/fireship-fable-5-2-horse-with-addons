@@ -981,9 +981,11 @@ heave, quarters last, shake). Lying is a POSE (user, 2026-12-12: two poses so fa
 down until he's asked to move - a gait / turn / rider makes him get up first (held in place), then go; Roll only from
 lying and back to lying (rocks part-way, over, wriggles, flops back the same side or a third of the time on over to the
 other side; done first pass). The pushmi-pullyu the same (user, 2026-12-12): Lie down is a pose, Apple basket / Thumb
-war only from lying and back to lying after (done first pass). Then
-Rest a hoof (weight onto the other hind first, hip drops, toe tips, dozing ears), Sit (front planted, hind folds while
-the quarters slide down), then the pushmi-pullyu idles. Walking / trotting knees: for the gait role and the rewrite's
+war only from lying and back to lying after (done first pass). Rest a hoof (weight onto the other hind first - body
+over, the resting hip drops - then the hoof lifts and tips onto its toe; dozes, snorts and shakes awake) and Sit (head up
+as he shifts back, hind hooves planted while the quarters slide down, legs tuck at the end, a small settle) done first
+pass. Then
+the pushmi-pullyu idles. Walking / trotting knees: for the gait role and the rewrite's
 foot planting (note only, no change here).
 
 **Saddle design 3 (user, 2026-12-11):** a saddle that lets the two-headed horse lie on its back without hurting
