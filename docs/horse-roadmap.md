@@ -1099,7 +1099,10 @@ Build order (`steampunk.html`):
    - The seed also picks the details: number of pistons, gear sizes, pipe routes, which brass fittings, gauge faces.
      Materials stay the same (iron / oak / brass / copper).
    - Maintenance follows the machine: the squeaky joint and the loose screw are on parts that exist in this build.
-   - Dev > Duffle bag: shows the seed, a dice button for a new machine, and a lock to keep one seed while testing.
+   - Seed in the floating camera menu (user, 2026-12-12): while the horse is open, the menu shows this machine's
+     seed so interesting designs can be saved. Tap it to copy; a 16 px seed box there to type a saved seed, used for
+     the next opening (then back to random).
+   - Dev > Duffle bag: the same seed, a dice button for a new machine, and a lock to keep one seed while testing.
    - Same rule on the two-headed horse (one machine across the waist join).
 6. Treadmill (oak slats, iron rollers) turning with the crank; empty before the rewrite (no runner).
 7. Maintenance (user, 2026-12-12): each opening picks at random - Oil (oil can on a squeaky joint: a drip, the squeak
