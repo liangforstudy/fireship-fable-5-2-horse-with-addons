@@ -4754,7 +4754,7 @@ function pmIdleTick(dt) {
   if (IDLE.id) {
     IDLE.t += dt;
     if (!ok || IDLE.t > IDLE.dur) { if (!IDLE.out) { IDLE.out = true; pmIdleUI(); } }
-    const lie = isLie(IDLE.id), bk = isBack(IDLE.id), ld = IDLE.id === 15; IDLE.w = IDLE.out ? Math.max(0, IDLE.w - dt / (ld ? LD_UP : bk ? LIE_UP + 1.6 : lie ? LIE_UP : ok ? 0.9 : 0.3)) : Math.min(1, IDLE.w + dt / (ld ? LD_DOWN : bk ? LIE_DOWN + 1.8 : lie ? LIE_DOWN : 0.9));   // on his back: down, then the roll (and back)   // lying: he gets up properly even when you ride off   // a move ends it quickly
+    const lie = isLie(IDLE.id), bk = isBack(IDLE.id), ld = IDLE.id === 15 || IDLE.id === 4; IDLE.w = IDLE.out ? Math.max(0, IDLE.w - dt / (ld ? LD_UP : bk ? LIE_UP + 1.6 : lie ? LIE_UP : ok ? 0.9 : 0.3)) : Math.min(1, IDLE.w + dt / (ld ? LD_DOWN : bk ? LIE_DOWN + 1.8 : lie ? LIE_DOWN : 0.9));   // on his back: down, then the roll (and back)   // lying: he gets up properly even when you ride off   // a move ends it quickly
     if (IDLE.id === 16) {   // Roll runs on its own clock; moving makes him flop back and get up
       if (IDLE.out && IDLE.t < RL.wrig && IDLE.t > RL.rock[0]) IDLE.t = RL.wrig;
       if (!IDLE.out && IDLE.t >= RL.up) { if (IDLE.over && !IDLE.swapped) { IDLE.side = -IDLE.side; IDLE.swapped = true; } Object.assign(IDLE, { id: 15, w: 1, t: LD_DOWN + 1, out: false }); IDLE.lieT = 0; pmIdleUI(); }   // back to lying
@@ -4845,10 +4845,13 @@ function pmIdleNeck() {
     const rw = sstep(0.5, 1, idRoll());
     idNeck(B, -s * 1.0 * rw, -0.05 * rw, 0, 0.05 * rw, 0.1 * rw);
     idNeck(b, s * 1.0 * rw, -0.05 * rw, 0, 0.05 * rw, 0.1 * rw);
-  } else if (IDLE.id === 4) {   // Lie down: heads low and easy, a slow look round now and then
-    const k = idLie();
-    idNeck(B, 0.3 * Math.sin(t * 0.37) * k, -0.18 * k, -0.05 * k, 0, 0.12 * k);
-    idNeck(b, -0.3 * Math.sin(t * 0.31 + 1.3) * k, -0.18 * k, -0.05 * k, 0, 0.12 * k);
+  } else if (IDLE.id === 4) {   // Lie down: both heads sniff the ground going down, then rest low with a slow look round; getting up,
+    // each end heaves its head up as it rises; a shake at the end
+    const P = lpPose(), sh = P.shake;
+    for (const [Bn, e] of [[B, 0], [b, 1]]) {
+      const sn = P.sniff, hv = P.heave[e], look = (e ? -0.3 : 0.3) * Math.sin(t * (e ? 0.31 : 0.37) + e * 1.3) * P.rest, bob = P.up ? 0 : 0.04 * Math.sin(t * 7 + e) * sn;
+      idNeck(Bn, look + 0.5 * sh * Math.sin(t * 18 + e), -0.55 * sn - 0.18 * P.rest + 0.45 * hv + bob, -0.2 * sn - 0.05 * P.rest + 0.15 * hv, -0.05 * sn, 0.25 * sn + 0.12 * P.rest - 0.2 * hv, 0.6 * sh * Math.sin(t * 18 + 0.6 + e));
+    }
   } else if (IDLE.id === 5) {   // Sit: the sitting end holds its head up proud, the standing end looks round
     const k = idLie(), [S, U] = IDLE.role ? [b, B] : [B, b];
     // (the body is tipped ~30 deg: the sitting end's neck lifts against it, the standing end's lowers)
@@ -4875,6 +4878,33 @@ function pmSh() {   // { z: sideways shift toward his +z, d: [his end drop, back
   o.z *= w; o.d[0] *= w; o.d[1] *= w; return o;
 }
 const SIT_P = { up: [0, 0.5], k: [[0.7, 1.3], [1.0, 1.6]], drop: [0.8, 2.2], settle: [2.15, 2.55], step: [[0.25, 0.65], [0.55, 0.95]] };   // Sit's timeline (s, on w * LIE_DOWN)
+// pushmi Lie down (4), choreographed like the one-head horse's: both heads sniff the ground, the leading end goes down a knee
+// at a time and the other end follows a beat later, both bodies sink to the belly with a small settle, then breathe. Up:
+// each end puts its hooves out in front and heaves up, the leading end first, then a shake. Ends: 0 = his, 1 = the back half.
+function lpPose() {
+  if (IDLE.id !== 4) return null;
+  const lead = IDLE.role ? 1 : 0, o = { d: [0, 0], f: [[0, 0], [0, 0]], sniff: 0, heave: [0, 0], reach: [0, 0], shake: 0, rest: 0, up: IDLE.out };
+  const full = PM_LEGIN_D - 0.04;
+  if (!IDLE.out) {
+    const d = IDLE.w * LD_DOWN, bump = 0.03 * ldArc(2.95, 3.35, d);
+    for (const e of [0, 1]) {
+      const lag = e === lead ? 0 : 0.35;
+      o.f[e] = [ldS(1.0 + lag, 1.5 + lag, d), ldS(1.25 + lag, 1.8 + lag, d)];
+      o.d[e] = Math.max(0.42 * ldS(1.0 + lag, 1.9 + lag, d) + (full - 0.42) * ldS(2.2, 3.0, d), KNEE_DROP * Math.max(...o.f[e])) + bump;
+    }
+    o.sniff = ldS(0, 0.7, d) * (1 - 0.65 * ldS(2.0, 3.0, d)); o.rest = ldS(2.6, 3.6, d);
+  } else {
+    const u = (1 - IDLE.w) * LD_UP;
+    for (const e of [0, 1]) {
+      const lag = e === lead ? 0 : 0.4;
+      o.f[e] = [1 - ldS(0.25 + lag, 0.8 + lag, u), 1 - ldS(0.35 + lag, 0.9 + lag, u)];
+      o.d[e] = full * (1 - ldS(0.55 + lag, 1.6 + lag, u));
+      o.heave[e] = ldArc(0.45 + lag, 1.5 + lag, u); o.reach[e] = 0.14 * ldS(0.25 + lag, 0.8 + lag, u) * (1 - ldS(1.2 + lag, 1.8 + lag, u));
+    }
+    o.sniff = 0.35 * (1 - ldS(0.3, 0.8, u)); o.rest = 1 - ldS(0.3, 1.0, u); o.shake = ldS(2.4, 2.55, u) * (1 - ldS(3.1, 3.4, u));
+  }
+  return o;
+}
 function sitKnee(first) { const T = IDLE.w * LIE_DOWN, K = SIT_P.k[first ? 0 : 1]; return ldS(K[0], K[1], T); }
 function pmIdleSink() {
   PM.iz = 0; PM.ir = 0;
@@ -4882,7 +4912,8 @@ function pmIdleSink() {
   const lev = Math.max(0.2, PM_SHOULDER_X - PM.W), tip = (dH, dC) => { PM.sink += (dC + dH) / 2; PM.th += Math.asin(clamp((dC - dH) / (2 * lev), -1, 1)); };
   if (IDLE.id <= 3) { const o = pmSh(); PM.iz = o.z; PM.ir = o.z * 0.5; tip(o.d[0], o.d[1]); return; }
   const k = idLie(); if (k <= 0) return;
-  if (IDLE.id === 4 || onBack(IDLE.id)) { PM.sink += k * (PM_LEGIN_D - 0.04); return; }
+  if (IDLE.id === 4) { const P = lpPose(), br = P.up ? 0 : 0.006 * Math.sin(IDLE.t * 1.7) * P.rest; tip(P.d[0] + br, P.d[1] + br); return; }   // each end as far down as its knees let it
+  if (onBack(IDLE.id)) { PM.sink += k * (PM_LEGIN_D - 0.04); return; }
   // Sit: only the sitting end goes down, as far as its kneeling knees let it (they land one at a time), with a small settle
   const T = IDLE.w * LIE_DOWN, kn = Math.max(sitKnee(true), sitKnee(false));
   const d = Math.max((PM_LEGIN_D - 0.1) * ldS(SIT_P.drop[0], SIT_P.drop[1], T), KNEE_DROP * kn) + (IDLE.out ? 0 : 0.03 * ldArc(SIT_P.settle[0], SIT_P.settle[1], T));
@@ -4891,14 +4922,15 @@ function pmIdleSink() {
 function pmIdleFold(L, back) {   // after the leg's IK: blend its angles toward the kneel (both ends; Sit: the sitting end only)
   const k = idLie(); if (k <= 0 || IDLE.id >= 11) return;
   if (IDLE.id === 5 && (IDLE.role === 1) !== back) return;
-  const f = IDLE.id === 5 ? sitKnee((back ? -L.s : L.s) === IDLE.side) : sstep(0.3, 0.95, k);   // Sit: one knee, then the other; else hooves planted while the body sinks, then tuck
+  const lp = lpPose(), f = lp ? lp.f[back ? 1 : 0][(back ? -L.s : L.s) === IDLE.side ? 0 : 1] : IDLE.id === 5 ? sitKnee((back ? -L.s : L.s) === IDLE.side) : sstep(0.3, 0.95, k);   // Sit: one knee, then the other; else hooves planted while the body sinks, then tuck
   const pw = IDLE.id === 7 ? idRoll() * (0.3 + 0.7 * (IDLE.tw || 0)) * Math.sin(IDLE.t * 4.2 + (L.s > 0 ? 0 : 1.9)) : 0;   // thumb war: hooves paw the air (more once they're wrestling)
   if (!onBack(IDLE.id)) kneelFold(L, f);   // knees on the grass (Lie down, Sit's sitting end)
   else for (let i = 0; i < 6; i++) L.ang[i] = lerp(L.ang[i], LIE_FK[i] + (i === 2 ? 0.35 * pw : i === 3 ? -0.3 * pw : 0) - (i === 1 ? 0.25 * idRoll() : 0), f);
   L.phi *= 1 - f; L.glideW = 1 - f;
 }
 function pmIdleLeg(back, L) {
-  if (!IDLE.id || IDLE.w <= 0 || !L.stance || IDLE.id === 4 || onBack(IDLE.id) || IDLE.id >= 11) return null;
+  if (IDLE.id === 4) { const P = lpPose(); return P.up && L.stance ? { x: P.reach[back ? 1 : 0], y: 0, k: 0, psi: 0 } : null; }   // getting up: hooves out in front
+  if (!IDLE.id || IDLE.w <= 0 || !L.stance || onBack(IDLE.id) || IDLE.id >= 11) return null;
   const w = idW(), t = IDLE.t, s = IDLE.side, isA = (IDLE.role === 1) === back, ls = back ? -L.s : L.s;   // ls: its side in his frame
   if (IDLE.id === 5) {   // Sit: the standing end's hooves come in under its tipping chest - two lifted steps, one leg at a time
     if (isA) return null;
