@@ -1151,6 +1151,34 @@ Build order (`steampunk.html`):
   volumetric clouds, extra shadow cascades, ambient occlusion, bloom, many night lights. Build the cheap set first and
   check fps on the iPhone (perf dashboard); costly parts only behind the existing PERF quality settings.
 
+### Melting (user, 2026-12-12): IDEA, not started
+User: melt the horse like ice cream on a hot summer day - he sags, drips and pools into a puddle (reference: a
+cartoon deer slumped into a glossy goo puddle, drips off the chin). The rest below is the agent's assessment of what
+it takes, as of horse-main.html 1.8.x.
+
+What's there already: the coat is drawn through 13 `onBeforeCompile` patches (incl. the coat shader with `aDent`),
+and the long horse has one continuous skin (1.7.7). So the melt can be a shader pass, not new geometry.
+
+What it takes:
+1. **Melt pass in the coat shader** (one `uMelt` 0..1 uniform plus `uFloorY`): after skinning, push each vertex down
+   by `uMelt * (height above floor)`, clamp at the floor, and spread it outward near the floor (`xz *= 1 + k*uMelt`)
+   so the body flattens and widens into a puddle. Noise on the drop amount for lumpy, uneven sagging. Thin parts first:
+   ears, tail, muzzle, lower legs (a per-vertex "thinness" attribute, baked once at load).
+2. **Same pass on every material that moves with him**: mane / tail hair strands, hooves, eyes, the long horse skin,
+   pushmi sections. Easiest after the multi-horse rewrite (M1-M3), when there is one material list per horse.
+3. **Wet look**: lower roughness and raise specular as `uMelt` goes up; slight colour darkening where it pools.
+4. **Drips**: a small pool of instanced teardrop meshes spawned on low-facing vertices (chin, belly, knees), stretch,
+   thin, bead at the tip, fall and join the puddle. Cheap on iPhone if capped (say 24).
+5. **Puddle**: a flat disc / decal under him whose radius grows with `uMelt`, glossy, reflecting the sky colour.
+6. **Gaits while melting**: the gait code keeps running on the skeleton; the shader just drags the result down, so a
+   half-melted walk or a melting gallop comes for free. A Melt slider in Dev first, then maybe a "hot day" scene.
+7. **Un-melt** (optional): play `uMelt` back to 0, drips run backwards into him.
+8. **Replay** (P7): record `uMelt` and the drip state like the pushmi shader values.
+
+Risks: shadows and X-ray need the same displacement (the depth material needs the patch too, or the shadow stays
+horse-shaped); the Ring portal per-pixel cuts must still line up; fps on iPhone (one extra noise lookup per vertex is
+fine, physics fluid is not - no real fluid sim).
+
 ### Ragdoll for every animal (user, 2026-12-08)
 User: ragdolling for all animals - long, weird or pushmi-pullyu. It may need considering during the multi-horse
 rewrite so that it doesn't have to be rewritten again. Not the rider's "Rag doll" trot style, which is springs on him.
