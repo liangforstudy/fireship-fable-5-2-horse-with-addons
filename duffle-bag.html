@@ -3213,7 +3213,7 @@ function dufSkinAttrs(g, pts) {        // pts: rest-space points, one per vertex
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
   if (!g.attributes.aCore) { const ac = new Float32Array(n * 4); for (let i = 0; i < n; i++) ac[i * 4 + 3] = -1; g.setAttribute('aCore', new THREE.BufferAttribute(ac, 4)); }   // w -1: the coat cut leaves these alone
 }
-const DUF_U = { uDuf: { value: new THREE.Vector4(0, 0.33, -0.6, 0.12) }, uDufS: { value: 0 }, uArmR: { value: 0 },
+const DUF_U = { uDuf: { value: new THREE.Vector4(0, 0.33, -0.6, 0.12) }, uDufZ: { value: new THREE.Vector2(9, -9) }, uDufS: { value: 0 }, uArmR: { value: 0 },
   uArm: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3()) } };
 // 1.8.19-Duffle f (user 2026-12-12): his torso is leather. While the bag is open (uDufS 0..1) it slumps like an emptied
 // leather bag - the back sinks between withers and croup, the belly sags, the sides bulge a little, soft creases -
@@ -3247,8 +3247,10 @@ function dufCoatPatch() {      // cut the opening out of his coat while the bag 
   coatMat.onBeforeCompile = (sh, r) => { ob.call(coatMat, sh, r); Object.assign(sh.uniforms, DUF_U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDufNC;' + DUF_BAG_GLSL)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDufNC = aCore.w < -0.5 ? 1.0 : 0.0;\nif (uDufS > 0.001 || uArmR > 0.0) transformed += dufBag(position, normalize(objectNormal));');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uDuf;\nuniform float uDufS;\nvarying float vDufNC;')
-      .replace('#include <map_fragment>', `if (uDuf.x > 0.5 && vDufNC < 0.5 && vRest.x < uDuf.y && vRest.x > uDuf.z && vRest.y > 1.3) {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uDuf;\nuniform vec2 uDufZ;\nuniform float uDufS;\nvarying float vDufNC;')
+      .replace('#include <map_fragment>', `float dufOp = smoothstep(0.0, 0.05, vRest.x - uDufZ.x) * (1.0 - smoothstep(0.0, 0.05, uDufZ.y - vRest.x));   // is the zip open here (behind the slider)
+      if (uDuf.x > 0.5 && vDufNC > 0.5 && dufOp < 0.5) discard;   // the lips only show where it's open (user: they showed before he unzipped)
+      if (uDuf.x > 0.5 && vDufNC < 0.5 && dufOp > 0.5 && vRest.x < uDuf.y && vRest.x > uDuf.z && vRest.y > 1.3) {
         float e = (uDuf.y - vRest.x) / (uDuf.y - uDuf.z) * 2.0 - 1.0, w = uDuf.w * pow(max(0.0, 1.0 - e * e), 0.55) + 0.004;
         if (abs(vRest.z) < w) discard;
       }
@@ -3448,7 +3450,7 @@ function dufFlapsUpd() {
   });
   const show = DUF.on && DUF.stageIdx >= 0 && any;
   for (const F of DUF.flaps) F.mO.visible = F.mI.visible = F.mE.visible = show;
-  DUF_U.uDuf.value.x = show ? 1 : 0; DUF.floor.visible = show;
+  DUF_U.uDuf.value.x = show ? 1 : 0; DUF_U.uDufZ.value.set(DUF.zp, DUF.zc); DUF.floor.visible = show;
   const pv = show && DUF.ver === 'apple';
   // the heap pokes above the rim: it rises into view only as he spreads the bag open, and sinks again before the lips close
   const rise = sstep(0.05, 1, DUF.openE), pv2 = pv && DUF.openE > 0.01;
