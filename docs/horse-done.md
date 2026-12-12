@@ -1645,3 +1645,11 @@ User: "the cylinder is not seamlessly connected to the flaps, a bit of green cam
   sky under a lifted flap outside his back (there before too).
 - Tests: duffreplay1.js all 3 scenes pass (122 s; apple + golden again after the slot change, 93 s); duffle2.js pass (201 s).
 
+### pushmi-pullyu.html rebased onto main 1.8.23 + soft waist slit fix (1.8.47-Pushmi, 2026-12-12)
+- Rebase: main 1.8.20 had merged the fork's 1.8.46 unchanged, so the fork is now main 1.8.23 with its own title / label.
+- Bug (user, screenshot): steering with ◀ ▶ at a walk, a see-through green slit showed round his waist from the front.
+  Cause: the soft waist's partner map (uPmWeld) is built from one bone at the cut, but the skin there also rides the
+  next spine bones, which bend / lean differently on the two halves in a turn, so the halves' half-way points missed.
+  Fix: toward the cut the skin rides that one bone only (uPmWJ; full at the cut, none at the zone's edge), so both
+  halves land on the same points. Checked by screenshots: steering front / side views (slit gone), Giddy up! (no hole).
+
