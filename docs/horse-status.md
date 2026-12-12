@@ -12,7 +12,7 @@ as 1.8.22, animations (idles) as 1.8.23). Live: https://liangforstudy.github.io/
 
 ## Forks with unmerged work
 - `animations.html` 1.8.41-Anim - merged into main 1.8.23; rebase onto main before more work.
-- `duffle-bag.html` 1.8.21-Duffle (= main 1.8.21) - next: Snack replay (AGENTS.md section 9; Duffle bag agent); open: two-headed horse, long horse, X-ray zip line.
+- `duffle-bag.html` 1.8.21-Duffle b (= main 1.8.21 + Snack replay; rebase onto main 1.8.23 before merging: records and replays exactly, test duffreplay1.js; also fixes replay of getting off / on for every rider) - ready to merge when the user says; open: two-headed horse, long horse, X-ray zip line.
 - `horse-texture.html` 1.8.8-Texture - ON HOLD (user).
 Every other fork equals an older main and has nothing to merge.
 
@@ -37,6 +37,8 @@ Every other fork equals an older main and has nothing to merge.
   rainbow; or Shape on > add cart / rider / change type > Shape off. Fix idea: patch `THREE.Material.prototype.customProgramCacheKey`
   once at load, and keep a list of every material that compiles (e.g. via onBeforeRender / a WeakRef set) to set needsUpdate
   on all of them, not just the scene's. Same code is in every fork copied from main.
+- Replay pictures: pmreplay4.js fails its screenshot checks (state checks pass) for Ring / Camera / Pinch / Poof on main 1.8.22
+  and duffle-bag.html alike (Camera worst: mean 24 / 255); found 2026-12-12, not looked into (Pushmi-pullyu / Crossing roles).
 - Crossing: picture-in-picture second test view still to build.
 - After the rewrite (user's call): saddle sinking + anthro hooves clipping stirrups (docs/rider-saddle-types.md);
   180 / Spook through his body in a tight channel; skin contact where he crosses himself.

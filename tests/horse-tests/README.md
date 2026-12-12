@@ -287,3 +287,7 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
   ways with Magic - the Sit holds, the back end stays down, no move; a pushmi sitting on his front end flips the ends silently,
   then Squeeze gives a horse sitting on his hindquarters. ~3.5 min.
 - duffle2.js - no shaking while he unzips / zips: the rider's wrists' motion reversals per frame (< 3%, no jump > 2 cm). ~4 min.
+- duffreplay1.js - Dev > Replay with the Snack (AGENTS.md section 9): each scene is recorded from the stop to back in the saddle
+  (no gap > 0.1 s, end frame kept), every kept frame shown again = live (objects incl. parent changes, zip / leather uniforms,
+  slack skin, teeth, light, gone apples, reins), pictures live vs replayed (desktop viewport), back to live exact, crunches
+  recorded. `node duffreplay1.js [page] [apple,golden,empty]` (DBG=1 lists differing objects). ~2 min for all three.

@@ -499,7 +499,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.21-Duffle (= main 1.8.21)</div>
+  <div id="ver">Version 1.8.21-Duffle b (= main 1.8.21 + Snack replay)</div>
 </div>
 
 <script type="module">
@@ -3479,6 +3479,7 @@ function dufBuild() {
     fl.traverse(o => { if (o.isMesh) { o.castShadow = true; o.renderOrder = 12; } });
     fl.visible = false; DUF.fl = fl; dufFlHome();
   }
+  dufStoolMesh();   // 1.8.21-Duffle b (replay rule 2): built with the rest, hidden - not mid-way through the scene
   dufClothBuild();
   DUF.built = true;
 }
@@ -3516,7 +3517,7 @@ function dufFlapsUpd() {
       let dx = P[k0] - P[k1], dy = P[k0 + 1] - P[k1 + 1], dz = P[k0 + 2] - P[k1 + 2]; const L = Math.hypot(dx, dy, dz) || 1, T = op > 0.5 ? 0.006 : 0;
       E.set([P[k0], P[k0 + 1], P[k0 + 2], P[k0] + dx / L * T, P[k0 + 1] + dy / L * T, P[k0 + 2] + dz / L * T], i * 6);
     }
-    F.pos.needsUpdate = true; F.ePos.needsUpdate = true;
+    F.pos.needsUpdate = true; F.ePos.needsUpdate = true; DUF.recFl = null;
     F.gO.computeVertexNormals(); F.gI.computeVertexNormals(); F.gE.computeVertexNormals();
   });
   const show = DUF.on && DUF.stageIdx >= 0 && any;
@@ -3543,7 +3544,7 @@ function dufPick() {   // equal chance; no apples left: the Apple scene can't co
   return vs[Math.floor(Math.random() * vs.length)];
 }
 function dufStart(ver) {
-  if (DUF.on || !riderUp || !tack || !tack.visible || PM.on || LONG.n || CART.on) return false;
+  if (DUF.on || !riderUp || !riderArms || !tack || !tack.visible || PM.on || LONG.n || CART.on) return false;   // (riderArms: still being built just after he's added)
   if (!(RF.mode === 'seated' && state.ridden)) return false;
   dufBuild();
   if (!ver) ver = dufPick();
@@ -3581,7 +3582,7 @@ function dufTick(dt) {
     D.stageIdx = D.stage === 'run' ? D.i : -1;
     return;
   }
-  if (D.stage === 'mount' && RF.mode === 'seated') { D.on = false; D.stage = 'off'; FEED.next = 10; refreshAvail(); }
+  if (D.stage === 'mount' && RF.mode === 'seated') { D.on = false; D.stage = 'off'; FEED.next = 10; REC.dufEnd = true; refreshAvail(); }   // (REC.dufEnd: the recorder keeps the frame it ends in)
 }
 function dufEnter(ph) {
   const D = DUF;
@@ -3607,6 +3608,7 @@ function dufTackHome() {
 }
 function dufCancel() {        // rewind cleanly: zipped, saddle on, rider back in the saddle
   const D = DUF; if (!D.on) return;
+  REC.dufEnd = true;   // the recorder keeps the frame it was called off in
   D.on = false; D.stage = 'off'; D.stageIdx = -1; D.zp = 9; D.zc = -9; D.openE = 0; D.meetW = 0; D.chew = 0; D.shake = 0; D.light = 0;
   if (D.saddleOff || (tack && tack.parent !== B.body)) dufTackHome();
   if (D.apple) { D.apple.visible = false; }
@@ -3616,6 +3618,48 @@ function dufCancel() {        // rewind cleanly: zipped, saddle on, rider back i
   if (RF.mode !== 'seated' && riderRoot) rfSnapSeat();
   refreshAvail();
 }
+
+// Replay (AGENTS.md section 9; 1.8.21-Duffle b): what Dev > Replay doesn't keep by itself during the Snack. Objects,
+// bones and who holds what (the saddle, flashlight, stool and apple change parent: recFill notices) are kept already;
+// this adds the zip / leather shader values (uDuf, uDufZ, uDufS, the arms' dents),
+// the slack skin and the zip's teeth (geometry), which apples are gone, the flashlight's light, the rider drawn after
+// the bowl, and the reins' line (redrawn only by the live code). Registered in REC_X (beside PMX_T), same rec / show shape.
+const DUF_REC = {
+  name: 'Snack',
+  rec(exact) {   // undefined = nothing to keep (not built, or no Snack running and not the back-to-live frame)
+    const D = DUF;
+    if (!D.built || !(D.on || REC.dufEnd || exact)) return undefined;
+    const A = exact ? Float64Array : Float32Array, U = DUF_U, u = new A(23);
+    u[0] = U.uDuf.value.x; u[1] = U.uDufZ.value.x; u[2] = U.uDufZ.value.y; u[3] = U.uDufS.value; u[4] = U.uArmR.value;
+    U.uArm.value.forEach((v, i) => { u[5 + i * 3] = v.x; u[6 + i * 3] = v.y; u[7 + i * 3] = v.z; });
+    const d = { u, ro: _dufRO,
+      li: [D.pl.intensity, D.glow.material.opacity, D.lens.material.emissiveIntensity],
+      gone: Uint8Array.from(D.apples, a => a.gone ? 1 : 0), ph: D.stage === 'run' ? dufPhase() : D.stage, t: D.t, ver: D.ver };
+    if (D.flaps[0].mO.visible) d.fl = D.flaps.map(F => [A.from(F.pos.array), A.from(F.ePos.array)]);   // only while the zip is open
+    if (reins && reins.length) d.rn = reins.map(l => A.from(l.geometry.attributes.position.array));
+    return d;
+  },
+  show(d) {      // d undefined: its resting state (zipped, light off)
+    const D = DUF; if (!D.built) return;
+    const U = DUF_U;
+    if (d === undefined) {
+      U.uDuf.value.x = 0; U.uDufZ.value.set(9, -9); U.uDufS.value = 0; U.uArmR.value = 0;
+      D.pl.intensity = 0; D.glow.material.opacity = 0; D.lens.material.emissiveIntensity = 0; dufRiderOrder(false);
+      return;
+    }
+    const u = d.u; U.uDuf.value.x = u[0]; U.uDufZ.value.set(u[1], u[2]); U.uDufS.value = u[3]; U.uArmR.value = u[4];
+    U.uArm.value.forEach((v, i) => v.set(u[5 + i * 3], u[6 + i * 3], u[7 + i * 3]));
+    D.pl.intensity = d.li[0]; D.glow.material.opacity = d.li[1]; D.lens.material.emissiveIntensity = d.li[2];
+    dufRiderOrder(d.ro);
+    let ch = false; D.apples.forEach((a, i) => { const g = d.gone[i] === 1; if (a.gone !== g) { a.gone = g; ch = true; } }); if (ch) dufPileUpd();
+    if (d.fl && D.recFl !== d) {   // (shown again every frame while looking back: only rebuild the normals when the frame changes)
+      D.recFl = d;
+      D.flaps.forEach((F, i) => { F.pos.array.set(d.fl[i][0]); F.ePos.array.set(d.fl[i][1]); F.pos.needsUpdate = F.ePos.needsUpdate = true;
+        F.gO.computeVertexNormals(); F.gI.computeVertexNormals(); F.gE.computeVertexNormals(); });
+    }
+    if (d.rn && reins) d.rn.forEach((a, i) => { if (reins[i]) { const P = reins[i].geometry.attributes.position; P.array.set(a); P.needsUpdate = true; } });
+  }
+};
 
 // where the saddle goes on the ground: beside him, towards the horse's head
 function dufTackPose(e) {
@@ -4908,6 +4952,9 @@ function spRegen(seed) {
 // Never compute what it shows from the live PMX while looking back (REC.pos >= 0: the transition code doesn't run).
 // Random numbers that shape what it shows: from a seed (pmxRndAt / pmxRnd) if it should be made again instead of stored.
 // tests/horse-tests/pmreplay4.js runs every entry here, on and off, and fails if a replayed frame differs from live.
+// Replay hooks for anything that isn't a pushmi transition (AGENTS.md section 9): same rec(exact) / show(d) shape as
+// PMX_T's entries, kept in the same f.x per frame (keys must not clash with PMX_T's). Added by the Duffle bag fork.
+const REC_X = { duffle: DUF_REC };
 const PMX_T = {
   wipe:   { name: 'Ring',          btn: 'pmxWipe',   avail: () => AVAIL.pmxWipe(),   start: pmxRingStart, update: pmxRingUpdate, end: pmxRingEnd, fallback: 'poof',
             rec: () => PMX.ring && PMX.ring.visible ? { a: PMX.ringA, s: PMX.ringSkin } : undefined,   // 1.8.16-Recorder (replay Phase 1): the ring's fade; 1.8.33: + its skin
@@ -8401,7 +8448,7 @@ function benchDt(rdt) {
    hand-set matrices only where used) plus the shader values that move (hair time / wind / clumps, grass sway).
    Showing a past frame just puts all of that back. The live frame is always the newest one, so playing forward to
    the end hands back to the simulation exactly where it stopped. A new object list (body rebuilt) starts over. */
-const REC = { puffs: true, fid: 0, secs: 10, rt: 0, simAcc: 0, capF: -1, list: null, frames: [], spare: [], pos: -1, acc: 0, scaled: new Set(), manual: new Set() };
+const REC = { puffs: true, fid: 0, secs: 10, rt: 0, simAcc: 0, capF: -1, list: null, frames: [], spare: [], pos: -1, acc: 0, scaled: new Set(), manual: new Set(), par: [], mv: new Map() };
 const REC_FPS = 30;   // frames kept per second of watching
 const recCap = () => Math.round(REC.secs * REC_FPS);
 function recUniforms() {   // [u objects], [Vector3 arrays] whose values move each frame
@@ -8411,11 +8458,12 @@ function recUniforms() {   // [u objects], [Vector3 arrays] whose values move ea
 }
 // Sounds go into the recording too: every hoof clop, skid and whinny is noted with the kept frame it happened in, and
 // heard again when replay reaches that frame going forward (Play, ▶❙, or scrubbing forward one frame at a time).
-const SND = { hoof: hoofSound, skid: skidSound, whinny }, sndPend = [];
+const SND = { hoof: hoofSound, skid: skidSound, whinny, crunch }, sndPend = [];   // 1.8.21-Duffle b: + the apple crunch (as animations.html)
 let sndReplay = false;
 hoofSound = (...a) => { if (!sndReplay) sndPend.push(['hoof', a]); return SND.hoof(...a); };
 skidSound = (...a) => { if (!sndReplay) sndPend.push(['skid', a]); return SND.skid(...a); };
 whinny = (...a) => { if (!sndReplay) sndPend.push(['whinny', a]); return SND.whinny(...a); };
+crunch = (...a) => { if (!sndReplay) sndPend.push(['crunch', a]); return SND.crunch(...a); };
 function recSounds(f) { if (!f || !f.snd || !f.snd.length) return; sndReplay = true; try { for (const [k, a] of f.snd) SND[k](...a); } finally { sndReplay = false; } }
 function recClear() { sndPend.length = 0; REC.spare.push(...REC.frames); REC.frames.length = 0; REC.pos = -1; REC.acc = 0; REC.live = null; REC.rt = REC.simAcc = 0; REC.capF = -1; }
 function recCapture(dt) {
@@ -8429,7 +8477,7 @@ function recCapture(dt) {
   const left = Math.max(0, BENCH.Lb - BENCH.sC + 6 - BENCH.walk);
   f.dt = dt; f.meta = { frame: BENCH.frame, v: state.v, move: CORNER.last ? CORNER.last.move : BENCH.phase === 'settle' ? 'settling' : 'walking up', left, done: BENCH.phase === 'done' };
   f.snd = sndPend.splice(0);   // sounds since the last kept frame
-  REC.pmxEnd = false;
+  REC.pmxEnd = false; REC.dufEnd = false;
   REC.frames.push(f);
 }
 // 1.8.16-Recorder (P7 replay Phase 0): the object list only grows. A new object mid-way (the second horse on its first
@@ -8440,7 +8488,7 @@ function recList() {
   const n0 = REC.list ? REC.list.length : 0; let seen = 0;
   if (REC.list) scene.traverse(o => { if (REC.idx.has(o)) seen++; else { REC.idx.set(o, REC.list.length); REC.list.push(o); } });
   if (!REC.list || seen < n0) {   // first frame, or something left the scene: start over
-    recClear(); REC.spare.length = 0; REC.scaled.clear(); REC.manual.clear();
+    recClear(); REC.spare.length = 0; REC.scaled.clear(); REC.manual.clear(); REC.par = []; REC.mv = new Map();
     REC.list = []; REC.idx.clear(); scene.traverse(o => { REC.idx.set(o, REC.list.length); REC.list.push(o); });
   }
   return REC.list;
@@ -8485,9 +8533,11 @@ function recPmx() {
 function recHooks(f, exact) {   // exact: the back-to-live frame (a hook may keep full precision then)
   f.x = null;
   for (const k in PMX_T) { const T = PMX_T[k]; if (!T.rec) continue; const d = T.rec(exact); if (d !== undefined) (f.x ||= {})[k] = d; }
+  for (const k in REC_X) { const d = REC_X[k].rec(exact); if (d !== undefined) (f.x ||= {})[k] = d; }   // 1.8.21-Duffle b: the Snack (and later scenes)
 }
 function recShowHooks(f) {
   for (const k in PMX_T) { const T = PMX_T[k]; if (T.show) T.show(f.x ? f.x[k] : undefined, f.pmx || {}); }
+  for (const k in REC_X) REC_X[k].show(f.x ? f.x[k] : undefined, f);
 }
 function recFill(f, L, uu, exact) {   // exact: full precision (the live frame, kept while looking back), else compact
   const N = L.length;
@@ -8507,7 +8557,12 @@ function recFill(f, L, uu, exact) {   // exact: full precision (the live frame, 
     f.v[i] = o.visible ? 1 : 0;
     if (o.scale.x !== 1 || o.scale.y !== 1 || o.scale.z !== 1) { f.sc.push(i, o.scale.x, o.scale.y, o.scale.z); REC.scaled.add(i); }
     if (!o.matrixAutoUpdate) { f.m.push(i, ...o.matrix.elements); REC.manual.add(i); }
+    if (o.parent !== REC.par[i]) { if (REC.par[i] !== undefined && !REC.mv.has(i)) REC.mv.set(i, REC.par[i]); REC.par[i] = o.parent; }
   }
+  // 1.8.21-Duffle b: who holds what. Poses are kept relative to the parent, so an object that changes parent (the rider
+  // getting off the saddle, the saddle put on the ground, the flashlight in his hand) keeps its parent per frame from the
+  // first change on; frames from before it get the parent it had then (REC.mv)
+  f.pa = null; if (REC.mv.size) { f.pa = []; for (const i of REC.mv.keys()) f.pa.push(i, L[i].parent); }
   f.cf = [camFoc.x, camFoc.y, camFoc.z]; f.cz = PMC.zs;   // Pushmi camera (2026-12-10): where it looked, its pull-back
   let k = 0; f.u[k++] = grassU.uTime.value;
   for (const u of uu.U) { f.u[k++] = u.uTime.value; f.u[k++] = u.uWind.value; f.u[k++] = u.uGust.value; f.u[k++] = u.uStrand.value; }
@@ -8516,6 +8571,10 @@ function recFill(f, L, uu, exact) {   // exact: full precision (the live frame, 
 }
 function recApplyObj(f) {   // 1.8.16-Recorder: a frame's objects only (positions, rotations, visibility, scales, set matrices)
   const L = REC.list, N = Math.min(L.length, f.v.length);
+  if (REC.mv.size) {   // 1.8.21-Duffle b: back on the parent it had (add keeps the local pose put back below); never out of the scene
+    const P = new Map(REC.mv); if (f.pa) for (let n = 0; n < f.pa.length; n += 2) P.set(f.pa[n], f.pa[n + 1]);
+    for (const [i, par] of P) { const o = L[i]; if (!par || o.parent === par) continue; let r = par; while (r.parent) r = r.parent; if (r === scene) par.add(o); }
+  }
   for (const i of REC.scaled) L[i].scale.set(1, 1, 1);
   for (let i = 0; i < N; i++) {
     const o = L[i], j = i * 3, q = i * 4;
@@ -8568,6 +8627,8 @@ function recLegsMoved() {
 // 1.8.16-Recorder: a transition (or its puffs, still drifting after it) keeps frames even with every hoof still
 // (Spread, the Ring's slide, Poof all run standing), and so does the frame it ends in (REC.pmxEnd, set by pmxEnd)
 const recPmxBusy = () => !!(PMX.style || REC.pmxEnd || (PMX.sp && PMX.sp.live) || (PMX.poof && PMX.poof.t >= 0));
+// 1.8.21-Duffle b: the Snack keeps frames from the stop to back in the saddle (he stands still through most of it), and the frame it ends in
+const recDufBusy = () => !!(DUF && (DUF.on || REC.dufEnd));
 function recFrame(dt, rdt) {
   if (REC.pos >= 0) {   // every frame: the game's own per-frame code can't creep in
     recApply(REC.frames[REC.pos]); scene.updateMatrixWorld(); fadeCuts();   // (skin cut discs from this frame, not the one before)
@@ -8575,7 +8636,7 @@ function recFrame(dt, rdt) {
   }
   else if (dt > 0) {   // keep 30 a second of watching (each stepped frame always); dt = his time since the last kept one
     REC.simAcc += dt; REC.rt += rdt;
-    if ((BENCH.paused || REC.rt >= 1 / REC_FPS - 1e-4) && !recLegsMoved() && !recPmxBusy()) { REC.simAcc = 0; REC.rt = 0; REC.idle = true; sndPend.length = 0; }   // no leg moving: keep nothing (the still time is cut out)
+    if ((BENCH.paused || REC.rt >= 1 / REC_FPS - 1e-4) && !recLegsMoved() && !recPmxBusy() && !recDufBusy()) { REC.simAcc = 0; REC.rt = 0; REC.idle = true; sndPend.length = 0; }   // no leg moving: keep nothing (the still time is cut out)
     else if (BENCH.paused || REC.rt >= 1 / REC_FPS - 1e-4) { REC.idle = false; recCapture(REC.simAcc); REC.simAcc = 0; REC.rt = Math.min(REC.rt - 1 / REC_FPS, 1 / REC_FPS); if (REC.rt < 0) REC.rt = 0; REC.capF = BENCH.frame; }
   }
   recBar();
@@ -8589,7 +8650,8 @@ function recBar() {
   if (key === barKey) return; barKey = key;
   scrubEl.max = Math.max(0, n - 1); scrubEl.value = i;
   const px = REC.pos >= 0 && REC.frames[i].pmx, T = px && px.style && PMX_T[px.style];   // 1.8.16-Recorder: which transition was running, and how far in
-  timeEl.textContent = !recCap() ? 'rec off' : REC.pos < 0 ? (REC.idle ? 'still' : 'live') : '−' + back.toFixed(2) + ' s' + (T ? ' · ' + T.name + ' ' + (px.dir > 0 ? 'on' : 'off') + ' ' + px.t.toFixed(2) + ' s' : '');
+  const dx = REC.pos >= 0 && REC.frames[i].x && REC.frames[i].x.duffle;   // 1.8.21-Duffle b: Snack, which part
+  timeEl.textContent = !recCap() ? 'rec off' : REC.pos < 0 ? (REC.idle ? 'still' : 'live') : '−' + back.toFixed(2) + ' s' + (T ? ' · ' + T.name + ' ' + (px.dir > 0 ? 'on' : 'off') + ' ' + px.t.toFixed(2) + ' s' : '') + (dx ? ' · Snack ' + dx.ph + (dx.ph && DUF_PH[dx.ph] ? ' ' + dx.t.toFixed(2) + ' s' : '') : '');
 }
 function recMB() { const N = REC.list ? REC.list.length : 2600; return (N * 21 + 120 + (REC.pmU ? REC.pmU.k * 8 + 400 : 0)) * recCap() / 1e6; }   // per object: position 12 B, rotation 8 B, visible 1 B; the pushmi-pullyu's shader values and PMX state
 function benchSay(t, ms = 2200) { toast.show(t, 1); clearTimeout(benchSay.T); benchSay.T = setTimeout(() => toast.hide(), ms); }

@@ -1052,6 +1052,8 @@ Next (user, 2026-12-12): **sagging skin instead of flaps** - PLANNED, not starte
   - Bug to fix with it: his arm goes into the bag through the horse's side instead of over the top. The hand goes up over the rim and then down, and where his arm rests on the near lip / side the leather gives way under it, so nothing clips.
   - Build: a coarse leather cage round the torso (~300 points, rings along the body) simulated like the lips (stiff bending, no stretch); the lips become part of the same cage; his skin follows the cage smoothly in the vertex shader (torso only); creases drawn in the coat shader where the leather is slack. Only runs while the bag is open. The rider's arm is a capsule the cage can't pass through.
 
+Replay (AGENTS.md section 9): DONE in 1.8.21-Duffle b (horse-done.md). Later scenes (Repair) add their own `REC_X` entry.
+
 Order: 1 seam + flaps with the leather lining, 2 cavity + apple pile, 3 saddle off / on, 4 rider hand animations, 5 horse eating + the jealous head, 6 Empty shrug, 7 Golden light flashlight, 8 join everything into one sequence, add the button and the Dev controls.
 
 **Repair / maintenance mode (user, 2026-12-12; plan only):** an alternative to the duffle bag snack, built in its own

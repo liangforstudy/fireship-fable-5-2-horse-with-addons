@@ -1610,3 +1610,23 @@ transition runs as normal. Ring / Camera hidden while he sits; getting down / up
 (one head -> two) the back half was still posed as the horse (it stood up for 1-2 frames) - pmxUpdate re-poses him as
 the pushmi-pullyu before that frame is drawn (`PMX.repose`). Tests: anim6.js (22 PASS, 193 s); anim5.js again (all pass,
 201 s); showhidden1.js (all passed, 33 s).
+
+## Duffle bag Snack replay (duffle-bag.html 1.8.21-Duffle b, 2026-12-12) - NOT merged yet
+AGENTS.md section 9 for the 🍎 Snack: Dev > Replay shows all three scenes exactly as they ran.
+- Counts as movement: `recDufBusy` (`DUF.on`, plus `REC.dufEnd` for the frame it ends or is called off in), so the stop,
+  getting off, the whole bag scene and getting back on are kept although his hooves stand still.
+- Objects: the step stool is built with the rest in `dufBuild` (was made mid-scene).
+- Who holds what (recorder, any object): poses are kept relative to the parent, so an object that changes parent is
+  noticed in `recFill` (`REC.par` / `REC.mv`) and its parent kept per frame (`f.pa`), put back in `recApplyObj` (never out
+  of the scene). Fixes the rider jumping 1.3 m in replay once he got off (he rides on the saddle), and the saddle on the
+  ground, the flashlight / stool in his hand, the apple.
+- `REC_X` (beside `PMX_T`), the shared rec / show list for non-transitions; first entry `DUF_REC`: the zip / leather
+  uniforms (uDuf, uDufZ, uDufS, uArmR, uArm), the slack skin and zip teeth geometry (only while open), which apples are
+  gone, the flashlight's light / glow / lens, the rider's draw order, the reins' line. Rest state when it kept nothing.
+- The apple crunch is a recorded sound (as animations.html). The replay bar names the Snack part and its time.
+- `dufStart` waits for the rider's arms (pressing Snack just after adding the rider threw an error).
+- Test: duffreplay1.js (new): Apple / Golden light / Empty - ~630-700 kept frames each, gaps <= 0.033 s, every kept frame
+  shown again = live (objects 1.3e-4, Snack state 6e-8), 9-10 pictures each (worst mean 0.07 / 255), back to live exact,
+  crunches recorded; with the hook switched off it fails (state 11, pictures 1.45). 116 s. Also run: duffle1.js golden
+  (504 s), duffle2.js (232 s), crossing1.js (31 s), pmreplay4.js (its picture fails are the same on main 1.8.22, see status).
+
