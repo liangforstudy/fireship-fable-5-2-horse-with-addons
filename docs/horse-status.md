@@ -7,11 +7,11 @@ Detail lives elsewhere - plans: [horse-roadmap.md](horse-roadmap.md); done work 
 Last updated: 2026-12-12.
 
 ## Main page
-`horse-main.html` **Version 1.8.22** (2026-12-12: pushmi-pullyu 1.8.46 as 1.8.20, duffle bag as 1.8.21, short kick
-as 1.8.22). Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html
+`horse-main.html` **Version 1.8.23** (2026-12-12: pushmi-pullyu 1.8.46 as 1.8.20, duffle bag as 1.8.21, short kick
+as 1.8.22, animations (idles) as 1.8.23). Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html
 
 ## Forks with unmerged work
-- `animations.html` 1.8.41-Anim (rebase onto main 1.8.22 before merging) - pushmi-pullyu + one-head idles; lying is a pose for both; Pop / Squeeze and Magic play lying down or sitting; choreography pass done (first pass, waiting for the user's notes); open: belly too big (which pose?).
+- `animations.html` 1.8.41-Anim - merged into main 1.8.23; rebase onto main before more work.
 - `duffle-bag.html` 1.8.21-Duffle (= main 1.8.21) - next: Snack replay (AGENTS.md section 9; Duffle bag agent); open: two-headed horse, long horse, X-ray zip line.
 - `horse-texture.html` 1.8.8-Texture - ON HOLD (user).
 Every other fork equals an older main and has nothing to merge.
