@@ -3180,7 +3180,27 @@ function dufSkinAttrs(g, pts) {        // pts: rest-space points, one per vertex
   const n = pts.length, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
   pts.forEach((p, i) => weightsAt(p.x, p.y, p.z, si, sw, i * 4));
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
-  if (!g.attributes.aCore) g.setAttribute('aCore', new THREE.BufferAttribute(new Float32Array(n * 4), 4));
+  if (!g.attributes.aCore) { const ac = new Float32Array(n * 4); for (let i = 0; i < n; i++) ac[i * 4 + 3] = -1; g.setAttribute('aCore', new THREE.BufferAttribute(ac, 4)); }   // w -1: the coat cut leaves these alone
+}
+const DUF_U = { uDuf: { value: new THREE.Vector4(0, 0.33, -0.6, 0.12) } };
+function dufCoatPatch() {      // cut the opening out of his coat while the bag is open; his skin's inside in lining colour
+  if (coatMat.userData.dufPatched) return; coatMat.userData.dufPatched = true;
+  DUF_U.uDuf.value.set(0, DUF.X0, DUF.X1, DUF.W);
+  const ob = coatMat.onBeforeCompile, k0 = coatMat.customProgramCacheKey;
+  coatMat.onBeforeCompile = (sh, r) => { ob.call(coatMat, sh, r); Object.assign(sh.uniforms, DUF_U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDufNC;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDufNC = aCore.w < -0.5 ? 1.0 : 0.0;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uDuf;\nvarying float vDufNC;')
+      .replace('#include <map_fragment>', `if (uDuf.x > 0.5 && vDufNC < 0.5 && vRest.x < uDuf.y && vRest.x > uDuf.z && vRest.y > 1.3) {
+        float e = (uDuf.y - vRest.x) / (uDuf.y - uDuf.z) * 2.0 - 1.0, w = uDuf.w * pow(max(0.0, 1.0 - e * e), 0.55) + 0.004;
+        if (abs(vRest.z) < w) discard;
+      }
+      #include <map_fragment>`)
+      .replace('#include <roughnessmap_fragment>', `if (uDuf.x > 0.5 && !gl_FrontFacing) diffuseColor.rgb = vec3(0.78, 0.63, 0.47) * (0.85 + 0.3 * hairN) * mix(0.12, 0.7, clamp((vRest.y - 0.95) / 0.6, 0.0, 1.0));   // the inside of his skin, darker further down
+      #include <roughnessmap_fragment>`);
+  };
+  coatMat.customProgramCacheKey = () => (k0 ? k0.call(coatMat) : '') + '|duf';
+  coatMat.side = THREE.DoubleSide; coatMat.needsUpdate = true;
 }
 let _dufTeeth = null;
 function dufTeethMat() {
@@ -3241,19 +3261,25 @@ function dufBuild() {
     const bp = [], nv = (NR + 1) * (2 * NC + 1), mpos = new Float32Array(nv * 3), idx = [];
     DUF.rows.forEach((r, i) => r.pts.forEach((p, j) => { const k = i * (2 * NC + 1) + j; mpos.set([p.x, p.y + 0.002, p.z], k * 3); bp[k] = p; }));
     for (let i = 0; i < NR; i++) for (let j = 0; j < 2 * NC; j++) { const a = i * (2 * NC + 1) + j, b = a + 1, cc = a + 2 * NC + 1, d = cc + 1; idx.push(a, cc, b, b, cc, d); }
-    const inside = new THREE.SkinnedMesh(bodyMesh.geometry, new THREE.MeshStandardMaterial({ color: 0xe2c49c, roughness: 0.95, side: THREE.BackSide }));
-    inside.frustumCulled = false; inside.visible = false; inside.receiveShadow = true; horse.add(inside); horse.updateMatrixWorld(true); inside.bind(skeleton, bodyMesh.bindMatrix);
-    inside.renderOrder = 11; DUF.lining = inside;
+    // 1.8.19-Duffle e: no mask any more - his own coat shader cuts the hole (per pixel, like the pushmi Ring) and paints
+    // the inside of his skin (back faces) in lining colour, so through the hole you see that he's hollow. His shadow
+    // still falls inside him (the shadow pass isn't cut), so it's dark in there except where the flashlight shines.
+    dufCoatPatch();
     // the body vertex nearest the middle of the opening: where the rigid things (apples, flashlight, tab) are nudged to
     const bpos = bodyMesh.geometry.attributes.position, mx = lerp(DUF.X0, DUF.X1, 0.5), my = dufSurfRow(mx); let bk = 0, bd = 1e9;
     for (let k = 0; k < bpos.count; k++) { const d = (bpos.getX(k) - mx) ** 2 + (bpos.getY(k) - my) ** 2 + bpos.getZ(k) ** 2; if (d < bd) { bd = d; bk = k; } }
     DUF.bowlC = { k: bk, rest: new V3(bpos.getX(bk), bpos.getY(bk), bpos.getZ(bk)) };
-    const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mpos, 3)); mg.setIndex(idx); dufSkinAttrs(mg, bp);
-    const mask = dufSkinned(mg, new THREE.ShaderMaterial({
-      vertexShader: '#include <common>\n#include <skinning_pars_vertex>\nvoid main() {\n#include <skinbase_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n#include <project_vertex>\n}',
-      fragmentShader: 'void main() { gl_FragDepth = 1.0; gl_FragColor = vec4(0.0); }',
-      colorWrite: false, depthWrite: true, depthTest: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
-    mask.renderOrder = 10; DUF.mask = mask;
+    // user 2026-12-12: you can't see down the tubes of his legs (or into anything below his belly) from inside: a floor
+    // of lining across his inside just above the belly, sealing the leg openings
+    {
+      const K = 8, P = [], Cc = [], I = [], c = new THREE.Color(), xs = []; for (let x = 0.62; x >= -0.9; x -= 0.03) xs.push(x);
+      xs.forEach(x => { const y = dufFloorY(x, 0) + 0.025; let hw = 0; while (hw < 0.4 && field(x, y + 0.01, hw + 0.01) < -0.008) hw += 0.01;
+        for (let k = -K; k <= K; k++) { P.push(x, y + 0.04 * Math.pow(Math.abs(k / K), 3), hw * k / K); c.set(0xc9a47c); Cc.push(c.r, c.g, c.b); } });
+      for (let i = 0; i < xs.length - 1; i++) for (let k = 0; k < 2 * K; k++) { const a = i * (2 * K + 1) + k, b = a + 1, cc = a + 2 * K + 1, d = cc + 1; I.push(a, cc, b, b, cc, d); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setIndex(I); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }));
+      m.receiveShadow = true; m.visible = false; m.frustumCulled = false; mid.add(m); DUF.floor = m;
+    }
     // Apple scene: his belly is full of apples up to just under the opening - a bed of apples (dark, bumpy) across his
     // inside, under the real apples on top, so you don't see empty space under the heap
     const K = 8, bpts = [], bcol = [], bidx = [], c = new THREE.Color(), rr = mulberry(77);
@@ -3367,13 +3393,13 @@ function dufFlapsUpd() {
   });
   const show = DUF.on && DUF.stageIdx >= 0 && any;
   for (const F of DUF.flaps) F.mO.visible = F.mI.visible = F.mE.visible = show;
-  DUF.lining.visible = DUF.mask.visible = show;
+  DUF_U.uDuf.value.x = show ? 1 : 0; DUF.floor.visible = show;
   const pv = show && DUF.ver === 'apple';
   for (const im of DUF.pileMeshes) im.visible = pv; DUF.bed.visible = pv;
   dufRiderOrder(show);
   if (show) {     // the apples, flashlight and zip tab ride on B.body: nudge them to where the skinned bowl's middle really is
-    const C = DUF.bowlC, v = _dv.copy(C.rest); DUF.lining.applyBoneTransform(C.k, v);
-    horse.updateMatrixWorld(true); DUF.lining.localToWorld(v); B.body.worldToLocal(v);
+    const C = DUF.bowlC, v = _dv.copy(C.rest); bodyMesh.applyBoneTransform(C.k, v);
+    horse.updateMatrixWorld(true); bodyMesh.localToWorld(v); B.body.worldToLocal(v);
     DUF.g.position.set(v.x - C.rest.x, v.y - C.rest.y, v.z - C.rest.z);
   }
   DUF.fl.visible = (show || DUF.heldWhat === 'fl') && DUF.ver === 'golden';
