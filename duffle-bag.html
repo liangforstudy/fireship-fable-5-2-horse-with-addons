@@ -2888,6 +2888,7 @@ function rfFoot(dt) {
     rfHang(S, -0.14 * mv * lx, _rA[k]);
     if (RF.qw > 0.01) _rA[k].lerp(rfQuadHand(S, k, A, lift, runK, _rX), RF.qw);
     poseArm(S, _rA[k], 1, _fH); if (handMk[k]) handMk[k].position.copy(_fH);
+    if (k === D.R) D.hR = (D.hR || new V3()).copy(_fH);
   });
   solveRiderLegs(0, _rFeet, null);
 }
@@ -3440,7 +3441,7 @@ function dufFlapsUpd() {
 }
 
 // ---- the scene ----
-const DUF_PH = { saddleOff: 2.8, unzip: 2.3, open: 0.9, golden: 3.8, apple: 4.6, empty: 3.1, close: 0.8, zip: 2.1, saddleOn: 2.8 };
+const DUF_PH = { saddleOff: 2.8, unzip: 2.3, open: 0.9, stoolUp: 1.7, golden: 3.8, apple: 4.6, empty: 3.1, stoolDown: 1.5, close: 0.8, zip: 2.1, saddleOn: 2.8 };
 function dufPick() {   // equal chance; no apples left: the Apple scene can't come up
   const vs = DUF.n > 0 ? ['apple', 'empty', 'golden'] : ['empty', 'golden'];
   return vs[Math.floor(Math.random() * vs.length)];
@@ -3451,10 +3452,11 @@ function dufStart(ver) {
   dufBuild();
   if (!ver) ver = dufPick();
   if (ver === 'apple' && DUF.n <= 0) ver = 'empty';
-  const mid = ver === 'apple' ? ['apple'] : ver === 'empty' ? ['empty'] : ['golden'];   // Golden light: the bag is empty but for the flashlight; then he zips up and leaves
+  const mid = ver === 'apple' ? ['apple'] : ver === 'empty' ? ['stoolUp', 'empty', 'stoolDown'] : ['stoolUp', 'golden', 'stoolDown'];   // user 2026-12-12: too short to reach the floor of his belly - a step stool from behind his back   // Golden light: the bag is empty but for the flashlight; then he zips up and leaves
   DUF.seq = ['saddleOff', 'unzip', 'open', ...mid, 'close', 'zip', 'saddleOn'];
   Object.assign(DUF, { on: true, ver, stage: 'stop', i: 0, t: 0, stageIdx: -1, zp: 9, zc: -9, openE: 0, light: 0, meetW: 0, chew: 0, shake: 0,
-    bite: false, grabbed: false, saddleOff: false, heldWhat: null, lightOn: false, lift: 0, hold: null, holding: false });
+    bite: false, grabbed: false, saddleOff: false, heldWhat: null, lightOn: false, lift: 0, hold: null, holding: false, stoolK: 0 });
+  if (DUF.stool) DUF.stool.visible = false;
   if (FEED.t >= 0) endFeed(); FEED.want = false;
   if (state.v > 0.15) setGait(0, true, true);
   refreshAvail(); return true;
@@ -3513,7 +3515,7 @@ function dufCancel() {        // rewind cleanly: zipped, saddle on, rider back i
   if (D.saddleOff || (tack && tack.parent !== B.body)) dufTackHome();
   if (D.apple) { D.apple.visible = false; }
   if (D.heldWhat === 'fl') dufFlHome();
-  D.holding = false; D.hold = null; D.lift = 0;
+  D.holding = false; D.hold = null; D.lift = 0; D.stoolK = 0; if (D.stool) D.stool.visible = false;
   if (D.built) { dufClothReset(); dufFlapsUpd(); D.tab.visible = false; D.pl.intensity = 0; }
   if (RF.mode !== 'seated' && riderRoot) rfSnapSeat();
   refreshAvail();
@@ -3574,8 +3576,9 @@ function dufPose(ph, t, P) {
     D.openE = rfEase(t / DUF_PH.open);
     dufHoldW(t / DUF_PH.open, R.W); R.w = sstep(0, 0.35, t); D.holding = t > 0.3; P.lean = 0.28; P.hz = -0.6;
   }
+  else if (ph === 'stoolUp' || ph === 'stoolDown') dufStoolPose(ph, t, P);
   else if (ph === 'golden') {         // light floods out; he leans back... reaches in: a flashlight. Looks at it, puts it back.
-    dufHoldW(1, R.W); R.w = 1; D.holding = true;
+    dufHoldW(1, R.W); R.w = sstep(0, 0.4, t); D.holding = t > 0.3;
     D.light = sstep(0, 0.35, t) * (1 - sstep(3.05, 3.15, t)); D.lightOn = t < 3.1;
     const back = sstep(0.1, 0.5, t) * (1 - sstep(0.9, 1.3, t));
     P.lean = lerp(0.2, -0.12, back); P.hz = lerp(-0.5, 0.15, back); P.crouch = 0.04 * back;
@@ -3584,7 +3587,7 @@ function dufPose(ph, t, P) {
     else if (t < 2.75) {               // in his hand, up in front of his face; head tilts
       if (D.heldWhat !== 'fl') { D.heldWhat = 'fl'; riderUp.add(DUF.fl); }
       const S = riderArms.sides[D.L], k = sstep(1.6, 2.1, t) * (1 - sstep(2.5, 2.75, t));
-      L.loc = _dv3.set(lerp(S.sh.x + 0.25, S.sh.x + 0.34, k), lerp(S.sh.y - 0.2, S.sh.y + 0.02, k), S.sh.z * 0.3);
+      L.loc = (D.locV || (D.locV = new V3())).set(lerp(S.sh.x + 0.25, S.sh.x + 0.34, k), lerp(S.sh.y - 0.2, S.sh.y + 0.02, k), S.sh.z * 0.3);
       L.w = 1; P.hz = lerp(-0.4, 0.0, k); P.hx = 0.28 * sstep(2.0, 2.3, t) * (1 - sstep(2.5, 2.7, t)); P.lean = lerp(1.0, 0.05, sstep(1.6, 2.0, t)) * (t < 2.5 ? 1 : 0) + (t >= 2.5 ? lerp(0.05, 1.0, sstep(2.5, 2.75, t)) : 0); P.crouch = -0.06 * (1 - k);
     } else {                           // back in the bag
       if (D.heldWhat === 'fl' && t > 3.15) dufFlHome();
@@ -3610,7 +3613,7 @@ function dufPose(ph, t, P) {
   }
   else if (ph === 'empty') {          // reach deep in... nothing. Pat around. Let go of the lip (it flops back) and shrug.
     const S0 = riderArms.sides[D.L], S1 = riderArms.sides[D.R];
-    dufHoldW(1, R.W); R.w = 1 - sstep(1.6, 1.85, t); D.holding = t < 1.7;
+    dufHoldW(1, R.W); R.w = sstep(0, 0.4, t) * (1 - sstep(1.6, 1.85, t)); D.holding = t > 0.3 && t < 1.7;
     if (t < 1.75) {
       const rum = sstep(0.7, 0.9, t) * (1 - sstep(1.45, 1.6, t));
       dufBodyW(-0.12 + 0.1 * Math.sin(t * 9) * rum, D.Y0 - 0.28, 0.05 * Math.sin(t * 13) * rum, L.W);
@@ -3638,6 +3641,44 @@ function dufPose(ph, t, P) {
     P.lean = 0.3; P.hz = -0.5; P.hy = -0.4 + 0.8 * pull;
     D.tabX = zx; D.tabOn = t > 0.35 && t < 1.95;
   }
+}
+// the step stool (user 2026-12-12): out of nowhere - from behind his back, where the camera can't see. He sets it down
+// just in front of his feet and steps up (+30 cm), does the deep reach, steps down, and it goes back behind his back.
+const DUF_STOOL_H = 0.3, DUF_STOOL_F = 0.12;
+function dufStoolMesh() {
+  if (DUF.stool) return DUF.stool;
+  const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.75 });
+  const top = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.035, 0.26), wood); top.position.y = DUF_STOOL_H - 0.018; g.add(top);
+  for (const [x, z] of [[-0.14, -0.1], [0.14, -0.1], [-0.14, 0.1], [0.14, 0.1]]) {
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.017, DUF_STOOL_H - 0.03, 8), wood); l.position.set(x * 1.05, (DUF_STOOL_H - 0.03) / 2, z * 1.1); l.rotation.set(z * 0.5, 0, -x * 0.5); g.add(l);
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); g.visible = false; scene.add(g);
+  return (DUF.stool = g);
+}
+function dufStoolPose(ph, t, P) {
+  const D = DUF, R = P.hand[D.R], S = riderArms.sides[D.R], st = dufStoolMesh();
+  const behind = new V3(S.sh.x - 0.24, S.sh.y - 0.42, S.sh.z * 0.7);
+  const fwd = _dv.set(1, 0, 0).applyQuaternion(rfYawQ(RF.yaw, _rq2)), spot = new V3(RF.x, 0, RF.z).addScaledVector(fwd, DUF_STOOL_F);
+  const place = () => { if (st.parent !== scene) scene.add(st); st.position.copy(spot); st.quaternion.copy(_rq2); };
+  if (ph === 'stoolUp') {
+    if (t < 0.5) { R.loc = behind; R.w = sstep(0, 0.45, t); st.visible = false; }                    // reach behind his back...
+    else if (t < 1.0) {                                                                                // ...and there's a stool in his hand
+      const k = sstep(0.5, 0.95, t); st.visible = true;
+      if (k < 0.98) { if (st.parent !== riderUp) riderUp.add(st); st.position.copy(D.hR || _fH).add(_dv2.set(0, -DUF_STOOL_H + 0.02, 0)); st.quaternion.identity(); }
+      R.W.copy(spot).add(_dv2.set(0, DUF_STOOL_H + 0.02, 0)); R.loc = k < 0.5 ? behind.clone().lerp(riderUp.worldToLocal(R.W.clone()), k * 2) : null; R.w = 1;
+      P.crouch = 0.28 * sstep(0.6, 0.95, t); P.lean = 0.45 * sstep(0.6, 0.95, t);
+    } else { place(); R.w = 1 - sstep(1.0, 1.2, t); D.stoolK = rfEase(clamp((t - 1.05) / 0.55, 0, 1)); P.crouch = 0.28 * (1 - sstep(1.0, 1.3, t)) + 0.06 * Math.sin(Math.PI * D.stoolK); P.lean = 0.45 * (1 - sstep(1.0, 1.3, t)) + 0.1; }
+    if (t >= 1.0) { place(); st.visible = true; }
+  } else {
+    if (t < 0.6) { D.stoolK = 1 - rfEase(clamp(t / 0.55, 0, 1)); place(); st.visible = true; P.crouch = 0.06 * Math.sin(Math.PI * D.stoolK); }   // step down
+    else if (t < 1.05) { place(); st.visible = true; R.W.copy(spot).add(_dv2.set(0, DUF_STOOL_H + 0.02, 0)); R.w = sstep(0.6, 0.85, t); P.crouch = 0.3 * sstep(0.6, 0.85, t); P.lean = 0.45 * sstep(0.6, 0.85, t); }
+    else {                                                                                               // picks it up, and it goes back behind his back
+      const k = sstep(1.05, 1.45, t); if (st.parent !== riderUp) riderUp.add(st); st.position.copy(D.hR || _fH).add(_dv2.set(0, -DUF_STOOL_H + 0.02, 0)); st.quaternion.identity();
+      R.loc = riderUp.worldToLocal(spot.clone().add(_dv2.set(0, DUF_STOOL_H + 0.02, 0))).lerp(behind, k); R.w = 1 - sstep(1.4, 1.5, t);
+      P.crouch = 0.3 * (1 - k); P.lean = 0.45 * (1 - k); st.visible = t < 1.42;
+    }
+  }
+  P.hz = -0.3;
 }
 function dufLeatherUpd(dt) {
   const D = DUF, ph = D.stage === 'run' ? dufPhase() : '';
@@ -3681,7 +3722,9 @@ function dufRider(dt) {
     P.crouch = 0; P.lean = 0.05; P.hz = 0; P.hy = 0; P.hx = 0; P.hand[0].w = P.hand[1].w = 0; P.hand[0].loc = P.hand[1].loc = null;
   } else dufPose(dufPhase(), D.t, P);
   RF.qw = damp(RF.qw, 0, 4, dt);       // a horse-like rider stands up for this
-  _rH.set(RF.x, lerp(rfStandH(), RF_QH, RF.qw) - P.crouch, RF.z);
+  const sk = D.stoolK || 0;
+  _rH.set(RF.x, lerp(rfStandH(), RF_QH, RF.qw) - P.crouch + DUF_STOOL_H * sk, RF.z);
+  if (sk > 0) _rH.addScaledVector(_dv.set(1, 0, 0).applyQuaternion(rfYawQ(RF.yaw, _rq2)), DUF_STOOL_F * sk);
   rfYawQ(RF.yaw, _rq2); rfSetRoot(_rH, _rq2);
   riderUp.position.copy(riderCtx.upRest);
   riderUp.rotation.set(0, 0, -P.lean - 1.3 * RF.qw);
@@ -3691,12 +3734,15 @@ function dufRider(dt) {
     const H = P.hand[k]; rfHang(S, 0, _rA[k]);
     if (H.w > 0.001) { if (H.loc) _rX.copy(H.loc); else { if (D.built && D.stage === 'run') dufOverRim(k, H.W); riderUp.worldToLocal(_rX.copy(H.W)); } _rA[k].lerp(_rX, clamp(H.w, 0, 1)); }
     poseArm(S, _rA[k], 1, _fH); if (handMk[k]) handMk[k].position.copy(_fH);
+    if (k === D.R) D.hR = (D.hR || new V3()).copy(_fH);
     if (k === D.L) {
       if (D.apple.visible) { if (D.apple.parent !== riderUp) riderUp.add(D.apple); D.apple.position.copy(_fH); }
       if (D.heldWhat === 'fl') { DUF.fl.position.copy(_fH).add(_dv.set(0.0, -0.02, 0)); DUF.fl.quaternion.setFromUnitVectors(_dv.set(0, 1, 0), _dv2.set(-0.55, 0.75, 0).normalize()); }
     }
   });
-  solveRiderLegs(0, D.feet, null);
+  if (sk > 0) { const fw = _dv.set(1, 0, 0).applyQuaternion(rfYawQ(RF.yaw, _rq2)); D.feetS = D.feetS || [new V3(), new V3()];
+    D.feet.forEach((f, k) => D.feetS[k].copy(f).addScaledVector(fw, DUF_STOOL_F * sk).add(_dv2.set(0, DUF_STOOL_H * sk, 0))); solveRiderLegs(0, D.feetS, null); }
+  else solveRiderLegs(0, D.feet, null);
   // zip tab, light, flaps
   if (D.built) {
     D.tab.visible = D.stage === 'run' && !!D.tabOn && (dufPhase() === 'unzip' || dufPhase() === 'zip');

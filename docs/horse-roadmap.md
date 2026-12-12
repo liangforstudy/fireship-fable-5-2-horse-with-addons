@@ -942,6 +942,7 @@ Next (user, 2026-12-12): **sagging skin instead of flaps** - PLANNED, not starte
 - Next (user, 2026-12-12): **the whole torso is leather** - PLANNED. The torso (withers to croup, down to the belly; not the head, neck or legs) behaves like the leather of the bag. His coat looks the same as now (leather, not fabric: no weave, no seams).
   - Zip open: the whole torso slumps a little like an emptied leather bag (sags between shoulders and hips, soft creases along the sides).
   - Zipping up: it blends smoothly back to his normal horse shape, like nothing happened. Riding / zip closed: firm, normal horse.
+  - Step stool (user, 2026-12-12): he's too short to reach the floor of the belly over the top, so in Empty and Golden light he pulls a step stool out of nowhere (from behind his back, where the camera can't see), steps up, reaches deep in, steps down and it goes back behind his back.
   - Bug to fix with it: his arm goes into the bag through the horse's side instead of over the top. The hand goes up over the rim and then down, and where his arm rests on the near lip / side the leather gives way under it, so nothing clips.
   - Build: a coarse leather cage round the torso (~300 points, rings along the body) simulated like the lips (stiff bending, no stretch); the lips become part of the same cage; his skin follows the cage smoothly in the vertex shader (torso only); creases drawn in the coat shader where the leather is slack. Only runs while the bag is open. The rider's arm is a capsule the cage can't pass through.
 
