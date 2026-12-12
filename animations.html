@@ -7893,11 +7893,12 @@ function recUniforms() {   // [u objects], [Vector3 arrays] whose values move ea
 }
 // Sounds go into the recording too: every hoof clop, skid and whinny is noted with the kept frame it happened in, and
 // heard again when replay reaches that frame going forward (Play, ▶❙, or scrubbing forward one frame at a time).
-const SND = { hoof: hoofSound, skid: skidSound, whinny }, sndPend = [];
+const SND = { hoof: hoofSound, skid: skidSound, whinny, crunch }, sndPend = [];   // 1.8.39-Anim: + the apple crunch
 let sndReplay = false;
 hoofSound = (...a) => { if (!sndReplay) sndPend.push(['hoof', a]); return SND.hoof(...a); };
 skidSound = (...a) => { if (!sndReplay) sndPend.push(['skid', a]); return SND.skid(...a); };
 whinny = (...a) => { if (!sndReplay) sndPend.push(['whinny', a]); return SND.whinny(...a); };
+crunch = (...a) => { if (!sndReplay) sndPend.push(['crunch', a]); return SND.crunch(...a); };
 function recSounds(f) { if (!f || !f.snd || !f.snd.length) return; sndReplay = true; try { for (const [k, a] of f.snd) SND[k](...a); } finally { sndReplay = false; } }
 function recClear() { sndPend.length = 0; REC.spare.push(...REC.frames); REC.frames.length = 0; REC.pos = -1; REC.acc = 0; REC.live = null; REC.rt = REC.simAcc = 0; REC.capF = -1; }
 function recCapture(dt) {
@@ -8050,6 +8051,9 @@ function recLegsMoved() {
 // 1.8.16-Recorder: a transition (or its puffs, still drifting after it) keeps frames even with every hoof still
 // (Spread, the Ring's slide, Poof all run standing), and so does the frame it ends in (REC.pmxEnd, set by pmxEnd)
 const recPmxBusy = () => !!(PMX.style || REC.pmxEnd || (PMX.sp && PMX.sp.live) || (PMX.poof && PMX.poof.t >= 0));
+// 1.8.39-Anim: an idle playing counts as movement too (most of them only move the head, neck or tail - the hooves stay put,
+// so the hoof check alone cut them out of the recording)
+const recIdleBusy = () => IDLE.id > 0 || IDLE.wDirty;
 function recFrame(dt, rdt) {
   if (REC.pos >= 0) {   // every frame: the game's own per-frame code can't creep in
     recApply(REC.frames[REC.pos]); scene.updateMatrixWorld(); fadeCuts();   // (skin cut discs from this frame, not the one before)
@@ -8057,7 +8061,7 @@ function recFrame(dt, rdt) {
   }
   else if (dt > 0) {   // keep 30 a second of watching (each stepped frame always); dt = his time since the last kept one
     REC.simAcc += dt; REC.rt += rdt;
-    if ((BENCH.paused || REC.rt >= 1 / REC_FPS - 1e-4) && !recLegsMoved() && !recPmxBusy()) { REC.simAcc = 0; REC.rt = 0; REC.idle = true; sndPend.length = 0; }   // no leg moving: keep nothing (the still time is cut out)
+    if ((BENCH.paused || REC.rt >= 1 / REC_FPS - 1e-4) && !recLegsMoved() && !recPmxBusy() && !recIdleBusy()) { REC.simAcc = 0; REC.rt = 0; REC.idle = true; sndPend.length = 0; }   // no leg moving: keep nothing (the still time is cut out)
     else if (BENCH.paused || REC.rt >= 1 / REC_FPS - 1e-4) { REC.idle = false; recCapture(REC.simAcc); REC.simAcc = 0; REC.rt = Math.min(REC.rt - 1 / REC_FPS, 1 / REC_FPS); if (REC.rt < 0) REC.rt = 0; REC.capF = BENCH.frame; }
   }
   recBar();
@@ -8283,7 +8287,7 @@ setTimeout(() => {
     horse.updateMatrixWorld(true);
     for (const L of legs) { homeWorld(L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${bodyMesh.geometry.attributes.position.count} vertices, ${bodyMesh.geometry.index.count / 3} triangles, ${boneList.length} bones`);
-    window.horse = { IDLE, pmIdleStart, pmIdleOk, PM, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
+    window.horse = { IDLE, pmIdleStart, pmIdleOk, hIdleOk, PM, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE, BRAIN, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh, state, setGait, rearUp, camera, controls, legs, B, renderer, scene };
     window.THREE_ = THREE;   // for the headless tests
     availReady = true; refreshAvail();
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));
