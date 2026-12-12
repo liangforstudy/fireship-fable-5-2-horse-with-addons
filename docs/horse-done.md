@@ -1601,3 +1601,12 @@ Plan: user 2026-12-12. Pressing Pushmi-pullyu while he lies no longer makes him 
   their `data-grey`; refreshAvail now honours both), with a hint. Getting down / up or on his back: the Pushmi-pullyu
   button, Pop and Magic are unavailable (`pmLieOk`), with a hint.
 - Test: tests/horse-tests/anim5.js (22 checks, ~3.5 min).
+
+### Pushmi-pullyu transitions while sitting (animations.html 1.8.41-Anim, 2026-12-12)
+User: "same thing for sit". Pop / Squeeze and Magic keep him sitting: one-head Sit (14) <-> pushmi Sit (5) with the back
+half sitting (his hindquarters' end), fully down, same spot; Sit's clock pauses during the transition. A pushmi sitting on
+his own front end (user: "silently and seamlessly flip both ends ... like the old 180"): `pmFlip('sit')` first, then the
+transition runs as normal. Ring / Camera hidden while he sits; getting down / up: unavailable. Also fixed: on the swap frame
+(one head -> two) the back half was still posed as the horse (it stood up for 1-2 frames) - pmxUpdate re-poses him as
+the pushmi-pullyu before that frame is drawn (`PMX.repose`). Tests: anim6.js (22 PASS, 193 s); anim5.js again (all pass,
+201 s); showhidden1.js (all passed, 33 s).

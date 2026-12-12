@@ -317,7 +317,7 @@ document.addEventListener('pointerdown', e => {
     <div class="row"><button id="pmBtn" class="pill" data-when="pmOk">Pushmi-pullyu</button></div>
     <p class="hint">A head at both ends. His back half is a second front facing the other way and walks backwards behind him.</p>
     <p class="hint" data-why="pmNoCart">Not with the cart hitched (for now).</p>
-    <p class="hint" data-why="pmLieOk">Pushmi-pullyu: wait until he's lying still - not while he gets down / up, or while he's on his back (Roll, Apple basket, High five).</p>
+    <p class="hint" data-why="pmLieOk">Pushmi-pullyu: wait until he's lying or sitting still - not while he gets down / up, or while he's on his back (Roll, Apple basket, High five).</p>
     <p class="hint" data-why="pmStillOk">Pushmi-pullyu: stand still first - he can't grow a second head on the move (Dev > Pushmi transitions can).</p>
     <div class="row" data-when="pmOn"><div id="pmJog" class="jog" role="slider" aria-label="Squeeze or stretch" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span class="jogEnd">◀ closer</span><i></i><span class="jogEnd">apart ▶</span></div></div>
     <div class="row" data-when="pmOn"><button id="pmBack" class="pill on">Backing steps</button><button id="pmShort" class="pill" data-when="pmBack">Short steps</button></div>
@@ -385,7 +385,7 @@ document.addEventListener('pointerdown', e => {
     <p class="hint">Pushmi transitions (quick test versions; renamed by the user 2026-12-10: Rear and land is now Camera, Spread is now Magic, and Pinch is Pop with one head (the back head pops out of the body) or Squeeze with two (it squeezes back in)): each button turns the pushmi-pullyu on, or off if it's already on, and (with Pushmi-pullyu button: Last pressed) becomes the transition the Pushmi-pullyu button uses (marked; Ring by default; with body sections, where Ring and Spread can't run yet, it uses the old Poof cloud). Ring: a glowing ring grows out from under the skin at his waist while he kicks back, then slides back along him - his hindquarters, hind legs and tail go into it and the back head's half comes out of it in the air, then lands on the back head's forelegs (thump) and the ring fades past its nose. Off: the back head rears up, a ring fades in past its nose and slides to the waist swallowing it, his hindquarters come back out of it and land, and the ring shrinks back under the skin. Short pushmi-pullyu only for now. Rear and land: he rears (Giddy up!) and the swap happens as his front comes back down; where Giddy up! isn't available it just swaps. Spread (pushmi-pullyu.html, replaces Poof): a simple wipe from his middle out - the cut starts at the waist and runs back along his body, splits where it reaches the legs and runs down each leg to the hoof, and carries on along the body to the tail / the back head's nose; on the waist side of the cut is the new body, beyond it the old one. A stream of white puffs rides every cut to hide it. Spread puffs: how many (more = thicker but slower on a phone; about 1,000 ran at 48-54 fps on the iPhone particle test). Short pushmi-pullyu only for now. Pinch (one to two from the tail root, pushmi-pinch-out.html merged 1.8.17): his tail root pinches (the tail shrinks into it, small pulses) while his waist squeezes in a little, shudders, then snaps - the back head appears with its neck squeezed short at the neck base, looking up, and its neck pushes out to full length with a little overshoot while its head comes down and the waist springs back. Off (user, 2026-12-10): the back head's neck squeezes shorter to 62% while it looks up, shudders there, then snaps - the back head is gone and his rump springs back out with a wobble while his tail pops back out of its root (the waist squeezes in just a little too). Short pushmi-pullyu only for now.</p>
     <p class="hint" data-why="pmxPinch">Pop / Squeeze: needs no body sections and no cart, and no transition already running.</p>
     <p class="hint" data-why="pmxSpread">Magic: needs no body sections and no cart, and no transition already running.</p>
-    <p class="hint" data-why="pmUp">Ring out / Ring in / Camera are hidden while he lies: Ring kicks and Camera rears, which he can't do lying down. Pop / Squeeze and Magic play lying down - he stays down and lies on as the other horse.</p>
+    <p class="hint" data-why="pmUp">Ring out / Ring in / Camera are hidden while he lies or sits: Ring kicks and Camera rears, which he can't do from there. Pop / Squeeze and Magic play lying down or sitting - he stays down and lies / sits on as the other horse.</p>
     <p class="hint" data-why="pmxWipe">Ring: needs no body sections and no cart, no Giddy up! running, and no transition already running.</p>
     </div>
     <div class="devSub">
@@ -500,7 +500,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.40-Anim (= pushmi-pullyu.html 1.8.39 + Pushmi-pullyu transitions while lying (Pop / Squeeze and Magic, he stays down) + idle animations, pose set A: Nuzzle, Lean and giggle, Stretch and peek + Lie down + Sit + Apple basket + High five (on his back) + one-head horse idles (Groom, Rest a hoof, Stretch and look back, Sit, Lie down, Roll), Dev > Pushmi idles + Random idles). Based on 1.8.39-Pushmi (= main 1.8.19 + X-ray on both ends + 180 skids when moving + Let the rider decide!: saddle, rider and basket flicker together, cancels the apple at once + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal, balanced kick, ring pops open, Ring out / in both ways, odds partition bars)</div>
+  <div id="ver">Version 1.8.41-Anim (= pushmi-pullyu.html 1.8.39 + Pushmi-pullyu transitions while lying or sitting (Pop / Squeeze and Magic, he stays down; sitting on his front end flips the ends first) + idle animations, pose set A: Nuzzle, Lean and giggle, Stretch and peek + Lie down + Sit + Apple basket + High five (on his back) + one-head horse idles (Groom, Rest a hoof, Stretch and look back, Sit, Lie down, Roll), Dev > Pushmi idles + Random idles). Based on 1.8.39-Pushmi (= main 1.8.19 + X-ray on both ends + 180 skids when moving + Let the rider decide!: saddle, rider and basket flicker together, cancels the apple at once + the rider feeds the head he faces, the other glances round + no second rider + Ring off hind legs + Ring portal, ears / eyes / hooves / tail too + Ring skins, gold shadow, glow on the ground, shadow through the portal, balanced kick, ring pops open, Ring out / in both ways, odds partition bars)</div>
 </div>
 
 <script type="module">
@@ -3229,8 +3229,10 @@ function pmSet(on) {
   const o = document.getElementById('longOrder'); if (o) o.textContent = on ? 'F ⇄ F' : longOrder(LONG.n).split('').join(' ');
   if (IDLE.xLie && !IDLE.xDone) {   // 1.8.40-Anim: a transition while he lies - he stays down as the new horse (fully down, same spot)
     if (on && IDLE.id === 15) Object.assign(IDLE, { id: 4, w: 1, t: LD_DOWN + 1, out: false, dur: 1e9, role: Math.random() < 0.5 ? 0 : 1, lieT: 0, lieNext: 0, W0: PM.W });
-    if (on && IDLE.id === 4) { PM.sink = PM.th = 0; pmIdleSink(); }   // his trunk reads PM.sink before pmUpdate runs next frame: sunk from the first frame
     else if (!on && IDLE.id === 4) Object.assign(IDLE, { id: 15, w: 1, t: LD_DOWN + 1, out: false, dur: 1e9, lieT: 0, lieNext: 0 });
+    else if (on && IDLE.id === 14) Object.assign(IDLE, { id: 5, w: 1, role: 1, out: false, dur: Math.max(IDLE.dur, IDLE.t + 5), W0: PM.W });   // Sit: the back half sits (his hindquarters' end)
+    else if (!on && IDLE.id === 5) Object.assign(IDLE, { id: 14, w: 1, out: false, dur: Math.max(IDLE.dur, IDLE.t + 5) });
+    if (on && (IDLE.id === 4 || IDLE.id === 5)) { PM.sink = PM.th = 0; pmIdleSink(); PMX.repose = true; }   // posed again as the pushmi-pullyu before this frame is drawn (pmxUpdate): down from the first frame
     IDLE.xDone = true; IDLE.lean = 0; pmIdleUI();   // one head: the lean onto his side fades back in (pmIdleTick)
   }
   refreshAvail();
@@ -3598,8 +3600,10 @@ function pmxStart(style) {
   if (lieAny()) {   // 1.8.40-Anim: lying - only Pop / Squeeze and Magic, only from the plain lying pose; he stays down (IDLE.xLie)
     if (!lieFlat() || (style !== 'pinch' && style !== 'spread')) return;
     IDLE.xLie = true; IDLE.xDone = false;
+    if (PM.on && IDLE.id === 5 && IDLE.role === 0) {   // sitting on his own front end: flip the ends silently (same picture) so the back half sits
+      pmFlip('sit'); IDLE.role = 1; state.idle = true; IDLE.hold = null; pmIdleUI(); }
     // Magic swaps as it starts (one head -> two): the lean onto his side fades out first, so the swap doesn't jump
-    if (style === 'spread' && !PM.on && IDLE.lean > 0.01) { PMX.preparing = true; IDLE.xPend = style; refreshAvail(); return; }
+    if (style === 'spread' && !PM.on && IDLE.id === 15 && IDLE.lean > 0.01) { PMX.preparing = true; IDLE.xPend = style; refreshAvail(); return; }
   }
   if (!PM.ready && !PM.on) { PMX.preparing = true; refreshAvail();
     pmPrepare().then(() => { PMX.preparing = false; pmxStart(style); }, () => { PMX.preparing = false; PM.ready = true; toast.hide(); pmxStart(style); }); return; }
@@ -3670,6 +3674,7 @@ function pmxUpdate(dt) {
   if (!PMX.style) return;
   PMX.t += dt;
   const T = PMX_T[PMX.style]; if (T && T.update) T.update(dt);
+  if (PMX.repose) { PMX.repose = false; updateHorse(1e-4); }   // 1.8.41-Anim: swapped while lying / sitting - his trunk and the back half posed as the pushmi-pullyu now (it was posed as the horse this frame)
 }
 function pmxRingUpdate(dt) {
     if (!PM.on) { PMX.dir = -1; pmxEnd(); return; }   // turned off some other way mid-way
@@ -4759,8 +4764,12 @@ function hIdleOk() {   // one-head horse: standing still, no rider (saddle), no 
 }
 // Pushmi-pullyu transitions while lying (1.8.40-Anim, user 2026-12-12): Pop / Squeeze and Magic play lying down - he stays
 // down and lies on as the other horse (pmSet maps Lie down 15 <-> 4, fully down). Only from the plain lying pose.
-function lieAny() { return hLying() || pmLying(); }
-function lieFlat() { return (IDLE.id === 15 || IDLE.id === 4) && IDLE.w >= 1 && !IDLE.out; }
+// Sit too (1.8.41-Anim, user 2026-12-12: "same thing for sit"): horse Sit 14 <-> pushmi Sit 5 with the back half sitting
+// (his hindquarters are the back half's end). A pushmi sitting on his own front end (user, 2026-12-12): the ends flip
+// silently first (pmFlip - same picture, the sitting end becomes the back half), then the transition runs as normal.
+const sitAny = () => (IDLE.id === 14 || IDLE.id === 5) && IDLE.w > 0;
+function lieAny() { return hLying() || pmLying() || sitAny(); }
+function lieFlat() { return (IDLE.id === 15 || IDLE.id === 4 || IDLE.id === 14 || IDLE.id === 5) && IDLE.w >= 1 && !IDLE.out; }
 function lieTransOk() { return !lieAny() || lieFlat(); }
 const idleOkNow = id => (id >= 11 ? hIdleOk() : id > 0 ? pmIdleOk() : PM.on ? pmIdleOk() : hIdleOk());
 function pmIdleStart(id) {
@@ -4795,7 +4804,7 @@ function pmIdleTick(dt) {
   }
   if (IDLE.id) {
     IDLE.t += dt;
-    if (!ok || IDLE.t > IDLE.dur) { if (!IDLE.out) { IDLE.out = true; pmIdleUI(); } }
+    if (!ok || (IDLE.t > IDLE.dur && !IDLE.xLie)) { if (!IDLE.out) { IDLE.out = true; pmIdleUI(); } }
     const lie = isLie(IDLE.id), bk = isBack(IDLE.id), ld = IDLE.id === 15 || IDLE.id === 4; IDLE.w = IDLE.out ? Math.max(0, IDLE.w - dt / (ld ? LD_UP : bk ? LIE_UP + 1.6 : lie ? LIE_UP : ok ? 0.9 : 0.3)) : Math.min(1, IDLE.w + dt / (ld ? LD_DOWN : bk ? LIE_DOWN + 1.8 : lie ? LIE_DOWN : 0.9));   // on his back: down, then the roll (and back)   // lying: he gets up properly even when you ride off   // a move ends it quickly
     if (IDLE.id === 16) {   // Roll runs on its own clock; moving makes him flop back and get up
       if (IDLE.out && IDLE.t < RL.wrig && IDLE.t > RL.rock[0]) IDLE.t = RL.wrig;
@@ -5204,7 +5213,9 @@ function hIdleFold(L) {   // after the leg's IK: fold toward the lying / sitting
 }
 const _spQ = new THREE.Quaternion(), _spP = new THREE.Quaternion(), _spA = new V3();
 // pushmi lying (4): his own hind legs folded like the one-head lie (cut away normally; Magic shows them while it wipes)
-function pmHindF() { const lp = IDLE.id === 4 && IDLE.w > 0 ? lpPose() : null; return lp ? Math.max(lp.f[0][0], lp.f[0][1]) : 0; }
+function pmHindF() {
+  if (IDLE.id === 5 && IDLE.role === 1) return sstep(0.72, 1.0, idLie());   // Sit, the back half sitting: his hind legs as the horse's Sit folds them
+  const lp = IDLE.id === 4 && IDLE.w > 0 ? lpPose() : null; return lp ? Math.max(lp.f[0][0], lp.f[0][1]) : 0; }
 function pmHindFold(L) {
   if (L.front) return; const f = pmHindF(); if (f <= 0) return;
   for (let i = 0; i < HIND_FK.length; i++) L.ang[i] = lerp(L.ang[i], HIND_FK[i], f);

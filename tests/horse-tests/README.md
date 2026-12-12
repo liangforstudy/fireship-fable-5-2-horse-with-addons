@@ -283,4 +283,7 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
 - anim5.js - Pushmi-pullyu transitions while lying (1.8.40-Anim): one-head lying -> Pop -> pushmi lying and back with Squeeze,
   both ways with Magic - the idle never ends, he never rises or moves; Ring / Camera hidden while lying; the Pushmi-pullyu button with
   Last pressed = Ring plays Pop; unavailable while getting up. ~3.5 min.
+- anim6.js - the same while sitting (1.8.41-Anim): one-head Sit -> Pop -> pushmi Sit (back half sits) and back with Squeeze, both
+  ways with Magic - the Sit holds, the back end stays down, no move; a pushmi sitting on his front end flips the ends silently,
+  then Squeeze gives a horse sitting on his hindquarters. ~3.5 min.
 - duffle2.js - no shaking while he unzips / zips: the rider's wrists' motion reversals per frame (< 3%, no jump > 2 cm). ~4 min.

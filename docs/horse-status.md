@@ -13,7 +13,7 @@ follow the rider, ends rules). Live: https://liangforstudy.github.io/fireship-fa
 ## Forks with unmerged work
 - `pushmi-pullyu.html` 1.8.46-Pushmi - Ring portal / skins, soft waist, X-ray both ends, feeding the faced head.
 - `pushmi-double-kick.html` 1.8.38 / `pushmi-short-kick.html` 1.8.41 - Ring kick variants; user comparing with the single kick.
-- `animations.html` 1.8.40-Anim - pushmi-pullyu + one-head idles; lying is a pose for both; Pop / Squeeze and Magic play lying down; choreography pass done (first pass, waiting for the user's notes); open: belly too big (which pose?).
+- `animations.html` 1.8.41-Anim - pushmi-pullyu + one-head idles; lying is a pose for both; Pop / Squeeze and Magic play lying down or sitting; choreography pass done (first pass, waiting for the user's notes); open: belly too big (which pose?).
 - `duffle-bag.html` 1.8.19-Duffle - 🍎 Snack on the normal horse; open: two-headed horse, long horse, X-ray zip line.
 - `horse-texture.html` 1.8.8-Texture - ON HOLD (user).
 Every other fork equals an older main and has nothing to merge.
