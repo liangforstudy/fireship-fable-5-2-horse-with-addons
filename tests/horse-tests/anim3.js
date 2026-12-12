@@ -1,5 +1,6 @@
 // anim3.js - animations.html 1.8.39-Anim (user, 2026-12-11): one-head horse idles.
 //  - Groom / Rest a hoof / Stretch and look back each bend his neck; Rest a hoof lifts a hind heel
+//  - Lie down: halfway (kneeling) both front knees are on the grass
 //  - Sit: his hind end goes down, his chest stays up; Lie down: he sinks onto his belly, hind legs beside the belly
 //    (thighs tipped out), tail on the grass; Roll: onto his back with the tail on the grass (not up in the air), then up
 //  - the horse idle buttons hide with the pushmi-pullyu on (and the pushmi ones without it); a rider blocks them
@@ -27,7 +28,14 @@ const { chromium } = require(PW);
   r = await play(12, () => horse.IDLE.t > 2.5); ok(r.neck > rest.neck + 0.2 && r.heel > rest.heel + 0.02, `Rest a hoof: head low, a hind heel up (${rest.heel.toFixed(2)} -> ${r.heel.toFixed(2)} m)`); await stop();
   r = await play(13, () => horse.IDLE.t > 6); ok(r.neck > rest.neck + 0.3, `Stretch and look back: looks round (${r.neck.toFixed(2)})`); await stop();
   r = await play(14, () => horse.IDLE.w >= 1); ok(r.hips < rest.hips - 0.35 && r.chest > rest.chest - 0.15, `Sit: hind end down, chest up (hips ${rest.hips.toFixed(2)} -> ${r.hips.toFixed(2)}, chest ${rest.chest.toFixed(2)} -> ${r.chest.toFixed(2)} m)`); await stop();
-  r = await play(15, () => horse.IDLE.w >= 1); ok(r.body < rest.body - 0.6, `Lie down: on his belly (${rest.body.toFixed(2)} -> ${r.body.toFixed(2)} m)`);
+  {   // knees on the grass while he kneels (both front knees folded, quarters still up) - they used to float
+    await p.evaluate(() => { horse.refreshAvail(); document.getElementById('pmIdle15').click(); });
+    await p.waitForFunction(() => horse.IDLE.w * 3.6 >= 2.0, null, { timeout: 300000 });
+    const k = await p.evaluate(() => { const V = horse.camera.position.constructor, B = horse.B; return [B.canL, B.canR].map(b => b.getWorldPosition(new V()).y); });
+    ok(Math.max(...k) < 0.16, `Lie down: kneeling, both front knees on the grass (${k.map(v => v.toFixed(2)).join(' / ')} m)`);
+    await p.waitForFunction(() => horse.IDLE.w >= 1, null, { timeout: 300000 });
+  }
+  r = await look(); ok(r.body < rest.body - 0.6, `Lie down: on his belly (${rest.body.toFixed(2)} -> ${r.body.toFixed(2)} m)`);
   ok(r.hock > 0.28 && r.tip < 0.2, `Lie down: hind legs beside the belly (hock ${r.hock.toFixed(2)} m out), tail on the grass (tip ${r.tip.toFixed(2)} m)`); await stop();
   r = await play(16, () => horse.IDLE.w >= 1); ok(r.up < -0.6, `Roll: on his back (up ${r.up.toFixed(2)})`);
   ok(r.tip < 0.2, `Roll: tail lies on the grass, not up in the air (tip ${r.tip.toFixed(2)} m)`); await stop();

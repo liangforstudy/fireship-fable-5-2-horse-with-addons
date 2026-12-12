@@ -889,7 +889,9 @@ too; on his back -> rolls in the grass (real horse behaviour) instead of the app
 what looks wrong; Claude supplies real horse movement. Rules for every idle: joints move in a chain (shoulder / hip
 first, knee next, hoof last), the weight shifts off a leg before it moves, planted hooves never slide, poses end with a
 small overshoot and settle. Order: one-head Lie down + getting up (done first pass: sniff, gather steps, one front knee
-then the other, quarters down, tip onto a side with a bump, breathing; up: sit on the chest, front legs forward, head
+then the other, quarters down, tip onto a side with a bump, breathing; knee contact: a folded front leg's forearm angle
+comes from the shoulder height so the knee sits on the grass, and the chest follows the knees down (kneelFold, also the
+pushmi-pullyu's Lie down / Sit); up: sit on the chest, front legs forward, head
 heave, quarters last, shake), then Roll (lie down as above, push over, wriggle, often flop back the same side, shake),
 Rest a hoof (weight onto the other hind first, hip drops, toe tips, dozing ears), Sit (front planted, hind folds while
 the quarters slide down), then the pushmi-pullyu idles. Walking / trotting knees: for the gait role and the rewrite's
