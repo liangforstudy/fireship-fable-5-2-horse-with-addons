@@ -3303,7 +3303,7 @@ function dufBuild() {
     // user 2026-12-12: you can't see down the tubes of his legs (or into anything below his belly) from inside: a floor
     // of lining across his inside just above the belly, sealing the leg openings
     {
-      const K = 8, P = [], Cc = [], I = [], c = new THREE.Color(), xs = []; for (let x = 0.62; x >= -0.9; x -= 0.03) xs.push(x);
+      const K = 8, P = [], Cc = [], I = [], c = new THREE.Color(), xs = []; for (let x = 0.55; x >= -0.74; x -= 0.03) xs.push(x);   // not past the chest or the buttocks (it poked out there)
       xs.forEach(x => { const y = dufFloorY(x, 0) + 0.025; let hw = 0; while (hw < 0.4 && field(x, y + 0.01, hw + 0.01) < -0.008) hw += 0.01;
         for (let k = -K; k <= K; k++) { P.push(x, y + 0.04 * Math.pow(Math.abs(k / K), 3), hw * k / K); c.set(0xc9a47c); Cc.push(c.r, c.g, c.b); } });
       for (let i = 0; i < xs.length - 1; i++) for (let k = 0; k < 2 * K; k++) { const a = i * (2 * K + 1) + k, b = a + 1, cc = a + 2 * K + 1, d = cc + 1; I.push(a, cc, b, b, cc, d); }
