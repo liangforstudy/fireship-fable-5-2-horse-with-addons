@@ -3103,8 +3103,38 @@ function dufAppleGeo(kind, seed, leaf) {
   out.computeBoundingSphere(); return out;
 }
 const dufBedY = x => dufSurfRow(x) - 0.1;   // Apple scene: the top of the apples filling his belly
+const DUF_PILL = { x0: 0.46, x1: -0.7, cap: 0.2, c: 1.27, ry: 0.29, rz: 0.22 };
+function dufPillS(x) {   // the pill's size at x: 1 along the middle, rounding off over the end caps
+  const P = DUF_PILL; let d = 0; if (x > P.x0 - P.cap) d = (x - (P.x0 - P.cap)) / P.cap; else if (x < P.x1 + P.cap) d = ((P.x1 + P.cap) - x) / P.cap;
+  return d >= 1 ? 0 : Math.sqrt(1 - d * d);
+}
+function dufPill() {
+  const P = DUF_PILL, NX = 44, NA = 28, pos = [], col = [], idx = [], c = new THREE.Color();
+  P.c = 1.27; P.ry = Math.max(0.12, dufSurfRow(lerp(DUF.X0, DUF.X1, 0.5)) - 0.012 - P.c);   // its top reaches the zip
+  const lit = new THREE.Color(0xd4b28a), dark = new THREE.Color(0x5a3f2a);
+  for (let i = 0; i <= NX; i++) {
+    const x = lerp(P.x0, P.x1, i / NX), sc = dufPillS(x);
+    for (let j = 0; j < NA; j++) {
+      const a = j / NA * TAU; let y = P.c + Math.sin(a) * P.ry * sc, z = Math.cos(a) * P.rz * sc;
+      // stay inside his skin with 1.5 cm to spare: pull the point towards the pill's middle line until it is
+      let k = 1; for (let it = 0; it < 12 && field(x, P.c + (y - P.c) * k, z * k) > -0.015; it++) k *= 0.93;
+      y = P.c + (y - P.c) * k; z *= k;
+      pos.push(x, y, z); c.copy(dark).lerp(lit, clamp((y - (P.c - P.ry)) / (2 * P.ry), 0, 1) * 0.85 + 0.15); col.push(c.r, c.g, c.b);
+    }
+  }
+  // a slot in its top under the zip opening, so you look down into it
+  const under = k => { const x = pos[k * 3], y = pos[k * 3 + 1], z = pos[k * 3 + 2]; if (x > DUF.X0 + 0.01 || x < DUF.X1 - 0.01 || y < P.c) return false;
+    return Math.abs(z) < dufW(2 * (DUF.X0 - x) / (DUF.X0 - DUF.X1) - 1) + 0.01; };
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NA; j++) { const a = i * NA + j, b = i * NA + (j + 1) % NA, cc = a + NA, d = b + NA;
+    if (under(a) && under(b) && under(cc) && under(d)) continue; idx.push(a, b, cc, b, d, cc); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }));
+  m.receiveShadow = true; m.visible = false; m.frustumCulled = false; return m;
+}
+function dufPillBottom(x) { const P = DUF_PILL; return P.c - P.ry * dufPillS(x); }
+function dufPillHalfW(x, y) { const P = DUF_PILL, sc = dufPillS(x); if (sc <= 0) return 0; const v = (y - P.c) / (P.ry * sc); return v * v >= 1 ? 0 : P.rz * sc * Math.sqrt(1 - v * v); }
 function dufFloorY(x, z) {   // the floor of his (hollow) belly under (x, z), rest space
-  let y = dufSurfI(x, z) - 0.03; while (y > 0.3 && field(x, y, z) < 0) y -= 0.01; return y + 0.012;
+  return dufPillBottom(x) + 0.01;   // 1.8.19-Duffle g: the bottom of the pill
 }
 // ---- the slack skin either side of the zip (1.8.19-Duffle d, user 2026-12-12): a small cloth simulation ----
 // Each side is the flap grid (rows along the back, NC+1 points from the lip at the zip to the edge where it stays
@@ -3223,7 +3253,7 @@ function dufCoatPatch() {      // cut the opening out of his coat while the bag 
         if (abs(vRest.z) < w) discard;
       }
       #include <map_fragment>`)
-      .replace('#include <roughnessmap_fragment>', `if (uDuf.x > 0.5 && !gl_FrontFacing) diffuseColor.rgb = vec3(0.78, 0.63, 0.47) * (0.85 + 0.3 * hairN) * mix(0.12, 0.7, clamp((vRest.y - 0.95) / 0.6, 0.0, 1.0));   // the inside of his skin, darker further down
+      .replace('#include <roughnessmap_fragment>', `if (uDuf.x > 0.5 && !gl_FrontFacing && vDufNC < 0.5) discard;   // 1.8.19-Duffle g: the inside is the pill (dufPill), not the inside of his skin (his hind legs got in the way)
       if (uDufS > 0.001 && gl_FrontFacing) {   // the creases' shade
         float tw = smoothstep(-0.98, -0.75, vRest.x) * (1.0 - smoothstep(0.42, 0.62, vRest.x)) * smoothstep(0.88, 1.05, vRest.y) * (1.0 - smoothstep(1.35, 1.5, vRest.y));
         float mid = sin(3.14159 * clamp((vRest.x + 0.9) / 1.45, 0.0, 1.0));
@@ -3301,22 +3331,15 @@ function dufBuild() {
     const bpos = bodyMesh.geometry.attributes.position, mx = lerp(DUF.X0, DUF.X1, 0.5), my = dufSurfRow(mx); let bk = 0, bd = 1e9;
     for (let k = 0; k < bpos.count; k++) { const d = (bpos.getX(k) - mx) ** 2 + (bpos.getY(k) - my) ** 2 + bpos.getZ(k) ** 2; if (d < bd) { bd = d; bk = k; } }
     DUF.bowlC = { k: bk, rest: new V3(bpos.getX(bk), bpos.getY(bk), bpos.getZ(bk)) };
-    // user 2026-12-12: you can't see down the tubes of his legs (or into anything below his belly) from inside: a floor
-    // of lining across his inside just above the belly, sealing the leg openings
-    {
-      const K = 8, P = [], Cc = [], I = [], c = new THREE.Color(), xs = []; for (let x = 0.55; x >= -0.74; x -= 0.03) xs.push(x);   // not past the chest or the buttocks (it poked out there)
-      xs.forEach(x => { const y = dufFloorY(x, 0) + 0.025; let hw = 0; while (hw < 0.4 && field(x, y + 0.01, hw + 0.01) < -0.008) hw += 0.01;
-        for (let k = -K; k <= K; k++) { P.push(x, y + 0.04 * Math.pow(Math.abs(k / K), 3), hw * k / K); c.set(0xc9a47c); Cc.push(c.r, c.g, c.b); } });
-      for (let i = 0; i < xs.length - 1; i++) for (let k = 0; k < 2 * K; k++) { const a = i * (2 * K + 1) + k, b = a + 1, cc = a + 2 * K + 1, d = cc + 1; I.push(a, cc, b, b, cc, d); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setIndex(I); g.computeVertexNormals();
-      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }));
-      m.receiveShadow = true; m.visible = false; m.frustumCulled = false; mid.add(m); DUF.floor = m;
-    }
+    // 1.8.19-Duffle g (user 2026-12-12): the inside is a clean pill shape - a long capsule lined in leather, fitted
+    // inside his torso (its top reaching up to the zip), so his hind legs' and shoulders' insides aren't in the way
+    // and you can't see down his legs. Points that would poke out through his skin are pulled in to stay inside.
+    DUF.floor = dufPill(); mid.add(DUF.floor);
     // Apple scene: his belly is full of apples up to just under the opening - a bed of apples (dark, bumpy) across his
     // inside, under the real apples on top, so you don't see empty space under the heap
     const K = 8, bpts = [], bcol = [], bidx = [], c = new THREE.Color(), rr = mulberry(77);
     for (let i = 0; i <= NR; i++) {
-      const x = DUF.rows[i].x, yb = dufBedY(x); let hw = 0; while (hw < 0.4 && field(x, yb, hw + 0.01) < -0.012) hw += 0.01;
+      const x = DUF.rows[i].x, yb = dufBedY(x); const hw = Math.max(0, dufPillHalfW(x, yb) - 0.01);   // across the pill
       for (let k = -K; k <= K; k++) { const z = hw * k / K; bpts.push(x, yb + 0.012 * (rr() - 0.5), z);
         c.set(0x6e1610).lerp(new THREE.Color(0xa88a2a), rr() * 0.5).multiplyScalar(0.45 + 0.3 * rr()); bcol.push(c.r, c.g, c.b); }
     }

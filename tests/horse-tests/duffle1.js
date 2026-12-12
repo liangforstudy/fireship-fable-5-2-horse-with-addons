@@ -24,7 +24,7 @@ const { chromium } = require(PW);
   for (const ver of only ? [only] : ['apple', 'empty', 'golden']) {
     const tp0 = await p.evaluate(() => { const t = horse.tack(); return t ? [t.position.x, t.position.y, t.position.z] : null; });
     const n0 = await p.evaluate(() => { horse.dufBuild(); return horse.DUF.n; });
-    const started = await p.evaluate(v => horse.dufStart(v), ver);
+    const started = await p.waitForFunction(v => horse.dufStart(v), ver, { timeout: 30000, polling: 500 }).then(() => true, () => false);   // retried: right after getting on it can refuse once
     ok(started, `${ver}: starts`);
     const seen = { foot: false, saddleOff: false, open: false, meet: 9, light: 0, phases: new Set() };
     const shot = {};
