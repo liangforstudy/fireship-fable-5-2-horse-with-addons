@@ -7,7 +7,7 @@ Detail lives elsewhere - plans: [horse-roadmap.md](horse-roadmap.md); done work 
 Last updated: 2026-12-13.
 
 ## Main page
-`horse-main.html` **Version 1.8.27** (2026-12-13: Length ↺ reset on the closer / apart knob as 1.8.27, duffle bag Snack replay + bag throat as 1.8.26, bug fixes on main as 1.8.24, pushmi-pullyu 1.8.47 soft waist slit fix as 1.8.25; 2026-12-12: pushmi-pullyu 1.8.46 as 1.8.20, duffle bag as 1.8.21, short kick
+`horse-main.html` **Version 1.8.28** (2026-12-13: pushmi odds bar editor row built on tap / removed on close, no style.display, as 1.8.28; Length ↺ reset on the closer / apart knob as 1.8.27, duffle bag Snack replay + bag throat as 1.8.26, bug fixes on main as 1.8.24, pushmi-pullyu 1.8.47 soft waist slit fix as 1.8.25; 2026-12-12: pushmi-pullyu 1.8.46 as 1.8.20, duffle bag as 1.8.21, short kick
 as 1.8.22, animations (idles) as 1.8.23). Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html
 
 ## Forks with unmerged work
@@ -26,7 +26,6 @@ Every other fork equals an older main and has nothing to merge.
    (relief sliders, painting), ragdoll.
 
 ## Open bugs
-- Main 1.8.20+: the pushmi odds bar editor (`pbarEdit`) hides itself with `style.display` - against AGENTS.md section 5; showhidden1's source check fails on it.
 - Long horse, 1-3 sections: hindquarters drop ~4.5 cm in 0.1 s at the start / end of Giddy up! (`rw = sstep(0, 0.12, rearR)`
   in updateLong). Fix idea: ramp over the whole rise.
 - Camera close-up over his withers on a long body: first sections' shoulder / hip rims show as arcs through his faded front.

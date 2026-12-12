@@ -514,7 +514,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 1.8.27</div>
+  <div id="ver">Version 1.8.28</div>
 </div>
 
 <script type="module">
@@ -5141,7 +5141,8 @@ function pmxOddsSet(o, k, v) {   // slice k to v%; the others share 100 - v keep
 // a partition bar: S.o holds the slices (keys in order), name(k) their labels, col their colours
 function pmxPbar(el, S, keys, name, col) {
   el.classList.add('pbar');
-  const ed = document.createElement('div'); ed.className = 'row pbarEdit'; ed.style.display = 'none'; el.after(ed);   // (.row's display beats [hidden])
+  let ed = null;   // 1.8.28: the editor row only exists while open (built on a tap, removed on Set / Cancel) - no hiding (AGENTS.md section 5)
+  const closeEdit = () => { if (ed) { ed.remove(); ed = null; } };
   const draw = () => {
     el.innerHTML = ''; let acc = 0;
     keys.forEach((k, i) => { const v = S.o[k], g = document.createElement('div'); g.className = 'seg' + (i === 0 ? ' first' : '') + (i === keys.length - 1 ? ' last' : '');
@@ -5150,13 +5151,13 @@ function pmxPbar(el, S, keys, name, col) {
     keys.slice(0, -1).forEach((k, i) => { acc += S.o[k]; const h = document.createElement('div'); h.className = 'hd'; h.dataset.i = i; h.style.left = acc + '%'; el.append(h); });
   };
   const openEdit = k => {
-    ed.innerHTML = ''; ed.style.display = '';
+    closeEdit(); ed = document.createElement('div'); ed.className = 'row pbarEdit'; el.after(ed);
     const lab = document.createElement('span'); lab.textContent = name(k) + ' %';
     const inp = document.createElement('input'); inp.type = 'number'; inp.min = 0; inp.max = 100; inp.step = 1; inp.value = S.o[k]; inp.inputMode = 'numeric';
     const ok = document.createElement('button'); ok.className = 'pill'; ok.textContent = 'Set';
     const no = document.createElement('button'); no.className = 'pill'; no.textContent = 'Cancel';
-    const apply = () => { const v = parseFloat(inp.value); if (isFinite(v)) { pmxOddsSet(S.o, k, v); pmxOddsSave(); draw(); } ed.style.display = 'none'; };
-    ok.addEventListener('click', apply); no.addEventListener('click', () => { ed.style.display = 'none'; });
+    const apply = () => { const v = parseFloat(inp.value); if (isFinite(v)) { pmxOddsSet(S.o, k, v); pmxOddsSave(); draw(); } closeEdit(); };
+    ok.addEventListener('click', apply); no.addEventListener('click', closeEdit);
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') apply(); });
     ed.append(lab, inp, ok, no); inp.focus(); inp.select();
   };

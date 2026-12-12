@@ -7,6 +7,10 @@ Where things stand (status log): [horse-status.md](horse-status.md).
 
 ## Main page versions (horse-main.html)
 
+- Version 1.8.28 (2026-12-13, user asked on main): Dev > Pushmi transitions' odds bar editor (tap a slice: number box,
+  Set / Cancel) is now built on the tap and removed on Set / Cancel instead of hidden with style.display (AGENTS.md section 5).
+  Tests: showhidden1.js all pass; live check: tap opens one row, Set applies (Ring 30% -> 50%) and removes it, Cancel removes it.
+
 - Version 1.8.11 (2026-12-10, user asked on main): the Ring transition rebuilt (was Wipe; the Pushmi-pullyu button's
   default). On: the ring grows out from under the skin at his waist while he kicks back (back half hinged up 28 deg
   about the waist, hind legs straight out behind), slides back along him - his hindquarters, hind legs and tail go
