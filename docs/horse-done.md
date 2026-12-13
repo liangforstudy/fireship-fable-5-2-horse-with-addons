@@ -1590,6 +1590,13 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
+## Main 2.0.02 (2026-12-13, user approved, user picked 2.0.02)
+- horse-main.html = Rewrite.html (main was still 2.0.01, the fork's base: a straight copy; title Horse, Version 2.0.02):
+  rider forms, characters steps 1-4, items 2a / 2c, one duplicate system A-D (makeDuplicate, + Add horse, both heads
+  and sections with a mind of their own), M4 (Control, Remove horse, culling, hair detail by distance), Mane / Forelock
+  / Tail density, manual Grass / Resolution / Shadows. Golden (recorded from the fork) 14/14 match on main, 157 s.
+  Rewrite.html label now 2.0.02-Rewrite. Next: M5 (scale per animal).
+
 - Forelock on its own (Rewrite.html, 2026-12-13; user: the forehead hair thins at mane 0.95 and is gone at 0.9 - the
   forelock strands were the last ones in the mane's buffer, so they were cut first; at the 0.45 default it was gone and
   he looked different). The forelock is its own mesh (same hair material, userData.forelock) with Hair > Forelock: 0 =
