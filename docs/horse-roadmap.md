@@ -95,7 +95,8 @@ User's idea: everything that acts is a character, everything that's carried or w
      (2c DONE in Rewrite.html 2026-12-13, not merged).
   3. Two-headed horse's back half as a conjoined horse character. (3a + 3b DONE in Rewrite.html 2026-12-13, not
      merged: the back half is a duplicate character (A.dup) holding its own body; duplicate-only functions take it.)
-  4. Long horse sections as chained characters (shared sculpt copies).
+  4. Long horse sections as chained characters (shared sculpt copies). (4a DONE in Rewrite.html 2026-12-13, not
+     merged: each section is marked a duplicate chained to the one ahead.)
   Duplicates (user, 2026-12-13): characters copied from the main horse, as many as needed - the pushmi back half
   (conjoined, A.dup), the long horse sections (chained), a whole herd later (corn seed: each kernel grows a horse).
   5. Then M4 "+ Add horse" = add another character.

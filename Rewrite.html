@@ -6706,13 +6706,17 @@ function makeKind(A, kind) {
   return { group, bones, meshes, lod: -1, endF, endB, hooves };
 }
 function makeSection(A) {
-  return { F: makeKind(A, 'F'), B: makeKind(A, 'B'), type: 'F', get group() { return this[this.type].group; },
-    get bones() { return this[this.type].bones; }, get meshes() { return this[this.type].meshes; },
-    get lod() { return this[this.type].lod; }, set lod(v) { this.F.lod = this.B.lod = v; } };
+  // Characters step 4 (roadmap, user 2026-12-13): a section is a duplicate of him too, chained to the one ahead (the first
+  // to him; set in layoutLong). kind: which body it wears now - 'F' (front-legs pair) or 'B' (hind-legs pair); was `type`.
+  return { name: 'section', type: A.type, duplicateOf: A, chained: null,
+    F: makeKind(A, 'F'), B: makeKind(A, 'B'), kind: 'F', get group() { return this[this.kind].group; },
+    get bones() { return this[this.kind].bones; }, get meshes() { return this[this.kind].meshes; },
+    get lod() { return this[this.kind].lod; }, set lod(v) { this.F.lod = this.B.lod = v; } };
 }
 function layoutLong() { const A = PLAYER.animal;
   A.long.sections.forEach((S, i) => {
-    S.type = sectionType(A, i, A.long.n);
+    S.kind = sectionType(A, i, A.long.n);
+    S.chained = i === 0 ? A : A.long.sections[i - 1];   // the chain: each section follows the one ahead
     S.F.rev = S.B.rev = A.pm.on && i >= Math.ceil(A.long.n / 2);   // 1.8.8-Pushmi: back half - legs face the back head (replayHind)
     for (const K of [S.F, S.B]) {
       if (!K.rev) for (const b of [K.bones[1], K.bones[K === S.F ? 7 : 5]]) b.scale.x = 1;
@@ -6720,7 +6724,7 @@ function layoutLong() { const A = PLAYER.animal;
       // meshes cancel their own matrix, so only the culling changes). One skin: the section meshes are just the legs.
       for (const m of K.meshes) m.scale.x = K.rev && SKIN.on ? -1 : 1;
     }
-    S.F.group.visible = i < A.long.n && S.type === 'F'; S.B.group.visible = i < A.long.n && S.type === 'B';
+    S.F.group.visible = i < A.long.n && S.kind === 'F'; S.B.group.visible = i < A.long.n && S.kind === 'B';
   });
   layoutPitch(A);
   if (A.long.joinF) {   // belly in front of his own hind legs only when a front pair is in front of them
@@ -7205,7 +7209,7 @@ function buildPiece(Aloc, k, lod) {
 function frameOf(A, k) {   // the object whose world matrix is anchor k's frame
   const n = A.long.n;
   if (k === 0) return SKIN.holdF; if (k === n + 1) return SKIN.holdB;
-  const S = A.long.sections[k - 1]; return S[S.type].bones[0];
+  const S = A.long.sections[k - 1]; return S[S.kind].bones[0];
 }
 function dropPiece(p) { for (const m of p.meshes) { m.parent && m.parent.remove(m); } p.skel && p.skel.dispose(); }
 function rebuildSkin(A) {
@@ -7217,7 +7221,7 @@ function rebuildSkin(A) {
   for (let k = 0; k < Aloc.length; k++) {
     const key = pieceKey(Aloc, k);
     if (k > 0 && k < Aloc.length - 1) {   // this section's legs, made for its place
-      const S = A.long.sections[k - 1], K = S[S.type], lk = Aloc[k].kind + '|' + key;
+      const S = A.long.sections[k - 1], K = S[S.kind], lk = Aloc[k].kind + '|' + key;
       let lg = SKIN.legCache.get(lk); if (!lg) { lg = [0, 1, 2].map(l => legVariant(Aloc[k].kind, Aloc, k, l)); SKIN.legCache.set(lk, lg); }
       K.meshes.forEach((m, l) => { if (m.geometry !== lg[l]) m.geometry = lg[l]; });
     }
@@ -7229,7 +7233,7 @@ function rebuildSkin(A) {
     if (!geos) { geos = [0, 1, 2].map(l => buildPiece(Aloc, k, l)); SKIN.cache.set(key, geos); }
     const Tk = Aloc[k].T, inv = [Math.max(0, k - 1), k, Math.min(Aloc.length - 1, k + 1)].map(j => new THREE.Matrix4().makeTranslation(Tk - Aloc[j].T, 0, 0));
     const skel = new THREE.Skeleton(bones, inv);
-    const parent = k === 0 || k === Aloc.length - 1 ? scene : A.long.sections[k - 1][A.long.sections[k - 1].type].group;
+    const parent = k === 0 || k === Aloc.length - 1 ? scene : A.long.sections[k - 1][A.long.sections[k - 1].kind].group;
     const meshes = geos.map((g, l) => {
       const m = new THREE.SkinnedMesh(g, mat); m.bind(skel, new THREE.Matrix4());
       m.castShadow = true; m.receiveShadow = true; m.visible = l === 0; m.userData.skinPiece = true;
@@ -8014,8 +8018,8 @@ function stretchJoints(A) {
     else if (i === n) bodyFrame(A, 'hips', J_CUT - SEC_X1 + SEC_LEN + SEC_OV, tgt);
     else { const d = SEC_LEN; fwd.makeTranslation(d, 0, 0); back.makeTranslation(-d, 0, 0);   // compare at the usual spacing, so any extra gap is shared between both ends
       halfway(_M[i - 1], _Mj.copy(_M[i]).multiply(fwd), tgt); tgtF.copy(tgt).multiply(back); }
-    if (i < n) { const K = A.long.sections[i][A.long.sections[i].type]; setEnd(K.endF, _M[i], tgtF); }
-    if (i > 0) { const K = A.long.sections[i - 1][A.long.sections[i - 1].type]; setEnd(K.endB, _M[i - 1], tgt); }
+    if (i < n) { const K = A.long.sections[i][A.long.sections[i].kind]; setEnd(K.endF, _M[i], tgtF); }
+    if (i > 0) { const K = A.long.sections[i - 1][A.long.sections[i - 1].kind]; setEnd(K.endB, _M[i - 1], tgt); }
   }
 }
 // 1.7.10-Skin: in One skin mode the end bones carry the neighbouring anchors' frames (in front / behind), placed where
@@ -8025,9 +8029,9 @@ const _nbM = new THREE.Matrix4(), _nbG = new THREE.Matrix4(), _nbT = new THREE.M
 function skinNeighbours(A) {
   const Aloc = SKIN.A, n = A.long.n; if (!Aloc || Aloc.length !== n + 2) return;
   ensureHolds(A); SKIN.holdF.updateWorldMatrix(true, false); SKIN.holdB.updateWorldMatrix(true, false);
-  for (let i = 0; i < n; i++) { const S = A.long.sections[i], K = S[S.type]; K.group.updateMatrixWorld(true); }
+  for (let i = 0; i < n; i++) { const S = A.long.sections[i], K = S[S.kind]; K.group.updateMatrixWorld(true); }
   for (let i = 0; i < n; i++) {
-    const S = A.long.sections[i], K = S[S.type], k = i + 1;
+    const S = A.long.sections[i], K = S[S.kind], k = i + 1;
     _nbG.copy(K.group.matrixWorld).invert();
     for (const [bone, j] of [[K.endF, k - 1], [K.endB, k + 1]]) {
       _nbM.copy(frameOf(A, j).matrixWorld).multiply(_nbT.makeTranslation(Aloc[k].T - Aloc[j].T, 0, 0));
@@ -8149,13 +8153,13 @@ function updateLong(dt) { const A = PLAYER.animal;
   const delayAt = s => { let k = 0; while (k < LS.length - 2 && LS[k + 1] < s) k++; const u = clamp((s - LS[k]) / ((LS[k + 1] - LS[k]) || 1), 0, 1); return lerp(DD[k] ?? 0, DD[k + 1] ?? 0, u); };
   const waveY = s => { if (Ltot <= 0) return 0; const e = Math.sin(Math.PI * clamp(s / Ltot, 0, 1)); return A.long.wave * WAVE_A * e * Math.sin(TAU * (A.state.phase - delayAt(s))); };
   for (let i = 0; i < A.long.n; i++) {
-    const S = A.long.sections[i], s0 = A.long.sAt[i] + brainSlack(A, i + 1) - SEC_OV, K = S[S.type];
+    const S = A.long.sections[i], s0 = A.long.sAt[i] + brainSlack(A, i + 1) - SEC_OV, K = S[S.kind];
     pathAt(A, Math.max(s0, 0), _pa); const la = PT.l, sa = PT.st; pathAt(A, s0 + SEC_LEN, _pb);
     const L0 = (la + PT.l) / 2; K.lift = restL(L0); K.stoop = (sa + PT.st) / 2; K.fold = restFold(L0); const lSlope = (restL(PT.l) - restL(la)) / SEC_LEN;   // going across his body here
     if (s0 < 0) _pa.addScaledVector(_pa.clone().sub(_pb).normalize(), -s0);
     const yaw = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
     const sm = s0 + (SEC_X1 - 0.34), wy = waveY(sm), slope = (waveY(sm + 0.3) - waveY(sm - 0.3)) / 0.6;
-    K.yOff = A.state.act < 0.01 ? 0 : dY(A.brain.D[i + 1], S.type === 'F') * (1 - rw) - bob;   // 1.7.11-Gait: his back's height when its legs' pose was recorded (vs now)
+    K.yOff = A.state.act < 0.01 ? 0 : dY(A.brain.D[i + 1], S.kind === 'F') * (1 - rw) - bob;   // 1.7.11-Gait: his back's height when its legs' pose was recorded (vs now)
     K.group.position.set(_pa.x - Math.cos(yaw) * SEC_X1, bob + K.yOff + wy + K.lift, _pa.z + Math.sin(yaw) * SEC_X1);   // (+ K.lift: over his own body)
     const tilt = -Math.atan(slope + lSlope);          // s runs backward: back end higher = front end down
     K.group.rotation.set(0, yaw, tilt);
@@ -8169,7 +8173,7 @@ function updateLong(dt) { const A = PLAYER.animal;
     K.meshes[lod].castShadow = A.long.farShadow || (lod === 0 && i < 4);
     if (SKIN.on && SKIN.built) setPieceLod(SKIN.pieces[i + 1], lod, A.long.farShadow || (lod === 0 && i < 4));
     const delay = A.brain.D[i + 1], seq = A.brain.seq[i + 1];
-    if (S.type === 'B') {
+    if (S.kind === 'B') {
       if (!K.femRest) K.femRest = [K.bones[1].position.clone(), K.bones[5].position.clone()];
       K.bones[1].position.copy(K.femRest[0]); K.bones[5].position.copy(K.femRest[1]);   // undo last frame's slide (below)
       replayHind(A, K, delay, seq); crossPose(K, 'B');
@@ -8189,7 +8193,7 @@ function updateLong(dt) { const A = PLAYER.animal;
   // step at the joins. The offsets are eased along the line: each differs from the one before (his front body = 0)
   // and the one after (his hindquarters) by at most SEC_STEP.
   {
-    const n = A.long.n, o = A.long.sections.slice(0, n).map(S => { const K = S[S.type]; return K.yOff + (K.gy ?? 0); });
+    const n = A.long.n, o = A.long.sections.slice(0, n).map(S => { const K = S[S.kind]; return K.yOff + (K.gy ?? 0); });
     let eo = A.state.act < 0.01 ? 0 : J_Y + dY(A.brain.D[n + 1], false) - _jw.y;
     eo = clamp(eo, -(n + 1) * SEC_STEP, (n + 1) * SEC_STEP);
     // the step allowed grows away from the two ends (SEC_STEP at a join, SEC_STEP_MID in the middle of the line)
@@ -8197,12 +8201,12 @@ function updateLong(dt) { const A = PLAYER.animal;
     const c = o.slice(); let prev = 0;
     for (let i = 0; i < n; i++) prev = c[i] = clamp(c[i], prev - st(i), prev + st(i));
     prev = eo; for (let i = n - 1; i >= 0; i--) prev = c[i] = clamp(c[i], prev - st(i + 1), prev + st(i + 1));
-    for (let i = 0; i < n; i++) { const S = A.long.sections[i], K = S[S.type];
+    for (let i = 0; i < n; i++) { const S = A.long.sections[i], K = S[S.kind];
       // ...and what the body can't take moves into the legs: their shoulder blades / hips slide up or down in the
       // section by the rest (at most LEG_SLIDE), so the hooves still meet the ground
       const r = clamp(o[i] - c[i], -LEG_SLIDE, LEG_SLIDE);
       K.group.position.y += -r;
-      for (const j of S.type === 'B' ? [1, 5] : [1, 7]) K.bones[j].position.y += r;
+      for (const j of S.kind === 'B' ? [1, 5] : [1, 7]) K.bones[j].position.y += r;
     }
     A.long.endOff = eo;
   }
@@ -9156,7 +9160,7 @@ function bodyLine(A) {   // a line through the middle of the body, front to back
   A.B.loin.updateWorldMatrix(true, true); A.B.hips.updateWorldMatrix(true, true);
   ensureHolds(A); SKIN.holdF.updateWorldMatrix(true, false); SKIN.holdB.updateWorldMatrix(true, false);
   for (const x of [0.55, 0.2, -0.1]) put(SKIN.holdF, x, 1.2);
-  if (A.long.n) for (let i = 0; i < A.long.n; i++) { const S = A.long.sections[i], g = S[S.type].group; g.updateMatrixWorld(true); for (const x of [0.7, 0.35, 0.0]) put(g, x, 1.2); }
+  if (A.long.n) for (let i = 0; i < A.long.n; i++) { const S = A.long.sections[i], g = S[S.kind].group; g.updateMatrixWorld(true); for (const x of [0.7, 0.35, 0.0]) put(g, x, 1.2); }
   for (const x of [J_CUT, -0.55, -0.8]) put(SKIN.holdB, x, 1.25);
   P.length = k; return P;
 }

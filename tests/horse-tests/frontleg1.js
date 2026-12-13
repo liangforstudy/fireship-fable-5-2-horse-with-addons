@@ -23,7 +23,7 @@ fs.writeFileSync((process.env.SERVE_DIR || '/tmp/t') + '/frontleg1.html', src);
   const r = await p.evaluate(GA => {
     window.__manual = true; window.__dt = 1 / 60; const h = horse, L = h.LONG, B = h.B; h.renderer.render = () => {};
     h.setGait(GA, true); for (let i = 0; i < 600; i++) window.__frame(0);
-    const secs = L.sections.slice(0, L.n).map((S, i) => ({ i, t: S.type, K: S[S.type] }));
+    const secs = L.sections.slice(0, L.n).map((S, i) => ({ i, t: (S.kind || S.type), K: S[(S.kind || S.type)] }));
     const tracks = [{ name: 'own F (pasL)', bone: B.pasL, top: B.humL, sole: [B.hoofL, B.hoofR] }];
     for (const s of secs) if (s.t === 'F') tracks.push({ name: 'sec' + s.i + ' F pas', bone: s.K.bones[5], top: s.K.bones[2], sole: [s.K.bones[6], s.K.bones[12]] });
     else if (s.i < 4) tracks.push({ name: 'sec' + s.i + ' B hpas', bone: s.K.bones[4], top: s.K.bones[1], sole: [s.K.bones[4], s.K.bones[8]] });

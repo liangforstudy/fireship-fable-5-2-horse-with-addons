@@ -22,9 +22,9 @@ fs.writeFileSync((process.env.SERVE_DIR || '/tmp/t') + '/' + out, src);
     for (let k = 0; k < 300 && !end; k++) {
       const r = await p.evaluate(() => { let top = 0, went = false; for (let i = 0; i < 30; i++) { __frame(performance.now());
         const { BENCH: B, LONG: L, CORNER: C } = horse; if (C.X && C.X.kind !== 'push') went = true;
-        for (let j = 0; j < L.n; j++) top = Math.max(top, L.sections[j][L.sections[j].type].lift || 0); }
+        for (let j = 0; j < L.n; j++) top = Math.max(top, L.sections[j][(L.sections[j].kind || L.sections[j].type)].lift || 0); }
         const B = horse.BENCH; return { top, went, done: B.phase === 'done', move: horse.CORNER.last ? horse.CORNER.last.move : 'none',
-          lift: Math.max(0, ...horse.LONG.sections.map(s => s[s.type].lift || 0)) }; });
+          lift: Math.max(0, ...horse.LONG.sections.map(s => s[(s.kind || s.type)].lift || 0)) }; });
       top = Math.max(top, r.top); went ||= r.went; if (r.done) end = r;
     }
     check(end && went && top > 0.5 && end.lift < 0.05, `${a}°: ${end ? 'finished' : 'TIMED OUT'}, went over ${went} (last move ${end ? end.move : '?'}), most lift ${top.toFixed(2)} m, lift at the end ${end ? end.lift.toFixed(2) : '?'} m (${((Date.now() - t1) / 1000).toFixed(0)} s)`);

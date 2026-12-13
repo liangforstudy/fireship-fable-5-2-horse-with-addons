@@ -14,7 +14,7 @@ if(!h.BRAIN.on)document.getElementById('gaitMode').click(); if(h.BRAIN.lead!==LE
 document.querySelector('[data-g="0"]').click();for(let i=0;i<120;i++){h.upd(1/60);h.updLong(1/60);}
 document.querySelector(`[data-g="${GAIT}"]`).click();
 const V=h.camera.position.constructor;const tip=(bone,dy)=>{bone.updateWorldMatrix(true,false);return new V(0,dy,0).applyMatrix4(bone.matrixWorld);};
-const pts=()=>{const o=[tip(h.B.pasL,-0.08)];for(let i=0;i<N;i++){const S=h.LONG.sections[i],K=S[S.type];o.push(S.type==='F'?tip(K.bones[3],-0.45):tip(K.bones[4],-0.1));}o.push(tip(h.B.hpasL,-0.1));return o;};
+const pts=()=>{const o=[tip(h.B.pasL,-0.08)];for(let i=0;i<N;i++){const S=h.LONG.sections[i],K=S[(S.kind || S.type)];o.push((S.kind || S.type)==='F'?tip(K.bones[3],-0.45):tip(K.bones[4],-0.1));}o.push(tip(h.B.hpasL,-0.1));return o;};
 const F=[];for(let i=0;i<360;i++){h.upd(1/60);h.updLong(1/60);F.push({seq:h.BRAIN.seq.slice(),P:pts().map(q=>[q.x,q.y,q.z])});}
 const res=[];for(let k=0;k<N+2;k++){const mn=Math.min(...F.map(f=>f.P[k][1]));let w=0;
 for(let i=1;i<F.length;i++){const a=F[i-1].P[k],c=F[i].P[k];if(a[1]<mn+0.03&&c[1]<mn+0.03&&F[i].seq[k]<0.02)w+=Math.hypot(c[0]-a[0],c[2]-a[2]);}res.push(w);}

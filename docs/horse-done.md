@@ -1590,6 +1590,13 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
+- Step 4a, sections as chained duplicates (Rewrite.html, 2026-12-13, not merged): every long horse section is a
+  duplicate of him - `{ name: 'section', type: A.type, duplicateOf: A, chained, ... }` - chained to the one ahead
+  (the first section to him; set in layoutLong). The section's old `type` ('F' / 'B': which body it wears) is now `kind`
+  (page: 17 refs), so `type` means the animal type everywhere. 10 tests that read a section's type now read
+  `(S.kind || S.type)` (work on main too). Sections stay in A.long.sections (up to 200, grown not removed), not ANIMALS.
+  Tests: golden 14/14 match, 161 s; showhidden1 passed, 40 s; crossdown1 (5 ok, 24 s) and frontleg1 (67 ok, 47 s) pass on
+  both Rewrite.html and main 2.0.01.
 - Renamed twin -> duplicate (user, 2026-12-13: "more like duplicate, just in case we need a whole herd of them for the
   corn seed part"): A.twin -> A.dup = { name: 'duplicate', duplicateOf: A, conjoined: A, ... } (123 refs). Duplicates are
   copies of the main horse made as many times as needed: the pushmi back half (conjoined), the long horse sections

@@ -21,7 +21,7 @@ fs.writeFileSync((process.env.SERVE_DIR || '/tmp/t') + '/' + out, src);
     window.__manual = true; window.__dt = 1 / 60; const h = horse, B = h.B, L = h.LONG;
     h.BRAIN.lead = lead;
     const HR = ['femL', 'tibL', 'hcanL', 'hpasL', 'femR', 'tibR', 'hcanR', 'hpasR'];
-    const sec = L.sections.slice(0, L.n).filter(S => S.type === "B");
+    const sec = L.sections.slice(0, L.n).filter(S => (S.kind || S.type) === "B");
     const cur = () => [...sec.map(S => HR.map((_, k) => S.bones[1 + k].quaternion.clone())), HR.map(nm => B[nm].quaternion.clone())];
     const ref = () => HR.map(nm => B[nm].quaternion.clone());  // reference: hind legs before replay? (own hind is replayed too) -> use front legs
     const FR = ['humL','radL','canL','pasL','humR','radR','canR','pasR'];

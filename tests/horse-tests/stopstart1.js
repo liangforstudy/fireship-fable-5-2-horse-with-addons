@@ -22,7 +22,7 @@ fs.writeFileSync((process.env.SERVE_DIR || "/tmp/t") + "/" + out, src);
         window.__manual = true; window.__dt = 1 / 60; const h = horse, B = h.B, L = h.LONG;
         h.BRAIN.lead = lead;
         const HR = ['femL', 'tibL', 'hcanL', 'hpasL', 'femR', 'tibR', 'hcanR', 'hpasR'];
-        const sec = L.sections.slice(0, L.n).map((S, i) => [i, S]).filter(([i, S]) => S.type === 'B');
+        const sec = L.sections.slice(0, L.n).map((S, i) => [i, S]).filter(([i, S]) => (S.kind || S.type) === 'B');
         const cur = () => [...sec.map(([i, S]) => HR.map((_, k) => S.bones[1 + k].quaternion.clone())), HR.map(nm => B[nm].quaternion.clone())];
         h.setGait(0, true); for (let i = 0; i < 240; i++) window.__frame(0);
         const stand = cur(), off = () => cur().map((g, j) => Math.max(...g.map((q, k) => q.angleTo(stand[j][k]))) * 57.3);

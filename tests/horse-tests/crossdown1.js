@@ -19,7 +19,7 @@ fs.writeFileSync((process.env.SERVE_DIR || '/tmp/t') + '/' + out, src);
   for (let k = 0; k < 200; k++) {
     rows.push(...await p.evaluate(() => { const o = []; for (let i = 0; i < 30; i++) { __frame(performance.now());
       const { BENCH: B, LONG: L, CORNER: C } = horse; let top = 0, y = 0, hi = 0; const ys = [];
-      for (let j = 0; j < L.n; j++) { const K = L.sections[j][L.sections[j].type]; top = Math.max(top, K.lift || 0); ys.push(K.group.position.y); }
+      for (let j = 0; j < L.n; j++) { const K = L.sections[j][(L.sections[j].kind || L.sections[j].type)]; top = Math.max(top, K.lift || 0); ys.push(K.group.position.y); }
       // rump = path distance still to go to the crossing (from how far he has walked)
       o.push({ t: B.t, left: B.Lb - B.sC - B.walk, top, ys, w: Math.min(1, ...L.path.map(q => q.hop ? q.hop.w : 1)), hump: C.hump, ph: B.phase }); } return o; }));
     if (process.env.SHOT && rows[rows.length - 1].left < 1 && k % 2 === 0) { await p.evaluate(() => { horse.renderer.render = __rr; __frame(performance.now()); }); await p.screenshot({ path: `/tmp/down-${(k + '').padStart(3, '0')}.png` }); await p.evaluate(() => horse.renderer.render = () => {}); }   // SHOT=1: pictures

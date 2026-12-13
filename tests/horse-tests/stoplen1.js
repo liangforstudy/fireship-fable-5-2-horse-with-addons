@@ -30,7 +30,7 @@ fs.writeFileSync((process.env.SERVE_DIR || '/tmp/t') + '/' + out, src);
         h.setGait(GA, true); for (let i = 0; i < 600; i++) window.__frame(0);
         const nm = ['humL','radL','canL','pasL','humR','radR','canR','pasR','femL','tibL','hcanL','hpasL','femR','tibR','hcanR','hpasR'];
         const groups = [['own F', nm.slice(0, 8).map(n => B[n])], ['own B', nm.slice(8).map(n => B[n])],
-          ...L.sections.slice(0, L.n).map((S, i) => ['s' + i + S.type, S[S.type].bones.slice(1, S.type === 'B' ? 9 : 7)])];
+          ...L.sections.slice(0, L.n).map((S, i) => ['s' + i + (S.kind || S.type), S[(S.kind || S.type)].bones.slice(1, (S.kind || S.type) === 'B' ? 9 : 7)])];
         const prev = groups.map(([, bs]) => bs.map(x => x.quaternion.clone())), last = groups.map(() => 0), peak = groups.map(() => 0);
         let vStop = -1; h.setGait(0, true);
         for (let f = 1; f <= 600; f++) { window.__frame(0); if (vStop < 0 && h.state.v < 0.03) vStop = f / 60;

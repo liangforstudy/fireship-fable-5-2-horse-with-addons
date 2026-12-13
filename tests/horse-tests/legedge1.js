@@ -33,9 +33,9 @@ const gaps = (process.argv[2] || '0.5,1.08').split(',').map(Number), T0 = Date.n
       for (let f = 0; f < 90; f++) {
         step();
         const A = S.A, n = L.n, last = A.length - 1;
-        const frame = j => j === 0 ? S.holdF : j === n + 1 ? S.holdB : L.sections[j - 1][L.sections[j - 1].type].bones[0];
+        const frame = j => j === 0 ? S.holdF : j === n + 1 ? S.holdB : L.sections[j - 1][(L.sections[j - 1].kind || L.sections[j - 1].type)].bones[0];
         for (let k = 1; k <= n; k++) {
-          const Sx = L.sections[k - 1], K = Sx[Sx.type], m = K.meshes[0], g = m.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+          const Sx = L.sections[k - 1], K = Sx[(Sx.kind || Sx.type)], m = K.meshes[0], g = m.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
           for (let v = 0; v < pos.count; v += 3) {
             // (1.7.11-Gait: front-type legs have 12 leg bones, his own front-leg chain)
             let wl = 0; for (let c = 0; c < 4; c++) { const i = si.getComponent(v, c), w = sw.getComponent(v, c); if (w > 0 && i >= 1 && i <= (K === Sx.F ? (K.bones.length > 12 ? 12 : 6) : 8)) wl += w; }
@@ -56,7 +56,7 @@ const gaps = (process.argv[2] || '0.5,1.08').split(',').map(Number), T0 = Date.n
         }
       }
       // close-up of the 2nd section's legs from his left
-      const K = L.sections[1][L.sections[1].type].group, c = K.getWorldPosition(P.clone()), yaw = K.rotation.y;
+      const K = L.sections[1][(L.sections[1].kind || L.sections[1].type)].group, c = K.getWorldPosition(P.clone()), yaw = K.rotation.y;
       h.controls.target.set(c.x + Math.cos(yaw) * 0.35, 1.0, c.z - Math.sin(yaw) * 0.35);
       const sd = SIDE; h.camera.position.set(h.controls.target.x - sd * Math.sin(yaw) * 1.6, 1.25, h.controls.target.z - sd * Math.cos(yaw) * 1.6);
       h.camera.lookAt(h.controls.target); h.renderer.render(h.scene, h.camera); h.renderer.render(h.scene, h.camera);

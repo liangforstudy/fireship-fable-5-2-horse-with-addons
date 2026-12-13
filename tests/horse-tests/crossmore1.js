@@ -21,7 +21,7 @@ fs.writeFileSync((process.env.SERVE_DIR || '/tmp/t') + '/crossmore1.html', fs.re
       const va = new H.V3();
       window.go = k => { for (let i = 0; i < k; i++) { __frame(0); M.f++; const L = H.LONG, ys = [];
         if (c === 'fast' && H.BENCH.phase === 'go' && H.state.gait !== 4) H.setGait(4, true);
-        let top = 0; for (let j = 0; j < L.n; j++) { const K = L.sections[j][L.sections[j].type]; ys.push(K.group.position.y); top = Math.max(top, K.lift || 0); if (!isFinite(K.group.position.y + K.group.position.x)) M.nan++; }
+        let top = 0; for (let j = 0; j < L.n; j++) { const K = L.sections[j][(L.sections[j].kind || L.sections[j].type)]; ys.push(K.group.position.y); top = Math.max(top, K.lift || 0); if (!isFinite(K.group.position.y + K.group.position.x)) M.nan++; }
         M.top = top; M.lift = Math.max(M.lift, top); M.vmax = Math.max(M.vmax, H.CORNER.X ? H.state.v : 0); if (M.ys) ys.forEach((y, j) => { const d = Math.abs(y - M.ys[j]); if (d > M.jump) { M.jump = d; M.jf = M.f; } }); M.ys = ys;
         for (const q of L.path) if (q.hop) { if (!M.hops.has(q.hop)) M.hops.add(q.hop); } M.ws = [...M.hops].map(h => +h.w.toFixed(2));
         if (M.f % 6 === 0) { const end = L.sAt[L.n] + 0.6, P = []; for (let s = 0; s < end; s += 0.4) { H.pathAt(s, va); P.push([va.x, va.z, H.PT.l - H.PT.st, s]); }
