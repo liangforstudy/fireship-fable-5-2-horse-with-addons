@@ -1590,6 +1590,14 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
+- M5 scale per animal (Rewrite.html, 2026-12-13, not merged): makeAnimal(src, x, z, yaw, scale) - a horse of another
+  size lives in a wrapper (invisible parent scaled by `scale`, standing where he's put); inside it his code runs exactly
+  as a full-size horse's, so legs, gait speeds, leg IK and hair scale together (geometric: world speed x scale, same
+  stride timing) and no foot slide is added. Camera target and hair distance use a wrapped horse's world spot; Remove
+  takes the wrapper. Dev > Herd > Size (0.5-1.2) sets the next horse's size. Test herdscale1.js (new): 0.6x tall, 0.6x
+  ground covered, worst planted slide 13.8 cm vs full-size 57.7 cm (the measure also catches skids). Golden 14/14
+  match, 172 s; herd1 passed; showhidden1 passed.
+
 ## Main 2.0.02 (2026-12-13, user approved, user picked 2.0.02)
 - horse-main.html = Rewrite.html (main was still 2.0.01, the fork's base: a straight copy; title Horse, Version 2.0.02):
   rider forms, characters steps 1-4, items 2a / 2c, one duplicate system A-D (makeDuplicate, + Add horse, both heads

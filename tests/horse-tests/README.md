@@ -128,6 +128,9 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   Hair detail: horse 2 at ~40 m draws a quarter of its strands, no hair shadows; back as before. - Remove horse. Uses the stepped copy golden-mh.js
   writes. `node herd1.js [Rewrite.html]`. ~17 s.
 
+- herdscale1.js - M5: Dev > Herd > Size 0.6 and 1.0 horses driven walk -> trot -> gallop: the small one is 0.6x tall,
+  covers 0.6x the ground and its planted hooves slide no more than 0.6x the full-size one's. ~16 s.
+
 ## Items (characters and items step 2)
 - items1.js - the tack set item: worn on his back with the rider added (5 parts show together), then through a whole
   Snack (Apple): worn -> held by the rider -> ground -> held -> worn, saddle back on his body. 2c: stash apples are
