@@ -3021,7 +3021,7 @@ function rfFoot(A, dt) {
     if (d > 0.03) { target = Math.min(walkV, d * 2.2 + 0.1); A.rider.rf.mx = dx / d; A.rider.rf.mz = dz / d; if (d > 0.4) wantYaw = Math.atan2(-dz, dx); else wantYaw = A.state.yaw - Math.PI / 2; }
     else { target = 0; A.rider.rf.v = Math.min(A.rider.rf.v, d * 4); wantYaw = A.state.yaw - Math.PI / 2;
       if (A.rider.rf.autoTo) { A.rider.rf.auto = false; const f = A.rider.rf.onArrive; A.rider.rf.autoTo = null; A.rider.rf.onArrive = null; if (f) f(); return; }   // saddle-up.html: walked off
-      if (A.state.v < 0.15 && Math.abs(rfAng(wantYaw, A.rider.rf.yaw)) < 0.06) { rfStartMount(A); return; } }
+      if (A.state.v < 0.15 && Math.abs(rfAng(wantYaw, A.rider.rf.yaw)) < 0.06) { if (A.rider.rf.onArrive) { const f = A.rider.rf.onArrive; A.rider.rf.onArrive = null; A.rider.rf.auto = false; f(); return; } rfStartMount(A); return; } }
   }
   A.rider.rf.v = damp(A.rider.rf.v, target, target > A.rider.rf.v ? 4 : 2.5, dt);
   if (wantYaw !== null) A.rider.rf.yaw += clamp(rfAng(wantYaw, A.rider.rf.yaw), -6 * dt, 6 * dt);
@@ -3682,7 +3682,7 @@ function dufFlapsUpd(A) {
 }
 
 // ---- the scene ----
-const DUF_PH = { unbuckle: 1.3, bridleOff: 2.6, lift: 1.6, saddleOff: 2.8, unzip: 2.3, open: 0.9, stoolUp: 1.7, golden: 3.8, apple: 4.6, empty: 3.1, stoolDown: 1.5, close: 0.8, zip: 2.1, saddleOn: 2.8 };
+const DUF_PH = { unbuckle: 1.3, bridleOff: 2.6, lift: 1.6, place: 1.6, buckle: 1.3, bridleOn: 2.6, saddleOff: 2.8, unzip: 2.3, open: 0.9, stoolUp: 1.7, golden: 3.8, apple: 4.6, empty: 3.1, stoolDown: 1.5, close: 0.8, zip: 2.1, saddleOn: 2.8 };
 function dufPick() {   // equal chance; no apples left: the Apple scene can't come up
   const vs = DUF.n > 0 ? ['apple', 'empty', 'golden'] : ['empty', 'golden'];
   return vs[Math.floor(Math.random() * vs.length)];
@@ -3734,7 +3734,11 @@ function unsBridlePose(A, t, P) {
     A.bitMk[0].getWorldPosition(L.W); A.bitMk[1].getWorldPosition(R.W); L.w = R.w = reach;
     P.lean = 0.25 * reach; P.hz = -0.15 * reach; P.hy = 0.25 * reach;
   }
-  if (t >= 1.35 && !D.bitTaken) {   // the bit comes out of his mouth: both rings into the near hand
+  if (D.sad && t < 1.35 && D.bitTaken) {   // Add rider: the bit goes into his mouth, the rings back on, reins back on the neck
+    D.bitTaken = false; for (const b of D.bitHome) { b.parent.add(b.m); b.m.position.copy(b.p); b.m.quaternion.copy(b.q); }
+    for (const l of A.reins) l.visible = true;
+  }
+  if (!D.sad && t >= 1.35 && !D.bitTaken) {   // the bit comes out of his mouth: both rings into the near hand
     D.bitTaken = true; for (const m of A.bitMk) { A.rider.handMk[D.L].attach(m); m.position.set(0, -0.02, 0); }
   }
 }
@@ -3747,6 +3751,65 @@ function unsWalkOff(A) {
   A.rider.rf.mode = 'foot'; A.rider.rf.ctrl = 'horse'; A.rider.rf.auto = true;
   A.rider.rf.autoTo = new V3(A.rider.rf.x + side.x * 12, 0, A.rider.rf.z + side.z * 12); A.rider.rf.onArrive = () => unsFinish(A);
   rfUI(A.rider);
+}
+// ---- saddle-up.html: Add rider plays a scene (roadmap "Saddle up / unsaddle", step 2; Anthro form) ----
+// He walks in from ~12 m out on the horse's near side carrying the tack set (saddle in his arms, bit rings in his near
+// hand), puts the saddle on (place), does up the girth (buckle), steps up to the head and puts the bridle on
+// (bridleOn), steps back and gets on (the usual mount). Realistic order: saddle, girth, bridle, mount. Tapping Delete
+// rider while it plays jumps to the end (seated). window.__quickTack (set by the golden test copy) keeps the old
+// instant Add rider.
+function sadStart(A) {
+  if (window.__quickTack || DUF.on || !A.rider.up || !A.rider.arms || !A.rider.handMk || !A.tack || !A.tack.visible || A.pm.on || A.long.n || A.cart.on || A.rider.rf.mode !== 'seated' || !A.state.ridden) return false;
+  dufBuild();
+  const D = DUF;
+  if (A.tack.parent !== A.B.body) A.B.body.attach(A.tack);
+  D.tp.copy(A.tack.position); D.tq.copy(A.tack.quaternion);
+  D.bitHome = A.bitMk.map(m => ({ m, parent: m.parent, p: m.position.clone(), q: m.quaternion.clone() }));
+  Object.assign(D, { on: true, sad: true, uns: false, ver: 'sad', stage: 'walkIn', seq: ['place', 'buckle', 'bridleOn'], i: 0, t: 0, stageIdx: -1, zp: 9, zc: -9, openE: 0, light: 0, meetW: 0,
+    chew: 0, shake: 0, bite: false, grabbed: false, saddleOff: false, heldWhat: null, lightOn: false, lift: 0, hold: null, holding: false, stoolK: 0, unsStep: 0, bitTaken: true, carry: false });
+  if (A.feed.t >= 0) endFeed(A); A.feed.want = false;
+  if (A.state.v > 0.15) setGait(0, true, true);
+  A.state.ridden = false; A.rider.rf.pendingOff = false; A.rider.rf.qStart = rfQuad() ? 1 : 0; A.rider.rf.land = 0;
+  rfToFoot(A);
+  const spot = rfSpotWorld(new V3()), side = _dv.set(0, 0, -1).applyQuaternion(A.group.getWorldQuaternion(_dq)); side.y = 0; side.normalize();
+  A.rider.rf.x = spot.x + side.x * 12; A.rider.rf.z = spot.z + side.z * 12;
+  A.rider.rf.yaw = Math.atan2(-(spot.z - A.rider.rf.z), spot.x - A.rider.rf.x); A.rider.rf.v = 0;
+  A.rider.rf.ctrl = 'horse'; A.rider.rf.auto = true; A.rider.rf.autoTo = null; A.rider.rf.onArrive = () => sadArrive(A);
+  D.L = A.rider.arms.sides[0].s < 0 ? 0 : 1; D.R = 1 - D.L;
+  for (const l of A.reins) l.visible = false;
+  for (const m of A.bitMk) { A.rider.handMk[D.L].add(m); m.position.set(0, -0.02, 0); }
+  itemAt(A.tackSet, 'held', A.rider, 'hands');
+  rfUI(A.rider); refreshAvail(); return true;
+}
+// while he walks in: the saddle rides in his arms (placed once, after his first walking frame, then follows his hand)
+function sadCarry(A) {
+  const D = DUF; if (D.carry) return; D.carry = true;
+  dufTackPose(A, 0.5);                 // the pose it has at the end of the unsaddle lift, beside the horse
+  const seat = _dv3.set(-0.01, D.Y0 + 0.03, 0).sub(_dv2.set(A.REST.body[0], A.REST.body[1], A.REST.body[2])).applyQuaternion(A.tack.quaternion).add(A.tack.position);
+  const dq = new THREE.Quaternion().setFromAxisAngle(_dv.set(0, 1, 0), A.rider.rf.yaw - (A.state.yaw - Math.PI / 2));
+  A.rider.root.updateMatrixWorld(true); const h = A.rider.handMk[D.L].getWorldPosition(new V3());
+  const rel = A.tack.position.clone().sub(seat).applyQuaternion(dq);
+  A.tack.quaternion.premultiply(dq); A.tack.position.copy(h).add(_dv.set(0, -0.05, 0)).add(rel);
+  A.rider.handMk[D.L].attach(A.tack);
+}
+function sadArrive(A) {   // at the mounting spot, facing the horse: plant him and run the phases (as the Snack's dismount does)
+  const D = DUF; if (!D.on || !D.sad) return;
+  A.rider.rf.mode = 'duffle'; A.rider.rf.ctrl = 'horse'; A.rider.rf.v = 0; A.rider.rf.auto = false; rfUI(A.rider);
+  A.rider.rf.yaw = A.state.yaw - Math.PI / 2;
+  rfYawQ(A.rider.rf.yaw, _rq2); _rH.set(A.rider.rf.x, rfStandH(), A.rider.rf.z); rfSetRoot(A.rider, _rH, _rq2); A.rider.root.updateMatrixWorld(true);
+  for (let k = 0; k < 2; k++) { A.rider.root.localToWorld(D.feet[k].copy(A.rider.ctx.hipC).add(_dv.set(0.02, 0, (k === 0 ? 1 : -1) * 0.11))); D.feet[k].y = RF_ANK; }
+  D.L = A.rider.arms.sides[0].s < 0 ? 0 : 1; D.R = 1 - D.L;
+  D.stage = 'run'; D.i = 0; D.t = 0; D.stageIdx = 0; dufEnter(A, dufPhase());
+}
+function sadFinish(A) {   // skip: straight into the saddle, tack on
+  const D = DUF; if (!D.on || !D.sad) return;
+  A.rider.rf.autoTo = null; A.rider.rf.onArrive = null; A.rider.rf.auto = false;
+  if (D.bitHome) for (const b of D.bitHome) { b.parent.add(b.m); b.m.position.copy(b.p); b.m.quaternion.copy(b.q); b.m.visible = true; }
+  for (const l of A.reins) l.visible = true;
+  D.bitTaken = false; D.sad = false; D.on = false; D.stage = 'off'; D.stageIdx = -1; REC.dufEnd = true;
+  dufTackHome(A);
+  rfSnapSeat(A); A.rider.rf.pendingOff = false; A.state.ridden = true; A.feed.next = 10;
+  tackBtn.textContent = 'Delete rider'; tackBtn.classList.add('on'); refreshAvail();
 }
 function unsFinish(A) {   // the end (also: tapping Delete rider again jumps here)
   const D = DUF; if (!D.on || !D.uns) return;
@@ -3780,7 +3843,8 @@ function dufTick(A, dt) {
     D.stageIdx = D.stage === 'run' ? D.i : -1;
     return;
   }
-  if (D.stage === 'mount' && A.rider.rf.mode === 'seated') { D.on = false; D.stage = 'off'; A.feed.next = 10; REC.dufEnd = true; refreshAvail(); }   // (REC.dufEnd: the recorder keeps the frame it ends in)
+  if (D.stage === 'walkIn') { sadCarry(A); return; }   // saddle-up.html
+  if (D.stage === 'mount' && A.rider.rf.mode === 'seated') { D.on = false; D.sad = false; D.stage = 'off'; A.feed.next = 10; REC.dufEnd = true; refreshAvail(); }   // (REC.dufEnd: the recorder keeps the frame it ends in)
 }
 function dufEnter(A, ph) {
   const D = DUF;
@@ -3796,6 +3860,7 @@ function dufEnter(A, ph) {
 }
 function dufLeave(A, ph) {
   const D = DUF;
+  if (ph === 'place' || ph === 'buckle') dufTackHome(A);   // saddle-up.html: on his back now (worn)
   if (ph === 'unzip') D.zp = DUF.X1 - 1;
   if (ph === 'open') D.openE = 1;
   if (ph === 'close') D.openE = 0;
@@ -3811,6 +3876,7 @@ function dufTackHome(A) {
 function dufCancel() { const A = PLAYER.animal;        // rewind cleanly: zipped, saddle on, rider back in the saddle
   const D = DUF; if (!D.on) return;
   if (D.uns) { unsFinish(A); return; }   // saddle-up.html: the unsaddle scene ends instead
+  if (D.sad) { sadFinish(A); return; }
   REC.dufEnd = true;   // the recorder keeps the frame it was called off in
   D.on = false; D.stage = 'off'; D.stageIdx = -1; D.zp = 9; D.zc = -9; D.openE = 0; D.meetW = 0; D.chew = 0; D.shake = 0; D.light = 0;
   if (D.saddleOff || (A.tack && A.tack.parent !== A.B.body)) dufTackHome(A);
@@ -3908,7 +3974,10 @@ function dufPose(A, ph, t, P) {
   if (ph === 'saddleOff') dufSaddlePose(A, t, P);
   else if (ph === 'unbuckle') dufSaddlePose(A, Math.min(t * 0.72, 0.94), P);   // saddle-up.html: reach under, undo the girth
   else if (ph === 'lift') dufSaddlePose(A, 0.95 + Math.min(t, 1.6) * 0.56, P);   // lift it off and hold it (no putting down)
-  else if (ph === 'bridleOff') unsBridlePose(A, t, P);  else if (ph === 'saddleOn') dufSaddlePose(A, DUF_PH.saddleOn - t, P);
+  else if (ph === 'bridleOff') unsBridlePose(A, t, P);
+  else if (ph === 'place') dufSaddlePose(A, 0.95 + Math.max(0, 1.6 - t) * 0.56, P);   // saddle-up.html Add rider: lift played backwards
+  else if (ph === 'buckle') dufSaddlePose(A, Math.max(0, Math.min((1.3 - t) * 0.72, 0.94)), P);
+  else if (ph === 'bridleOn') unsBridlePose(A, Math.max(0, 2.6 - t), P);  else if (ph === 'saddleOn') dufSaddlePose(A, DUF_PH.saddleOn - t, P);
   else if (ph === 'unzip') {          // pinch the hidden tab at the withers, pull it back along the backbone
     const pull = rfEase(clamp((t - 0.55) / 1.55, 0, 1));
     const gx = t < 0.55 ? DUF.X0 : lerp(DUF.X0, DUF.X1, pull);
@@ -9227,8 +9296,9 @@ const bodyBtn = document.getElementById('bodyType');
 bodyBtn.addEventListener('click', () => { PLAYER.animal.rider.form = PLAYER.animal.rider.form === 'anthro' ? 'equine' : 'anthro'; bodyBtn.textContent = PLAYER.animal.rider.form === 'anthro' ? 'Anthro' : 'Horse-like'; showRider(PLAYER.animal, PLAYER.animal.rider.form === 'anthro' ? 'Building anthro body…' : 'Building horse-like body…'); });
 tackBtn.addEventListener('click', () => { const A = PLAYER.animal;
   if (DUF.on && DUF.uns) { unsFinish(A); return; }   // saddle-up.html: tap again = jump to the end
+  if (DUF.on && DUF.sad) { sadFinish(A); return; }
   if (A.state.ridden && unsStart(A)) return;          // saddle-up.html: Delete rider plays the unsaddle scene
-  if (PLAYER.animal.rider.rf.mode !== 'seated') rfSnapSeat(PLAYER.animal); PLAYER.animal.rider.rf.pendingOff = false; PLAYER.animal.state.ridden = !PLAYER.animal.state.ridden; tackBtn.textContent = PLAYER.animal.state.ridden ? 'Delete rider' : '+ Add rider'; tackBtn.classList.toggle('on', PLAYER.animal.state.ridden); setTack(PLAYER.animal, PLAYER.animal.state.ridden); });
+  if (PLAYER.animal.rider.rf.mode !== 'seated') rfSnapSeat(PLAYER.animal); PLAYER.animal.rider.rf.pendingOff = false; PLAYER.animal.state.ridden = !PLAYER.animal.state.ridden; tackBtn.textContent = PLAYER.animal.state.ridden ? 'Delete rider' : '+ Add rider'; tackBtn.classList.toggle('on', PLAYER.animal.state.ridden); const adding = PLAYER.animal.state.ridden; setTack(PLAYER.animal, adding).then(() => { if (adding && A.state.ridden) sadStart(A); }); });   // saddle-up.html: Add rider plays the saddle up scene
 document.getElementById('offBtn').addEventListener('click', () => { initAudio(); rfToggle(); rfUI(PLAYER.animal.rider); });
 document.getElementById('jumpBtn').addEventListener('click', () => { initAudio(); rfJump(); });
 document.getElementById('ctrlBtn').addEventListener('click', () => rfSwitch());

@@ -27,6 +27,7 @@ check(!/rideOnly|off-now|'riding'/.test(src), 'source: old classes (rideOnly, of
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1200, height: 800 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(() => { window.__quickTack = true; });   // saddle-up.html: Add rider pops in (no saddle up scene)
   await p.goto('http://localhost:8765/live.html'); await p.waitForFunction(() => window.horse, null, { timeout: 120000 }); await p.waitForTimeout(500);
   await p.evaluate(() => { try { localStorage.removeItem('horseTurns.showAll'); } catch (e) {} });
   await noDraw(p);

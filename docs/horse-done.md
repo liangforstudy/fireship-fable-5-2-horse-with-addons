@@ -1923,3 +1923,12 @@ then walks ~12 m out from the horse's near side carrying the tack set (rfFoot au
 `rf.onArrive`); then rider and tack are gone as before (`unsFinish`). Tapping Delete rider again mid-scene jumps to the
 end; the Snack's cancel ends it the same way. Tack item: worn -> held by the rider. Replay: covered by `recDufBusy`
 (DUF.on). Test: tests/horse-tests/unsaddle1.js (26-38 s); golden 14/14 match; showhidden1 passed.
+
+## Saddle up scene (Add rider, Anthro) - saddle-up.html 2.0.03-Saddle (2026-12-13, not merged)
+Add rider (Anthro or Horse-like, no pushmi / long horse / cart) plays a scene once the rider is built (`sadStart`): he
+starts ~12 m out on the horse's near side carrying the saddle (`sadCarry`) with the bit rings in his near hand, walks to
+the mounting spot (rfFoot auto-walk, `rf.onArrive`), then on the Snack engine (DUF.sad): `place` 1.6 s (the unsaddle
+lift backwards; tack item held -> worn), `buckle` 1.3 s (girth), `bridleOn` 2.6 s (steps to the head, bit in, reins
+back on the neck), then the usual mount. ~17 s. Tapping Delete rider mid-scene jumps to the end (seated, tack on).
+`window.__quickTack` keeps the old instant Add rider: golden-mh.js's test copy sets it (so the golden scenarios are
+unchanged), showhidden1.js too. Tests: saddleup1.js (new, 27-32 s), unsaddle1.js, golden-mh 14/14 (174 s), showhidden1.

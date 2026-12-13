@@ -132,6 +132,9 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   covers 0.6x the ground and its planted hooves slide no more than 0.6x the full-size one's. ~16 s.
 
 ## Items (characters and items step 2)
+- saddleup1.js - saddle-up.html: Add rider plays the saddle up scene (walk in with the tack, saddle, girth, bridle, mount;
+  tack item held -> worn; horse stands still); tapping again mid-scene jumps to the end. Sets window.__quickTack = false
+  (the test copy pops the rider in otherwise). Saves /tmp/t/sad-*.png. `node saddleup1.js [saddle-up.html]`. ~30 s.
 - unsaddle1.js - saddle-up.html: Delete rider plays the unsaddle scene (stages in order, tack held, walks ~12 m off, then
   rider and tack gone); tapping again mid-scene jumps to the end; Add rider afterwards puts the tack back. Saves
   /tmp/t/uns-*.png. Needs the stepped copy golden-mh.js writes. `node unsaddle1.js [saddle-up.html]`. ~30 s.

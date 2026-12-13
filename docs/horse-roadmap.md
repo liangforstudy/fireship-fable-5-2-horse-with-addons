@@ -119,12 +119,12 @@ Add rider becomes a whole scene instead of the rider popping into the saddle:
    throatlatch and noseband buckled -> girth checked again, one more hole (the horse puffs his belly against it) ->
    stirrups run down -> mounts from the near side: the riding link is on.
    Western: cinch tied with the latigo, back cinch. Treeless: no slide into place, quick cinch, bitless bridle (no bit).
-3. Remove rider plays it in reverse: first cut in saddle-up.html (see horse-done.md "Unsaddle scene"); still open: horse-form version, and he carries the saddle on his forearm / hip instead of hanging from one hand.
+3. Remove rider plays it in reverse: first cut in saddle-up.html (see horse-done.md "Unsaddle scene"); still open: horse-form version, and he carries the saddle on his forearm / hip instead of hanging from one hand. Animation polish of both scenes: a later agent (user, 2026-12-13).
 4. The horse watches the rider curiously while he gets on / off and while he's being saddled (user).
 - Horse stands still meanwhile (no idles, no moving); camera frames both as the rider walks in.
 - Skip (user, 2026-12-13): tapping Add / Remove rider again while the scene plays jumps to its end.
 - Tack (user, 2026-12-13): today's simple tack (saddle, bit rings, reins) for now; the three real saddles with bridles later.
-- Build order (saddle-up.html, Claude): 1 Remove rider in reverse (first cut done); 2 Add rider, Anthro form; 3 the horse watching
+- Build order (saddle-up.html, Claude): 1 Remove rider in reverse (first cut done); 2 Add rider, Anthro form (first cut done; still open: the full order - off side girth, girth re-check, stirrups - and a better carry); 3 the horse watching
   curiously + skip; 4 Add rider, horse form (remodel, whistle, trot in, hooves).
 - Golden: changes what Add rider does - rider / duffle scenarios need the quick version or a re-record.
 - When: after the item steps (needs the tack set item, 2a done). Open (user): the three saddle types (with real

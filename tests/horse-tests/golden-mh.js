@@ -183,6 +183,7 @@ for (const n of names) if (!SC[n]) { console.log('unknown scenario ' + n + ' (' 
 let src = fs.readFileSync(path.resolve(file), 'utf8');
 const patch = (a, b) => { const n = src.split(a).length - 1; if (n !== 1) throw new Error(`patch found ${n}x: ${a.slice(0, 60)}`); src = src.replace(a, b); };
 src = src.replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.170\.0\//g, '/node_modules/three/');
+src = src.replace('<script type="module">', '<script>window.__quickTack = window.__quickTack ?? true;</script><script type="module">');   // saddle-up.html: Add rider pops in as before (no saddle up scene) on the test copy; a test sets __quickTack = false to see the scene
 { const v = src.includes('const rdt = Math.min(0.05,') ? 'rdt' : 'dt'; patch(`const ${v} = Math.min(0.05,`, `const ${v} = window.__dt ?? Math.min(0.05,`); }
 patch('  requestAnimationFrame(frame);\n}', '  if (!window.__manual) requestAnimationFrame(frame);\n}');
 patch('window.horse = { ', 'window.__frame = frame; window.horse = { ');
