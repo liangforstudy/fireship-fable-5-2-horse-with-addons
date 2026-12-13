@@ -127,7 +127,7 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   `node golden-mh.js check ../../Rewrite.html` compares; `node golden-mh.js list` names the scenarios; add a comma list
   (`... check ../../Rewrite.html gaits,rider`) to run only some. Needs the /tmp/t server on :8765 (Setup above).
   ~3 min for all 14, two at a time (env JOBS).
-- Baseline in the repo: main **1.8.27** (re-recorded 2026-12-13; first recorded from 1.8.19 on 2026-12-12). `golden-rewrite/<scenario>.json.gz` + a few
+- Baseline in the repo: main **1.8.27** (re-recorded 2026-12-13; main 1.8.28 checked: matches, 161 s; first recorded from 1.8.19 on 2026-12-12). `golden-rewrite/<scenario>.json.gz` + a few
   `<scenario>--<moment>.png` renders. Re-record only on purpose (a deliberate change of motion), and say so in the commit.
 - Scenarios (each in its own fresh page): gaits (walk-gallop, gallop turn, skid 180, stop, standing turn, Giddy up!,
   spook) · slide (sliding stops, gallop -> trot) · rider (rising trot, gallop, get off, walk back, get on) · cart ·
