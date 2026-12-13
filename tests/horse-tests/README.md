@@ -123,7 +123,9 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
 
 ## Items (characters and items step 2)
 - items1.js - the tack set item: worn on his back with the rider added (5 parts show together), then through a whole
-  Snack (Apple): worn -> held by the rider -> ground -> held -> worn, saddle back on his body. Uses the stepped copy
+  Snack (Apple): worn -> held by the rider -> ground -> held -> worn, saddle back on his body. 2c: stash apples are
+  items (one eaten, the rest inside), the picked apple inside -> held -> eaten, basket + feed apple are items; Golden
+  light: stool none -> held -> ground -> held -> none, flashlight inside -> held -> inside. Uses the stepped copy
   golden-mh.js writes, so run golden-mh.js on the page first. `node items1.js [Rewrite.html]`. ~17 s.
 
 ## Multi-horse rewrite golden test (M0) - for Rewrite.html

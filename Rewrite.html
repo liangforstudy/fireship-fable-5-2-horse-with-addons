@@ -2198,10 +2198,11 @@ function buildBasket(A) {
     apples.setMatrixAt(i, m4.compose(new V3(x, H - 0.012 + dy, z), q, new V3(1, 1, 1)));
     apples.setColorAt(i, c.set([0xb3201a, 0xc8361f, 0x8e1414, 0xd0802a][i % 4])); });
   apples.castShadow = true; apples.computeBoundingSphere(); holder.add(apples);
-  BASKET.g = holder; BASKET.inside = new THREE.Object3D(); BASKET.inside.position.set(0.0, H * 0.35, 0.05); holder.add(BASKET.inside);
+  BASKET.g = holder; BASKET.item = makeItem('basket', [holder]); BASKET.inside = new THREE.Object3D(); BASKET.inside.position.set(0.0, H * 0.35, 0.05); holder.add(BASKET.inside);
   holder.visible = false; A.B.loin.add(holder);
   // the apple in his hand, and the spot at the horse's lips where it goes
   A.feed.apple = new THREE.Mesh(ag, new THREE.MeshStandardMaterial({ color: 0xb3201a, roughness: 0.38 })); A.feed.apple.castShadow = true; A.feed.apple.visible = false;
+  A.feed.appleItem = makeItem('apple', [A.feed.apple]);   // the apple he hands the horse from the basket / cart heap
   A.feed.mouth = new THREE.Object3D(); const mp = HP(0.66, 0.085); A.feed.mouth.position.set(mp[0] - A.REST.head[0], mp[1] - A.REST.head[1], 0); A.B.head.add(A.feed.mouth);
 }
 let _appleGeo = null;
@@ -2220,7 +2221,7 @@ function startFeed() { const A = PLAYER.animal;
   if (A.basketOn) A.feed.far = false; else if (cartReachable()) A.feed.far = true; else return false;
   Object.assign(A.feed, { t: 0, grabbed: false, eaten: false, chewT: 0 }); return true;
 }
-function endFeed(A) { A.feed.t = -1; A.feed.next = 7 + Math.random() * 8; if (A.feed.apple) A.feed.apple.visible = false; }
+function endFeed(A) { A.feed.t = -1; A.feed.next = 7 + Math.random() * 8; if (A.feed.apple) A.feed.apple.visible = false; if (A.feed.appleItem && A.feed.appleItem.at === 'held') itemAt(A.feed.appleItem, 'none'); }
 // where the hand dips in: deep in the basket, or into the front of the cart's heap
 function feedSource(A, out) {
   if (!A.feed.far) return BASKET.inside.getWorldPosition(out);
@@ -2283,11 +2284,11 @@ function updateFeed(A, dt) {
   if (F.t < 0) { A.state.feedF = damp(A.state.feedF || 0, 0, 3, dt); A.state.chew = 0; return NOFEED; }
   F.t += dt; const t = F.t, o0 = F.far ? 0.7 : 0;                  // the long reach to the cart takes a bit longer
   const wait = F.mode === 'wait' && !F.far, o = o0 + (wait ? 0.8 : 0);   // 1.8.3 Wait, then reach: everything from the reach to the mouth on is later
-  if ((A.state.v > 0.3 || A.state.rear >= 0 || A.state.turnTo !== null || A.pm.decide) && t < 2.6 + o) { F.t = 2.6 + o; F.eaten = true; F.apple.visible = false; }   // moved off: he gives up
+  if ((A.state.v > 0.3 || A.state.rear >= 0 || A.state.turnTo !== null || A.pm.decide) && t < 2.6 + o) { F.t = 2.6 + o; F.eaten = true; F.apple.visible = false; itemAt(F.appleItem, 'none'); }   // moved off: he gives up
   const reach = sstep(0, 0.8 + o0, F.t), bring = sstep(1.05 + o, 2.1 + o, F.t), back = sstep(2.6 + o, 3.5 + o, F.t);
   const hold = wait ? sstep(1.0 + o0, 1.75 + o0, F.t) : 0;          // ...meanwhile the hand comes up out of the basket and waits by his thigh
-  if (F.t > 0.85 + o0 && !F.grabbed) { F.grabbed = true; F.apple.visible = true; }          // hand is down inside: an apple appears in it
-  if (F.t > 2.45 + o && !F.eaten) { F.eaten = true; F.apple.visible = false; crunch(0.7, 0.1); setTimeout(() => crunch(0.5, 0.15), 110); F.chewT = F.t + 0.38; F.chewN = 0; }
+  if (F.t > 0.85 + o0 && !F.grabbed) { F.grabbed = true; F.apple.visible = true; itemAt(F.appleItem, 'held', A.rider, 'hand'); }          // hand is down inside: an apple appears in it
+  if (F.t > 2.45 + o && !F.eaten) { F.eaten = true; F.apple.visible = false; itemAt(F.appleItem, 'eaten'); crunch(0.7, 0.1); setTimeout(() => crunch(0.5, 0.15), 110); F.chewT = F.t + 0.38; F.chewN = 0; }
   if (F.eaten && F.chewT && F.t >= F.chewT && F.t < 4.3 + o) {             // chewing: one crunch per jaw cycle, softer and wetter each time
     crunch(Math.max(0.16, 0.42 - 0.05 * F.chewN), Math.min(1, 0.2 + 0.15 * F.chewN)); F.chewN++; F.chewT += TAU / 15; }
   feedSource(A, _fS); F.mouth.getWorldPosition(_fM);
@@ -2717,8 +2718,8 @@ function buildTack(A) {
 }
 // Items (characters and items step 2, roadmap; user 2026-12-13): everything carried or worn is an item, with one rule
 // for where it is: 'worn' (a slot on a character: the horse's back, head ...), 'held' (a character's hands), 'ground',
-// or 'inside' (a container). Step 2a: the tack set (saddle + bit rings + reins - the bridle part - put on / taken off
-// together; user: the bridle comes off with the saddle). Apples, basket and the Snack props follow.
+// 'inside' (a container), 'eaten' (used up) or 'none' (not in the world). Step 2a: the tack set (saddle + bit rings + reins - the bridle part - put on / taken off
+// together; user: the bridle comes off with the saddle). Step 2c: apples (the stash, the feed apple), the basket, the flashlight, the step stool.
 const ITEMS = [];
 function makeItem(kind, parts) { const it = { kind, parts, at: 'none', by: null, slot: null }; ITEMS.push(it); return it; }
 function itemAt(it, at, by = null, slot = null) { it.at = at; it.by = by; it.slot = slot; }
@@ -2741,7 +2742,8 @@ async function setTack(A, on) {
 }
 const _h = new V3(), _b = new V3();
 function updateTack(A, dt = 1 / 60) {
-  if (BASKET.g) BASKET.g.visible = !!(A.tack && A.tack.visible && A.basketOn);
+  if (BASKET.g) { BASKET.g.visible = !!(A.tack && A.tack.visible && A.basketOn);
+    if (BASKET.g.visible !== (BASKET.item.at === 'worn')) itemAt(BASKET.item, BASKET.g.visible ? 'worn' : 'none', BASKET.g.visible ? A : null, BASKET.g.visible ? 'croup' : null); }
   if (!A.tack || !A.tack.visible) { if (A.feed.t >= 0) endFeed(A); A.state.feedF = damp(A.state.feedF || 0, 0, 3, dt); return; }
   if (DUF && DUF.on) dufTick(A, dt);
   if (A.rider.rf.mode === 'seated' && A.rider.rf.pendingOff && A.rider.up) { if (!A.state.ridden) A.rider.rf.pendingOff = false; else if (A.state.v < 0.15) { A.rider.rf.pendingOff = false; rfStartDismount(A); } }
@@ -3585,11 +3587,16 @@ function dufBuild() { const A = PLAYER.animal;
   }
   dufStoolMesh();   // 1.8.21-Duffle b (replay rule 2): built with the rest, hidden - not mid-way through the scene
   dufClothBuild();
+  // items (step 2c): every stash apple is an item inside him, the flashlight too; the step stool
+  for (let i = ITEMS.length - 1; i >= 0; i--) if (ITEMS[i].duf) ITEMS.splice(i, 1);
+  for (const a of DUF.apples) { Object.assign(a, { kind: 'apple', parts: [], duf: true }); itemAt(a, a.gone ? 'eaten' : 'inside', a.gone ? null : A, a.gone ? null : 'stash'); ITEMS.push(a); }
+  DUF.flItem = makeItem('flashlight', [DUF.fl]); DUF.flItem.duf = true; itemAt(DUF.flItem, 'inside', A, 'stash');
+  DUF.stoolItem = makeItem('stool', [DUF.stool]); DUF.stoolItem.duf = true;
   DUF.built = true;
 }
 function dufFlHome() {        // the flashlight back in the bag: lying on the bottom of the (empty) bag, lens tipped up
   const x = -0.1, y = dufFloorY(x, 0.02) + 0.027;   // lying on its side on the floor of his hollow belly
-  DUF.g.add(DUF.fl); DUF.fl.position.set(x + 0.09, y, 0.02); DUF.fl.quaternion.setFromEuler(new THREE.Euler(0.3, 0, Math.PI / 2)); DUF.fl.traverse(o => { if (o.isMesh) o.renderOrder = 12; }); DUF.heldWhat = DUF.heldWhat === 'fl' ? null : DUF.heldWhat;
+  DUF.g.add(DUF.fl); if (DUF.flItem) itemAt(DUF.flItem, 'inside', PLAYER.animal, 'stash'); DUF.fl.position.set(x + 0.09, y, 0.02); DUF.fl.quaternion.setFromEuler(new THREE.Euler(0.3, 0, Math.PI / 2)); DUF.fl.traverse(o => { if (o.isMesh) o.renderOrder = 12; }); DUF.heldWhat = DUF.heldWhat === 'fl' ? null : DUF.heldWhat;
 }
 function dufPileUpd() {
   if (!DUF.pileMeshes) return;
@@ -3598,7 +3605,7 @@ function dufPileUpd() {
   DUF.n = DUF.apples.filter(a => !a.gone).length;
   const el = document.getElementById('dufCount'); if (el) el.textContent = DUF.n + ' apples in the stash';
 }
-function dufRefill() { if (!DUF.built) return; DUF.apples.forEach(a => a.gone = false); dufPileUpd(); }
+function dufRefill() { if (!DUF.built) return; DUF.apples.forEach(a => { a.gone = false; itemAt(a, 'inside', PLAYER.animal, 'stash'); }); dufPileUpd(); }
 
 // while the bag is open the rider is drawn after the bowl, so his hand shows going down into it
 let _dufRO = false;
@@ -3719,7 +3726,7 @@ function dufCancel() { const A = PLAYER.animal;        // rewind cleanly: zipped
   if (D.saddleOff || (A.tack && A.tack.parent !== A.B.body)) dufTackHome(A);
   if (D.apple) { D.apple.visible = false; }
   if (D.heldWhat === 'fl') dufFlHome();
-  D.holding = false; D.hold = null; D.lift = 0; D.stoolK = 0; if (D.stool) D.stool.visible = false;
+  D.holding = false; D.hold = null; D.lift = 0; D.stoolK = 0; if (D.stool) D.stool.visible = false; if (D.stoolItem) itemAt(D.stoolItem, 'none');
   if (D.built) { dufClothReset(); dufFlapsUpd(A); D.tab.visible = false; D.pl.intensity = 0; }
   if (A.rider.rf.mode !== 'seated' && A.rider.root) rfSnapSeat(A);
   refreshAvail();
@@ -3757,7 +3764,7 @@ const DUF_REC = {
     U.uArm.value.forEach((v, i) => v.set(u[5 + i * 3], u[6 + i * 3], u[7 + i * 3]));
     D.pl.intensity = d.li[0]; D.glow.material.opacity = d.li[1]; D.lens.material.emissiveIntensity = d.li[2];
     dufRiderOrder(PLAYER.animal.rider, d.ro);
-    let ch = false; D.apples.forEach((a, i) => { const g = d.gone[i] === 1; if (a.gone !== g) { a.gone = g; ch = true; } }); if (ch) dufPileUpd();
+    let ch = false; D.apples.forEach((a, i) => { const g = d.gone[i] === 1; if (a.gone !== g) { a.gone = g; ch = true; itemAt(a, g ? 'eaten' : 'inside', g ? null : PLAYER.animal, g ? null : 'stash'); } }); if (ch) dufPileUpd();
     if (d.fl && D.recFl !== d) {   // (shown again every frame while looking back: only rebuild the normals when the frame changes)
       D.recFl = d;
       D.flaps.forEach((F, i) => { F.pos.array.set(d.fl[i][0]); F.ePos.array.set(d.fl[i][1]); F.pos.needsUpdate = F.ePos.needsUpdate = true;
@@ -3823,7 +3830,7 @@ function dufPose(A, ph, t, P) {
     D.openE = rfEase(t / DUF_PH.open);
     dufHoldW(t / DUF_PH.open, R.W); R.w = sstep(0, 0.35, t); D.holding = t > 0.3; P.lean = 0.28; P.hz = -0.6;
   }
-  else if (ph === 'stoolUp' || ph === 'stoolDown') dufStoolPose(A, ph, t, P);
+  else if (ph === 'stoolUp' || ph === 'stoolDown') dufStoolPose(A.rider, ph, t, P);
   else if (ph === 'golden') {         // light floods out; he leans back... reaches in: a flashlight. Looks at it, puts it back.
     dufHoldW(1, R.W); R.w = sstep(0, 0.4, t); D.holding = t > 0.3;
     D.light = sstep(0, 0.35, t) * (1 - sstep(3.05, 3.15, t)); D.lightOn = t < 3.1;
@@ -3832,7 +3839,7 @@ function dufPose(A, ph, t, P) {
     const flW = DUF.fl.getWorldPosition(_dv2);
     if (t < 1.6) { L.W.copy(flW); L.W.y += 0.03; L.w = sstep(1.0, 1.55, t); P.hz = lerp(P.hz, -0.7, sstep(1.0, 1.4, t)); P.lean = lerp(P.lean, 1.0, sstep(0.95, 1.45, t)); P.crouch = lerp(P.crouch, -0.06, sstep(0.95, 1.45, t)); }   // leans right over his back and reaches deep inside
     else if (t < 2.75) {               // in his hand, up in front of his face; head tilts
-      if (D.heldWhat !== 'fl') { D.heldWhat = 'fl'; A.rider.up.add(DUF.fl); }
+      if (D.heldWhat !== 'fl') { D.heldWhat = 'fl'; A.rider.up.add(DUF.fl); itemAt(DUF.flItem, 'held', A.rider, 'hand'); }
       const S = A.rider.arms.sides[D.L], k = sstep(1.6, 2.1, t) * (1 - sstep(2.5, 2.75, t));
       L.loc = (D.locV || (D.locV = new V3())).set(lerp(S.sh.x + 0.25, S.sh.x + 0.34, k), lerp(S.sh.y - 0.2, S.sh.y + 0.02, k), S.sh.z * 0.3);
       L.w = 1; P.hz = lerp(-0.4, 0.0, k); P.hx = 0.28 * sstep(2.0, 2.3, t) * (1 - sstep(2.5, 2.7, t)); P.lean = lerp(1.0, 0.05, sstep(1.6, 2.0, t)) * (t < 2.5 ? 1 : 0) + (t >= 2.5 ? lerp(0.05, 1.0, sstep(2.5, 2.75, t)) : 0); P.crouch = -0.06 * (1 - k);
@@ -3845,7 +3852,7 @@ function dufPose(A, ph, t, P) {
     dufHoldW(1, R.W); R.w = 1; D.holding = true;
     const a = D.apples[D.pick];
     if (t < 0.75 && a) { dufBodyW(a.x, a.y + 0.02, a.z, L.W); L.w = sstep(0, 0.6, t); P.lean = 0.3 * sstep(0, 0.4, t) + 0.1; P.hz = -0.6; }
-    if (t >= 0.7 && !D.grabbed && a) { D.grabbed = true; a.gone = true; dufPileUpd(); D.apple.visible = true; }
+    if (t >= 0.7 && !D.grabbed && a) { D.grabbed = true; a.gone = true; dufPileUpd(); D.apple.visible = true; itemAt(a, 'held', A.rider, 'hand'); }
     if (t >= 0.75) {
       const bring = sstep(0.75, 1.5, t), back = sstep(1.95, 2.6, t);
       const from = a ? dufBodyW(a.x, a.y + 0.05, a.z, _dv2) : dufBodyW(-0.1, D.Y0 + 0.1, 0, _dv2);
@@ -3853,7 +3860,7 @@ function dufPose(A, ph, t, P) {
       L.W.copy(from).lerp(to, bring); L.w = 1 - back; P.lean = 0.1 + 0.15 * (1 - bring); P.hz = lerp(-0.6, -0.1, bring); P.hy = 0.6 * bring * (1 - back);
       D.meet = (D.meetV || (D.meetV = new V3())).copy(to); D.meetW = sstep(0.85, 1.65, t) * (1 - sstep(2.5, 3.3, t));
     }
-    if (t >= 1.62 && !D.bite) { D.bite = true; D.apple.visible = false; crunch(0.7, 0.1); setTimeout(() => crunch(0.5, 0.15), 110); D.chewT = t + 0.38; D.chewN = 0; }
+    if (t >= 1.62 && !D.bite) { D.bite = true; D.apple.visible = false; if (a) itemAt(a, 'eaten'); crunch(0.7, 0.1); setTimeout(() => crunch(0.5, 0.15), 110); D.chewT = t + 0.38; D.chewN = 0; }
     if (D.bite && D.chewT && t >= D.chewT && t < 3.3) { crunch(Math.max(0.16, 0.42 - 0.05 * D.chewN), Math.min(1, 0.2 + 0.15 * D.chewN)); D.chewN++; D.chewT += TAU / 15; }
     D.chew = t > 1.62 && t < 3.4 ? 1 : 0;
     D.shake = t > 3.45 && t < 4.3 ? Math.sin(Math.PI * (t - 3.45) / 0.85) : 0;
@@ -3903,26 +3910,27 @@ function dufStoolMesh() {
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); g.visible = false; scene.add(g);
   return (DUF.stool = g);
 }
-function dufStoolPose(A, ph, t, P) {
-  const D = DUF, R = P.hand[D.R], S = A.rider.arms.sides[D.R], st = dufStoolMesh();
+function dufStoolPose(R, ph, t, P) {   // R: the rider (step 2c); H: his hand being posed
+  const D = DUF, H = P.hand[D.R], S = R.arms.sides[D.R], st = dufStoolMesh();
   const behind = new V3(S.sh.x - 0.24, S.sh.y - 0.42, S.sh.z * 0.7);
-  const fwd = _dv.set(1, 0, 0).applyQuaternion(rfYawQ(A.rider.rf.yaw, _rq2)), spot = new V3(A.rider.rf.x, 0, A.rider.rf.z).addScaledVector(fwd, DUF_STOOL_F);
-  const place = () => { if (st.parent !== scene) scene.add(st); st.position.copy(spot); st.quaternion.copy(_rq2); };
+  const fwd = _dv.set(1, 0, 0).applyQuaternion(rfYawQ(R.rf.yaw, _rq2)), spot = new V3(R.rf.x, 0, R.rf.z).addScaledVector(fwd, DUF_STOOL_F);
+  const stAt = (at, by = null) => { const it = DUF.stoolItem; if (it && it.at !== at) itemAt(it, at, by, by ? 'hand' : null); };   // the stool item
+  const place = () => { if (st.parent !== scene) scene.add(st); st.position.copy(spot); st.quaternion.copy(_rq2); stAt('ground'); };
   if (ph === 'stoolUp') {
-    if (t < 0.5) { R.loc = behind; R.w = sstep(0, 0.45, t); st.visible = false; }                    // reach behind his back...
+    if (t < 0.5) { H.loc = behind; H.w = sstep(0, 0.45, t); st.visible = false; }                    // reach behind his back...
     else if (t < 1.0) {                                                                                // ...and there's a stool in his hand
       const k = sstep(0.5, 0.95, t); st.visible = true;
-      if (k < 0.98) { if (st.parent !== A.rider.up) A.rider.up.add(st); st.position.copy(D.hR || _fH).add(_dv2.set(0, -DUF_STOOL_H + 0.02, 0)); st.quaternion.identity(); }
-      R.W.copy(spot).add(_dv2.set(0, DUF_STOOL_H + 0.02, 0)); R.loc = k < 0.5 ? behind.clone().lerp(A.rider.up.worldToLocal(R.W.clone()), k * 2) : null; R.w = 1;
+      if (k < 0.98) { stAt('held', R); if (st.parent !== R.up) R.up.add(st); st.position.copy(D.hR || _fH).add(_dv2.set(0, -DUF_STOOL_H + 0.02, 0)); st.quaternion.identity(); }
+      H.W.copy(spot).add(_dv2.set(0, DUF_STOOL_H + 0.02, 0)); H.loc = k < 0.5 ? behind.clone().lerp(R.up.worldToLocal(H.W.clone()), k * 2) : null; H.w = 1;
       P.crouch = 0.28 * sstep(0.6, 0.95, t); P.lean = 0.45 * sstep(0.6, 0.95, t);
-    } else { place(); R.w = 1 - sstep(1.0, 1.2, t); D.stoolK = rfEase(clamp((t - 1.05) / 0.55, 0, 1)); P.crouch = 0.28 * (1 - sstep(1.0, 1.3, t)) + 0.06 * Math.sin(Math.PI * D.stoolK); P.lean = 0.45 * (1 - sstep(1.0, 1.3, t)) + 0.1; }
+    } else { place(); H.w = 1 - sstep(1.0, 1.2, t); D.stoolK = rfEase(clamp((t - 1.05) / 0.55, 0, 1)); P.crouch = 0.28 * (1 - sstep(1.0, 1.3, t)) + 0.06 * Math.sin(Math.PI * D.stoolK); P.lean = 0.45 * (1 - sstep(1.0, 1.3, t)) + 0.1; }
     if (t >= 1.0) { place(); st.visible = true; }
   } else {
     if (t < 0.6) { D.stoolK = 1 - rfEase(clamp(t / 0.55, 0, 1)); place(); st.visible = true; P.crouch = 0.06 * Math.sin(Math.PI * D.stoolK); }   // step down
-    else if (t < 1.05) { place(); st.visible = true; R.W.copy(spot).add(_dv2.set(0, DUF_STOOL_H + 0.02, 0)); R.w = sstep(0.6, 0.85, t); P.crouch = 0.3 * sstep(0.6, 0.85, t); P.lean = 0.45 * sstep(0.6, 0.85, t); }
+    else if (t < 1.05) { place(); st.visible = true; H.W.copy(spot).add(_dv2.set(0, DUF_STOOL_H + 0.02, 0)); H.w = sstep(0.6, 0.85, t); P.crouch = 0.3 * sstep(0.6, 0.85, t); P.lean = 0.45 * sstep(0.6, 0.85, t); }
     else {                                                                                               // picks it up, and it goes back behind his back
-      const k = sstep(1.05, 1.45, t); if (st.parent !== A.rider.up) A.rider.up.add(st); st.position.copy(D.hR || _fH).add(_dv2.set(0, -DUF_STOOL_H + 0.02, 0)); st.quaternion.identity();
-      R.loc = A.rider.up.worldToLocal(spot.clone().add(_dv2.set(0, DUF_STOOL_H + 0.02, 0))).lerp(behind, k); R.w = 1 - sstep(1.4, 1.5, t);
+      const k = sstep(1.05, 1.45, t); stAt(t < 1.42 ? 'held' : 'none', t < 1.42 ? R : null); if (st.parent !== R.up) R.up.add(st); st.position.copy(D.hR || _fH).add(_dv2.set(0, -DUF_STOOL_H + 0.02, 0)); st.quaternion.identity();
+      H.loc = R.up.worldToLocal(spot.clone().add(_dv2.set(0, DUF_STOOL_H + 0.02, 0))).lerp(behind, k); H.w = 1 - sstep(1.4, 1.5, t);
       P.crouch = 0.3 * (1 - k); P.lean = 0.45 * (1 - k); st.visible = t < 1.42;
     }
   }

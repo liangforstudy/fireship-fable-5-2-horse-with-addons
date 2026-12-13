@@ -1590,6 +1590,14 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
+- Step 2c, items: apples, basket, flashlight, stool (Rewrite.html, 2026-12-13, not merged). New item states 'eaten'
+  (used up) and 'none' (not in the world). Each stash apple (56) is an item inside the horse's 'stash' (the pile entry
+  itself); grabbed -> held in the rider's hand, bitten -> eaten; Refill and replay put them back. The flashlight: inside
+  the stash, held, back inside. The step stool (Empty / Golden light): held as it comes from behind his back, ground
+  while he stands on it, held as he picks it up, then none. The basket: worn on the horse's croup while it shows. The
+  feed apple (basket / cart): held, then eaten (or none if he gives up). dufStoolPose now takes the rider (its local hand
+  variable renamed H). Tests: golden 14/14 match, 158 s; items1.js all passed, 18 s; showhidden1 passed, 38 s;
+  duffreplay1 all passed, 107 s.
 - Step 2a, items: the tack set (Rewrite.html, 2026-12-13, not merged): `ITEMS`, `makeItem(kind, parts)`,
   `itemAt(item, 'worn' | 'held' | 'ground' | 'inside', by, slot)`, `itemShow(item, show)`; window.horse.ITEMS. The tack
   set = saddle + 2 reins + 2 bit rings (the bridle part), built with the rider, worn on the horse's 'back'; setTack shows
