@@ -371,8 +371,9 @@ document.addEventListener('pointerdown', e => {
     <div class="devSub">
     <h3>Herd</h3>
     <div class="row"><span>Horses</span><button id="addHorse">+ Add horse</button><button id="removeHorse" data-when="herd">− Remove horse</button></div>
+    <div class="slide"><label for="hSz">Size</label><input id="hSz" type="range" min="0.5" max="1.2" step="0.05" value="1"><output id="hSzV">1.00</output></div>
     <div class="row"><span>Control</span><span id="herdCtl"><button class="pill on" data-horse="0">Horse 1</button></span></div>
-    <p class="hint">Debug (multi-horse rewrite M4): adds a free horse beside him - a duplicate with its own body, legs and state. He stands and idles; no AI yet. Control: which horse the joystick, keys, buttons and camera follow (H: next horse).</p>
+    <p class="hint">Debug (multi-horse rewrite M4): adds a free horse beside him - a duplicate with its own body, legs and state. He stands and idles; no AI yet. Size (M5): how big the next horse is, 0.5-1.2 of him - legs, gaits and hair scale together. Control: which horse the joystick, keys, buttons and camera follow (H: next horse).</p>
     <p class="hint" data-why="h1">Horse 2 and up: rider, Snack, cart, long horse and pushmi-pullyu are horse 1's only for now.</p>
     </div>
     <div class="devSub">
@@ -529,7 +530,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 2.0.02</div>
+  <div id="ver">Version 2.0.03</div>
 </div>
 
 <script type="module">
@@ -4109,7 +4110,7 @@ function camTarget(A, out) {   // the camera follows whoever you steer; switchin
   if (A.rider.rf.ctrl === 'rider' && A.rider.rf.mode === 'jump') { camKey = 'rider'; return out.set(A.rider.rf.jH.x, 0, A.rider.rf.jH.z); }
   if (PMC.back && !(A.pm.on && A.pm.built && A.long.n === 0)) PMC.back = false;   // off again / sections added: back to him (eased, camKey changes)
   if (PMC.back) { camKey = 'horseB'; return out.setFromMatrixPosition(A.dup.group.matrixWorld); }   // Pushmi camera: still on the end it was on
-  camKey = 'horse'; return out.copy(A.group.position);
+  camKey = 'horse'; return A.wrap ? out.setFromMatrixPosition(A.group.matrixWorld) : out.copy(A.group.position);   // (M5: a wrapped horse's world spot)
 }
 // Pushmi-pullyu camera on a lead switch (user, 2026-12-10): 180 used to move the camera with his root, which jumps to
 // the other end of his body - the camera snapped across. Now, by how long he is:
@@ -4217,7 +4218,11 @@ function makeDuplicate(A, D, opt = {}) {
 // (makeDuplicate, all meshes, its own hair materials), legs, and a fresh copy of every per-animal state (FRESH), on
 // ANIMALS. The frame loop updates every free horse with the same code as him (updateAnimal). No AI yet: he stands and
 // idles (roadmap v1.5 "Horse on its own").
-function makeAnimal(src, x, z, yaw = 0) {
+// M5 (scale per animal, 0.5-1.2): a horse of another size lives in a wrapper - an invisible parent scaled by `scale`,
+// standing where he is put. Inside it his own code runs exactly as for a full-size horse (same gaits, strides, leg IK,
+// hair), so everything is the full horse shrunk around that spot: legs, gait speeds and hair scale together and his
+// hooves can't slide any more than a full-size horse's (geometric scaling: world speed x scale, same stride timing).
+function makeAnimal(src, x, z, yaw = 0, scale = 1) {
   const N = { name: 'horse ' + (ANIMALS.filter(c => c.free).length + 2), type: src.type, duplicateOf: src, free: true, B: {},
     REST: src.REST, boneIndex: src.boneIndex, hipsRest: src.hipsRest, scapLoc: src.scapLoc, coatMat: src.coatMat, hairU: [], eyeMeshes: [] };
   for (const k of Object.keys(FRESH)) { const p = k.split('.'); let o = N; for (let i = 0; i < p.length - 1; i++) o = o[p[i]]; o[p[p.length - 1]] = FRESH[k](N); }
@@ -4229,18 +4234,24 @@ function makeAnimal(src, x, z, yaw = 0) {
   N.group.traverse(o => { if (o.isMesh) { o.frustumCulled = true; if (o.isSkinnedMesh) o.boundingSphere = new THREE.Sphere(new V3(0, 1.1, 0), 2.4); } });
   const hg = new Set(src.hoofMeshes.map(m => m.geometry)); N.hoofMeshes = []; N.group.traverse(o => { if (o.isMesh && hg.has(o.geometry)) N.hoofMeshes.push(o); });
   N.legs.push(makeLeg(N, 0, true, -1), makeLeg(N, 1, true, 1), makeLeg(N, 2, false, -1), makeLeg(N, 3, false, 1));
+  N.scale = scale;
+  if (scale !== 1) {   // M5: the wrapper stands at (x, z); inside it he starts at its origin, in full-size units
+    N.wrap = new THREE.Group(); N.wrap.position.set(x, 0, z); N.wrap.scale.setScalar(scale); scene.add(N.wrap); N.wrap.add(N.group); x = 0; z = 0;
+  }
   Object.assign(N.state, { x, z, yaw });
   N.group.position.set(x, 0, z); N.group.rotation.set(0, yaw, 0); N.group.updateMatrixWorld(true);
   for (const L of N.legs) { homeWorld(N, L, L.lock); L.gNow.copy(L.lock); }
   ANIMALS.push(N); herdUI(); refreshAvail(); return N;
 }
-function addHorse() {   // Dev > Herd > + Add horse: a free horse a few metres to his side
-  const A = PLAYER.animal, n = ANIMALS.filter(c => c.free).length, sd = 3.2 * (n + 1);
-  return makeAnimal(A, A.state.x - Math.sin(A.state.yaw) * sd, A.state.z - Math.cos(A.state.yaw) * sd, A.state.yaw);
+function addHorse(scale = HERD.size) {   // Dev > Herd > + Add horse: a free horse a few metres to his side (Size: M5)
+  const A = ANIMALS[0], n = ANIMALS.filter(c => c.free).length, sd = 3.2 * (n + 1);
+  return makeAnimal(A, A.state.x - Math.sin(A.state.yaw) * sd, A.state.z - Math.cos(A.state.yaw) * sd, A.state.yaw, scale);
 }
 // M4: Control - which horse the joystick, keys, buttons and camera follow (PLAYER.animal); every other horse keeps
 // running on its own (frame loop). Dev > Herd > Control pills, or H for the next horse.
 const herdHorses = () => ANIMALS.filter(c => c === ANIMALS[0] || c.free);
+const HERD = { size: 1 };   // Dev > Herd > Size: the size of the next horse added (M5)
+const _hwp = new V3();
 function setControl(C) {
   if (!C || C === PLAYER.animal) return;
   keysDown.clear(); PLAYER.animal = C;
@@ -4257,7 +4268,7 @@ function herdHairLod() {
   const hs = herdHorses(), dnM = HAIR.maneDens, dnT = HAIR.tailDens, dn1 = dnM === 1 && dnT === 1 && fv === 1; if (hs.length < 2 && dn1 && !herdHairLod.on) return; herdHairLod.on = hs.length > 1 || !dn1;   // (Hair > Density, user 2026-12-13: one horse, hair filling the screen ~50 vs 58 fps)
   for (const C of hs) {
     if (!C.hairMeshes) { C.hairMeshes = []; C.group.traverse(o => { if (o.isSkinnedMesh && o.material.userData && o.material.userData.hairU) C.hairMeshes.push(o); }); }
-    const d = camera.position.distanceTo(C.group.position), f0 = C === PLAYER.animal || d < 10 ? 1 : d < 20 ? 0.5 : 0.25;
+    const d = camera.position.distanceTo(C.wrap ? C.group.getWorldPosition(_hwp) : C.group.position), f0 = C === PLAYER.animal || d < 10 ? 1 : d < 20 ? 0.5 : 0.25;
     for (const m of C.hairMeshes) { const f = f0 * (m.userData.forelock ? dnF : m.userData.mane ? dnM : dnT), n = m.geometry.index.count, c = Math.floor(n * f / 6) * 6;
       if (m.geometry.drawRange.count !== (f === 1 ? Infinity : c)) m.geometry.setDrawRange(0, f === 1 ? Infinity : c);
       if (m.userData.shadow0 === undefined) m.userData.shadow0 = m.castShadow; m.castShadow = m.userData.shadow0 && (C === PLAYER.animal || d < 20); }
@@ -4269,7 +4280,7 @@ function removeHorse() {
   const hs = herdHorses(); if (hs.length < 2) return;
   const N = PLAYER.animal.free ? PLAYER.animal : hs[hs.length - 1];
   if (N === PLAYER.animal) setControl(ANIMALS[0]);
-  scene.remove(N.group); for (const o of N.own || []) o.dispose();
+  scene.remove(N.wrap || N.group); for (const o of N.own || []) o.dispose();
   ANIMALS.splice(ANIMALS.indexOf(N), 1); herdUI(); refreshAvail();
 }
 function herdUI() {
@@ -9783,6 +9794,7 @@ function frame(now) { const A = PLAYER.animal;
 
 drawView(A);
 document.getElementById('addHorse').addEventListener('click', () => { try { addHorse(); } catch (e) { console.error(e); } });
+document.getElementById('hSz').addEventListener('input', e => { HERD.size = +e.target.value; document.getElementById('hSzV').value = HERD.size.toFixed(2); });
 document.getElementById('removeHorse').addEventListener('click', () => { try { removeHorse(); } catch (e) { console.error(e); } });
 document.getElementById('herdCtl').addEventListener('click', e => { const b = e.target.closest('[data-horse]'); if (b) setControl(herdHorses()[+b.dataset.horse]); });
 setTimeout(() => {
