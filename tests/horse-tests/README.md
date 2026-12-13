@@ -126,14 +126,14 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   `node golden-mh.js record ../../horse-main.html` writes the baseline into the folder `golden-rewrite/`;
   `node golden-mh.js check ../../Rewrite.html` compares; `node golden-mh.js list` names the scenarios; add a comma list
   (`... check ../../Rewrite.html gaits,rider`) to run only some. Needs the /tmp/t server on :8765 (Setup above).
-  ~2 min for all 11, two at a time (env JOBS).
-- Baseline in the repo: main **1.8.19** (recorded 2026-12-12). `golden-rewrite/<scenario>.json.gz` + a few
+  ~3 min for all 14, two at a time (env JOBS).
+- Baseline in the repo: main **1.8.27** (re-recorded 2026-12-13; first recorded from 1.8.19 on 2026-12-12). `golden-rewrite/<scenario>.json.gz` + a few
   `<scenario>--<moment>.png` renders. Re-record only on purpose (a deliberate change of motion), and say so in the commit.
 - Scenarios (each in its own fresh page): gaits (walk-gallop, gallop turn, skid 180, stop, standing turn, Giddy up!,
   spook) · slide (sliding stops, gallop -> trot) · rider (rising trot, gallop, get off, walk back, get on) · cart ·
   long (3 sections, Brain gait, turn, stop, Giddy up!) · pushmi (backing steps, short steps, trot, 180 hands the lead
   over) · seal (legless galumph) · pmx (every Dev > Pushmi transition button, on and off) · bench (Walk over himself,
-  12 sections, coming down) · scene (Stuck between halves) · replay (Dev > Replay: step back, step forward, back to live).
+  12 sections, coming down) · scene (Stuck between halves) · idle (one-head Groom / Rest a hoof / Stretch / Sit / Lie down / Roll, get up) · pmidle (Nuzzle, Sit, Lie down, Apple basket) · duffle (Snack, Apple scene start to end) · replay (Dev > Replay: step back, step forward, back to live).
 - What it saves: every frame every hoof's world position (all hoof meshes in the scene); every 5th frame every bone of
   his body, his state, the tail springs, rider, cart, every section's group + bones, the pushmi-pullyu's bones and PM
   numbers, the transition state; renders from a fixed camera beside him. Check: numbers within 2e-4 (env TOL), renders

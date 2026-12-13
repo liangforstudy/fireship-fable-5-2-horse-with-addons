@@ -125,6 +125,45 @@ const SC = {
     await c.live(`horse.sceneGo('stuck').then(() => window.__ready = 1)`, `window.__ready === 1`, 600000);
     await c.run(300, 'stuck'); await c.shot('stuck'); await c.run(300, 'stuck');
   },
+  idle: async c => {   // one-head idles from Dev > Idles (Random idles off): Groom, Rest a hoof, Sit, Lie down, Roll, get up
+    await c.ev(`horse.IDLE.auto = false`); await c.run(30, 'idle stand');
+    for (const [id, nm] of [[11, 'groom'], [12, 'rest a hoof'], [13, 'stretch and look back'], [14, 'sit']]) {
+      await c.until(`(() => { horse.refreshAvail(); const b = document.getElementById('pmIdle${id}'); return !horse.IDLE.id && horse.canUse(b); })()`, nm + ' ready', 1200);
+      await c.ev(`document.getElementById('pmIdle${id}').click()`); await c.run(150, nm); if (id === 14) await c.shot('sit');
+      await c.ev(`horse.IDLE.out = true`); await c.until(`!horse.IDLE.id`, nm + ' end', 1500);
+    }
+    await c.until(`(() => { horse.refreshAvail(); return horse.canUse(document.getElementById('pmIdle15')); })()`, 'lie ready', 1200);
+    await c.ev(`document.getElementById('pmIdle15').click()`); await c.run(240, 'lie down'); await c.shot('lie down');
+    await c.until(`(() => { horse.refreshAvail(); return horse.canUse(document.getElementById('pmIdle16')); })()`, 'roll ready', 1200);
+    await c.ev(`document.getElementById('pmIdle16').click()`); await c.run(240, 'roll');
+    await c.ev(`horse.setGait(1, true)`); await c.run(300, 'get up and walk');
+  },
+  pmidle: async c => {   // pushmi-pullyu idles: Nuzzle, Sit, Lie down, Apple basket, get up
+    await c.ev(`horse.IDLE.auto = false`);
+    await c.live(`horse.pmSet(true)`, `horse.PM.on && horse.PM.built`); await c.run(30, 'pm idle stand');
+    for (const [id, nm] of [[1, 'nuzzle'], [5, 'pm sit']]) {
+      await c.until(`(() => { horse.refreshAvail(); return !horse.IDLE.id && horse.canUse(document.getElementById('pmIdle${id}')); })()`, nm + ' ready', 1200);
+      await c.ev(`document.getElementById('pmIdle${id}').click()`); await c.run(180, nm); await c.shot(nm);
+      await c.ev(`horse.IDLE.out = true`); await c.until(`!horse.IDLE.id`, nm + ' end', 1500);
+    }
+    await c.until(`(() => { horse.refreshAvail(); return horse.canUse(document.getElementById('pmIdle4')); })()`, 'pm lie ready', 1200);
+    await c.ev(`document.getElementById('pmIdle4').click()`); await c.until(`horse.IDLE.w >= 1`, 'pm lie', 1500); await c.run(30, 'pm lie');
+    await c.until(`(() => { horse.refreshAvail(); return horse.canUse(document.getElementById('pmIdle6')); })()`, 'basket ready', 1500);
+    await c.ev(`document.getElementById('pmIdle6').click()`); await c.run(240, 'apple basket'); await c.shot('apple basket'); await c.run(120, 'apple basket');
+    await c.ev(`horse.setGait(1, true)`); await c.run(360, 'pm get up and walk');
+  },
+  duffle: async c => {   // Snack (duffle bag), Apple scene: gets off, saddle off, unzips, feeds, zips, back on
+    await c.ev(`horse.IDLE.auto = false`);
+    await c.live(`document.getElementById('tack').click()`, `(() => { const r = horse.riderRoot(); let n = 0; if (r) r.traverseVisible(o => { if (o.isSkinnedMesh) n++; }); return horse.RF.mode === 'seated' && horse.state.ridden && n >= 3; })()`);
+    await c.run(60, 'duf seated');
+    await c.live(`horse.dufBuild()`, `true`);
+    let ok = false; for (let i = 0; i < 60 && !ok; i++) { ok = await c.ev(`horse.dufStart('apple')`); if (!ok) await c.run(5, 'duf wait'); }
+    if (!ok) throw new Error('dufStart refused');
+    for (const [ph, nm] of [['unzip', 'unzip'], ['apple', 'apple']]) {
+      await c.until(`horse.DUF.seq[horse.DUF.i] === '${ph}' && horse.DUF.t > 1.2`, nm, 4000); await c.shot(nm);
+    }
+    await c.until(`!horse.DUF.on`, 'snack end', 6000); await c.run(60, 'snack after');
+  },
   replay: async c => {   // Dev > Replay: walk, step back through kept frames, play forward, back to live, carry on
     await c.ev(`horse.setGait(2, true)`); await c.run(240, 'rec trot');
     const n = await c.ev(`horse.REC.frames.length`); c.note(`replay: ${n} frames kept`);
@@ -190,6 +229,8 @@ async function scenario(b, name) {
       const L = a.long || h.LONG; if (L && L.n) { f.long = []; for (const S of L.sections.slice(0, L.n)) { wp(S.group, f.long); bonesOf(S.group, f.long); } }
       const PM = a.pm || h.PM; if (PM && PM.on && PM.root) { f.pm = num(PM); bonesOf(PM.root, f.pm); }
       if (window.PMX && PMX.style) f.pmx = [PMX.style, PMX.dir, r4(PMX.t)];
+      if (h.IDLE && h.IDLE.id) f.idle = [h.IDLE.id, r4(h.IDLE.t || 0), r4(h.IDLE.w || 0)];
+      if (h.DUF && h.DUF.on) { f.duf = [h.DUF.seq[h.DUF.i], r4(h.DUF.t || 0), r4(h.DUF.openE || 0)]; const tk = h.tack && h.tack(); if (tk) wp(tk, f.duf); }
       window.__rec.frames.push(f);
     };
     // Math.random is re-seeded before every stepped frame: whatever else draws numbers between frames at wall-clock

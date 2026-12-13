@@ -66,7 +66,7 @@ Everything about the horse exists once for the whole page:
   "Ragdoll for every animal" > "What the rewrite must leave room for", under Roadmap (user's ideas).
 
 ### Steps (each one ends with the page looking and moving exactly the same unless it says otherwise)
-- M0 Golden baseline: DONE 2026-12-12 (docs/horse-done.md) - baseline recorded from main 1.8.19 in
+- M0 Golden baseline: DONE, re-recorded 2026-12-13 from main 1.8.27 (first 2026-12-12 from 1.8.19; docs/horse-done.md) in
   tests/horse-tests/golden-rewrite/, `node golden-mh.js check ../../Rewrite.html` compares (README). If main gets more
   merges before M1 starts, re-record it from the newest main first (and add a scenario for anything new).
 - M1 Wrap (pure refactor): move every "Body" and "Motion" global into `ANIMALS[0]`, pass `A` through the

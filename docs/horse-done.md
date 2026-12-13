@@ -1573,6 +1573,14 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - **Soft waist defaults** (pushmi-pullyu.html 1.8.46-Pushmi, 2026-12-11, user): width 18 cm, Stiff back on, Hinge bend
   off (Soft waist itself stays on).
 
+## M0 golden baseline redone (2026-12-13, user asked) - from main 1.8.27
+- Re-recorded from main 1.8.27, since main had the idles (animations.html), the duffle bag, the bug fixes and the
+  pushmi soft waist merged after 1.8.19. New scenarios: idle (one-head Groom, Rest a hoof, Stretch and look back, Sit,
+  Lie down, Roll, get up and walk), pmidle (Nuzzle, Sit, Lie down, Apple basket, get up), duffle (Snack, Apple scene
+  from seated to back on). Random idles are switched off in those three. Snapshots now also keep the idle (id, time,
+  weight) and Snack state (phase, time, opening, saddle position).
+- Tests: record 168 s (14 scenarios, no page errors); check vs itself twice: matches, 169 s / 167 s. Baseline 13 MB.
+
 ## M0 golden baseline for the rewrite (Rewrite.html) - DONE 2026-12-12, recorded from main 1.8.19
 - tests/horse-tests/golden-mh.js rewritten: it now runs (the old one hung growing the long sections with the page loop
   stopped) and repeats itself exactly (0 error on every channel, two check runs in a row). Fixes: things load and grow

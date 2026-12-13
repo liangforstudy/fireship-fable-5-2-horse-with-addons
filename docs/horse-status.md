@@ -19,7 +19,7 @@ as 1.8.22, animations (idles) as 1.8.23). Live: https://liangforstudy.github.io/
 Every other fork equals an older main and has nothing to merge.
 
 ## Next, in order
-1. Remaining pre-rewrite bug fixes (below), then the M0 golden baseline from the current main.
+1. M0 golden baseline: re-recorded 2026-12-13 from main 1.8.27 (14 scenarios). Bugs still open below; fixing any of them on main means re-recording M0 again before M1.
 2. Multi-horse rewrite M0-M5 (`multi-horse.html`; code freeze on forks during M1-M3). Plan: roadmap "Multi-horse rewrite".
 3. After it: wind, rider (saddle types + saddle bugs), horse separation, rider as a second animal, horse types T1+,
    long horse foot planting / bendy spine / whole-body solver, P2 gait life, P3 dust / sounds / camera, add-ons
