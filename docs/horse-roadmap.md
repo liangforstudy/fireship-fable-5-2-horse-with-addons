@@ -98,7 +98,11 @@ User's idea: everything that acts is a character, everything that's carried or w
 
 ### Saddle up / unsaddle (user, 2026-12-13) - plan, own fork `saddle-up.html`
 Add rider becomes a whole scene instead of the rider popping into the saddle:
-1. The rider loads off screen and walks in carrying the tack set (item: held), to the horse's near (left) side.
+1. (user, 2026-12-13, replaces "the rider walks in from off screen"): the small rider, in his horse form (the one on
+   all fours, not Anthro), is on camera and whistles with his hoof (see "Hoof whistle"); the main horse - bigger than
+   him - trots into camera to him. Camera work + invisible swapping in the background make it work (e.g. the main horse
+   is moved out of view first so he can arrive; the tack set is put by the rider / near side while the camera follows
+   the horse). Then the rider, holding the tack set, is at the horse's near (left) side.
 2. Saddles him in a realistic order (English; Western / treeless differences below):
    saddle + pad on a little forward over the withers, slid back into place (hair lies flat) -> tack set item becomes
    worn on the horse -> round the front to the off side: girth let down, pad checked -> back to the near side: girth
@@ -116,11 +120,12 @@ Add rider becomes a whole scene instead of the rider popping into the saddle:
   bridles) first, or a simple version with today's tack now, upgraded later?
 
 ### Hoof whistle (user, 2026-12-13) - idea, for an agent to try
-The main horse whistles with his own hoof: he stands on three legs, brings one front hoof up to his mouth and whistles
-(like a person whistling with two fingers). Notes (Claude): a horse's foreleg can't really reach his mouth, so he meets
+Whistling with his own hoof: he stands on three legs, brings one front hoof up to his mouth and whistles (like a
+person whistling with two fingers). User 2026-12-13: it's the small rider in his horse form who whistles - that is how
+he calls the main horse in at the start of Saddle up (above). Notes (Claude): a horse's foreleg can't really reach his mouth, so he meets
 it halfway - knee folded high, hoof turned in, head and neck bent down and round to it (the way horses scratch or nibble
 a raised leg); the three standing legs take his weight (a tripod, like Rest a hoof / the idles' foot planting).
-Open: what the whistle is for (calling the rider in? just a trick / idle?), and a whistle sound.
+Open: the whistle sound; whether the main horse can do it too (as a trick / idle).
 
 ### Steps (each one ends with the page looking and moving exactly the same unless it says otherwise)
 - M0 Golden baseline: DONE, re-recorded 2026-12-13 from main 1.8.27 (first 2026-12-12 from 1.8.19; docs/horse-done.md) in
