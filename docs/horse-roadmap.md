@@ -154,6 +154,12 @@ its own idles, looks, ears, tail, timing and decisions, and it moves because it 
   link system (chained) - cheap version (user: yes): sections keep their body blocks; D1 DONE in Rewrite.html: each
   section shifts its weight off one hoof now and then on its own clock while he stands (secLife). Breathing per section
   waits for the bendy spine (One skin would ripple at the joins).
+  Later polish (user, 2026-12-13 - the user will polish these): leg idles for the sections, so that looking back along
+  him you can see which legs are "out of line": some splay / spread out, some do a stretch, some want to escape -
+  tugging his front and back (pulling forward or back against the chain).
+  Also (user, 2026-12-13): some sections scratch their body (a hoof reaching up to the belly / flank), and grooming
+  animations for the normal horse and the two-headed horse too (the one-head horse already has a Groom idle; more
+  grooming, and the two-headed horse grooming itself or each other, later).
 - Future expansion: stats per character - e.g. mood, energy, hunger - and relationship values between characters
   (high or low depending on how one feels about another, duplicate or not), driving who looks at / follows / avoids /
   is jealous of whom (the duffle bag plan already has the jealous other head). Includes a "love triangle" idea (user)

@@ -1590,8 +1590,8 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
-- One duplicate system, phase D1 (Rewrite.html, 2026-12-13, NOT merged, golden not re-recorded - waiting for the user's
-  look): long horse sections get a small life of their own, cheap version (user: yes). secLife(A, S, K, kind): while he
+- One duplicate system, phase D1 (Rewrite.html, 2026-12-13, NOT merged; golden re-recorded for the Stuck scene after
+  the user's look - "I'll polish the leg idles later"; full check 14/14, 176 s): long horse sections get a small life of their own, cheap version (user: yes). secLife(A, S, K, kind): while he
   stands still (no idle, not rearing), each section on its own random clock (first after 2-12 s, then every 4-16 s)
   shifts its weight off one hoof for ~1.4 s: a hind pair cocks a hind hoof onto its toe (hock + fetlock flex), a front
   pair flexes a knee and lifts a front hoof a little (SEC_LIFE angles). Section bone chains checked in the browser:
