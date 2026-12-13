@@ -514,7 +514,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 2.0</div>
+  <div id="ver">Version 2.0.01</div>
 </div>
 
 <script type="module">
@@ -531,6 +531,12 @@ const PLAYER = { animal: A };
 // body and gaits are built from, its anatomy (the sculpt) and its coat painter. Today there is one: the horse.
 const TYPES = { horse: { name: 'horse', anatomy: horseAnatomy, coat: coatColor } };
 A.type = TYPES.horse;
+// Characters and items, step 1 (roadmap, user 2026-12-13): the rider is a character of his own - Anthro (user's name):
+// a horse too, in the anthro form (a smaller main horse that wears clothes; rider.body picks the anthro / equine build).
+// A.rider is the riding link (the character on his back), rider.horse the horse he rides. ANIMALS is the list of
+// characters; the horse stays ANIMALS[0].
+A.rider = { name: 'Anthro', type: TYPES.horse, form: 'anthro', horse: A };
+ANIMALS.push(A.rider);
 
 
 /* ───────────────────────────── helpers ───────────────────────────── */
@@ -557,12 +563,12 @@ const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 let availTick = 0; A.riderAdded = false; let availReady = false; let availEls = null;
 const AVAIL = {
   rider: () => PLAYER.animal.riderAdded,                                             // a rider is added (on the horse or off it)
-  seated: () => PLAYER.animal.riderAdded && PLAYER.animal.rf.mode === 'seated' && PLAYER.animal.state.ridden,    // Jump off
-  riderOff: () => PLAYER.animal.riderAdded && PLAYER.animal.rf.mode !== 'seated',                  // Steer: Horse / Rider
-  onfoot: () => PLAYER.animal.riderAdded && PLAYER.animal.rf.mode === 'foot' && PLAYER.animal.rf.ctrl === 'rider', // on-screen joystick + Get on
-  steerFloat: () => !(PLAYER.animal.riderAdded && PLAYER.animal.rf.mode === 'foot' && PLAYER.animal.rf.ctrl === 'rider'),   // floating ◀ ▶ (1.8.7): not while the joystick drives the rider
+  seated: () => PLAYER.animal.riderAdded && PLAYER.animal.rider.rf.mode === 'seated' && PLAYER.animal.state.ridden,    // Jump off
+  riderOff: () => PLAYER.animal.riderAdded && PLAYER.animal.rider.rf.mode !== 'seated',                  // Steer: Horse / Rider
+  onfoot: () => PLAYER.animal.riderAdded && PLAYER.animal.rider.rf.mode === 'foot' && PLAYER.animal.rider.rf.ctrl === 'rider', // on-screen joystick + Get on
+  steerFloat: () => !(PLAYER.animal.riderAdded && PLAYER.animal.rider.rf.mode === 'foot' && PLAYER.animal.rider.rf.ctrl === 'rider'),   // floating ◀ ▶ (1.8.7): not while the joystick drives the rider
   apples: () => PLAYER.animal.basketOn || cartReachable(),
-  duffle: () => PLAYER.animal.riderAdded && !PLAYER.animal.pm.on && !PLAYER.animal.long.n && !PLAYER.animal.cart.on && !!DUF && (DUF.on || (PLAYER.animal.rf.mode === 'seated' && PLAYER.animal.state.ridden)),   // 🍎 Snack (duffle-bag.html): normal horse for now                           // Give apple
+  duffle: () => PLAYER.animal.riderAdded && !PLAYER.animal.pm.on && !PLAYER.animal.long.n && !PLAYER.animal.cart.on && !!DUF && (DUF.on || (PLAYER.animal.rider.rf.mode === 'seated' && PLAYER.animal.state.ridden)),   // 🍎 Snack (duffle-bag.html): normal horse for now                           // Give apple
   basket: () => PLAYER.animal.basketOn,                                              // Apple handover (Dev): greyed with Basket off
   testCam: () => BENCH.on && (BENCH.phase !== 'off' || BENCH.view !== 'free'),   // Crossing: the player's view button
   crossScene: () => BENCH.on && BENCH.phase !== 'off',                    // Crossing: Walk over himself running
@@ -2042,7 +2048,7 @@ function poseSecondary(A, dt) {
   const ly = A.state.lookYaw + A.state.flex * 0.35, lp = A.state.lookPitch + A.state.rein * 0.12, low = A.G.neck * D2R * a, idle = (1 - a) * Math.sin(t * 0.6) * 0.012;
   const comp = -A.state.pitch * 0.5;
   // annoyed by a bad rider: now and then a sharp head toss
-  A.state.annoy = damp(A.state.annoy || 0, A.state.ridden && A.trotStyle >= 2 && A.state.v > 1.2 ? 1 : 0, 1.5, dt);
+  A.state.annoy = damp(A.state.annoy || 0, A.state.ridden && A.rider.trotStyle >= 2 && A.state.v > 1.2 ? 1 : 0, 1.5, dt);
   A.state.tossT = (A.state.tossT ?? 2) - dt; if (A.state.tossT < -0.6) A.state.tossT = A.state.annoy > 0.5 ? 1.5 + Math.random() * 2.5 : 3;
   const toss = A.state.annoy * (A.state.tossT < 0 ? Math.sin(Math.PI * -A.state.tossT / 0.6) : 0);
   const ff0 = A.state.feedF || 0, chew0 = (A.state.chew || 0) * ff0 * Math.sin(t * 15) * 0.045;   // feeding: head round to his right
@@ -2209,7 +2215,7 @@ function appleGeometry() {
 }
 const cartReachable = () => PLAYER.animal.cart.on && PLAYER.animal.cart.built && PLAYER.animal.cart.group.visible && PLAYER.animal.long.n === 0;
 function startFeed() { const A = PLAYER.animal;
-  if (A.feed.t >= 0 || !A.state.ridden || !A.riderArms || !A.tack || !A.tack.visible || A.state.v > 0.2 || A.state.rear >= 0 || A.state.turnTo !== null || A.pm.decide) return false;   // 1.8.27-Pushmi: not while Let the rider decide! flickers (user)
+  if (A.feed.t >= 0 || !A.state.ridden || !A.rider.arms || !A.tack || !A.tack.visible || A.state.v > 0.2 || A.state.rear >= 0 || A.state.turnTo !== null || A.pm.decide) return false;   // 1.8.27-Pushmi: not while Let the rider decide! flickers (user)
   if (A.basketOn) A.feed.far = false; else if (cartReachable()) A.feed.far = true; else return false;
   Object.assign(A.feed, { t: 0, grabbed: false, eaten: false, chewT: 0 }); return true;
 }
@@ -2288,14 +2294,14 @@ function updateFeed(A, dt) {
   // mouth, and the horse's head comes the rest of the way (feedHeadIK); Wait = the hand waits by his thigh until the head
   // is round, the head comes half the way, then the hand reaches (stretching what's left); Old = straight to the mouth.
   A.fd.meetW = 0;
-  if (!F.far && F.mode !== 'old' && A.riderArms && A.riderUp) {
-    const S = A.riderArms.sides[0]; A.riderUp.localToWorld(_fT.copy(S.sh));             // shoulder (last frame)
-    const R = (S.a + S.b) * 0.9 * A.riderUp.getWorldScale(_fH).x, dm = _fM.distanceTo(_fT);
+  if (!F.far && F.mode !== 'old' && A.rider.arms && A.rider.up) {
+    const S = A.rider.arms.sides[0]; A.rider.up.localToWorld(_fT.copy(S.sh));             // shoulder (last frame)
+    const R = (S.a + S.b) * 0.9 * A.rider.up.getWorldScale(_fH).x, dm = _fM.distanceTo(_fT);
     A.fd.meet.copy(_fM); if (dm > R) A.fd.meet.sub(_fT).multiplyScalar(R / dm).add(_fT);   // the meeting point: within his reach, on the way to the mouth
     A.fd.meetW = (F.mode === 'wait' ? 0.5 : 1) * bring * (1 - sstep(2.5 + o, 3.3 + o, F.t));
     if (F.mode === 'meet') _fM.copy(A.fd.meet);
     else _fM.lerp(A.fd.meet, 0.5);                                                      // wait: the head comes half the way, the hand the rest
-    if (wait) { A.riderUp.localToWorld(_fH.set(S.sh.x + 0.12, S.sh.y - 0.3, S.sh.z + 0.12 * Math.sign(S.s || 1))); _fS.lerp(_fH, hold); }
+    if (wait) { A.rider.up.localToWorld(_fH.set(S.sh.x + 0.12, S.sh.y - 0.3, S.sh.z + 0.12 * Math.sign(S.s || 1))); _fS.lerp(_fH, hold); }
   }
   A.fd.tgt = _fS.lerp(_fM, bring); A.fd.w = reach * (1 - back);
   A.fd.twist = (F.far ? -0.85 : -0.6) * reach * (1 - bring) - 0.12 * bring * (1 - back);
@@ -2330,8 +2336,8 @@ async function compileQuiet(objs) {
     await nextFrame();
   }
 }
-A.riderArms = null; A.basketOn = false; A.riderRoot = null;
-A.trotStyle = 0; A.riderLegs = null; A.riderHead = null; A.tack = null; A.riderUp = null; A.reins = []; A.handMk = []; A.bitMk = []; A.clothesOn = true; A.riderBody = 'anthro'; A.riderCtx = null;
+A.rider.arms = null; A.basketOn = false; A.rider.root = null;
+A.rider.trotStyle = 0; A.rider.legs = null; A.rider.head = null; A.tack = null; A.rider.up = null; A.reins = []; A.rider.handMk = []; A.bitMk = []; A.rider.clothesOn = true; A.rider.body = 'anthro'; A.rider.ctx = null;
 const riderVariants = {};
 const tagLast = t => { prims[prims.length - 1].tag = t; };
 // Mesh a separate set of distance-field shapes (the horse's own shapes are set aside meanwhile).
@@ -2387,7 +2393,7 @@ function paintMesh(m, dressed, o) {
 
 // ---- rider shapes (upper body in the seat's frame; legs and tail in the horse's frame) ----
 function riderLower(A, hoofed, f) {
-  const { T, legPts, croup } = A.riderCtx;
+  const { T, legPts, croup } = A.rider.ctx;
   return sculpt(() => {
     for (const { hip, knee, ank } of legPts) {
       EL(A, 'body', hip, [0.085 * f, 0.08 * f, 0.075 * f], { k: 0.04 }); tagLast('thigh');
@@ -2485,7 +2491,7 @@ const VARIANT_OPTS = {
 };
 // Turn the sculpted legs into a skinned mesh: thigh, shin and foot bones per leg (the tail stays on the root).
 function skinLegs(A, lo) {
-  const g = lo.geometry, pos = g.attributes.position, n = pos.count, tag = lo.userData.tag, LP = A.riderCtx.legPts;
+  const g = lo.geometry, pos = g.attributes.position, n = pos.count, tag = lo.userData.tag, LP = A.rider.ctx.legPts;
   const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), root = new THREE.Bone(), bones = [root];
   for (const L of LP) { const th = new THREE.Bone(), sh = new THREE.Bone(), ft = new THREE.Bone();
     th.position.set(...L.hip); sh.position.set(...L.knee); ft.position.set(...L.ank); root.add(th, sh, ft); bones.push(th, sh, ft); }
@@ -2576,16 +2582,16 @@ function poseArm(S, T, w, out) {
 const _A = new V3(), _Bk = new V3(), _C = new V3(), _dir = new V3(), _pd = new V3(), _w = new V3(), _tmp = new V3();
 const _Mu = new THREE.Matrix4(), _Mt = new THREE.Matrix4();
 function solveRiderLegs(A, jk, feetW = null, stirOn = null) {   // feetW: world foot targets (off the saddle); stirOn: which stirrups his feet are in
-  const lg = A.riderLegs; if (!lg) return;
-  const loPos = A.riderCtx.P(0, 0, 0);
+  const lg = A.rider.legs; if (!lg) return;
+  const loPos = A.rider.ctx.P(0, 0, 0);
   // pelvis bone: the upper body's move from its rest place, seen from the legs mesh (Tlo^-1 * U * Trest^-1 * Tlo)
-  A.riderUp.updateMatrix();
-  _Mt.makeTranslation(-loPos.x, -loPos.y, -loPos.z).multiply(A.riderUp.matrix)
-    .multiply(_Mu.makeTranslation(-A.riderCtx.upRest.x, -A.riderCtx.upRest.y, -A.riderCtx.upRest.z))
+  A.rider.up.updateMatrix();
+  _Mt.makeTranslation(-loPos.x, -loPos.y, -loPos.z).multiply(A.rider.up.matrix)
+    .multiply(_Mu.makeTranslation(-A.rider.ctx.upRest.x, -A.rider.ctx.upRest.y, -A.rider.ctx.upRest.z))
     .multiply(_Mu.makeTranslation(loPos.x, loPos.y, loPos.z));
   lg.bones[7].matrix.copy(_Mt); lg.bones[7].matrixWorldNeedsUpdate = true;
-  A.riderCtx.legPts.forEach((L, k) => {
-    A.riderCtx.hipMk[k].getWorldPosition(_w); lg.mesh.worldToLocal(_A.copy(_w));
+  A.rider.ctx.legPts.forEach((L, k) => {
+    A.rider.ctx.hipMk[k].getWorldPosition(_w); lg.mesh.worldToLocal(_A.copy(_w));
     if (feetW) lg.mesh.worldToLocal(_C.copy(feetW[k]));
     else _C.set(L.ank[0] + 0.03 * jk, L.ank[1] + 0.13 * jk, L.ank[2]);             // jockey: shorter stirrups, knees up
     const a = L.l1, b = L.l2, d = clamp(_C.distanceTo(_A), Math.abs(a - b) + 0.01, (a + b) * 0.999);
@@ -2598,7 +2604,7 @@ function solveRiderLegs(A, jk, feetW = null, stirOn = null) {   // feetW: world 
     sh.position.copy(_Bk); sh.quaternion.setFromUnitVectors(L.r2, _tmp.subVectors(_C, _Bk).normalize());
     ft.position.copy(_C);
     // stirrup and leather follow the foot
-    const S = A.riderCtx.stir[k], foot = !feetW || (stirOn && stirOn[k]) ? A.tack.worldToLocal(lg.mesh.localToWorld(_tmp.copy(_C))) : _tmp.copy(S.ank);
+    const S = A.rider.ctx.stir[k], foot = !feetW || (stirOn && stirOn[k]) ? A.tack.worldToLocal(lg.mesh.localToWorld(_tmp.copy(_C))) : _tmp.copy(S.ank);
     S.st.position.copy(foot).add(new V3(0.045, -0.045, 0));
     const bot = foot.clone().add(new V3(0.02, -0.035, 0)), dv = bot.clone().sub(S.top), len = dv.length();
     S.lea.position.copy(S.top).addScaledVector(dv, 0.5); S.lea.quaternion.setFromUnitVectors(new V3(0, 1, 0), dv.normalize()); S.lea.scale.y = len / S.len0;
@@ -2619,21 +2625,21 @@ function riderVariant(A, body, bare, onP = () => {}) {   // async: built in step
   const arm0 = upFn(t => ARM.has(t)); onP(0.55); await nextFrame();
   const hd = upFn(t => HEAD.has(t)); onP(0.68); await nextFrame();
   for (const m of [lo, up, arm0, hd]) paintMesh(m, !bare, o);
-  const arms = skinUpper(arm0, o), am = arms.mesh; am.visible = false; A.riderUp.add(am);
+  const arms = skinUpper(arm0, o), am = arms.mesh; am.visible = false; A.rider.up.add(am);
   const legs = skinLegs(A, lo), lm = legs.mesh; onP(0.76); await nextFrame();
   lm.visible = up.visible = false;
-  lm.position.copy(A.riderCtx.P(0, 0, 0)); A.riderRoot.add(lm); A.riderUp.add(up);
+  lm.position.copy(A.rider.ctx.P(0, 0, 0)); A.rider.root.add(lm); A.rider.up.add(up);
   lm.updateMatrixWorld(true); lm.bind(new THREE.Skeleton(legs.bones));
   am.updateMatrixWorld(true); am.bind(new THREE.Skeleton(arms.bones));
-  const head = new THREE.Group(); head.visible = false; head.position.set(...o.pivot); hd.position.set(-o.pivot[0], -o.pivot[1], 0); head.add(hd); A.riderUp.add(head);
+  const head = new THREE.Group(); head.visible = false; head.position.set(...o.pivot); hd.position.set(-o.pivot[0], -o.pivot[1], 0); head.add(hd); A.rider.up.add(head);
   const v = { parts: [lm, up, am, head], hands: [], head, legs, arms };
   if (!bare) {   // helmet sits on the cranium, ears through it
     const hp = eq ? (() => { const c = EQ(0.035, 0.08); return [c[0] - 0.01, c[1] + 0.035, 0]; })() : o.helmet;
-    const h = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 10, 0, TAU, 0, Math.PI * 0.5), A.riderCtx.mHelm);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 10, 0, TAU, 0, Math.PI * 0.5), A.rider.ctx.mHelm);
     h.castShadow = true; h.position.set(hp[0] - o.pivot[0], hp[1] - o.pivot[1], 0); h.scale.set(1.08, 0.8, 1.0); head.add(h);
   }
-  for (const s of [1, -1]) { const hm = new THREE.Object3D(); hm.position.set(o.hands[0], o.hands[1], s * o.hands[2]); A.riderUp.add(hm); v.hands.push(hm); }
-  onP(0.82); A.riderUp.updateMatrixWorld(true);
+  for (const s of [1, -1]) { const hm = new THREE.Object3D(); hm.position.set(o.hands[0], o.hands[1], s * o.hands[2]); A.rider.up.add(hm); v.hands.push(hm); }
+  onP(0.82); A.rider.up.updateMatrixWorld(true);
   await compileQuiet(v.parts); onP(1);
   console.log(`rider ${key} built in ${Math.round(performance.now() - t0)} ms`);
   delete riderBuilding[key];
@@ -2643,13 +2649,13 @@ function riderVariant(A, body, bare, onP = () => {}) {   // async: built in step
 let riderReq = 0;
 async function showRider(A, label) {
   if (!A.tack) return;
-  const my = ++riderReq, key = A.riderBody + (!A.clothesOn ? '-bare' : '-dressed'), fresh = !riderVariants[key];
+  const my = ++riderReq, key = A.rider.body + (!A.rider.clothesOn ? '-bare' : '-dressed'), fresh = !riderVariants[key];
   if (fresh) toast.show(label || 'Building rider…', 0);
-  const v = await riderVariant(A, A.riderBody, !A.clothesOn, p => fresh && toast.set(p));
+  const v = await riderVariant(A, A.rider.body, !A.rider.clothesOn, p => fresh && toast.set(p));
   if (fresh) toast.hide();
   if (my !== riderReq) return;               // a newer choice came in while this one was building
   for (const k in riderVariants) for (const p of riderVariants[k].parts) p.visible = riderVariants[k] === v;
-  A.handMk = v.hands; A.riderHead = v.head; A.riderLegs = v.legs; A.riderArms = v.arms;
+  A.rider.handMk = v.hands; A.rider.head = v.head; A.rider.legs = v.legs; A.rider.arms = v.arms;
 }
 function buildTack(A) {
   const P = (x, y, z) => new V3(x - A.REST.body[0], y - A.REST.body[1], z);
@@ -2689,17 +2695,17 @@ function buildTack(A) {
   const croup = [-0.24, -0.34, -0.46, -0.58, -0.68].map(x => [x, topY(x)]);
   buildBasket(A);   // measured on the horse before the rider's shapes take over
   const topline = []; for (let x = -0.24; x > -1.0; x -= 0.05) topline.push([x, topY(x)]);   // the horse's back from the cantle to the tail head, for the rider's tail to lie on
-  A.riderCtx = { T, legPts, croup, topline, P, mHelm, stir, Lsum: legPts[0].l1 + legPts[0].l2, hipC: P(-0.02, T + 0.09, 0),
+  A.rider.ctx = { T, legPts, croup, topline, P, mHelm, stir, Lsum: legPts[0].l1 + legPts[0].l2, hipC: P(-0.02, T + 0.09, 0),
     over: P(-0.5, T + 0.62, 0), grabW: P(0.22, T + 0.02, -0.07), grabS: P(-0.1, T + 0.07, -0.05),
     pommel: [P(0.16, T + 0.05, 0.07), P(0.16, T + 0.05, -0.07)] };
   // riderRoot: everything of the rider. On the saddle at rest while riding; moves into the world when he gets off.
-  A.riderRoot = new THREE.Group(); A.tack.add(A.riderRoot);
-  A.riderUp = new THREE.Group(); A.riderUp.position.copy(P(-0.04, T + 0.06, 0)); A.riderRoot.add(A.riderUp);
+  A.rider.root = new THREE.Group(); A.tack.add(A.rider.root);
+  A.rider.up = new THREE.Group(); A.rider.up.position.copy(P(-0.04, T + 0.06, 0)); A.rider.root.add(A.rider.up);
   { const r = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.27, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff1a8, transparent: true, opacity: 0.6, depthWrite: false }));
-    r.position.set(RF_SPOT.x, 0.02, RF_SPOT.z); r.visible = false; A.group.add(r); A.rf.ring = r; }   // where he gets on
+    r.position.set(RF_SPOT.x, 0.02, RF_SPOT.z); r.visible = false; A.group.add(r); A.rider.rf.ring = r; }   // where he gets on
   // hip markers ride on the upper body (so posting and the crouch lift them); the legs reach from them to the stirrups
-  const loPos = P(0, 0, 0); A.riderCtx.upRest = A.riderUp.position.clone();
-  A.riderCtx.hipMk = legPts.map(L => { const m = new THREE.Object3D(); m.position.set(...L.hip).add(loPos).sub(A.riderUp.position); A.riderUp.add(m); return m; });
+  const loPos = P(0, 0, 0); A.rider.ctx.upRest = A.rider.up.position.clone();
+  A.rider.ctx.hipMk = legPts.map(L => { const m = new THREE.Object3D(); m.position.set(...L.hip).add(loPos).sub(A.rider.up.position); A.rider.up.add(m); return m; });
   buildRiderTail(A);
   for (const s of [1, -1]) {
     const bm = new THREE.Object3D(); bm.position.set(...HP(0.52, 0.10, s * 0.065)).sub(new V3(...A.REST.head)); A.B.head.add(bm); A.bitMk.push(bm);
@@ -2729,24 +2735,24 @@ function updateTack(A, dt = 1 / 60) {
   if (BASKET.g) BASKET.g.visible = !!(A.tack && A.tack.visible && A.basketOn);
   if (!A.tack || !A.tack.visible) { if (A.feed.t >= 0) endFeed(A); A.state.feedF = damp(A.state.feedF || 0, 0, 3, dt); return; }
   if (DUF && DUF.on) dufTick(A, dt);
-  if (A.rf.mode === 'seated' && A.rf.pendingOff && A.riderUp) { if (!A.state.ridden) A.rf.pendingOff = false; else if (A.state.v < 0.15) { A.rf.pendingOff = false; rfStartDismount(A); } }
-  if (A.rf.mode !== 'seated' && A.riderUp) { A.state.feedF = damp(A.state.feedF || 0, 0, 3, dt); rfUpdate(A, dt); if (A.rf.mode === 'duffle') dufHorse(A, dt); rtUpdate(A, dt, A.rf.mode === 'mount' || A.rf.mode === 'dismount' ? A.rf.t > 0.85 : false, A.rf.mode === 'jump' ? Math.hypot(A.rf.vel.x, A.rf.vel.z) : A.rf.v); return; }
+  if (A.rider.rf.mode === 'seated' && A.rider.rf.pendingOff && A.rider.up) { if (!A.state.ridden) A.rider.rf.pendingOff = false; else if (A.state.v < 0.15) { A.rider.rf.pendingOff = false; rfStartDismount(A); } }
+  if (A.rider.rf.mode !== 'seated' && A.rider.up) { A.state.feedF = damp(A.state.feedF || 0, 0, 3, dt); rfUpdate(A, dt); if (A.rider.rf.mode === 'duffle') dufHorse(A, dt); rtUpdate(A, dt, A.rider.rf.mode === 'mount' || A.rider.rf.mode === 'dismount' ? A.rider.rf.t > 0.85 : false, A.rider.rf.mode === 'jump' ? Math.hypot(A.rider.rf.vel.x, A.rider.rf.vel.z) : A.rider.rf.v); return; }
   const fd = updateFeed(A, dt); A.feed.fd = fd; if (!(A.pm.on && A.pm.built)) feedHeadIK(A, fd);   // pushmi-pullyu: pmFeedBack does it, after the clone copies his pose
   // keep the upper body roughly upright (counter the horse's pitch), lean into turns and back in a skid, post at the trot
   // rising trot: ONE rise per stride, timed to the diagonal with the outside foreleg swinging forward.
   // The horse's push lifts him: hips go forward and up in an arc, hover briefly, then a soft sit.
   const trot = sstep(2.4, 3.0, A.state.v) * (1 - sstep(4.6, 5.6, A.state.v));
   const u = frac(A.state.phase - A.G.off[1] + 0.12);
-  const mode = A.trotStyle;   // 0 rising, 1 sitting, 2 bouncing (a beginner who doesn't rise), 3 rag doll
+  const mode = A.rider.trotStyle;   // 0 rising, 1 sitting, 2 bouncing (a beginner who doesn't rise), 3 rag doll
   const post = mode === 0 ? trot * sstep(0.0, 0.32, u) * (1 - sstep(0.5, 0.9, u)) : 0;
   // bouncing: thrown up on EVERY beat (twice a stride), lands a little late with a thump
   const ub = frac(2 * (A.state.phase - A.G.off[1]) - 0.1), hop = mode === 2 ? trot * 4 * ub * (1 - ub) : 0;
   const thump = mode === 2 ? trot * Math.exp(-ub * 9) : 0;                  // jolt right after landing
   // sitting: the hips absorb it - only a small rock with the beat
   const rock = mode === 1 ? trot * Math.sin(TAU * 2 * (A.state.phase - A.G.off[1])) : 0;
-  A.riderUp.position.y = A.riderUp.userData.y0 ?? (A.riderUp.userData.y0 = A.riderUp.position.y);
-  A.riderUp.position.y += 0.065 * post + 0.05 * hop - 0.012 * thump + 0.004 * rock - 0.01 * A.state.act;
-  A.riderUp.position.x = (A.riderUp.userData.x0 ?? (A.riderUp.userData.x0 = A.riderUp.position.x)) + 0.07 * post - 0.015 * hop;
+  A.rider.up.position.y = A.rider.up.userData.y0 ?? (A.rider.up.userData.y0 = A.rider.up.position.y);
+  A.rider.up.position.y += 0.065 * post + 0.05 * hop - 0.012 * thump + 0.004 * rock - 0.01 * A.state.act;
+  A.rider.up.position.x = (A.rider.up.userData.x0 ?? (A.rider.up.userData.x0 = A.rider.up.position.x)) + 0.07 * post - 0.015 * hop;
   // rag doll: a limp dummy flung by every beat - springy bounces, wobbling body, snapping head, legs dangling
   const rd = ragdoll, rag = mode === 3;
   if (rag) {
@@ -2764,38 +2770,38 @@ function updateTack(A, dt = 1 / 60) {
     rd.vh += (-55 * rd.h - 3.0 * rd.vh) * h; rd.h += rd.vh * h;
     rd.p = clamp(rd.p, -0.7, 0.7); rd.r = clamp(rd.r, -0.5, 0.5); rd.h = clamp(rd.h, -0.6, 0.6);
   } else { rd.y = rd.vy = rd.p = rd.vp = rd.r = rd.vr = rd.h = rd.vh = 0; }
-  A.riderUp.position.y += rd.y; A.riderUp.position.x -= 0.35 * rd.y;
+  A.rider.up.position.y += rd.y; A.rider.up.position.x -= 0.35 * rd.y;
   // gallop: jockey crouch - up out of the saddle, body folded forward, head up looking ahead, hands low on the neck
   const jk = sstep(7, 10.5, A.state.v) * (1 - A.state.skid) * (rag ? 0 : 1);
-  A.riderUp.position.y += 0.06 * jk; A.riderUp.position.x += 0.07 * jk;
-  A.riderUp.rotation.set(-A.state.omega * A.state.v * 0.02, 0, -A.B.body.rotation.z * 0.75 - 0.05 * A.state.act - (mode === 2 ? 0.02 : mode === 1 ? 0.06 : 0.17) * trot - 0.04 * post + 0.1 * thump - 0.03 * hop + 0.025 * rock - 0.62 * jk + 0.3 * A.state.skid + rd.p);
-  A.riderUp.rotation.x += rd.r + fd.roll; A.riderUp.rotation.y = fd.twist; A.riderUp.rotation.z += fd.lean;   // feeding: twist round, lean back / out
+  A.rider.up.position.y += 0.06 * jk; A.rider.up.position.x += 0.07 * jk;
+  A.rider.up.rotation.set(-A.state.omega * A.state.v * 0.02, 0, -A.B.body.rotation.z * 0.75 - 0.05 * A.state.act - (mode === 2 ? 0.02 : mode === 1 ? 0.06 : 0.17) * trot - 0.04 * post + 0.1 * thump - 0.03 * hop + 0.025 * rock - 0.62 * jk + 0.3 * A.state.skid + rd.p);
+  A.rider.up.rotation.x += rd.r + fd.roll; A.rider.up.rotation.y = fd.twist; A.rider.up.rotation.z += fd.lean;   // feeding: twist round, lean back / out
   // anthro feeding: rather than stretch his arm out to the mouth, he leans forward until he can reach (FEED.fwd follows last frame's shortfall)
-  if (A.riderBody !== 'anthro' || fd.w <= 0) A.feed.fwd = damp(A.feed.fwd || 0, 0, 4, dt);
-  A.riderUp.rotation.z -= A.feed.fwd || 0;
-  if (A.riderHead) A.riderHead.rotation.y = fd.twist * 0.7 + fd.look;
-  if (A.riderHead) A.riderHead.rotation.z = 0.5 * jk - 0.12 * A.state.skid - 0.22 * thump + 0.06 * hop + rd.h;   // head nods with each thump (and snaps about as a rag doll)
+  if (A.rider.body !== 'anthro' || fd.w <= 0) A.feed.fwd = damp(A.feed.fwd || 0, 0, 4, dt);
+  A.rider.up.rotation.z -= A.feed.fwd || 0;
+  if (A.rider.head) A.rider.head.rotation.y = fd.twist * 0.7 + fd.look;
+  if (A.rider.head) A.rider.head.rotation.z = 0.5 * jk - 0.12 * A.state.skid - 0.22 * thump + 0.06 * hop + rd.h;   // head nods with each thump (and snaps about as a rag doll)
   A.tack.updateMatrixWorld(true); A.B.head.updateMatrixWorld(true);
   solveRiderLegs(A, jk);
   rtUpdate(A, dt, true, A.state.v);
-  if (A.riderArms) {                    // arms: the right one does the feeding, both hold the reins otherwise
-    let T = null; if (fd.w > 0) { T = A.riderUp.worldToLocal(_fT.copy(fd.tgt)); }
-    A.riderArms.sides.forEach((S, k) => { poseArm(S, k === 0 ? T : null, k === 0 ? fd.w : 0, _fH); if (A.handMk[k]) A.handMk[k].position.copy(_fH); if (k === 0) A.feed.hand.copy(_fH); });
-    if (A.riderBody === 'anthro' && fd.w > 0 && T) { const S = A.riderArms.sides[0], need = T.x > S.sh.x ? T.distanceTo(S.sh) - (S.a + S.b) * 1.0 : -0.2;   // only for the forward reach to the mouth
+  if (A.rider.arms) {                    // arms: the right one does the feeding, both hold the reins otherwise
+    let T = null; if (fd.w > 0) { T = A.rider.up.worldToLocal(_fT.copy(fd.tgt)); }
+    A.rider.arms.sides.forEach((S, k) => { poseArm(S, k === 0 ? T : null, k === 0 ? fd.w : 0, _fH); if (A.rider.handMk[k]) A.rider.handMk[k].position.copy(_fH); if (k === 0) A.feed.hand.copy(_fH); });
+    if (A.rider.body === 'anthro' && fd.w > 0 && T) { const S = A.rider.arms.sides[0], need = T.x > S.sh.x ? T.distanceTo(S.sh) - (S.a + S.b) * 1.0 : -0.2;   // only for the forward reach to the mouth
       A.feed.fwd = damp(A.feed.fwd || 0, clamp((A.feed.fwd || 0) + need * 2.2, 0, 0.6), 5, dt); }
-    if (A.feed.apple) { if (A.feed.apple.parent !== A.riderUp) A.riderUp.add(A.feed.apple); A.feed.apple.position.copy(A.feed.hand); }
+    if (A.feed.apple) { if (A.feed.apple.parent !== A.rider.up) A.rider.up.add(A.feed.apple); A.feed.apple.position.copy(A.feed.hand); }
   }
   drawReins(A);
 }
 // the reins: hands to the bit rings (seated), or looped to the pommel (rider off). Its own function (1.8.23-Pushmi) so
 // pmUpdate's lead flips (Let the rider decide!) can redraw them after moving the saddle and bits to the other end
 function drawReins(A) {
-  if (!A.tack || !A.tack.visible || !A.riderUp) return;
-  if (A.rf.mode !== 'seated') { rfReins(A); return; }
+  if (!A.tack || !A.tack.visible || !A.rider.up) return;
+  if (A.rider.rf.mode !== 'seated') { rfReins(A); return; }
   A.tack.updateMatrixWorld(true);
-  for (let i = 0; i < 2 && A.handMk.length; i++) {
-    A.handMk[i].getWorldPosition(_h); A.bitMk[i].getWorldPosition(_b);
-    const a = A.reins[i].geometry.attributes.position, sag = 0.04 * (1 - 0.5 * A.state.rein) + Math.max(0, 0.05 - ragdoll.y * 0.3) * (A.trotStyle === 3 ? 1 : 0) + (A.trotStyle === 2 ? 0.03 * Math.sin(TAU * 2 * A.state.phase) * sstep(2.4, 3, A.state.v) : 0);
+  for (let i = 0; i < 2 && A.rider.handMk.length; i++) {
+    A.rider.handMk[i].getWorldPosition(_h); A.bitMk[i].getWorldPosition(_b);
+    const a = A.reins[i].geometry.attributes.position, sag = 0.04 * (1 - 0.5 * A.state.rein) + Math.max(0, 0.05 - ragdoll.y * 0.3) * (A.rider.trotStyle === 3 ? 1 : 0) + (A.rider.trotStyle === 2 ? 0.03 * Math.sin(TAU * 2 * A.state.phase) * sstep(2.4, 3, A.state.v) : 0);
     for (let k = 0; k < 4; k++) { const u = k / 3; a.setXYZ(k, lerp(_h.x, _b.x, u), lerp(_h.y, _b.y, u) - sag * Math.sin(Math.PI * u), lerp(_h.z, _b.z, u)); }
     a.needsUpdate = true;
   }
@@ -2808,11 +2814,11 @@ function drawReins(A) {
    16 locks that swing on their own, with the same hair shader (per-strand wind flick, gusts, Strands / Stiffness /
    Push sliders) as the horse's tail. Riding: it lies along the croup and drops off the rump. Off the horse: hangs
    behind him and streams out as he runs. */
-A.rt = { mesh: null, dock: null, bones: [], u: null, off: Array.from({ length: A.clump.n * 3 }, () => new V3()), vel: Array.from({ length: A.clump.n * 3 }, () => new V3()),
+A.rider.tail = { mesh: null, dock: null, bones: [], u: null, off: Array.from({ length: A.clump.n * 3 }, () => new V3()), vel: Array.from({ length: A.clump.n * 3 }, () => new V3()),
   phi: [0, 0, 0, 0, 0], vphi: [0, 0, 0, 0, 0], sig: [0, 0, 0, 0, 0], vsig: [0, 0, 0, 0, 0], hp: null, hv: new V3(), ha: new V3(), init: false, swish: 9, next: 4 };
 const RT_SEG = 0.12, RT_NC = 16, _tq = new THREE.Quaternion(), _tv = new V3(), _tw = new V3();
 function buildRiderTail(A) {
-  const dock = new THREE.Object3D(); dock.position.copy(A.riderCtx.P(-0.24, A.riderCtx.T + 0.1, 0)).sub(A.riderUp.position); A.riderUp.add(dock); A.rt.dock = dock;
+  const dock = new THREE.Object3D(); dock.position.copy(A.rider.ctx.P(-0.24, A.rider.ctx.T + 0.1, 0)).sub(A.rider.up.position); A.rider.up.add(dock); A.rider.tail.dock = dock;
   const bones = []; for (let k = 0; k < 5; k++) { const b = new THREE.Bone(); if (k) { b.position.set(-RT_SEG, 0, 0); bones[k - 1].add(b); } bones.push(b); }
   const r = mulberry(4242), tail = new Strands(), cH = new THREE.Color(), hA = new THREE.Color(0x0b0908), hB = new THREE.Color(0x35251a);
   const skin = p => { const f = clamp(-p[0] / RT_SEG, 0, 4.999), i = Math.floor(f), t = f - i;
@@ -2829,13 +2835,13 @@ function buildRiderTail(A) {
     const clump = Math.floor(((be / TAU) % 1) * (RT_NC / 2)) + (Rm > 0.04 ? RT_NC / 2 : 0);
     tail.add(pts, sides, nrm, 0.016, 0.006, cH, r(), skin, s => s * 0.45, clump);
   }
-  const mat = makeHairMaterial(A, 0.25, A.rt.off); A.rt.u = A.hairU.pop();   // own uniforms: not the horse's cart collider
-  A.rt.mesh = tail.mesh(mat, dock, null); A.rt.mesh.add(bones[0]); A.rt.mesh.bind(new THREE.Skeleton(bones)); A.rt.bones = bones;
+  const mat = makeHairMaterial(A, 0.25, A.rider.tail.off); A.rider.tail.u = A.hairU.pop();   // own uniforms: not the horse's cart collider
+  A.rider.tail.mesh = tail.mesh(mat, dock, null); A.rider.tail.mesh.add(bones[0]); A.rider.tail.mesh.bind(new THREE.Skeleton(bones)); A.rider.tail.bones = bones;
 }
 // target droop per segment (radians below horizontal, along his backward direction), in the saddle's frame when seated
 function rtTargets(A, seated, speed, t, out) {
   if (seated) {   // along the croup: each segment's end sits on the horse's topline, then over the rump and down
-    const { topline: croup, T } = A.riderCtx; let x = -0.24, y = T + 0.1;
+    const { topline: croup, T } = A.rider.ctx; let x = -0.24, y = T + 0.1;
     const neck = rtOtherNeck(A, x, y), lo = neck ? -1.2 : -0.1;   // 1.8.39-Pushmi: the other head's neck behind him
     for (let k = 0; k < 5; k++) {
       const nx = x - RT_SEG * 0.97; let top = -9;
@@ -2858,9 +2864,9 @@ const _tT = [0, 0, 0, 0, 0];
 // croup line's frame (tack-local moved so the dock lands on the tail's start point). null = no second head.
 const _rtN = [[0, 0], [0, 0], [0, 0], [0, 0]], _rtV = new THREE.Vector3(), _rtD = new THREE.Vector3();
 function rtOtherNeck(A, x0, y0) {
-  if (!A.pm.on || !A.pm.built || !A.tack || !A.rt.dock) return null;
+  if (!A.pm.on || !A.pm.built || !A.tack || !A.rider.tail.dock) return null;
   const Bn = A.pm.riderBack ? A.B : A.pm.bones; if (!Bn.neck1 || !Bn.head) return null;
-  A.tack.updateMatrixWorld(true); A.tack.worldToLocal(A.rt.dock.getWorldPosition(_rtD)); const ox = x0 - _rtD.x, oy = y0 - _rtD.y;
+  A.tack.updateMatrixWorld(true); A.tack.worldToLocal(A.rider.tail.dock.getWorldPosition(_rtD)); const ox = x0 - _rtD.x, oy = y0 - _rtD.y;
   const ns = ['neck1', 'neck2', 'neck3', 'head'].map(n => A.tack.worldToLocal(Bn[n].getWorldPosition(new THREE.Vector3())));
   const dx = ns[2].x - ns[0].x, dy = ns[2].y - ns[0].y, l = Math.hypot(dx, dy) || 1, nx = dy / l, ny = -dx / l;
   const sg = nx * (ns[0].x - _rtD.x) + ny * (ns[0].y - _rtD.y) > 0 ? -1 : 1;   // the side that faces the rider
@@ -2869,54 +2875,54 @@ function rtOtherNeck(A, x0, y0) {
   return _rtN;
 }
 function rtUpdate(A, dt, seated, speed) {
-  if (!A.rt.mesh) return;
+  if (!A.rider.tail.mesh) return;
   const t = A.state.time;
   // the dock's pitch in the frame we steer in (saddle when seated, world when off), and its acceleration in his frame
-  A.rt.dock.updateMatrixWorld(true); A.rt.dock.getWorldQuaternion(_tq);
+  A.rider.tail.dock.updateMatrixWorld(true); A.rider.tail.dock.getWorldQuaternion(_tq);
   _tv.set(-1, 0, 0).applyQuaternion(_tq);                         // world direction the tail leaves the dock
   if (seated) { A.tack.getWorldQuaternion(_rq).invert(); _tv.applyQuaternion(_rq); }
   const rho = Math.atan2(-_tv.y, Math.hypot(_tv.x, _tv.z));
-  A.rt.dock.getWorldPosition(_tw);
-  if (A.rt.hp && dt > 0) {
-    const vx = (_tw.x - A.rt.hp.x) / dt, vy = (_tw.y - A.rt.hp.y) / dt, vz = (_tw.z - A.rt.hp.z) / dt;
+  A.rider.tail.dock.getWorldPosition(_tw);
+  if (A.rider.tail.hp && dt > 0) {
+    const vx = (_tw.x - A.rider.tail.hp.x) / dt, vy = (_tw.y - A.rider.tail.hp.y) / dt, vz = (_tw.z - A.rider.tail.hp.z) / dt;
     const fwd = _tv.set(1, 0, 0).applyQuaternion(_tq); const c = Math.hypot(fwd.x, fwd.z) || 1, fx = fwd.x / c, fz = fwd.z / c;
-    const ax = (vx - A.rt.hv.x) / dt, ay = (vy - A.rt.hv.y) / dt, az = (vz - A.rt.hv.z) / dt, k = 1 - Math.exp(-dt * 20);
-    A.rt.ha.x += (clamp(ax * fx + az * fz, -30, 30) - A.rt.ha.x) * k; A.rt.ha.y += (clamp(ay, -30, 30) - A.rt.ha.y) * k; A.rt.ha.z += (clamp(-ax * fz + az * fx, -30, 30) - A.rt.ha.z) * k;
-    A.rt.hv.set(vx, vy, vz);
+    const ax = (vx - A.rider.tail.hv.x) / dt, ay = (vy - A.rider.tail.hv.y) / dt, az = (vz - A.rider.tail.hv.z) / dt, k = 1 - Math.exp(-dt * 20);
+    A.rider.tail.ha.x += (clamp(ax * fx + az * fz, -30, 30) - A.rider.tail.ha.x) * k; A.rider.tail.ha.y += (clamp(ay, -30, 30) - A.rider.tail.ha.y) * k; A.rider.tail.ha.z += (clamp(-ax * fz + az * fx, -30, 30) - A.rider.tail.ha.z) * k;
+    A.rider.tail.hv.set(vx, vy, vz);
   }
-  A.rt.hp = (A.rt.hp || new V3()).copy(_tw);
+  A.rider.tail.hp = (A.rider.tail.hp || new V3()).copy(_tw);
   rtTargets(A, seated, speed, t, _tT);
-  A.rt.next -= dt; A.rt.swish += dt; if (A.rt.next < 0) { A.rt.next = 3 + Math.random() * 6; A.rt.swish = 0; A.rt.sd = Math.random() < 0.5 ? -1 : 1; }
-  const sw = (A.rt.sd || 1) * 0.35 * Math.sin(TAU * 1.5 * A.rt.swish) * Math.exp(-2.4 * A.rt.swish) * (seated ? 0.4 : 1);
-  if (!HAIR.on || !A.rt.init || dt > 0.25) { for (let k = 0; k < 5; k++) { A.rt.phi[k] = _tT[k]; A.rt.sig[k] = 0; A.rt.vphi[k] = A.rt.vsig[k] = 0; } A.rt.init = true; }
+  A.rider.tail.next -= dt; A.rider.tail.swish += dt; if (A.rider.tail.next < 0) { A.rider.tail.next = 3 + Math.random() * 6; A.rider.tail.swish = 0; A.rider.tail.sd = Math.random() < 0.5 ? -1 : 1; }
+  const sw = (A.rider.tail.sd || 1) * 0.35 * Math.sin(TAU * 1.5 * A.rider.tail.swish) * Math.exp(-2.4 * A.rider.tail.swish) * (seated ? 0.4 : 1);
+  if (!HAIR.on || !A.rider.tail.init || dt > 0.25) { for (let k = 0; k < 5; k++) { A.rider.tail.phi[k] = _tT[k]; A.rider.tail.sig[k] = 0; A.rider.tail.vphi[k] = A.rider.tail.vsig[k] = 0; } A.rider.tail.init = true; }
   const K0 = [200, 140, 100, 80, 65].map(v => v * HAIR.k), G = [0.3, 0.7, 1.0, 1.2, 1.4].map(v => v * HAIR.g);
   const n = HAIR.on ? Math.min(8, Math.ceil(dt * 120)) : 0, h = dt / Math.max(1, n);
-  const pushF = A.rt.ha.x * 0.01 - Math.max(0, -A.rt.ha.y) * 0.004, pushS = -A.rt.ha.z * 0.012;   // braking flings it up/forward, turns swing it out
+  const pushF = A.rider.tail.ha.x * 0.01 - Math.max(0, -A.rider.tail.ha.y) * 0.004, pushS = -A.rider.tail.ha.z * 0.012;   // braking flings it up/forward, turns swing it out
   for (let i = 0; i < n; i++) for (let k = 0; k < 5; k++) {
     const K = K0[k], C = 2 * Math.sqrt(K) * (k < 2 ? 0.8 : 0.45), g = G[k] * K;
-    A.rt.vphi[k] += h * (K * (_tT[k] - A.rt.phi[k]) - C * A.rt.vphi[k] + g * pushF); A.rt.phi[k] += h * A.rt.vphi[k];
-    A.rt.vsig[k] += h * (K * (sw * (k ? 0.6 : 0.8) - A.rt.sig[k]) - C * A.rt.vsig[k] + g * pushS); A.rt.sig[k] += h * A.rt.vsig[k];
-    A.rt.phi[k] = clamp(A.rt.phi[k], -0.6, 1.7); A.rt.sig[k] = clamp(A.rt.sig[k], -1.0, 1.0);
-    if (seated && k < 4) A.rt.phi[k] = Math.min(A.rt.phi[k], _tT[k] + 0.06);   // can't sink into the croup
+    A.rider.tail.vphi[k] += h * (K * (_tT[k] - A.rider.tail.phi[k]) - C * A.rider.tail.vphi[k] + g * pushF); A.rider.tail.phi[k] += h * A.rider.tail.vphi[k];
+    A.rider.tail.vsig[k] += h * (K * (sw * (k ? 0.6 : 0.8) - A.rider.tail.sig[k]) - C * A.rider.tail.vsig[k] + g * pushS); A.rider.tail.sig[k] += h * A.rider.tail.vsig[k];
+    A.rider.tail.phi[k] = clamp(A.rider.tail.phi[k], -0.6, 1.7); A.rider.tail.sig[k] = clamp(A.rider.tail.sig[k], -1.0, 1.0);
+    if (seated && k < 4) A.rider.tail.phi[k] = Math.min(A.rider.tail.phi[k], _tT[k] + 0.06);   // can't sink into the croup
   }
-  for (let k = 0; k < 5; k++) A.rt.bones[k].rotation.set(k ? A.rt.sig[k] * 0.5 : A.rt.sig[0], 0, A.rt.phi[k] - (k ? A.rt.phi[k - 1] : rho));
+  for (let k = 0; k < 5; k++) A.rider.tail.bones[k].rotation.set(k ? A.rider.tail.sig[k] * 0.5 : A.rider.tail.sig[0], 0, A.rider.tail.phi[k] - (k ? A.rider.tail.phi[k - 1] : rho));
   // locks: 3-node chains shoved by inertia, air and a fan-out that grows with speed (same model as the horse's tail)
-  const air = speed + 0.6 * HAIR.breeze, swing = Math.min(1, Math.abs(A.rt.vsig[4]) * 0.15 + Math.abs(A.rt.vphi[4]) * 0.1), fan = 0.008 + 0.02 * sstep(0.3, 4, speed) + 0.03 * swing;
+  const air = speed + 0.6 * HAIR.breeze, swing = Math.min(1, Math.abs(A.rider.tail.vsig[4]) * 0.15 + Math.abs(A.rider.tail.vphi[4]) * 0.1), fan = 0.008 + 0.02 * sstep(0.3, 4, speed) + 0.03 * swing;
   for (let c = 0; c < RT_NC; c++) {
     const gust = 1 + HAIR.gust * 0.8 * Math.sin(t * (1.3 + 0.4 * A.clump.k[c]) + A.clump.gp[c]) * Math.min(1, air / 1.5), gg = A.clump.g[c] * HAIR.g;
     for (let nn = 0; nn < 3; nn++) {
-      const o = A.rt.off[c * 3 + nn], v = A.rt.vel[c * 3 + nn], sN = (nn + 1) / 3, K = 140 * A.clump.k[c] * HAIR.k / (1 + nn * 0.6), C = 2 * Math.sqrt(K) * 0.35;
+      const o = A.rider.tail.off[c * 3 + nn], v = A.rider.tail.vel[c * 3 + nn], sN = (nn + 1) / 3, K = 140 * A.clump.k[c] * HAIR.k / (1 + nn * 0.6), C = 2 * Math.sqrt(K) * 0.35;
       if (!HAIR.on || dt > 0.25) { o.set(0, 0, 0); v.set(0, 0, 0); continue; }
-      const par = nn ? A.rt.off[c * 3 + nn - 1] : null, a = A.clump.dir[c];
-      const tx = sN * gg * (A.rt.ha.x * 0.003 - air * 0.008 * gust) + (par ? par.x * 0.7 : 0);
-      const ty = sN * (gg * (-A.rt.ha.y * 0.003) + a[0] * fan * 0.6) + (par ? par.y * 0.7 : 0);
-      const tz = sN * (gg * (-A.rt.ha.z * 0.004) + a[1] * fan) + (par ? par.z * 0.7 : 0);
+      const par = nn ? A.rider.tail.off[c * 3 + nn - 1] : null, a = A.clump.dir[c];
+      const tx = sN * gg * (A.rider.tail.ha.x * 0.003 - air * 0.008 * gust) + (par ? par.x * 0.7 : 0);
+      const ty = sN * (gg * (-A.rider.tail.ha.y * 0.003) + a[0] * fan * 0.6) + (par ? par.y * 0.7 : 0);
+      const tz = sN * (gg * (-A.rider.tail.ha.z * 0.004) + a[1] * fan) + (par ? par.z * 0.7 : 0);
       const st = Math.min(8, Math.ceil(dt * 120)), hh = dt / st;
       for (let i = 0; i < st; i++) { v.x += hh * (K * (tx - o.x) - C * v.x); v.y += hh * (K * (ty - o.y) - C * v.y); v.z += hh * (K * (tz - o.z) - C * v.z); o.addScaledVector(v, hh); }
       const L = o.length(), M = 0.12 * sN; if (L > M) o.multiplyScalar(M / L);
     }
   }
-  const u = A.rt.u; u.uTime.value = t; u.uWind.value = clamp(speed / 11, 0, 1); u.uStrand.value = HAIR.on ? HAIR.strand : 0; u.uGust.value = HAIR.gust;
+  const u = A.rider.tail.u; u.uTime.value = t; u.uWind.value = clamp(speed / 11, 0, 1); u.uStrand.value = HAIR.on ? HAIR.strand : 0; u.uGust.value = HAIR.gust;
 }
 
 /* ═══════════════ RIDER ON FOOT + GETTING ON / OFF (rider.html, v1.3 / v1.4) ═══════════════
@@ -2924,19 +2930,19 @@ function rtUpdate(A, dt, seated, speed) {
    Off the horse: riderRoot moves into the world. The mount / dismount clips run with riderRoot back on the
    saddle, posed by his hip point H and turn Q (saddle frame), so the handover never pops.
    Anthro body: upright on two legs. Horse-like body: on all fours (stands up to mount). */
-A.rf = { mode: 'seated', ctrl: 'horse', x: 0, z: 0, yaw: 0, v: 0, mx: 1, mz: 0, phase: 0, qw: 0, land: 0,
+A.rider.rf = { mode: 'seated', ctrl: 'horse', x: 0, z: 0, yaw: 0, v: 0, mx: 1, mz: 0, phase: 0, qw: 0, land: 0,
   keys: new Set(), joy: { x: 0, y: 0 }, auto: false, pendingOff: false, t: 0, dur: 2.6, dir: 1,
   H0: new V3(), Hup: new V3(), Q0: new THREE.Quaternion(), qStart: 0, vel: new V3(), jH: new V3(), ring: null, timers: [] };
 const RF_SPOT = new V3(-0.05, 0, -0.62), RF_ANK = 0.06, RF_QH = 0.66;
 const _rq = new THREE.Quaternion(), _rq2 = new THREE.Quaternion(), _rv = new V3(), _rv2 = new V3(), _rH = new V3(), _rY = new V3(0, 1, 0);
 const _rFeet = [new V3(), new V3()], _rG = [new V3(), new V3()], _rS = [new V3(), new V3()], _rA = [new V3(), new V3()], _rX = new V3();
-const rfStandH = () => RF_ANK + 0.95 * PLAYER.animal.riderCtx.Lsum;
+const rfStandH = () => RF_ANK + 0.95 * PLAYER.animal.rider.ctx.Lsum;
 const rfYawQ = (y, q) => q.setFromAxisAngle(_rY, y);
 const rfEase = t => t * t * (3 - 2 * t);
 const rfAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-const rfQuad = () => PLAYER.animal.riderBody === 'equine';
+const rfQuad = () => PLAYER.animal.rider.body === 'equine';
 function rfSay(msg, ms = 1800) { toast.show(msg, null); clearTimeout(rfSay.t); rfSay.t = setTimeout(() => toast.hide(), ms); }
-function rfSetRoot(A, H, Q) { A.riderRoot.quaternion.copy(Q); A.riderRoot.position.copy(A.riderCtx.hipC).applyQuaternion(Q).negate().add(H); }
+function rfSetRoot(A, H, Q) { A.rider.root.quaternion.copy(Q); A.rider.root.position.copy(A.rider.ctx.hipC).applyQuaternion(Q).negate().add(H); }
 // one foot's step: stance (planted, sliding back under the body) then swing (lifted forward)
 function rfStep(s, Aloc, lift, beta = 0.6) {
   if (s < beta) return [Aloc * (1 - 2 * s / beta), 0];
@@ -2946,64 +2952,64 @@ const rfSpotWorld = out => PLAYER.animal.group.localToWorld(out.copy(RF_SPOT));
 const rfHang = (S, swing, out) => out.set(S.sh.x + swing, S.sh.y - (S.a + S.b) * 0.92, S.sh.z + S.s * 0.03);
 // all fours: hand k on the ground under (and a little ahead of) its shoulder, stepping like a foreleg
 function rfQuadHand(A, S, k, Aloc, lift, runK, out) {
-  A.riderUp.localToWorld(out.copy(S.sh));
-  const fx = Math.cos(A.rf.yaw), fz = -Math.sin(A.rf.yaw);
-  const [hx, hy] = rfStep(frac(A.rf.phase + (k === 0 ? 0.5 : 0) + lerp(0.25, 0.5, runK)), Aloc, lift);
+  A.rider.up.localToWorld(out.copy(S.sh));
+  const fx = Math.cos(A.rider.rf.yaw), fz = -Math.sin(A.rider.rf.yaw);
+  const [hx, hy] = rfStep(frac(A.rider.rf.phase + (k === 0 ? 0.5 : 0) + lerp(0.25, 0.5, runK)), Aloc, lift);
   out.x += fx * (0.08 + hx); out.z += fz * (0.08 + hx); out.y = 0.035 + hy;
-  return A.riderUp.worldToLocal(out);
+  return A.rider.up.worldToLocal(out);
 }
 
 function rfFoot(A, dt) {
   const quad = rfQuad(), walkV = quad ? 1.3 : 1.4, runV = quad ? 3.0 : 3.6;
   let ix = 0, iz = 0;
-  if (A.rf.ctrl === 'rider') {
+  if (A.rider.rf.ctrl === 'rider') {
     camera.getWorldDirection(_rv); _rv.y = 0; _rv.normalize();
-    const k = A.rf.keys, f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) + A.rf.joy.y,
-      r = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + A.rf.joy.x;
+    const k = A.rider.rf.keys, f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) + A.rider.rf.joy.y,
+      r = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + A.rider.rf.joy.x;
     ix = _rv.x * f - _rv.z * r; iz = _rv.z * f + _rv.x * r;
   }
   let mag = Math.hypot(ix, iz); if (mag > 1) { ix /= mag; iz /= mag; mag = 1; }
-  if (mag > 0.05) A.rf.auto = false;
-  const run = A.rf.keys.has('ShiftLeft') || A.rf.keys.has('ShiftRight') || Math.hypot(A.rf.joy.x, A.rf.joy.y) > 0.92;
+  if (mag > 0.05) A.rider.rf.auto = false;
+  const run = A.rider.rf.keys.has('ShiftLeft') || A.rider.rf.keys.has('ShiftRight') || Math.hypot(A.rider.rf.joy.x, A.rider.rf.joy.y) > 0.92;
   let target = mag * (run ? runV : walkV), wantYaw = null;
-  if (mag > 0.05) { A.rf.mx = ix / mag; A.rf.mz = iz / mag; wantYaw = Math.atan2(-A.rf.mz, A.rf.mx); }
-  if (A.rf.auto) {          // walking himself up to the mounting spot, then turning to face the horse
-    const s = rfSpotWorld(_rv2), dx = s.x - A.rf.x, dz = s.z - A.rf.z, d = Math.hypot(dx, dz);
-    if (d > 0.03) { target = Math.min(walkV, d * 2.2 + 0.1); A.rf.mx = dx / d; A.rf.mz = dz / d; if (d > 0.4) wantYaw = Math.atan2(-dz, dx); else wantYaw = A.state.yaw - Math.PI / 2; }
-    else { target = 0; A.rf.v = Math.min(A.rf.v, d * 4); wantYaw = A.state.yaw - Math.PI / 2;
-      if (A.state.v < 0.15 && Math.abs(rfAng(wantYaw, A.rf.yaw)) < 0.06) { rfStartMount(A); return; } }
+  if (mag > 0.05) { A.rider.rf.mx = ix / mag; A.rider.rf.mz = iz / mag; wantYaw = Math.atan2(-A.rider.rf.mz, A.rider.rf.mx); }
+  if (A.rider.rf.auto) {          // walking himself up to the mounting spot, then turning to face the horse
+    const s = rfSpotWorld(_rv2), dx = s.x - A.rider.rf.x, dz = s.z - A.rider.rf.z, d = Math.hypot(dx, dz);
+    if (d > 0.03) { target = Math.min(walkV, d * 2.2 + 0.1); A.rider.rf.mx = dx / d; A.rider.rf.mz = dz / d; if (d > 0.4) wantYaw = Math.atan2(-dz, dx); else wantYaw = A.state.yaw - Math.PI / 2; }
+    else { target = 0; A.rider.rf.v = Math.min(A.rider.rf.v, d * 4); wantYaw = A.state.yaw - Math.PI / 2;
+      if (A.state.v < 0.15 && Math.abs(rfAng(wantYaw, A.rider.rf.yaw)) < 0.06) { rfStartMount(A); return; } }
   }
-  A.rf.v = damp(A.rf.v, target, target > A.rf.v ? 4 : 2.5, dt);
-  if (wantYaw !== null) A.rf.yaw += clamp(rfAng(wantYaw, A.rf.yaw), -6 * dt, 6 * dt);
-  A.rf.x += A.rf.mx * A.rf.v * dt; A.rf.z += A.rf.mz * A.rf.v * dt;
-  if (!A.rf.auto && !A.long.n) {   // don't walk through the horse: an oval around its body
-    A.group.worldToLocal(_rv.set(A.rf.x, 0, A.rf.z)); const ex = (_rv.x + 0.1) / 1.3, ez = _rv.z / 0.56, e = Math.hypot(ex, ez);
-    if (e < 1) { _rv.x = -0.1 + ex / e * 1.3; _rv.z = ez / e * 0.56; A.group.localToWorld(_rv); A.rf.x = _rv.x; A.rf.z = _rv.z; }
+  A.rider.rf.v = damp(A.rider.rf.v, target, target > A.rider.rf.v ? 4 : 2.5, dt);
+  if (wantYaw !== null) A.rider.rf.yaw += clamp(rfAng(wantYaw, A.rider.rf.yaw), -6 * dt, 6 * dt);
+  A.rider.rf.x += A.rider.rf.mx * A.rider.rf.v * dt; A.rider.rf.z += A.rider.rf.mz * A.rider.rf.v * dt;
+  if (!A.rider.rf.auto && !A.long.n) {   // don't walk through the horse: an oval around its body
+    A.group.worldToLocal(_rv.set(A.rider.rf.x, 0, A.rider.rf.z)); const ex = (_rv.x + 0.1) / 1.3, ez = _rv.z / 0.56, e = Math.hypot(ex, ez);
+    if (e < 1) { _rv.x = -0.1 + ex / e * 1.3; _rv.z = ez / e * 0.56; A.group.localToWorld(_rv); A.rider.rf.x = _rv.x; A.rider.rf.z = _rv.z; }
   }
   // stride
-  const Tc = quad ? clamp(1.0 - 0.13 * A.rf.v, 0.5, 1.0) : clamp(1.15 - 0.16 * A.rf.v, 0.6, 1.15);
-  const mv = sstep(0.04, 0.35, A.rf.v), runK = sstep(walkV, runV, A.rf.v);
-  if (A.rf.v > 0.03) A.rf.phase = frac(A.rf.phase + dt / Tc);
-  const Aloc = A.rf.v * 0.6 * Tc / 2, lift = (quad ? 0.09 : 0.12) * mv;
-  A.rf.qw = damp(A.rf.qw, quad ? 1 : 0, 3, dt); A.rf.land = damp(A.rf.land, 0, 3, dt);
-  const bob = (0.012 + 0.03 * runK) * mv * Math.cos(TAU * 2 * A.rf.phase);
-  _rH.set(A.rf.x, lerp(rfStandH(), RF_QH, A.rf.qw) - 0.16 * A.rf.land + bob - 0.04 * runK, A.rf.z);
-  rfYawQ(A.rf.yaw, _rq2); rfSetRoot(A, _rH, _rq2);
-  A.riderUp.position.copy(A.riderCtx.upRest);
-  A.riderUp.rotation.set(0.04 * mv * Math.sin(TAU * A.rf.phase) * (1 - A.rf.qw), 0, -(0.04 + 0.12 * runK) * mv - 1.3 * A.rf.qw - 0.3 * A.rf.land);
-  if (A.riderHead) { A.riderHead.rotation.y = 0; A.riderHead.rotation.z = 1.05 * A.rf.qw + 0.1 * runK * mv; }
-  A.riderRoot.updateMatrixWorld(true);
-  const fx = Math.cos(A.rf.yaw), fz = -Math.sin(A.rf.yaw);
+  const Tc = quad ? clamp(1.0 - 0.13 * A.rider.rf.v, 0.5, 1.0) : clamp(1.15 - 0.16 * A.rider.rf.v, 0.6, 1.15);
+  const mv = sstep(0.04, 0.35, A.rider.rf.v), runK = sstep(walkV, runV, A.rider.rf.v);
+  if (A.rider.rf.v > 0.03) A.rider.rf.phase = frac(A.rider.rf.phase + dt / Tc);
+  const Aloc = A.rider.rf.v * 0.6 * Tc / 2, lift = (quad ? 0.09 : 0.12) * mv;
+  A.rider.rf.qw = damp(A.rider.rf.qw, quad ? 1 : 0, 3, dt); A.rider.rf.land = damp(A.rider.rf.land, 0, 3, dt);
+  const bob = (0.012 + 0.03 * runK) * mv * Math.cos(TAU * 2 * A.rider.rf.phase);
+  _rH.set(A.rider.rf.x, lerp(rfStandH(), RF_QH, A.rider.rf.qw) - 0.16 * A.rider.rf.land + bob - 0.04 * runK, A.rider.rf.z);
+  rfYawQ(A.rider.rf.yaw, _rq2); rfSetRoot(A, _rH, _rq2);
+  A.rider.up.position.copy(A.rider.ctx.upRest);
+  A.rider.up.rotation.set(0.04 * mv * Math.sin(TAU * A.rider.rf.phase) * (1 - A.rider.rf.qw), 0, -(0.04 + 0.12 * runK) * mv - 1.3 * A.rider.rf.qw - 0.3 * A.rider.rf.land);
+  if (A.rider.head) { A.rider.head.rotation.y = 0; A.rider.head.rotation.z = 1.05 * A.rider.rf.qw + 0.1 * runK * mv; }
+  A.rider.root.updateMatrixWorld(true);
+  const fx = Math.cos(A.rider.rf.yaw), fz = -Math.sin(A.rider.rf.yaw);
   for (let k = 0; k < 2; k++) {
-    const [sx, sy] = rfStep(frac(A.rf.phase + (k === 0 ? 0.5 : 0)), Aloc, lift);
-    A.riderRoot.localToWorld(_rFeet[k].copy(A.riderCtx.hipC).add(_rv.set(0.02, 0, (k === 0 ? 1 : -1) * 0.1)));
+    const [sx, sy] = rfStep(frac(A.rider.rf.phase + (k === 0 ? 0.5 : 0)), Aloc, lift);
+    A.rider.root.localToWorld(_rFeet[k].copy(A.rider.ctx.hipC).add(_rv.set(0.02, 0, (k === 0 ? 1 : -1) * 0.1)));
     _rFeet[k].x += fx * sx; _rFeet[k].z += fz * sx; _rFeet[k].y = RF_ANK + sy;
   }
-  if (A.riderArms) A.riderArms.sides.forEach((S, k) => {
-    const [lx] = rfStep(frac(A.rf.phase + (k === 0 ? 0.5 : 0)), 1, 0);   // arms swing against their own side's leg
+  if (A.rider.arms) A.rider.arms.sides.forEach((S, k) => {
+    const [lx] = rfStep(frac(A.rider.rf.phase + (k === 0 ? 0.5 : 0)), 1, 0);   // arms swing against their own side's leg
     rfHang(S, -0.14 * mv * lx, _rA[k]);
-    if (A.rf.qw > 0.01) _rA[k].lerp(rfQuadHand(A, S, k, Aloc, lift, runK, _rX), A.rf.qw);
-    poseArm(S, _rA[k], 1, _fH); if (A.handMk[k]) A.handMk[k].position.copy(_fH);
+    if (A.rider.rf.qw > 0.01) _rA[k].lerp(rfQuadHand(A, S, k, Aloc, lift, runK, _rX), A.rider.rf.qw);
+    poseArm(S, _rA[k], 1, _fH); if (A.rider.handMk[k]) A.rider.handMk[k].position.copy(_fH);
     if (DUF && k === DUF.R) DUF.hR = (DUF.hR || new V3()).copy(_fH);   // merge fix 1.8.21: was D (undefined here)
   });
   solveRiderLegs(A, 0, _rFeet, null);
@@ -3013,138 +3019,138 @@ function rfFoot(A, dt) {
 //  0-.25 left foot into the near stirrup, hands to withers and saddle · .25-.4 two little bounces (mount only)
 //  .4-.62 spring up over the saddle, leaning in · .6-.9 turn to face forward, right leg swings over the rump, sit
 function rfClip(A, dt) {
-  A.rf.t += dt / A.rf.dur * A.rf.dir;
-  const tc = clamp(A.rf.t, 0, 1), hipC = A.riderCtx.hipC;
+  A.rider.rf.t += dt / A.rider.rf.dur * A.rider.rf.dir;
+  const tc = clamp(A.rider.rf.t, 0, 1), hipC = A.rider.ctx.hipC;
   A.tack.updateMatrixWorld(true);
-  const qw = A.rf.qStart * (1 - sstep(0, 0.2, tc));
-  if (tc < 0.4) { _rH.copy(A.rf.H0); if (A.rf.dir > 0 && tc > 0.25) _rH.y -= 0.05 * Math.sin(TAU * (tc - 0.25) / 0.15) ** 2; }
-  else if (tc < 0.62) { const e = rfEase((tc - 0.4) / 0.22); _rH.lerpVectors(A.rf.H0, A.rf.Hup, e); _rH.y += 0.06 * Math.sin(Math.PI * e); }
-  else if (tc < 0.9) _rH.lerpVectors(A.rf.Hup, hipC, rfEase((tc - 0.62) / 0.28));
+  const qw = A.rider.rf.qStart * (1 - sstep(0, 0.2, tc));
+  if (tc < 0.4) { _rH.copy(A.rider.rf.H0); if (A.rider.rf.dir > 0 && tc > 0.25) _rH.y -= 0.05 * Math.sin(TAU * (tc - 0.25) / 0.15) ** 2; }
+  else if (tc < 0.62) { const e = rfEase((tc - 0.4) / 0.22); _rH.lerpVectors(A.rider.rf.H0, A.rider.rf.Hup, e); _rH.y += 0.06 * Math.sin(Math.PI * e); }
+  else if (tc < 0.9) _rH.lerpVectors(A.rider.rf.Hup, hipC, rfEase((tc - 0.62) / 0.28));
   else { _rH.copy(hipC); _rH.y -= 0.015 * Math.sin(Math.PI * (tc - 0.9) / 0.1); }
   _rH.y -= (rfStandH() - RF_QH) * qw;
-  _rq2.copy(A.rf.Q0).slerp(_rq.identity(), rfEase(clamp((tc - 0.6) / 0.3, 0, 1)));
+  _rq2.copy(A.rider.rf.Q0).slerp(_rq.identity(), rfEase(clamp((tc - 0.6) / 0.3, 0, 1)));
   rfSetRoot(A, _rH, _rq2);
-  A.riderUp.position.copy(A.riderCtx.upRest);
-  A.riderUp.rotation.set(0, 0, -0.55 * sstep(0.42, 0.6, tc) * (1 - sstep(0.7, 0.92, tc)) - 1.3 * qw);
-  if (A.riderHead) { A.riderHead.rotation.y = 0; A.riderHead.rotation.z = 1.05 * qw; }
-  A.riderRoot.updateMatrixWorld(true);
+  A.rider.up.position.copy(A.rider.ctx.upRest);
+  A.rider.up.rotation.set(0, 0, -0.55 * sstep(0.42, 0.6, tc) * (1 - sstep(0.7, 0.92, tc)) - 1.3 * qw);
+  if (A.rider.head) { A.rider.head.rotation.y = 0; A.rider.head.rotation.z = 1.05 * qw; }
+  A.rider.root.updateMatrixWorld(true);
   // feet: standing spots beside the horse, the stirrups, and the arc over the rump
   for (let k = 0; k < 2; k++) {
-    _rG[k].set(0.02, 0, k === 0 ? 0.1 : -0.1).applyQuaternion(A.rf.Q0).add(A.rf.H0); A.tack.localToWorld(_rG[k]); _rG[k].y = RF_ANK;
-    A.tack.localToWorld(_rS[k].copy(A.riderCtx.stir[k].ank));
+    _rG[k].set(0.02, 0, k === 0 ? 0.1 : -0.1).applyQuaternion(A.rider.rf.Q0).add(A.rider.rf.H0); A.tack.localToWorld(_rG[k]); _rG[k].y = RF_ANK;
+    A.tack.localToWorld(_rS[k].copy(A.rider.ctx.stir[k].ank));
   }
   const L = _rFeet[1], R = _rFeet[0];
   if (tc < 0.08) L.copy(_rG[1]);
   else if (tc < 0.25) { const e = rfEase((tc - 0.08) / 0.17); L.lerpVectors(_rG[1], _rS[1], e); L.y += 0.12 * Math.sin(Math.PI * e); }
   else L.copy(_rS[1]);
-  A.riderCtx.hipMk[0].getWorldPosition(_rX); _rX.y -= 0.72;                           // right leg hanging under his hip
+  A.rider.ctx.hipMk[0].getWorldPosition(_rX); _rX.y -= 0.72;                           // right leg hanging under his hip
   if (tc < 0.4) R.copy(_rG[0]);
   else if (tc < 0.65) R.lerpVectors(_rG[0], _rX, rfEase((tc - 0.4) / 0.25));
-  else if (tc < 0.88) { const e = rfEase((tc - 0.65) / 0.23), o = A.tack.localToWorld(_rv2.copy(A.riderCtx.over));
+  else if (tc < 0.88) { const e = rfEase((tc - 0.65) / 0.23), o = A.tack.localToWorld(_rv2.copy(A.rider.ctx.over));
     R.copy(_rX).multiplyScalar((1 - e) * (1 - e)).addScaledVector(o, 2 * (1 - e) * e).addScaledVector(_rS[0], e * e); }
   else R.copy(_rS[0]);
   // hands: left on the withers, right on the saddle; arms hang before and after (all fours: on the ground)
-  if (A.riderArms) {
+  if (A.rider.arms) {
     const w = sstep(0.05, 0.2, tc) * (1 - sstep(0.85, 0.97, tc)), wA = 1 - sstep(0.9, 1, tc);
-    A.riderArms.sides.forEach((S, k) => {
+    A.rider.arms.sides.forEach((S, k) => {
       rfHang(S, 0, _rA[k]);
-      A.riderUp.worldToLocal(A.tack.localToWorld(_rv.copy(k === 1 ? A.riderCtx.grabW : A.riderCtx.grabS)));
+      A.rider.up.worldToLocal(A.tack.localToWorld(_rv.copy(k === 1 ? A.rider.ctx.grabW : A.rider.ctx.grabS)));
       _rA[k].lerp(_rv, w);
-      if (qw > 0.01) { A.rf.yaw = 0; A.riderRoot.getWorldQuaternion(_rq); _rv.set(1, 0, 0).applyQuaternion(_rq); A.rf.yaw = Math.atan2(-_rv.z, _rv.x);
+      if (qw > 0.01) { A.rider.rf.yaw = 0; A.rider.root.getWorldQuaternion(_rq); _rv.set(1, 0, 0).applyQuaternion(_rq); A.rider.rf.yaw = Math.atan2(-_rv.z, _rv.x);
         _rA[k].lerp(rfQuadHand(A, S, k, 0, 0, 0, _rX), qw); }
-      poseArm(S, _rA[k], wA, _fH); if (A.handMk[k]) A.handMk[k].position.copy(_fH);
+      poseArm(S, _rA[k], wA, _fH); if (A.rider.handMk[k]) A.rider.handMk[k].position.copy(_fH);
     });
   }
   solveRiderLegs(A, 0, _rFeet, [tc > 0.88, tc > 0.25]);
-  if (A.rf.dir > 0 && A.rf.t >= 1) {                     // in the saddle: hand back to the riding code
-    A.riderRoot.position.set(0, 0, 0); A.riderRoot.quaternion.identity(); A.riderUp.rotation.set(0, 0, 0);
-    A.rf.mode = 'seated'; A.rf.ctrl = 'horse'; A.state.ridden = true; rfUI(A);
-  } else if (A.rf.dir < 0 && A.rf.t <= 0) rfToFoot(A);
+  if (A.rider.rf.dir > 0 && A.rider.rf.t >= 1) {                     // in the saddle: hand back to the riding code
+    A.rider.root.position.set(0, 0, 0); A.rider.root.quaternion.identity(); A.rider.up.rotation.set(0, 0, 0);
+    A.rider.rf.mode = 'seated'; A.rider.rf.ctrl = 'horse'; A.state.ridden = true; rfUI(A);
+  } else if (A.rider.rf.dir < 0 && A.rider.rf.t <= 0) rfToFoot(A);
 }
 function rfStartMount(A) {
-  A.rf.qStart = A.rf.qw; A.tack.updateMatrixWorld(true); A.tack.attach(A.riderRoot);
-  A.rf.Q0.copy(A.riderRoot.quaternion); A.rf.H0.copy(A.riderCtx.hipC).applyQuaternion(A.rf.Q0).add(A.riderRoot.position);
-  A.rf.H0.y += (rfStandH() - RF_QH) * A.rf.qStart + 0.16 * A.rf.land;
-  A.rf.Hup.copy(A.riderCtx.hipC).add(_rv.set(-0.02, 0.16, -0.24));
-  A.rf.mode = 'mount'; A.rf.t = 0; A.rf.dir = 1; A.rf.dur = A.rf.qStart > 0.5 ? 3.0 : 2.6; A.rf.auto = false; A.rf.v = 0; rfUI(A);
+  A.rider.rf.qStart = A.rider.rf.qw; A.tack.updateMatrixWorld(true); A.tack.attach(A.rider.root);
+  A.rider.rf.Q0.copy(A.rider.root.quaternion); A.rider.rf.H0.copy(A.rider.ctx.hipC).applyQuaternion(A.rider.rf.Q0).add(A.rider.root.position);
+  A.rider.rf.H0.y += (rfStandH() - RF_QH) * A.rider.rf.qStart + 0.16 * A.rider.rf.land;
+  A.rider.rf.Hup.copy(A.rider.ctx.hipC).add(_rv.set(-0.02, 0.16, -0.24));
+  A.rider.rf.mode = 'mount'; A.rider.rf.t = 0; A.rider.rf.dir = 1; A.rider.rf.dur = A.rider.rf.qStart > 0.5 ? 3.0 : 2.6; A.rider.rf.auto = false; A.rider.rf.v = 0; rfUI(A);
 }
 function rfStartDismount(A) {
   if (A.feed.t >= 0) endFeed(A);
-  A.state.ridden = false; A.rf.qStart = rfQuad() ? 1 : 0;
+  A.state.ridden = false; A.rider.rf.qStart = rfQuad() ? 1 : 0;
   A.tack.updateMatrixWorld(true);
-  A.rf.H0.copy(A.tack.worldToLocal(A.group.localToWorld(_rv.set(RF_SPOT.x, rfStandH(), RF_SPOT.z))));
-  A.tack.getWorldQuaternion(_rq).invert(); A.rf.Q0.copy(_rq).multiply(rfYawQ(A.state.yaw - Math.PI / 2, _rq2));
-  A.rf.Hup.copy(A.riderCtx.hipC).add(_rv.set(-0.02, 0.16, -0.24));
-  A.rf.mode = 'dismount'; A.rf.t = 1; A.rf.dir = -1; A.rf.dur = 2.0; rfUI(A);
+  A.rider.rf.H0.copy(A.tack.worldToLocal(A.group.localToWorld(_rv.set(RF_SPOT.x, rfStandH(), RF_SPOT.z))));
+  A.tack.getWorldQuaternion(_rq).invert(); A.rider.rf.Q0.copy(_rq).multiply(rfYawQ(A.state.yaw - Math.PI / 2, _rq2));
+  A.rider.rf.Hup.copy(A.rider.ctx.hipC).add(_rv.set(-0.02, 0.16, -0.24));
+  A.rider.rf.mode = 'dismount'; A.rider.rf.t = 1; A.rider.rf.dir = -1; A.rider.rf.dur = 2.0; rfUI(A);
 }
 function rfToFoot(A) {
-  scene.attach(A.riderRoot); A.riderRoot.updateMatrixWorld(true);
-  A.riderRoot.localToWorld(_rv.copy(A.riderCtx.hipC)); A.rf.x = _rv.x; A.rf.z = _rv.z;
-  A.rf.yaw = A.state.yaw - Math.PI / 2; A.rf.v = 0; A.rf.qw = A.rf.qStart; A.rf.mode = 'foot'; A.rf.ctrl = 'rider'; rfUI(A);
+  scene.attach(A.rider.root); A.rider.root.updateMatrixWorld(true);
+  A.rider.root.localToWorld(_rv.copy(A.rider.ctx.hipC)); A.rider.rf.x = _rv.x; A.rider.rf.z = _rv.z;
+  A.rider.rf.yaw = A.state.yaw - Math.PI / 2; A.rider.rf.v = 0; A.rider.rf.qw = A.rider.rf.qStart; A.rider.rf.mode = 'foot'; A.rider.rf.ctrl = 'rider'; rfUI(A);
 }
 // (b) jump off at speed: he vaults clear on the near side, lands running (or on all fours) and the horse slows down riderless
 function rfJump() { const A = PLAYER.animal;
-  if (A.rf.mode !== 'seated' || !A.state.ridden || !A.riderUp) return;
+  if (A.rider.rf.mode !== 'seated' || !A.state.ridden || !A.rider.up) return;
   if (A.state.v < 0.5) { rfToggle(); return; }
   if (A.feed.t >= 0) endFeed(A);
-  A.state.ridden = false; A.rf.pendingOff = false;
-  A.tack.updateMatrixWorld(true); A.riderRoot.localToWorld(A.rf.jH.copy(A.riderCtx.hipC));
-  scene.attach(A.riderRoot);
-  A.rf.yaw = A.state.yaw; const c = Math.cos(A.state.yaw), s = Math.sin(A.state.yaw);
-  A.rf.vel.set(c * A.state.v, 2.6, -s * A.state.v).add(_rv.set(-s, 0, -c).multiplyScalar(2.2));
-  A.rf.mode = 'jump'; A.rf.qStart = 0; A.rf.ctrl = 'rider'; rfUI(A);
-  const g = A.state.gait; A.rf.timers.forEach(clearTimeout);
-  A.rf.timers = [setTimeout(() => { if (!A.state.ridden && A.state.gait > 1) setGait(Math.min(g, 2) - 1); }, 700),
+  A.state.ridden = false; A.rider.rf.pendingOff = false;
+  A.tack.updateMatrixWorld(true); A.rider.root.localToWorld(A.rider.rf.jH.copy(A.rider.ctx.hipC));
+  scene.attach(A.rider.root);
+  A.rider.rf.yaw = A.state.yaw; const c = Math.cos(A.state.yaw), s = Math.sin(A.state.yaw);
+  A.rider.rf.vel.set(c * A.state.v, 2.6, -s * A.state.v).add(_rv.set(-s, 0, -c).multiplyScalar(2.2));
+  A.rider.rf.mode = 'jump'; A.rider.rf.qStart = 0; A.rider.rf.ctrl = 'rider'; rfUI(A);
+  const g = A.state.gait; A.rider.rf.timers.forEach(clearTimeout);
+  A.rider.rf.timers = [setTimeout(() => { if (!A.state.ridden && A.state.gait > 1) setGait(Math.min(g, 2) - 1); }, 700),
     setTimeout(() => { if (!A.state.ridden && A.state.gait > 0) setGait(1); }, 1600),
     setTimeout(() => { if (!A.state.ridden) setGait(0); }, 3000)];
 }
 function rfJumpUpd(A, dt) {
-  A.rf.vel.y -= 9.8 * dt; A.rf.jH.addScaledVector(A.rf.vel, dt);
-  rfYawQ(A.rf.yaw, _rq2); rfSetRoot(A, A.rf.jH, _rq2);
-  A.riderUp.position.copy(A.riderCtx.upRest); A.riderUp.rotation.set(0.15, 0, -0.25);
-  if (A.riderHead) A.riderHead.rotation.set(0, 0, 0.2);
-  A.riderRoot.updateMatrixWorld(true);
-  const fx = Math.cos(A.rf.yaw), fz = -Math.sin(A.rf.yaw);
+  A.rider.rf.vel.y -= 9.8 * dt; A.rider.rf.jH.addScaledVector(A.rider.rf.vel, dt);
+  rfYawQ(A.rider.rf.yaw, _rq2); rfSetRoot(A, A.rider.rf.jH, _rq2);
+  A.rider.up.position.copy(A.rider.ctx.upRest); A.rider.up.rotation.set(0.15, 0, -0.25);
+  if (A.rider.head) A.rider.head.rotation.set(0, 0, 0.2);
+  A.rider.root.updateMatrixWorld(true);
+  const fx = Math.cos(A.rider.rf.yaw), fz = -Math.sin(A.rider.rf.yaw);
   for (let k = 0; k < 2; k++) {               // knees tucked up
-    A.riderRoot.localToWorld(_rFeet[k].copy(A.riderCtx.hipC).add(_rv.set(0.15, -0.5, (k === 0 ? 1 : -1) * 0.12)));
+    A.rider.root.localToWorld(_rFeet[k].copy(A.rider.ctx.hipC).add(_rv.set(0.15, -0.5, (k === 0 ? 1 : -1) * 0.12)));
   }
-  if (A.riderArms) A.riderArms.sides.forEach((S, k) => {   // arms out for balance
-    _rA[k].set(S.sh.x + 0.1, S.sh.y - 0.15, S.sh.z + S.s * 0.35); poseArm(S, _rA[k], 1, _fH); if (A.handMk[k]) A.handMk[k].position.copy(_fH); });
+  if (A.rider.arms) A.rider.arms.sides.forEach((S, k) => {   // arms out for balance
+    _rA[k].set(S.sh.x + 0.1, S.sh.y - 0.15, S.sh.z + S.s * 0.35); poseArm(S, _rA[k], 1, _fH); if (A.rider.handMk[k]) A.rider.handMk[k].position.copy(_fH); });
   solveRiderLegs(A, 0, _rFeet, null);
-  if (A.rf.vel.y < 0 && A.rf.jH.y <= rfStandH()) {         // landed
-    const hv = Math.hypot(A.rf.vel.x, A.rf.vel.z);
-    A.rf.x = A.rf.jH.x; A.rf.z = A.rf.jH.z; A.rf.mx = A.rf.vel.x / hv; A.rf.mz = A.rf.vel.z / hv; A.rf.yaw = Math.atan2(-A.rf.mz, A.rf.mx);
-    A.rf.v = Math.min(hv, rfQuad() ? 3.6 : 4.3); A.rf.land = 1; A.rf.qw = 0; A.rf.mode = 'foot'; rfUI(A);
+  if (A.rider.rf.vel.y < 0 && A.rider.rf.jH.y <= rfStandH()) {         // landed
+    const hv = Math.hypot(A.rider.rf.vel.x, A.rider.rf.vel.z);
+    A.rider.rf.x = A.rider.rf.jH.x; A.rider.rf.z = A.rider.rf.jH.z; A.rider.rf.mx = A.rider.rf.vel.x / hv; A.rider.rf.mz = A.rider.rf.vel.z / hv; A.rider.rf.yaw = Math.atan2(-A.rider.rf.mz, A.rider.rf.mx);
+    A.rider.rf.v = Math.min(hv, rfQuad() ? 3.6 : 4.3); A.rider.rf.land = 1; A.rider.rf.qw = 0; A.rider.rf.mode = 'foot'; rfUI(A);
   }
 }
 function rfToggle() { const A = PLAYER.animal;
-  if (!A.riderUp || !A.tack || !A.tack.visible) return;
-  if (A.rf.mode === 'seated') {
+  if (!A.rider.up || !A.tack || !A.tack.visible) return;
+  if (A.rider.rf.mode === 'seated') {
     if (!A.state.ridden) return;
-    if (A.state.v > 0.25) { setGait(0, true, true); A.rf.pendingOff = true; rfSay('Stopping to get off…'); }
+    if (A.state.v > 0.25) { setGait(0, true, true); A.rider.rf.pendingOff = true; rfSay('Stopping to get off…'); }
     else rfStartDismount(A);
-  } else if (A.rf.mode === 'foot') {
-    if (A.rf.auto) { A.rf.auto = false; return; }
+  } else if (A.rider.rf.mode === 'foot') {
+    if (A.rider.rf.auto) { A.rider.rf.auto = false; return; }
     const s = rfSpotWorld(_rv2);
-    if (Math.hypot(s.x - A.rf.x, s.z - A.rf.z) > 4) { rfSay('Walk up to the horse first (ring by its left shoulder)'); return; }
+    if (Math.hypot(s.x - A.rider.rf.x, s.z - A.rider.rf.z) > 4) { rfSay('Walk up to the horse first (ring by its left shoulder)'); return; }
     if (A.state.v > 0.15) setGait(0, true, true);
-    A.rf.auto = true;
+    A.rider.rf.auto = true;
   }
 }
 function rfSwitch() { const A = PLAYER.animal;
-  if (A.rf.mode === 'seated') { rfSay(A.state.ridden ? 'He’s in the saddle: you steer the horse' : 'Add a rider first'); return; }
-  A.rf.ctrl = A.rf.ctrl === 'rider' ? 'horse' : 'rider'; A.rf.keys.clear(); rfUI(A);
+  if (A.rider.rf.mode === 'seated') { rfSay(A.state.ridden ? 'He’s in the saddle: you steer the horse' : 'Add a rider first'); return; }
+  A.rider.rf.ctrl = A.rider.rf.ctrl === 'rider' ? 'horse' : 'rider'; A.rider.rf.keys.clear(); rfUI(A);
 }
 function rfSnapSeat(A) {        // put him straight back in the saddle (used by Delete rider while he's off)
-  A.rf.timers.forEach(clearTimeout); A.rf.auto = false; A.rf.pendingOff = false;
-  if (A.riderRoot) { A.tack.add(A.riderRoot); A.riderRoot.position.set(0, 0, 0); A.riderRoot.quaternion.identity(); }
-  if (A.riderUp) A.riderUp.rotation.set(0, 0, 0);
-  A.rf.mode = 'seated'; A.rf.ctrl = 'horse'; A.rf.qw = 0; A.state.ridden = true; rfUI(A);
+  A.rider.rf.timers.forEach(clearTimeout); A.rider.rf.auto = false; A.rider.rf.pendingOff = false;
+  if (A.rider.root) { A.tack.add(A.rider.root); A.rider.root.position.set(0, 0, 0); A.rider.root.quaternion.identity(); }
+  if (A.rider.up) A.rider.up.rotation.set(0, 0, 0);
+  A.rider.rf.mode = 'seated'; A.rider.rf.ctrl = 'horse'; A.rider.rf.qw = 0; A.state.ridden = true; rfUI(A);
 }
 function rfUpdate(A, dt) {
-  if (A.rf.mode === 'foot') rfFoot(A, dt); else if (A.rf.mode === 'jump') rfJumpUpd(A, dt); else if (A.rf.mode === 'duffle') dufRider(A, dt); else rfClip(A, dt);
-  if (A.rf.ring) { const s = rfSpotWorld(_rv2), d = Math.hypot(s.x - A.rf.x, s.z - A.rf.z);
-    A.rf.ring.visible = A.rf.mode === 'foot' && d < 6; A.rf.ring.material.opacity = 0.35 + 0.35 * (A.rf.auto ? 1 : 0.5 + 0.5 * Math.sin(A.state.time * 4)); }
+  if (A.rider.rf.mode === 'foot') rfFoot(A, dt); else if (A.rider.rf.mode === 'jump') rfJumpUpd(A, dt); else if (A.rider.rf.mode === 'duffle') dufRider(A, dt); else rfClip(A, dt);
+  if (A.rider.rf.ring) { const s = rfSpotWorld(_rv2), d = Math.hypot(s.x - A.rider.rf.x, s.z - A.rider.rf.z);
+    A.rider.rf.ring.visible = A.rider.rf.mode === 'foot' && d < 6; A.rider.rf.ring.material.opacity = 0.35 + 0.35 * (A.rider.rf.auto ? 1 : 0.5 + 0.5 * Math.sin(A.state.time * 4)); }
   rfReins(A);
 }
 /* ═══════════════ DUFFLE BAG (duffle-bag.html, user 2026-12-11) ═══════════════
@@ -3588,8 +3594,8 @@ function dufRefill() { if (!DUF.built) return; DUF.apples.forEach(a => a.gone = 
 // while the bag is open the rider is drawn after the bowl, so his hand shows going down into it
 let _dufRO = false;
 function dufRiderOrder(A, on) {
-  if (_dufRO === on || !A.riderRoot) return; _dufRO = on;
-  A.riderRoot.traverse(o => { if (o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) o.renderOrder = on ? 13 : 0; });
+  if (_dufRO === on || !A.rider.root) return; _dufRO = on;
+  A.rider.root.traverse(o => { if (o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) o.renderOrder = on ? 13 : 0; });
   if (DUF.apple) DUF.apple.renderOrder = on ? 13 : 0;
 }
 // the flaps' shape this frame: each row opens by its own angle about its hinge
@@ -3633,8 +3639,8 @@ function dufPick() {   // equal chance; no apples left: the Apple scene can't co
   return vs[Math.floor(Math.random() * vs.length)];
 }
 function dufStart(ver) { const A = PLAYER.animal;
-  if (DUF.on || !A.riderUp || !A.riderArms || !A.tack || !A.tack.visible || A.pm.on || A.long.n || A.cart.on) return false;   // (riderArms: still being built just after he's added)
-  if (!(A.rf.mode === 'seated' && A.state.ridden)) return false;
+  if (DUF.on || !A.rider.up || !A.rider.arms || !A.tack || !A.tack.visible || A.pm.on || A.long.n || A.cart.on) return false;   // (riderArms: still being built just after he's added)
+  if (!(A.rider.rf.mode === 'seated' && A.state.ridden)) return false;
   dufBuild();
   if (!ver) ver = dufPick();
   if (ver === 'apple' && DUF.n <= 0) ver = 'empty';
@@ -3650,14 +3656,14 @@ function dufStart(ver) { const A = PLAYER.animal;
 function dufPhase() { return DUF.seq[DUF.i]; }
 function dufTick(A, dt) {
   const D = DUF;
-  if (!A.riderUp || !A.tack) { dufCancel(); return; }
+  if (!A.rider.up || !A.tack) { dufCancel(); return; }
   if (D.stage === 'stop') { if (A.state.v < 0.15) { rfStartDismount(A); D.stage = 'dismount'; } return; }
   if (D.stage === 'dismount') {
-    if (A.rf.mode === 'foot') {        // off: plant him facing the horse, and take over
-      A.rf.mode = 'duffle'; A.rf.ctrl = 'horse'; A.rf.v = 0; A.rf.auto = false; rfUI(A);
-      rfYawQ(A.rf.yaw, _rq2); _rH.set(A.rf.x, rfStandH(), A.rf.z); rfSetRoot(A, _rH, _rq2); A.riderRoot.updateMatrixWorld(true);
-      for (let k = 0; k < 2; k++) { A.riderRoot.localToWorld(D.feet[k].copy(A.riderCtx.hipC).add(_dv.set(0.02, 0, (k === 0 ? 1 : -1) * 0.11))); D.feet[k].y = RF_ANK; }
-      D.L = A.riderArms.sides[0].s < 0 ? 0 : 1; D.R = 1 - D.L;
+    if (A.rider.rf.mode === 'foot') {        // off: plant him facing the horse, and take over
+      A.rider.rf.mode = 'duffle'; A.rider.rf.ctrl = 'horse'; A.rider.rf.v = 0; A.rider.rf.auto = false; rfUI(A);
+      rfYawQ(A.rider.rf.yaw, _rq2); _rH.set(A.rider.rf.x, rfStandH(), A.rider.rf.z); rfSetRoot(A, _rH, _rq2); A.rider.root.updateMatrixWorld(true);
+      for (let k = 0; k < 2; k++) { A.rider.root.localToWorld(D.feet[k].copy(A.rider.ctx.hipC).add(_dv.set(0.02, 0, (k === 0 ? 1 : -1) * 0.11))); D.feet[k].y = RF_ANK; }
+      D.L = A.rider.arms.sides[0].s < 0 ? 0 : 1; D.R = 1 - D.L;
       D.stage = 'run'; D.i = 0; D.t = 0; D.stageIdx = 0; dufEnter(A, dufPhase());
     }
     return;
@@ -3666,12 +3672,12 @@ function dufTick(A, dt) {
     D.t += dt;
     const ph = dufPhase();
     if (D.t >= DUF_PH[ph]) { dufLeave(A, ph); D.i++; D.t = 0;
-      if (D.i >= D.seq.length) { D.stage = 'mount'; D.stageIdx = -1; A.rf.qw = 0; A.rf.land = 0; rfStartMount(A); }
+      if (D.i >= D.seq.length) { D.stage = 'mount'; D.stageIdx = -1; A.rider.rf.qw = 0; A.rider.rf.land = 0; rfStartMount(A); }
       else dufEnter(A, dufPhase()); }
     D.stageIdx = D.stage === 'run' ? D.i : -1;
     return;
   }
-  if (D.stage === 'mount' && A.rf.mode === 'seated') { D.on = false; D.stage = 'off'; A.feed.next = 10; REC.dufEnd = true; refreshAvail(); }   // (REC.dufEnd: the recorder keeps the frame it ends in)
+  if (D.stage === 'mount' && A.rider.rf.mode === 'seated') { D.on = false; D.stage = 'off'; A.feed.next = 10; REC.dufEnd = true; refreshAvail(); }   // (REC.dufEnd: the recorder keeps the frame it ends in)
 }
 function dufEnter(A, ph) {
   const D = DUF;
@@ -3704,7 +3710,7 @@ function dufCancel() { const A = PLAYER.animal;        // rewind cleanly: zipped
   if (D.heldWhat === 'fl') dufFlHome();
   D.holding = false; D.hold = null; D.lift = 0; D.stoolK = 0; if (D.stool) D.stool.visible = false;
   if (D.built) { dufClothReset(); dufFlapsUpd(A); D.tab.visible = false; D.pl.intensity = 0; }
-  if (A.rf.mode !== 'seated' && A.riderRoot) rfSnapSeat(A);
+  if (A.rider.rf.mode !== 'seated' && A.rider.root) rfSnapSeat(A);
   refreshAvail();
 }
 
@@ -3815,8 +3821,8 @@ function dufPose(A, ph, t, P) {
     const flW = DUF.fl.getWorldPosition(_dv2);
     if (t < 1.6) { L.W.copy(flW); L.W.y += 0.03; L.w = sstep(1.0, 1.55, t); P.hz = lerp(P.hz, -0.7, sstep(1.0, 1.4, t)); P.lean = lerp(P.lean, 1.0, sstep(0.95, 1.45, t)); P.crouch = lerp(P.crouch, -0.06, sstep(0.95, 1.45, t)); }   // leans right over his back and reaches deep inside
     else if (t < 2.75) {               // in his hand, up in front of his face; head tilts
-      if (D.heldWhat !== 'fl') { D.heldWhat = 'fl'; A.riderUp.add(DUF.fl); }
-      const S = A.riderArms.sides[D.L], k = sstep(1.6, 2.1, t) * (1 - sstep(2.5, 2.75, t));
+      if (D.heldWhat !== 'fl') { D.heldWhat = 'fl'; A.rider.up.add(DUF.fl); }
+      const S = A.rider.arms.sides[D.L], k = sstep(1.6, 2.1, t) * (1 - sstep(2.5, 2.75, t));
       L.loc = (D.locV || (D.locV = new V3())).set(lerp(S.sh.x + 0.25, S.sh.x + 0.34, k), lerp(S.sh.y - 0.2, S.sh.y + 0.02, k), S.sh.z * 0.3);
       L.w = 1; P.hz = lerp(-0.4, 0.0, k); P.hx = 0.28 * sstep(2.0, 2.3, t) * (1 - sstep(2.5, 2.7, t)); P.lean = lerp(1.0, 0.05, sstep(1.6, 2.0, t)) * (t < 2.5 ? 1 : 0) + (t >= 2.5 ? lerp(0.05, 1.0, sstep(2.5, 2.75, t)) : 0); P.crouch = -0.06 * (1 - k);
     } else {                           // back in the bag
@@ -3842,7 +3848,7 @@ function dufPose(A, ph, t, P) {
     D.shake = t > 3.45 && t < 4.3 ? Math.sin(Math.PI * (t - 3.45) / 0.85) : 0;
   }
   else if (ph === 'empty') {          // reach deep in... nothing. Pat around. Let go of the lip (it flops back) and shrug.
-    const S0 = A.riderArms.sides[D.L], S1 = A.riderArms.sides[D.R];
+    const S0 = A.rider.arms.sides[D.L], S1 = A.rider.arms.sides[D.R];
     dufHoldW(1, R.W); R.w = sstep(0, 0.4, t) * (1 - sstep(1.6, 1.85, t)); D.holding = t > 0.3 && t < 1.7;
     if (t < 1.75) {
       const rum = sstep(0.7, 0.9, t) * (1 - sstep(1.45, 1.6, t));
@@ -3887,16 +3893,16 @@ function dufStoolMesh() {
   return (DUF.stool = g);
 }
 function dufStoolPose(A, ph, t, P) {
-  const D = DUF, R = P.hand[D.R], S = A.riderArms.sides[D.R], st = dufStoolMesh();
+  const D = DUF, R = P.hand[D.R], S = A.rider.arms.sides[D.R], st = dufStoolMesh();
   const behind = new V3(S.sh.x - 0.24, S.sh.y - 0.42, S.sh.z * 0.7);
-  const fwd = _dv.set(1, 0, 0).applyQuaternion(rfYawQ(A.rf.yaw, _rq2)), spot = new V3(A.rf.x, 0, A.rf.z).addScaledVector(fwd, DUF_STOOL_F);
+  const fwd = _dv.set(1, 0, 0).applyQuaternion(rfYawQ(A.rider.rf.yaw, _rq2)), spot = new V3(A.rider.rf.x, 0, A.rider.rf.z).addScaledVector(fwd, DUF_STOOL_F);
   const place = () => { if (st.parent !== scene) scene.add(st); st.position.copy(spot); st.quaternion.copy(_rq2); };
   if (ph === 'stoolUp') {
     if (t < 0.5) { R.loc = behind; R.w = sstep(0, 0.45, t); st.visible = false; }                    // reach behind his back...
     else if (t < 1.0) {                                                                                // ...and there's a stool in his hand
       const k = sstep(0.5, 0.95, t); st.visible = true;
-      if (k < 0.98) { if (st.parent !== A.riderUp) A.riderUp.add(st); st.position.copy(D.hR || _fH).add(_dv2.set(0, -DUF_STOOL_H + 0.02, 0)); st.quaternion.identity(); }
-      R.W.copy(spot).add(_dv2.set(0, DUF_STOOL_H + 0.02, 0)); R.loc = k < 0.5 ? behind.clone().lerp(A.riderUp.worldToLocal(R.W.clone()), k * 2) : null; R.w = 1;
+      if (k < 0.98) { if (st.parent !== A.rider.up) A.rider.up.add(st); st.position.copy(D.hR || _fH).add(_dv2.set(0, -DUF_STOOL_H + 0.02, 0)); st.quaternion.identity(); }
+      R.W.copy(spot).add(_dv2.set(0, DUF_STOOL_H + 0.02, 0)); R.loc = k < 0.5 ? behind.clone().lerp(A.rider.up.worldToLocal(R.W.clone()), k * 2) : null; R.w = 1;
       P.crouch = 0.28 * sstep(0.6, 0.95, t); P.lean = 0.45 * sstep(0.6, 0.95, t);
     } else { place(); R.w = 1 - sstep(1.0, 1.2, t); D.stoolK = rfEase(clamp((t - 1.05) / 0.55, 0, 1)); P.crouch = 0.28 * (1 - sstep(1.0, 1.3, t)) + 0.06 * Math.sin(Math.PI * D.stoolK); P.lean = 0.45 * (1 - sstep(1.0, 1.3, t)) + 0.1; }
     if (t >= 1.0) { place(); st.visible = true; }
@@ -3904,8 +3910,8 @@ function dufStoolPose(A, ph, t, P) {
     if (t < 0.6) { D.stoolK = 1 - rfEase(clamp(t / 0.55, 0, 1)); place(); st.visible = true; P.crouch = 0.06 * Math.sin(Math.PI * D.stoolK); }   // step down
     else if (t < 1.05) { place(); st.visible = true; R.W.copy(spot).add(_dv2.set(0, DUF_STOOL_H + 0.02, 0)); R.w = sstep(0.6, 0.85, t); P.crouch = 0.3 * sstep(0.6, 0.85, t); P.lean = 0.45 * sstep(0.6, 0.85, t); }
     else {                                                                                               // picks it up, and it goes back behind his back
-      const k = sstep(1.05, 1.45, t); if (st.parent !== A.riderUp) A.riderUp.add(st); st.position.copy(D.hR || _fH).add(_dv2.set(0, -DUF_STOOL_H + 0.02, 0)); st.quaternion.identity();
-      R.loc = A.riderUp.worldToLocal(spot.clone().add(_dv2.set(0, DUF_STOOL_H + 0.02, 0))).lerp(behind, k); R.w = 1 - sstep(1.4, 1.5, t);
+      const k = sstep(1.05, 1.45, t); if (st.parent !== A.rider.up) A.rider.up.add(st); st.position.copy(D.hR || _fH).add(_dv2.set(0, -DUF_STOOL_H + 0.02, 0)); st.quaternion.identity();
+      R.loc = A.rider.up.worldToLocal(spot.clone().add(_dv2.set(0, DUF_STOOL_H + 0.02, 0))).lerp(behind, k); R.w = 1 - sstep(1.4, 1.5, t);
       P.crouch = 0.3 * (1 - k); P.lean = 0.45 * (1 - k); st.visible = t < 1.42;
     }
   }
@@ -3920,16 +3926,16 @@ function dufLeatherUpd(A, dt) {
   D.slump = ph === 'zip' ? tgt : damp(D.slump || 0, tgt, 2.5, dt);
   DUF_U.uDufS.value = D.on ? D.slump : 0;
   // the rider's arms, in rest space, for the leather to give way under
-  const on = D.on && D.stage === 'run' && A.riderArms;
+  const on = D.on && D.stage === 'run' && A.rider.arms;
   DUF_U.uArmR.value = on ? 0.055 : 0;
-  if (on) A.riderArms.sides.forEach((S, k) => {
+  if (on) A.rider.arms.sides.forEach((S, k) => {
     const U = DUF_U.uArm.value;
     [S.bU, S.bL, S.bH].forEach((b, j) => { b.getWorldPosition(_dv); A.B.body.worldToLocal(_dv); U[k * 3 + j].set(_dv.x + A.REST.body[0], _dv.y + A.REST.body[1], _dv.z + A.REST.body[2]); });
   });
 }
 // a hand going into the bag goes up over the rim first, then down (not through his side); coming out, up first
 function dufOverRim(A, k, W) {
-  const D = DUF, S = A.riderArms.sides[k], hp = S.bH.getWorldPosition(_dv2), toRest = v => A.B.body.worldToLocal(v).add(_dv3.set(A.REST.body[0], A.REST.body[1], A.REST.body[2]));
+  const D = DUF, S = A.rider.arms.sides[k], hp = S.bH.getWorldPosition(_dv2), toRest = v => A.B.body.worldToLocal(v).add(_dv3.set(A.REST.body[0], A.REST.body[1], A.REST.body[2]));
   const h = toRest(hp.clone()), t = toRest(W.clone());
   const inside = q => q.x < D.X0 - 0.03 && q.x > D.X1 + 0.03 && Math.abs(q.z) < dufW(2 * (D.X0 - q.x) / (D.X0 - D.X1) - 1) * 0.85;
   const rim = x => dufSurfRow(clamp(x, D.X1, D.X0));
@@ -3964,26 +3970,26 @@ function dufRider(A, dt) {
   if (D.stage !== 'run') { // between the dismount and the first phase (one frame) or after the last: just stand
     P.crouch = 0; P.lean = 0.05; P.hz = 0; P.hy = 0; P.hx = 0; P.hand[0].w = P.hand[1].w = 0; P.hand[0].loc = P.hand[1].loc = null;
   } else dufPose(A, dufPhase(), D.t, P);
-  A.rf.qw = damp(A.rf.qw, 0, 4, dt);       // a horse-like rider stands up for this
+  A.rider.rf.qw = damp(A.rider.rf.qw, 0, 4, dt);       // a horse-like rider stands up for this
   const sk = D.stoolK || 0;
-  _rH.set(A.rf.x, lerp(rfStandH(), RF_QH, A.rf.qw) - P.crouch + DUF_STOOL_H * sk, A.rf.z);
-  if (sk > 0) _rH.addScaledVector(_dv.set(1, 0, 0).applyQuaternion(rfYawQ(A.rf.yaw, _rq2)), DUF_STOOL_F * sk);
-  rfYawQ(A.rf.yaw, _rq2); rfSetRoot(A, _rH, _rq2);
-  A.riderUp.position.copy(A.riderCtx.upRest);
-  A.riderUp.rotation.set(0, 0, -P.lean - 1.3 * A.rf.qw);
-  if (A.riderHead) A.riderHead.rotation.set(P.hx, P.hy, P.hz + 1.05 * A.rf.qw);
-  A.riderRoot.updateMatrixWorld(true);
-  A.riderArms.sides.forEach((S, k) => {
+  _rH.set(A.rider.rf.x, lerp(rfStandH(), RF_QH, A.rider.rf.qw) - P.crouch + DUF_STOOL_H * sk, A.rider.rf.z);
+  if (sk > 0) _rH.addScaledVector(_dv.set(1, 0, 0).applyQuaternion(rfYawQ(A.rider.rf.yaw, _rq2)), DUF_STOOL_F * sk);
+  rfYawQ(A.rider.rf.yaw, _rq2); rfSetRoot(A, _rH, _rq2);
+  A.rider.up.position.copy(A.rider.ctx.upRest);
+  A.rider.up.rotation.set(0, 0, -P.lean - 1.3 * A.rider.rf.qw);
+  if (A.rider.head) A.rider.head.rotation.set(P.hx, P.hy, P.hz + 1.05 * A.rider.rf.qw);
+  A.rider.root.updateMatrixWorld(true);
+  A.rider.arms.sides.forEach((S, k) => {
     const H = P.hand[k]; rfHang(S, 0, _rA[k]);
-    if (H.w > 0.001) { if (H.loc) _rX.copy(H.loc); else { if (D.built && D.stage === 'run') dufOverRim(A, k, H.W); A.riderUp.worldToLocal(_rX.copy(H.W)); } _rA[k].lerp(_rX, clamp(H.w, 0, 1)); }
-    poseArm(S, _rA[k], 1, _fH); if (A.handMk[k]) A.handMk[k].position.copy(_fH);
+    if (H.w > 0.001) { if (H.loc) _rX.copy(H.loc); else { if (D.built && D.stage === 'run') dufOverRim(A, k, H.W); A.rider.up.worldToLocal(_rX.copy(H.W)); } _rA[k].lerp(_rX, clamp(H.w, 0, 1)); }
+    poseArm(S, _rA[k], 1, _fH); if (A.rider.handMk[k]) A.rider.handMk[k].position.copy(_fH);
     if (k === D.R) D.hR = (D.hR || new V3()).copy(_fH);
     if (k === D.L) {
-      if (D.apple.visible) { if (D.apple.parent !== A.riderUp) A.riderUp.add(D.apple); D.apple.position.copy(_fH); }
+      if (D.apple.visible) { if (D.apple.parent !== A.rider.up) A.rider.up.add(D.apple); D.apple.position.copy(_fH); }
       if (D.heldWhat === 'fl') { DUF.fl.position.copy(_fH).add(_dv.set(0.0, -0.02, 0)); DUF.fl.quaternion.setFromUnitVectors(_dv.set(0, 1, 0), _dv2.set(-0.55, 0.75, 0).normalize()); }
     }
   });
-  if (sk > 0) { const fw = _dv.set(1, 0, 0).applyQuaternion(rfYawQ(A.rf.yaw, _rq2)); D.feetS = D.feetS || [new V3(), new V3()];
+  if (sk > 0) { const fw = _dv.set(1, 0, 0).applyQuaternion(rfYawQ(A.rider.rf.yaw, _rq2)); D.feetS = D.feetS || [new V3(), new V3()];
     D.feet.forEach((f, k) => D.feetS[k].copy(f).addScaledVector(fw, DUF_STOOL_F * sk).add(_dv2.set(0, DUF_STOOL_H * sk, 0))); solveRiderLegs(A, 0, D.feetS, null); }
   else solveRiderLegs(A, 0, D.feet, null);
   // zip tab, light, flaps
@@ -4025,7 +4031,7 @@ const DUF_FD = { meetW: 0, meet: new V3() };
 
 function rfReins(A) {
   for (let i = 0; i < 2; i++) {    // reins rest on the neck, looped to the pommel
-    if (DUF && DUF.saddleOff) dufBodyW(0.36, DUF.Y0 + 0.02, i ? 0.06 : -0.06, _h); else A.tack.localToWorld(_h.copy(A.riderCtx.pommel[i])); A.bitMk[i].getWorldPosition(_b);
+    if (DUF && DUF.saddleOff) dufBodyW(0.36, DUF.Y0 + 0.02, i ? 0.06 : -0.06, _h); else A.tack.localToWorld(_h.copy(A.rider.ctx.pommel[i])); A.bitMk[i].getWorldPosition(_b);
     const a = A.reins[i].geometry.attributes.position;
     for (let k = 0; k < 4; k++) { const u = k / 3; a.setXYZ(k, lerp(_h.x, _b.x, u), lerp(_h.y, _b.y, u) - 0.07 * Math.sin(Math.PI * u), lerp(_h.z, _b.z, u)); }
     a.needsUpdate = true;
@@ -4034,23 +4040,23 @@ function rfReins(A) {
 function rfUI(A) {
   const off = document.getElementById('offBtn'), jb = document.getElementById('jumpBtn'), cb = document.getElementById('ctrlBtn'), mf = document.getElementById('mountF');
   if (!off) return;
-  off.textContent = A.rf.mode === 'seated' ? 'Get off (F)' : A.rf.mode === 'foot' ? 'Get on (F)' : A.rf.mode === 'mount' ? 'Getting on…' : 'Getting off…';
-  cb.textContent = 'Steer: ' + (A.rf.mode === 'seated' || A.rf.ctrl === 'horse' ? 'Horse' : 'Rider') + ' (V)';
-  if (mf) mf.textContent = A.rf.auto ? 'Cancel' : 'Get on';
+  off.textContent = A.rider.rf.mode === 'seated' ? 'Get off (F)' : A.rider.rf.mode === 'foot' ? 'Get on (F)' : A.rider.rf.mode === 'mount' ? 'Getting on…' : 'Getting off…';
+  cb.textContent = 'Steer: ' + (A.rider.rf.mode === 'seated' || A.rider.rf.ctrl === 'horse' ? 'Horse' : 'Rider') + ' (V)';
+  if (mf) mf.textContent = A.rider.rf.auto ? 'Cancel' : 'Get on';
   refreshAvail();
 }
 function rfKey(A, e) {
   if (e.code === 'KeyF') { if (!e.repeat && canUse('offBtn')) rfToggle(); return true; }      // keys follow their buttons
   if (e.code === 'KeyJ') { if (!e.repeat && canUse('jumpBtn')) rfJump(); return true; }
   if (e.code === 'KeyV') { if (!e.repeat && canUse('ctrlBtn')) rfSwitch(); return true; }
-  if (A.rf.mode === 'foot' && A.rf.ctrl === 'rider' && /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)) {
-    e.preventDefault(); A.rf.keys.add(e.code); return true; }
+  if (A.rider.rf.mode === 'foot' && A.rider.rf.ctrl === 'rider' && /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)) {
+    e.preventDefault(); A.rider.rf.keys.add(e.code); return true; }
   return false;
 }
 const camFoc = new V3(), camOff = new V3(), _camT = new V3(); let camKey = 'horse';
 function camTarget(A, out) {   // the camera follows whoever you steer; switching eases across
-  if (A.rf.ctrl === 'rider' && A.rf.mode === 'foot') { camKey = 'rider'; return out.set(A.rf.x, 0, A.rf.z); }
-  if (A.rf.ctrl === 'rider' && A.rf.mode === 'jump') { camKey = 'rider'; return out.set(A.rf.jH.x, 0, A.rf.jH.z); }
+  if (A.rider.rf.ctrl === 'rider' && A.rider.rf.mode === 'foot') { camKey = 'rider'; return out.set(A.rider.rf.x, 0, A.rider.rf.z); }
+  if (A.rider.rf.ctrl === 'rider' && A.rider.rf.mode === 'jump') { camKey = 'rider'; return out.set(A.rider.rf.jH.x, 0, A.rider.rf.jH.z); }
   if (PMC.back && !(A.pm.on && A.pm.built && A.long.n === 0)) PMC.back = false;   // off again / sections added: back to him (eased, camKey changes)
   if (PMC.back) { camKey = 'horseB'; return out.setFromMatrixPosition(A.pm.root.matrixWorld); }   // Pushmi camera: still on the end it was on
   camKey = 'horse'; return out.copy(A.group.position);
@@ -5631,7 +5637,7 @@ function pmTiltM(A, m) {   // the sink / tip as one matrix in horse space: about
   return m.makeTranslation(A.pm.T_W + A.pm.T_dx, 1.30 - A.pm.T_s, A.pm.T_iz || 0).multiply(_ptR.makeRotationZ(A.pm.T_th)).multiply(_ptR3.makeRotationY(A.pm.T_yw || 0)).multiply(_ptR4.makeRotationX(A.pm.T_ir || 0)).multiply(_ptR2.makeTranslation(-A.pm.T_W, -1.30, 0))   // 1.8.39-Anim: + idle weight shift sideways (T_iz) and its small roll (T_ir);
 }
 const _ptR3 = new THREE.Matrix4(), _ptR = new THREE.Matrix4(), _ptR2 = new THREE.Matrix4(), _ptR4 = new THREE.Matrix4();
-function pmTackOff(A) { if (A.rf.mode !== 'seated') rfSnapSeat(A); A.rf.pendingOff = false; if (A.feed.t >= 0) endFeed(A); A.state.ridden = false; tackBtn.textContent = '+ Add rider'; tackBtn.classList.remove('on'); setTack(A, false); }
+function pmTackOff(A) { if (A.rider.rf.mode !== 'seated') rfSnapSeat(A); A.rider.rf.pendingOff = false; if (A.feed.t >= 0) endFeed(A); A.state.ridden = false; tackBtn.textContent = '+ Add rider'; tackBtn.classList.remove('on'); setTack(A, false); }
 function pmTackBack(A) { A.state.ridden = true; tackBtn.textContent = 'Delete rider'; tackBtn.classList.add('on'); setTack(A, true); }
 // ===== Ends: the ONE place that says which end is which (user, 2026-12-10) =====
 // Rules: the leading end is always his own body (B.*: pmFlip moves him to the other end, the clone takes his old one);
@@ -8680,7 +8686,7 @@ function introStart(A) {
 }
 function introTick(A, dt) {
   if (INTRO.gait < 0) return;
-  if (A.state.gait !== INTRO.gait || A.state.steer || A.state.turnTo !== null || A.state.rear >= 0 || A.state.pendingRear || BENCH.on || A.rf.mode !== 'seated') { introStop(); return; }
+  if (A.state.gait !== INTRO.gait || A.state.steer || A.state.turnTo !== null || A.state.rear >= 0 || A.state.pendingRear || BENCH.on || A.rider.rf.mode !== 'seated') { introStop(); return; }
   if (Math.abs(A.state.v - A.type.gaits[INTRO.gait].v) < 0.05) INTRO.t += dt;
   if (INTRO.t < INTRO.HOLD[INTRO.gait]) return;
   INTRO.t = 0; const g = INTRO.NEXT[INTRO.gait]; setGait(g); INTRO.gait = g || -1;
@@ -8959,12 +8965,12 @@ document.getElementById('feedBtn').addEventListener('click', () => { initAudio()
 document.querySelectorAll('[data-hand]').forEach(b => b.addEventListener('click', () => { PLAYER.animal.feed.mode = b.dataset.hand; document.querySelectorAll('[data-hand]').forEach(x => x.classList.toggle('on', x === b)); }));   // 1.8.3: apple handover
 const tackBtn = document.getElementById('tack');
 const clothesBtn = document.getElementById('clothes');
-clothesBtn.addEventListener('click', () => { PLAYER.animal.clothesOn = !PLAYER.animal.clothesOn; clothesBtn.classList.toggle('on', PLAYER.animal.clothesOn); showRider(PLAYER.animal, PLAYER.animal.clothesOn ? 'Dressing rider…' : 'Undressing rider…'); });
+clothesBtn.addEventListener('click', () => { PLAYER.animal.rider.clothesOn = !PLAYER.animal.rider.clothesOn; clothesBtn.classList.toggle('on', PLAYER.animal.rider.clothesOn); showRider(PLAYER.animal, PLAYER.animal.rider.clothesOn ? 'Dressing rider…' : 'Undressing rider…'); });
 const trotBtn = document.getElementById('trotBtn');
-trotBtn.addEventListener('click', () => { PLAYER.animal.trotStyle = (PLAYER.animal.trotStyle + 1) % 4; trotBtn.textContent = ['Rising trot', 'Sitting trot', 'Bouncing (beginner)', 'Rag doll'][PLAYER.animal.trotStyle]; });
+trotBtn.addEventListener('click', () => { PLAYER.animal.rider.trotStyle = (PLAYER.animal.rider.trotStyle + 1) % 4; trotBtn.textContent = ['Rising trot', 'Sitting trot', 'Bouncing (beginner)', 'Rag doll'][PLAYER.animal.rider.trotStyle]; });
 const bodyBtn = document.getElementById('bodyType');
-bodyBtn.addEventListener('click', () => { PLAYER.animal.riderBody = PLAYER.animal.riderBody === 'anthro' ? 'equine' : 'anthro'; bodyBtn.textContent = PLAYER.animal.riderBody === 'anthro' ? 'Anthro' : 'Horse-like'; showRider(PLAYER.animal, PLAYER.animal.riderBody === 'anthro' ? 'Building anthro body…' : 'Building horse-like body…'); });
-tackBtn.addEventListener('click', () => { if (PLAYER.animal.rf.mode !== 'seated') rfSnapSeat(PLAYER.animal); PLAYER.animal.rf.pendingOff = false; PLAYER.animal.state.ridden = !PLAYER.animal.state.ridden; tackBtn.textContent = PLAYER.animal.state.ridden ? 'Delete rider' : '+ Add rider'; tackBtn.classList.toggle('on', PLAYER.animal.state.ridden); setTack(PLAYER.animal, PLAYER.animal.state.ridden); });
+bodyBtn.addEventListener('click', () => { PLAYER.animal.rider.body = PLAYER.animal.rider.body === 'anthro' ? 'equine' : 'anthro'; bodyBtn.textContent = PLAYER.animal.rider.body === 'anthro' ? 'Anthro' : 'Horse-like'; showRider(PLAYER.animal, PLAYER.animal.rider.body === 'anthro' ? 'Building anthro body…' : 'Building horse-like body…'); });
+tackBtn.addEventListener('click', () => { if (PLAYER.animal.rider.rf.mode !== 'seated') rfSnapSeat(PLAYER.animal); PLAYER.animal.rider.rf.pendingOff = false; PLAYER.animal.state.ridden = !PLAYER.animal.state.ridden; tackBtn.textContent = PLAYER.animal.state.ridden ? 'Delete rider' : '+ Add rider'; tackBtn.classList.toggle('on', PLAYER.animal.state.ridden); setTack(PLAYER.animal, PLAYER.animal.state.ridden); });
 document.getElementById('offBtn').addEventListener('click', () => { initAudio(); rfToggle(); rfUI(PLAYER.animal); });
 document.getElementById('jumpBtn').addEventListener('click', () => { initAudio(); rfJump(); });
 document.getElementById('ctrlBtn').addEventListener('click', () => rfSwitch());
@@ -8972,10 +8978,10 @@ document.getElementById('mountF').addEventListener('click', () => { rfToggle(); 
 (function () {   // on-screen joystick for the rider on foot
   const j = document.getElementById('joy'), k = document.getElementById('joyK'); let id = null;
   const set = e => { const r = j.getBoundingClientRect(), R = r.width / 2 - 12; let dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
-    const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } PLAYER.animal.rf.joy.x = dx / R; PLAYER.animal.rf.joy.y = -dy / R; k.style.transform = `translate(${dx}px, ${dy}px)`; };
+    const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } PLAYER.animal.rider.rf.joy.x = dx / R; PLAYER.animal.rider.rf.joy.y = -dy / R; k.style.transform = `translate(${dx}px, ${dy}px)`; };
   j.addEventListener('pointerdown', e => { id = e.pointerId; j.setPointerCapture(id); set(e); e.preventDefault(); e.stopPropagation(); });
   j.addEventListener('pointermove', e => { if (e.pointerId === id) set(e); });
-  const end = e => { if (e.pointerId !== id) return; id = null; PLAYER.animal.rf.joy.x = PLAYER.animal.rf.joy.y = 0; k.style.transform = ''; };
+  const end = e => { if (e.pointerId !== id) return; id = null; PLAYER.animal.rider.rf.joy.x = PLAYER.animal.rider.rf.joy.y = 0; k.style.transform = ''; };
   j.addEventListener('pointerup', end); j.addEventListener('pointercancel', end);
 })();
 bendBtn.addEventListener('click', () => { PLAYER.animal.state.bendOn = !PLAYER.animal.state.bendOn; bendBtn.classList.toggle('on', PLAYER.animal.state.bendOn); });
@@ -9068,8 +9074,8 @@ window.addEventListener('keydown', e => {
   else if (e.code === 'KeyC') toggleCart();
   else { keysDown.add(e.code); if (/^(KeyA|KeyD|ArrowLeft|ArrowRight)$/.test(e.code)) cancelTurn(PLAYER.animal); syncSteer(); }
 });
-window.addEventListener('keyup', e => { keysDown.delete(e.code); PLAYER.animal.rf.keys.delete(e.code); syncSteer(); });
-window.addEventListener('blur', () => { keysDown.clear(); PLAYER.animal.rf.keys.clear(); syncSteer(); });
+window.addEventListener('keyup', e => { keysDown.delete(e.code); PLAYER.animal.rider.rf.keys.delete(e.code); syncSteer(); });
+window.addEventListener('blur', () => { keysDown.clear(); PLAYER.animal.rider.rf.keys.clear(); syncSteer(); });
 
 const PICK = [['head', 0.12, -0.12, 0.2], ['neck2', 0, 0, 0.24], ['chest', 0.05, -0.12, 0.42], ['body', 0, -0.05, 0.4], ['hips', 0, -0.1, 0.42]];
 function overHorse(A) {
@@ -9185,7 +9191,7 @@ const REC = { puffs: true, fid: 0, secs: 10, rt: 0, simAcc: 0, capF: -1, list: n
 const REC_FPS = 30;   // frames kept per second of watching
 const recCap = () => Math.round(REC.secs * REC_FPS);
 function recUniforms(A) {   // [u objects], [Vector3 arrays] whose values move each frame
-  const U = A.hairU.slice(); if (A.rt.u && !U.includes(A.rt.u)) U.push(A.rt.u);
+  const U = A.hairU.slice(); if (A.rider.tail.u && !U.includes(A.rider.tail.u)) U.push(A.rider.tail.u);
   const Aloc = []; for (const u of U) { const a = u.uClump && u.uClump.value; if (Array.isArray(a) && !Aloc.includes(a)) Aloc.push(a); }
   return { U, A: Aloc, k: 1 + U.length * 4 + Aloc.reduce((n, a) => n + a.length * 3, 0) };
 }
@@ -9599,7 +9605,7 @@ setTimeout(() => {
     PLAYER.animal.group.updateMatrixWorld(true);
     for (const L of PLAYER.animal.legs) { homeWorld(PLAYER.animal, L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${PLAYER.animal.mesh.geometry.attributes.position.count} vertices, ${PLAYER.animal.mesh.geometry.index.count / 3} triangles, ${PLAYER.animal.boneList.length} bones`);
-    window.horse = { ANIMALS, PLAYER, TYPES, lookPtr: () => ({ x: pointer.x, y: pointer.y, t: pointerTime }), DUFP, riderArmsF: () => PLAYER.animal.riderArms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => PLAYER.animal.tack, IDLE: PLAYER.animal.idle, pmIdleStart, pmIdleOk, hIdleOk, PM: PLAYER.animal.pm, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE: PLAYER.animal.wave, BRAIN: PLAYER.animal.brain, LONG: PLAYER.animal.long, setLongCount, layoutLong, longOrder, RT: PLAYER.animal.rt, RF: PLAYER.animal.rf, rfToggle, rfJump, rfSwitch, riderCtx: () => PLAYER.animal.riderCtx, riderRoot: () => PLAYER.animal.riderRoot, HAIR, CLUMP: PLAYER.animal.clump, FEED: PLAYER.animal.feed, startFeed, CART: PLAYER.animal.cart, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh: PLAYER.animal.mesh, state: PLAYER.animal.state, setGait, rearUp, camera, controls, legs: PLAYER.animal.legs, B: PLAYER.animal.B, renderer, scene };
+    window.horse = { ANIMALS, PLAYER, TYPES, lookPtr: () => ({ x: pointer.x, y: pointer.y, t: pointerTime }), DUFP, riderArmsF: () => PLAYER.animal.rider.arms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => PLAYER.animal.tack, IDLE: PLAYER.animal.idle, pmIdleStart, pmIdleOk, hIdleOk, PM: PLAYER.animal.pm, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE: PLAYER.animal.wave, BRAIN: PLAYER.animal.brain, LONG: PLAYER.animal.long, setLongCount, layoutLong, longOrder, RT: PLAYER.animal.rider.tail, RF: PLAYER.animal.rider.rf, rfToggle, rfJump, rfSwitch, riderCtx: () => PLAYER.animal.rider.ctx, riderRoot: () => PLAYER.animal.rider.root, HAIR, CLUMP: PLAYER.animal.clump, FEED: PLAYER.animal.feed, startFeed, CART: PLAYER.animal.cart, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh: PLAYER.animal.mesh, state: PLAYER.animal.state, setGait, rearUp, camera, controls, legs: PLAYER.animal.legs, B: PLAYER.animal.B, renderer, scene };
     window.THREE_ = THREE;   // for the headless tests
     availReady = true; refreshAvail();
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));

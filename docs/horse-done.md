@@ -1577,6 +1577,17 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - **Soft waist defaults** (pushmi-pullyu.html 1.8.46-Pushmi, 2026-12-11, user): width 18 cm, Stiff back on, Hinge bend
   off (Soft waist itself stays on).
 
+## Characters step 1: Anthro, the rider, as a character - main 2.0.01 (2026-12-13, user asked "as v2.0.01")
+- `A.rider = { name: 'Anthro', type: TYPES.horse, form: 'anthro', horse: A }`, pushed onto ANIMALS (now the list of
+  characters; the horse stays ANIMALS[0]). User: the rider is Anthro, a smaller horse that wears clothes; Anthro is a
+  form any animal type can take.
+- His own state moved off the horse onto him (tests/rewrite-tools/sub.js, 595 refs): riderRoot -> rider.root,
+  riderArms -> arms, riderUp -> up, riderHead -> head, riderLegs -> legs, riderBody -> body (anthro / equine build),
+  riderCtx -> ctx, handMk, clothesOn, RF -> rider.rf (on-foot controller), RT -> rider.tail (his tail springs),
+  trotStyle. Stay on the horse until step 2 (items): tack, reins, bitMk, basketOn, riderAdded, feed.
+- Tests: golden 14/14 match, 157 s; showhidden1 all passed, 42 s; duffreplay1 16 ok, 108 s.
+- Next (step 1b): the rider's own functions take him instead of the horse; then step 2, items / tack sets.
+
 ## Main 2.0: multi-horse rewrite M1-M3 merged (2026-12-13, user approved, user picked 2.0)
 - horse-main.html = Rewrite.html (main was still 1.8.28, the fork's base, so a straight copy; title Horse, Version 2.0).
   Rewrite.html label now 2.0-Rewrite. Golden check on main 2.0: 14/14 match, 163 s.

@@ -76,6 +76,9 @@ User's idea: everything that acts is a character, everything that's carried or w
   section is a character too, joined in a chain (user). The cheat (user: "duplicating these characters"): sections are
   copies sharing one sculpt (cached per type), each with only its own skeleton / state / legs and a cheap follow-the-one-
   ahead brain, LOD as today. Merges the duplicate pushmi-pullyu / long horse code (one link system instead of two).
+- **Anthro (user, 2026-12-13):** the rider is called Anthro. Anthro is a form, not a type: a smaller version of the
+  animal that wears clothes. Today's rider = horse type, anthro form; other animals can take the Anthro form too
+  (a character = type + form). Replaces "rider = human".
 - **Items:** saddle, apples, basket, flashlight, stool ... One object kind, one rule for where an item is: on the ground,
   held (a character's hand), worn (a slot on a character: the horse's back, belly ...), or inside (a container - the
   duffle bag stash is a container of apple items). The rider gives the saddle (hand -> horse's back slot) and takes it
@@ -86,7 +89,7 @@ User's idea: everything that acts is a character, everything that's carried or w
   flat rein; Western = headstall (usually no noseband), curb bit, split reins; Treeless = bitless bridle (sidepull),
   one continuous rope rein. The bridle comes off with the saddle (user, 2026-12-13): no tack set = bare head, unlike today where he wears the bridle without a rider.
 - **Order:** each step first as a refactor that still matches golden, then the behaviour:
-  1. Characters list (ANIMALS -> characters) + rider as a character (riding link).
+  1. Characters list (ANIMALS -> characters) + rider as a character (riding link). DONE as main 2.0.01 (2026-12-13).
   2. Items + slots: tack set first, then apples / basket / Snack props.
   3. Two-headed horse's back half as a conjoined horse character.
   4. Long horse sections as chained characters (shared sculpt copies).
