@@ -9,5 +9,7 @@ Scope-aware rename helpers for the multi-horse rewrite (`Rewrite.html`). Setup: 
 - `node pass3.js <in.html> <out.html> [old:new,...]` - every top-level function that uses the animal (directly or
   through one it calls) gets `A` as its first parameter and every call passes it; functions used as values (window.horse,
   callbacks, registries) are skipped and listed - they are the entry points that pick the animal.
+- `node player.js <in.html> <out.html>` - adds `PLAYER = { animal: A }` (the controlled animal) and makes every entry
+  point / handler / callback read PLAYER.animal instead of the module's A.
 - Step tests on the rewrite: the old Setup line `upd: updateHorse` becomes `upd: dt => updateAnimal(A, dt)`.
 After each pass: `node golden-mh.js check ../../Rewrite.html` (all 14 must match) and `PAGE=../../Rewrite.html node showhidden1.js`.

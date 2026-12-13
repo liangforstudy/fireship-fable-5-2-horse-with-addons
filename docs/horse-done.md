@@ -1577,6 +1577,16 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - **Soft waist defaults** (pushmi-pullyu.html 1.8.46-Pushmi, 2026-12-11, user): width 18 cm, Stiff back on, Hinge bend
   off (Soft waist itself stays on).
 
+## M1 pass 4: the controlled horse (Rewrite.html 1.8.28-Rewrite, 2026-12-13, user: "yes")
+- `const PLAYER = { animal: A }`: the animal the joystick, keys, turn buttons and drawer act on and the camera follows
+  (window.horse.PLAYER). tests/rewrite-tools/player.js: the 45 entry-point functions (setGait, rearUp, spook, turnBy,
+  frame, the transition registry, Snack, idles, long horse / cart updates ...) start with `const A = PLAYER.animal;`,
+  147 references in handlers and callbacks read PLAYER.animal; the 48 load-time references (building him) keep
+  A = ANIMALS[0]. Today PLAYER.animal is ANIMALS[0], so nothing moves differently; M4's Horse 1 / Horse 2 switch
+  only has to change PLAYER.animal.
+- golden-mh.js: the frame patch no longer needs a line break after `function frame(now) {` (main checks the same).
+- Tests: golden 14/14 match (0 error), 166 s; main 1.8.28 gaits + idle still match (22 s); showhidden1 all passed, 44 s.
+
 ## M1 pass 3: functions take the animal (Rewrite.html 1.8.28-Rewrite, 2026-12-13)
 - tests/rewrite-tools/pass3.js: 197 functions now take `A` as their first parameter (solveLeg(A, L, ...),
   poseTrunk(A), updateLegStates(A, ...), brainUpdate(A, ...), the idle, pushmi and rider helpers ...) and every call
@@ -1585,7 +1595,7 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   the transition registry, the frame loop, setGait / rearUp / spook / turnBy, updateLong / updateCart, two generators).
   They work on the module's A = ANIMALS[0]; in M4 they pick the controlled animal (PLAYER.animal) instead.
 - Tests: golden 14/14 match (0 error), 159 s; showhidden1 all passed, 41 s.
-- M1 is done unless the user wants the entry points switched to a PLAYER.animal now. Next: M2 (TYPES.horse).
+- Then pass 4 (PLAYER.animal, user asked). Next: M2 (TYPES.horse).
 
 ## M1 pass 2: the rest of his own state (Rewrite.html 1.8.28-Rewrite, 2026-12-13)
 - Found with tests/rewrite-tools/uses.js (what updateHorse / updateLegStates / solveLeg / poseTrunk / poseSecondary /

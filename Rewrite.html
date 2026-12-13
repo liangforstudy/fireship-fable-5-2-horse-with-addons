@@ -524,7 +524,9 @@ import { Sky } from 'three/addons/objects/Sky.js';
 // Multi-horse rewrite (M1): everything that belongs to one animal lives on its object. Today there is one,
 // ANIMALS[0] = A, the horse the page opens with. Later steps pass the animal into the functions.
 const ANIMALS = [{}];
-const A = ANIMALS[0];
+const A = ANIMALS[0];   // the animal load-time code builds
+// The controlled animal: the joystick, keys, turn buttons and drawer act on it and the camera follows it.
+const PLAYER = { animal: A };
 
 
 /* ───────────────────────────── helpers ───────────────────────────── */
@@ -551,36 +553,36 @@ const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 let availTick = 0, riderAdded = false, availReady = false, availEls = null;
 const AVAIL = {
   rider: () => riderAdded,                                             // a rider is added (on the horse or off it)
-  seated: () => riderAdded && RF.mode === 'seated' && A.state.ridden,    // Jump off
+  seated: () => riderAdded && RF.mode === 'seated' && PLAYER.animal.state.ridden,    // Jump off
   riderOff: () => riderAdded && RF.mode !== 'seated',                  // Steer: Horse / Rider
   onfoot: () => riderAdded && RF.mode === 'foot' && RF.ctrl === 'rider', // on-screen joystick + Get on
   steerFloat: () => !(riderAdded && RF.mode === 'foot' && RF.ctrl === 'rider'),   // floating ◀ ▶ (1.8.7): not while the joystick drives the rider
   apples: () => basketOn || cartReachable(),
-  duffle: () => riderAdded && !PM.on && !LONG.n && !CART.on && !!DUF && (DUF.on || (RF.mode === 'seated' && A.state.ridden)),   // 🍎 Snack (duffle-bag.html): normal horse for now                           // Give apple
+  duffle: () => riderAdded && !PM.on && !LONG.n && !CART.on && !!DUF && (DUF.on || (RF.mode === 'seated' && PLAYER.animal.state.ridden)),   // 🍎 Snack (duffle-bag.html): normal horse for now                           // Give apple
   basket: () => basketOn,                                              // Apple handover (Dev): greyed with Basket off
   testCam: () => BENCH.on && (BENCH.phase !== 'off' || BENCH.view !== 'free'),   // Crossing: the player's view button
   crossScene: () => BENCH.on && BENCH.phase !== 'off',                    // Crossing: Walk over himself running
   fastGaits: () => !CART.on,                                           // Canter / Gallop (not in the shafts)
   rear: () => !CART.on || LONG.n > 0,                                  // Giddy up! (1.8.3: 6+ legs = the cart is hitched behind his sections, his front is free)
   springs: () => HAIR.on,                                              // Hair sliders
-  brain: () => A.brain.on,                                               // First step
+  brain: () => PLAYER.animal.brain.on,                                               // First step
   noPm: () => !PM.on,                                                 // 1.8.8-Pushmi: body sections / cart wait for P1b (long pushmi-pullyu, waist hitch)
-  pmOk: () => !CART.on && (PM.on || pmStill(A)) && lieTransOk(A),   // 1.8.40-Anim: lying - only from the plain lying pose   // 1.8.39-Pushmi (user, 2026-12-11): no turning two-headed while moving (Dev > Pushmi transitions still can)
+  pmOk: () => !CART.on && (PM.on || pmStill(PLAYER.animal)) && lieTransOk(PLAYER.animal),   // 1.8.40-Anim: lying - only from the plain lying pose   // 1.8.39-Pushmi (user, 2026-12-11): no turning two-headed while moving (Dev > Pushmi transitions still can)
   pmNoCart: () => !CART.on,
   pmWeldOn: () => WELD.on,
-  pmStillOk: () => PM.on || pmStill(A),
+  pmStillOk: () => PM.on || pmStill(PLAYER.animal),
   pmOn: () => PM.on,
-  pmIdle: () => (pmIdleOk() && !pmLying()) || [1, 2, 3, 5].includes(A.idle.id),   // standing pushmi idles
+  pmIdle: () => (pmIdleOk() && !pmLying()) || [1, 2, 3, 5].includes(PLAYER.animal.idle.id),   // standing pushmi idles
   pmLie: () => pmIdleOk() || pmLying(),                                           // Lie down / get up
-  pmBack: () => (pmIdleOk() && pmLyingDown()) || A.idle.id === 6 || A.idle.id === 7,   // on his back: only while lying
+  pmBack: () => (pmIdleOk() && pmLyingDown()) || PLAYER.animal.idle.id === 6 || PLAYER.animal.idle.id === 7,   // on his back: only while lying
   pmUp: () => !lieAny(),          // 1.8.40-Anim: not lying (Ring kicks, Camera rears: they can't play lying down)
-  pmLieOk: () => lieTransOk(A),    // 1.8.40-Anim: standing, or lying still (not getting down / up, not on his back)
-  hIdle: () => (hIdleOk() && !hLying()) || (A.idle.id >= 11 && A.idle.id <= 14),   // 1.8.39-Anim: one-head horse idles (standing ones)
+  pmLieOk: () => lieTransOk(PLAYER.animal),    // 1.8.40-Anim: standing, or lying still (not getting down / up, not on his back)
+  hIdle: () => (hIdleOk() && !hLying()) || (PLAYER.animal.idle.id >= 11 && PLAYER.animal.idle.id <= 14),   // 1.8.39-Anim: one-head horse idles (standing ones)
   hLie: () => hIdleOk() || hLying(),                                    // Lie down / get up
-  hRoll: () => (hIdleOk() && hLyingDown()) || A.idle.id === 16,           // Roll: only while lying                           // 1.8.39-Anim: Dev > Pushmi idles
+  hRoll: () => (hIdleOk() && hLyingDown()) || PLAYER.animal.idle.id === 16,           // Roll: only while lying                           // 1.8.39-Anim: Dev > Pushmi idles
   pmShortBody: () => PM.on && !LONG.n,                                // P6 Legs up first (short pushmi only)
   roomForRider: () => !(PM.on && PM.W > PM_KICK_W),                  // P6: squeezed too short for a saddle
-  pmDecide: () => PM.on && riderAdded && LONG.n === 0 && Math.abs(A.state.v) < 0.05,   // P5 joke: four legs, standing (six = on a side; moving = he's picked a front)
+  pmDecide: () => PM.on && riderAdded && LONG.n === 0 && Math.abs(PLAYER.animal.state.v) < 0.05,   // P5 joke: four legs, standing (six = on a side; moving = he's picked a front)
   pmBack: () => PM.on && PM.backing,                                  // Short steps (backing steps only)                                                  // Squeeze / stretch                               // Pushmi-pullyu (P1a: short only, no cart)
   longHorse: () => LONG.n > 0,                                        // Flank tuck, Body (need body sections)
   oneSkin: () => LONG.n > 0 && SKIN.on,                                // Relief (One skin only)
@@ -1510,7 +1512,7 @@ class Strands {                                       // hair as skinned ribbons
       if (j) { const a = base + (j - 1) * 2; this.idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     }
   }
-  mesh(mat, parent = A.group, skel = A.skel) {
+  mesh(mat, parent = PLAYER.animal.group, skel = PLAYER.animal.skel) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
@@ -2202,7 +2204,7 @@ function appleGeometry() {
   ag.computeVertexNormals(); return (_appleGeo = ag);
 }
 const cartReachable = () => CART.on && CART.built && CART.group.visible && LONG.n === 0;
-function startFeed() {
+function startFeed() { const A = PLAYER.animal;
   if (FEED.t >= 0 || !A.state.ridden || !riderArms || !tack || !tack.visible || A.state.v > 0.2 || A.state.rear >= 0 || A.state.turnTo !== null || PM.decide) return false;   // 1.8.27-Pushmi: not while Let the rider decide! flickers (user)
   if (basketOn) FEED.far = false; else if (cartReachable()) FEED.far = true; else return false;
   Object.assign(FEED, { t: 0, grabbed: false, eaten: false, chewT: 0 }); return true;
@@ -2936,7 +2938,7 @@ function rfStep(s, Aloc, lift, beta = 0.6) {
   if (s < beta) return [Aloc * (1 - 2 * s / beta), 0];
   const t = (s - beta) / (1 - beta); return [-Aloc + 2 * Aloc * rfEase(t), lift * Math.sin(Math.PI * t)];
 }
-const rfSpotWorld = out => A.group.localToWorld(out.copy(RF_SPOT));
+const rfSpotWorld = out => PLAYER.animal.group.localToWorld(out.copy(RF_SPOT));
 const rfHang = (S, swing, out) => out.set(S.sh.x + swing, S.sh.y - (S.a + S.b) * 0.92, S.sh.z + S.s * 0.03);
 // all fours: hand k on the ground under (and a little ahead of) its shoulder, stepping like a foreleg
 function rfQuadHand(S, k, Aloc, lift, runK, out) {
@@ -3077,7 +3079,7 @@ function rfToFoot(A) {
   RF.yaw = A.state.yaw - Math.PI / 2; RF.v = 0; RF.qw = RF.qStart; RF.mode = 'foot'; RF.ctrl = 'rider'; rfUI();
 }
 // (b) jump off at speed: he vaults clear on the near side, lands running (or on all fours) and the horse slows down riderless
-function rfJump() {
+function rfJump() { const A = PLAYER.animal;
   if (RF.mode !== 'seated' || !A.state.ridden || !riderUp) return;
   if (A.state.v < 0.5) { rfToggle(); return; }
   if (FEED.t >= 0) endFeed();
@@ -3111,7 +3113,7 @@ function rfJumpUpd(dt) {
     RF.v = Math.min(hv, rfQuad() ? 3.6 : 4.3); RF.land = 1; RF.qw = 0; RF.mode = 'foot'; rfUI();
   }
 }
-function rfToggle() {
+function rfToggle() { const A = PLAYER.animal;
   if (!riderUp || !tack || !tack.visible) return;
   if (RF.mode === 'seated') {
     if (!A.state.ridden) return;
@@ -3125,7 +3127,7 @@ function rfToggle() {
     RF.auto = true;
   }
 }
-function rfSwitch() {
+function rfSwitch() { const A = PLAYER.animal;
   if (RF.mode === 'seated') { rfSay(A.state.ridden ? 'He’s in the saddle: you steer the horse' : 'Add a rider first'); return; }
   RF.ctrl = RF.ctrl === 'rider' ? 'horse' : 'rider'; RF.keys.clear(); rfUI();
 }
@@ -3160,7 +3162,7 @@ DUF = { on: false, stage: 'off', ver: 'apple', seq: [], i: 0, t: 0, built: false
   bite: false, grabbed: false, pick: -1, lightOn: false, lift: 0, hold: null, holding: false, holdI: 18 };
 const DUF_GAP = 0.32, DUF_OPEN = 1.65;   // open: the flaps stand out over his sides like an open bag (further folds them into his body)
 const _dv = new V3(), _dv2 = new V3(), _dv3 = new V3(), _dq = new THREE.Quaternion(), _dm = new THREE.Matrix4();
-const dufBodyW = (x, y, z, out) => A.B.body.localToWorld(out.set(x - A.REST.body[0], y - A.REST.body[1], z - A.REST.body[2]));
+const dufBodyW = (x, y, z, out) => PLAYER.animal.B.body.localToWorld(out.set(x - PLAYER.animal.REST.body[0], y - PLAYER.animal.REST.body[1], z - PLAYER.animal.REST.body[2]));
 function dufSurfY(x, z) {      // the top of the body at (x, z), rest space (like topY, but a coarser first scan)
   let y = 2.0; while (y > 0.6 && field(x, y, z) > 0) y -= 0.01;
   let a = y, b = y + 0.01; for (let i = 0; i < 10; i++) { const m = (a + b) / 2; if (field(x, m, z) > 0) b = m; else a = m; } return a;
@@ -3430,7 +3432,7 @@ function dufSkinned(A, g, mat) {
   const m = new THREE.SkinnedMesh(g, mat); m.frustumCulled = false; m.visible = false;
   A.group.add(m); A.group.updateMatrixWorld(true); m.bind(A.skel, A.mesh.bindMatrix); return m;
 }
-function dufBuild() {
+function dufBuild() { const A = PLAYER.animal;
   if (DUF.built) return;
   const { NR, NC, X0, X1, W } = DUF;
   DUF.rows = [];
@@ -3626,7 +3628,7 @@ function dufPick() {   // equal chance; no apples left: the Apple scene can't co
   const vs = DUF.n > 0 ? ['apple', 'empty', 'golden'] : ['empty', 'golden'];
   return vs[Math.floor(Math.random() * vs.length)];
 }
-function dufStart(ver) {
+function dufStart(ver) { const A = PLAYER.animal;
   if (DUF.on || !riderUp || !riderArms || !tack || !tack.visible || PM.on || LONG.n || CART.on) return false;   // (riderArms: still being built just after he's added)
   if (!(RF.mode === 'seated' && A.state.ridden)) return false;
   dufBuild();
@@ -3689,7 +3691,7 @@ function dufTackHome(A) {
   if (tack.parent !== A.B.body) A.B.body.add(tack);
   tack.position.copy(DUF.tp); tack.quaternion.copy(DUF.tq); DUF.saddleOff = false;
 }
-function dufCancel() {        // rewind cleanly: zipped, saddle on, rider back in the saddle
+function dufCancel() { const A = PLAYER.animal;        // rewind cleanly: zipped, saddle on, rider back in the saddle
   const D = DUF; if (!D.on) return;
   REC.dufEnd = true;   // the recorder keeps the frame it was called off in
   D.on = false; D.stage = 'off'; D.stageIdx = -1; D.zp = 9; D.zc = -9; D.openE = 0; D.meetW = 0; D.chew = 0; D.shake = 0; D.light = 0;
@@ -3760,7 +3762,7 @@ function dufTackPose(A, e) {
   tack.quaternion.copy(q); tack.position.copy(s).sub(seat.clone().applyQuaternion(q));
   D.saddleOff = e > 0.001;
 }
-const dufTackW = (x, y, z, out) => tack.localToWorld(out.set(x - A.REST.body[0], y - A.REST.body[1], z - A.REST.body[2]));
+const dufTackW = (x, y, z, out) => tack.localToWorld(out.set(x - PLAYER.animal.REST.body[0], y - PLAYER.animal.REST.body[1], z - PLAYER.animal.REST.body[2]));
 
 // the rider's pose for a phase at time t: fills P (crouch, lean, head, hands)
 const DUFP = { crouch: 0, lean: 0, hz: 0, hy: 0, hx: 0, hand: [{ W: new V3(), w: 0, loc: null }, { W: new V3(), w: 0, loc: null }] };
@@ -4156,7 +4158,7 @@ function pmBuild(A) {
   PM.built = true;
   recPmDefaults();   // 1.8.16-Recorder: what frames recorded before this get for its shader values
 }
-function pmSet(on) {
+function pmSet(on) { const A = PLAYER.animal;
   if (on && CART.on) return;
   if (on && !PM.built) pmBuild(A);
   PM.on = on; if (!PM.built) return;
@@ -4259,9 +4261,9 @@ const PMX_OFF = { neck: [0.05, 0.45], show: [0.05, 0.35], slide: [0.35, 1.25], l
 const PMX_WIPE = 1.1, PMX_POOF = 1.25, PMX_POOF_SWAP = 0.42, PMX_NECK_UP = 1.3;   // NECK_UP: how long the back head takes to lift its neck after the ring (user: was too sudden)
 Object.assign(AVAIL, {
   pmxOk: () => !CART.on && !PMX.style && !PMX.preparing,
-  pmxWipe: () => !CART.on && !PMX.style && !PMX.preparing && !LONG.n && !longBusy && A.state.rear < 0 && !A.state.pendingRear && !lieAny(),
-  pmxSpread: () => !CART.on && !PMX.style && !PMX.preparing && !LONG.n && !longBusy && lieTransOk(A),
-  pmxPinch: () => !CART.on && !PMX.style && !PMX.preparing && !LONG.n && !longBusy && lieTransOk(A),   // Pinch: short pushmi-pullyu only for now   // Spread: short pushmi-pullyu only for now   // Ring: short pushmi-pullyu only for now
+  pmxWipe: () => !CART.on && !PMX.style && !PMX.preparing && !LONG.n && !longBusy && PLAYER.animal.state.rear < 0 && !PLAYER.animal.state.pendingRear && !lieAny(),
+  pmxSpread: () => !CART.on && !PMX.style && !PMX.preparing && !LONG.n && !longBusy && lieTransOk(PLAYER.animal),
+  pmxPinch: () => !CART.on && !PMX.style && !PMX.preparing && !LONG.n && !longBusy && lieTransOk(PLAYER.animal),   // Pinch: short pushmi-pullyu only for now   // Spread: short pushmi-pullyu only for now   // Ring: short pushmi-pullyu only for now
 });
 const _pmxV = new V3(), _pmxW = new V3(), _pmxZ = new V3(0, 0, 1);
 const pmxBehind = v => PMX.nT.dot(_pmxW.subVectors(PMX.p0, v));   // metres behind the waist, along his back half (hinged up by k)
@@ -4545,7 +4547,7 @@ async function pmPrepare(A) {
   toast.set(0.9); await nextFrame();
   PM.ready = true; toast.hide();
 }
-function pmxStart(style) {
+function pmxStart(style) { const A = PLAYER.animal;
   if (PMX.style || CART.on || PMX.preparing) return;
   const T = PMX_T[style]; if (!T || !T.avail()) return;
   if (lieAny()) {   // 1.8.40-Anim: lying - only Pop / Squeeze and Magic, only from the plain lying pose; he stays down (IDLE.xLie)
@@ -4572,14 +4574,14 @@ function pmxEnd(A) {
 // 1.8.38-Pushmi (user, 2026-12-11): Ring's two looks work both ways. Out = grows at his waist, slides out while he
 // kicks (was on only); In = pops in at the far end, slides in while he rears (was off only). Which half the cut keeps on
 // which side of the ring is what flips (PMX.ringSwap: the back head beyond the ring instead of between it and the waist).
-function pmxRingStart(on) {
+function pmxRingStart(on) { const A = PLAYER.animal;
   const look = PMX.ringNext || (on ? 'out' : 'in'); PMX.ringNext = null;
   PMX.ringOut = look === 'out'; PMX.ringSwap = PMX.ringOut !== on;
   if (on) pmSet(true); else whinny();   // off: the back head rears up
   PMX.measure = true; PMX.off = PMX.ringOut ? 0 : 1e3; PMX.k = 0; PMX.thumped = false; PMX.wasUp = false; PMX.legT = -1; PMX.ringOn = true; pmxRingLook(PMX.ringSkin);
   PMX.loin0 = { p: A.B.loin.position.clone(), rx: A.B.loin.rotation.x }; pmxRing();   // measured on its first frame, once the back head is placed
 }
-function pmxRingEnd() {
+function pmxRingEnd() { const A = PLAYER.animal;
   pmxPortal(null);
   PMX.ringOn = false; PMX.k = 0; PM.rA = 0;
   if (PMX.loin0) { A.B.loin.position.copy(PMX.loin0.p); A.B.loin.rotation.x = PMX.loin0.rx; PMX.loin0 = null; }
@@ -4589,7 +4591,7 @@ function pmxRingEnd() {
   for (const m of PM.tailMeshes) m.visible = !PM.on; for (const k of PM.hide) k.visible = !PM.on;
   if (PM.on) pmPlanes(A, false); else pmxPlanes(A);
 }
-function pmxRearStart(on) {
+function pmxRearStart(on) { const A = PLAYER.animal;
   if (AVAIL.rear()) { rearUp(); pmxCamSide(A); return; }
   pmSet(on); toast.show('Giddy up! isn\'t available here - swapped straight away'); setTimeout(() => toast.hide(), 1400); return false;
 }
@@ -4613,7 +4615,7 @@ function pmxPlanes(A) {
   PM.uA.uPmClip2.value.set(-n.x * sw, -n.y * sw, -n.z * sw, d * sw); PM.uA.uPmAnd.value = 0;
   PM.uB.uPmClip2.value.set(n.x * sw, n.y * sw, n.z * sw, -d * sw); PM.uB.uPmAnd.value = 1;
 }
-function pmxUpdate(dt) {
+function pmxUpdate(dt) { const A = PLAYER.animal;
   if (A.idle.xPend) {   // 1.8.40-Anim: Magic from lying waits for his lean to fade out (cancelled if he gets up meanwhile)
     if (!lieFlat(A)) { A.idle.xPend = null; A.idle.xLie = false; PMX.preparing = false; refreshAvail(); }
     else if (A.idle.lean <= 0) { const s = A.idle.xPend; A.idle.xPend = null; PMX.preparing = false; pmxStart(s); }
@@ -4628,7 +4630,7 @@ function pmxUpdate(dt) {
   const T = PMX_T[PMX.style]; if (T && T.update) T.update(dt);
   if (PMX.repose) { PMX.repose = false; updateAnimal(A, 1e-4); }   // 1.8.41-Anim: swapped while lying / sitting - his trunk and the back half posed as the pushmi-pullyu now (it was posed as the horse this frame)
 }
-function pmxRingUpdate(dt) {
+function pmxRingUpdate(dt) { const A = PLAYER.animal;
     if (!PM.on) { PMX.dir = -1; pmxEnd(A); return; }   // turned off some other way mid-way
     const t = PMX.t, on = PMX.dir > 0, out = PMX.ringOut, T = out ? PMX_ON : PMX_OFF, st = a => sstep(a[0], a[1], t);   // out: the look (1.8.38), on: the direction
     PM.rA = 0; pmPlanes(A, false); PMX.p0.copy(PM.pW); PMX.hinge.copy(PM.pW);   // the waist, level, before anything moves this frame
@@ -4672,11 +4674,11 @@ function pmxRingUpdate(dt) {
 
     if ((out ? t >= Math.max(T.land[1], landAt + drop) + 0.05 : t >= T.end) && (!on || PMX.up >= 1)) pmxEnd(A);   // Out: also waits for the landing   // 1 -> 2: waits for the neck to finish lifting
 }
-function pmxPoofUpdate(dt) {
+function pmxPoofUpdate(dt) { const A = PLAYER.animal;
     if (!PMX.swapped && PMX.t >= PMX_POOF_SWAP) { PMX.swapped = true; pmSet(PMX.dir > 0); }
     if (PMX.t >= PMX_POOF) pmxEnd(A);
 }
-function pmxRearUpdate(dt) {   // swap as his front comes back down, just before the hooves land, with the camera in close on his front
+function pmxRearUpdate(dt) { const A = PLAYER.animal;   // swap as his front comes back down, just before the hooves land, with the camera in close on his front
     const C = PMX.cam;
     if (A.state.rearR > 0.5) PMX.rearSeen = true;
     if (!PMX.swapped && ((PMX.rearSeen && A.state.rearR < 0.12 && C.w > 0.98) || PMX.t > 6)) { PMX.swapped = true; C.swapT = PMX.t; pmSet(PMX.dir > 0); }
@@ -4764,7 +4766,7 @@ function pmxSpTick(A, dt) {   // the puffs: drift, grow, fade (they keep going a
   S.live = live;
   G.attributes.position.needsUpdate = true; G.attributes.color.needsUpdate = true; G.attributes.aSize.needsUpdate = true;
 }
-function pmxSpUpdate(dt) {
+function pmxSpUpdate(dt) { const A = PLAYER.animal;
   if (!PM.on) { PMX.dir = -1; pmxEnd(A); return; }   // turned off some other way mid-way
   const on = PMX.dir > 0, t = PMX.t;
   pmPlanes(A, false); PMX.p0.copy(PM.pW); PMX.nL.set(1, 0, 0).transformDirection(A.group.matrixWorld); PMX.nL.y = 0; PMX.nL.normalize();
@@ -4799,7 +4801,7 @@ function pmxSpPlanes(A) {   // body: an upright cut PMX.off behind the waist; le
   for (const U of [Aloc, Bu]) { U.uPmLegCut.value.set(0, 1, 0, -Y); U.uPmLegZone.value.set(-n.x, -n.y, -n.z, n.dot(PMX.p0)); }
   Aloc.uPmLegMode.value = legs ? (on ? 1 : 2) : 0; Bu.uPmLegMode.value = legs ? (on ? 2 : 1) : 0;   // old keeps below the cut, new above
 }
-function pmxSpEnd() {
+function pmxSpEnd() { const A = PLAYER.animal;
   PMX.spOn = false; PM.uA.uPmLegMode.value = PM.uB.uPmLegMode.value = 0; PM.uA.uPmAll.value = PM.uB.uPmAll.value = 0;
   if (PMX.dir < 0 && PM.on) pmSet(false);
   for (const E of [...(PMX.extras || []), ...(PMX.hooves || [])]) if (E.v0 !== undefined) { E.o.visible = E.v0; E.v0 = undefined; }
@@ -4852,7 +4854,7 @@ function pmxPopFoldsOff() { if (PM.uA) PM.uA.uPmFoldP.value.w = -1e6; if (PM.uB)
 function pmxPinchWaist(A, W, dt) {   // the waist set here, with the living-squeeze skin shading (PM.fx) from how fast it moves
   PM.Wprev = PM.W; PM.W = PM.K = W; if (dt > 0) pmSpring(A, dt);
 }
-function pmxPinchUpdate(dt) {
+function pmxPinchUpdate(dt) { const A = PLAYER.animal;
   const P = PMX.pi, t = PMX.t, Wt = pmxPinchW(PMX_PI.slide);
   const pulse = u => u + 0.04 * Math.sin(t * 8.5 * Math.PI * 2 / 3) * Math.sin(Math.PI * u);   // eases in and out, small uneven pulses
   const shud = (t > PMX_PI.sq - 0.05 && t < PMX_PI.sq + PMX_PI.shud) ? 0.014 * Math.sin(t * Math.PI * 2 * 17) * Math.sin(Math.PI * clamp((t - PMX_PI.sq + 0.05) / (PMX_PI.shud + 0.05), 0, 1)) : 0;
@@ -4884,7 +4886,7 @@ function pmxPinchUpdate(dt) {
     if (u >= PMX_PI.out) pmxEnd(A);
   }
 }
-function pmxPinchEnd() {
+function pmxPinchEnd() { const A = PLAYER.animal;
   const P = PMX.pi; if (!P) return;
   A.B.loin.position.copy(P.l0); A.B.loin.updateMatrixWorld(true); A.B.tail0.scale.setScalar(1);
   if (P.on) { NK.b = P.nb0; if (PM.on) PM.W = PM.K = P.W0; }
@@ -4947,7 +4949,7 @@ function sqAnim() {   // the pinch played on the band: [thin now, where offset];
   const w = Math.exp(-4.2 * u) * Math.cos(Math.PI * 2 * 1.9 * u), sp = w >= 0 ? w : w * SQB.wob * 1.6;
   return [SQB.thin * sp * (1 - sstep(O - 0.2, O, u)), SQB.trav * Math.max(0, w)];
 }
-function sqUpdate() {
+function sqUpdate() { const A = PLAYER.animal;
   const an = sqAnim(), thin = an ? an[0] : SQB.rest ? 0 : SQB.thin,   // after Play it rests at normal until a slider moves
     where = clamp(SQB.where + (an ? an[1] : 0), 0, 1);
   const on = (an ? SQB.thin > 0 : thin > 0) && !LONG.n;
@@ -5081,12 +5083,12 @@ const PMX_T = {
             show: d => { if (!PMX.ring) return; pmxRingLook(d && RING_SKINS[d.s] ? d.s : PMX.ringSkin); pmxRingFade(d ? d.a : 0); } },
   rear:   { name: 'Camera',        btn: 'pmxRear',   avail: () => AVAIL.pmxOk() && !lieAny(),     start: pmxRearStart, update: pmxRearUpdate },
   spread: { name: 'Magic',         btn: 'pmxSpread', avail: () => AVAIL.pmxSpread(), start: pmxSpStart,   update: pmxSpUpdate,   end: pmxSpEnd,   fallback: 'poof',
-            rec: ex => !PMX.sp ? undefined : ex || REC.puffs ? recPts(A, PMX.sp.P, ex) : PMX.sp.live || PMX.spOn ? { s: PMX.sp.seed } : undefined,
-            show: d => { if (!PMX.sp) return; if (d && d.s !== undefined && !d.i) spRegen(A, d.s); else showPts(PMX.sp.P, d); } },   // 1.8.16-Recorder (replay Phase 3): the puffs
-  pinch:  { name: 'Pinch',         btn: 'pmxPinch',  avail: () => AVAIL.pmxPinch(),  start: on => pmxPinchStart(A, on), update: pmxPinchUpdate, end: pmxPinchEnd, fallback: 'poof' },
+            rec: ex => !PMX.sp ? undefined : ex || REC.puffs ? recPts(PLAYER.animal, PMX.sp.P, ex) : PMX.sp.live || PMX.spOn ? { s: PMX.sp.seed } : undefined,
+            show: d => { if (!PMX.sp) return; if (d && d.s !== undefined && !d.i) spRegen(PLAYER.animal, d.s); else showPts(PMX.sp.P, d); } },   // 1.8.16-Recorder (replay Phase 3): the puffs
+  pinch:  { name: 'Pinch',         btn: 'pmxPinch',  avail: () => AVAIL.pmxPinch(),  start: on => pmxPinchStart(PLAYER.animal, on), update: pmxPinchUpdate, end: pmxPinchEnd, fallback: 'poof' },
   poof:   { name: 'Poof',          btn: null,        avail: () => AVAIL.pmxOk(),     start: () => pmxPoof(), update: pmxPoofUpdate,
-            rec: ex => !PMX.poof ? undefined : ex || REC.puffs ? recPts(A, PMX.poof.P, ex) : PMX.poof.t >= 0 ? { s: PMX.poof.seed, t: PMX.poof.t } : undefined,
-            show: d => { if (!PMX.poof) return; if (d && d.s !== undefined && !d.i) poofRegen(A, d); else showPts(PMX.poof.P, d); } },   // fallback only (Spread replaced its button)
+            rec: ex => !PMX.poof ? undefined : ex || REC.puffs ? recPts(PLAYER.animal, PMX.poof.P, ex) : PMX.poof.t >= 0 ? { s: PMX.poof.seed, t: PMX.poof.t } : undefined,
+            show: d => { if (!PMX.poof) return; if (d && d.s !== undefined && !d.i) poofRegen(PLAYER.animal, d); else showPts(PMX.poof.P, d); } },   // fallback only (Spread replaced its button)
 };
 // The Pushmi-pullyu button uses a transition too (user, 2026-12-10): Ring by default; pressing a transition's Dev button
 // makes it the button's transition (marked on). Where it can't run it uses its fallback (Poof), then an instant swap.
@@ -5094,7 +5096,7 @@ PMX.def = 'wipe'; PMX.defLook = 'out';
 function pmxSetDef(s, look) { PMX.def = s; if (look) PMX.defLook = look;
   for (const k in PMX_T) if (PMX_T[k].btn) document.getElementById(PMX_T[k].btn).classList.toggle('on', PMX.pick === 'last' && k === s && (k !== 'wipe' || PMX.defLook === 'out'));
   document.getElementById('pmxWipeIn').classList.toggle('on', PMX.pick === 'last' && s === 'wipe' && PMX.defLook === 'in'); }
-function pmxToggle() {   // the Pushmi-pullyu button
+function pmxToggle() { const A = PLAYER.animal;   // the Pushmi-pullyu button
   if (PMX.style || PMX.preparing) return;
   let d = PMX.pick === 'odds' ? pmxOddsPick(!PM.on, lieAny()) : PMX.def;   // 1.8.22-Pushmi: random by the odds graphs (Dev)
   if (lieAny()) { if (!lieFlat(A)) return; if (d !== 'pinch' && d !== 'spread') d = 'pinch'; }   // 1.8.40-Anim: lying - Last pressed Ring / Camera -> Pop / Squeeze
@@ -5464,7 +5466,7 @@ function pmPortalPatch(sh, u, wp, sun) {   // sun: the shadow pass (toward the s
   const o2 = 'o2 = dot(uPmClip2.xyz, ' + wp + ') + uPmClip2.w < 0.0;';
   sh.fragmentShader = sh.fragmentShader.replace(o2, o2 + ' if (pmThru(' + wp + ')) o2 = !o2;');
 }
-const pmDepth = u => { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); pmClipPatch(A, d, u); return d; };
+const pmDepth = u => { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); pmClipPatch(PLAYER.animal, d, u); return d; };
 function pmRevMat() {
   if (PM.revMat) return PM.revMat;
   const m = makeCoatMaterial(), ob = m.onBeforeCompile, k0 = m.customProgramCacheKey;
@@ -5714,7 +5716,7 @@ const ROLL_H = 0.4, onBack = id => id === 6 || id === 7;
 // High five (7): seconds after he is on his back - peek, the hooves come up and meet (slap), hold, back down; then he rolls back
 const HF_LEAN = 23 * D2R;   // how far the straight leg leans toward the waist (tuned so the hooves meet)
 const HF = { reach: [2.0, 3.0], slap: 3.0, back: [3.6, 4.6], end: 5.6 };
-const hfT = () => Math.max(0, A.idle.t - (A.idle.t7 || 0));
+const hfT = () => Math.max(0, PLAYER.animal.idle.t - (PLAYER.animal.idle.t7 || 0));
 // One-head horse idles (user, 2026-12-11: "the one head horse also will get those animations"), ids 11-16:
 // 11 Groom (nibbles his own flank), 12 Rest a hoof (hind hoof on its toe, a snort and a head shake), 13 Stretch and look
 // back (bow stretch, then looks round at his tail), 14 Sit (like a dog, on his hind legs), 15 Lie down (belly, hind legs
@@ -5743,11 +5745,11 @@ function kneelFold(L, f) {   // blend a front leg's angles toward the kneel with
 }
 const KNEE_DROP = 0.92 - KNEE.fore - KNEE.r + 0.02;   // his front must be at least this far down before a knee is fully folded (elbow 0.92 m up standing)
 const _idT = new V3(), _idP = new V3(), _idM = new V3(), _idA = new V3(), _idB = new V3(), _idQ = new THREE.Quaternion(), _idPq = new THREE.Quaternion();
-function pmIdleOk() {   // pose set A can play: short two-headed, standing still, no saddle, nothing else going on
+function pmIdleOk() { const A = PLAYER.animal;   // pose set A can play: short two-headed, standing still, no saddle, nothing else going on
   return PM.on && PM.built && !LONG.n && !longBusy && !riderAdded && !A.state.ridden && !(typeof tack !== 'undefined' && tack && tack.visible)
     && (A.idle.xLie || (!PMX.style && PM.Q < 1e-4)) && !PM.decide && A.state.rearR <= 0 && pmStill(A) && A.state.idle;   // 1.8.40-Anim: a transition while lying keeps the pose
 }
-function hIdleOk() {   // one-head horse: standing still, no rider (saddle), no cart, no body sections, nothing else going on
+function hIdleOk() { const A = PLAYER.animal;   // one-head horse: standing still, no rider (saddle), no cart, no body sections, nothing else going on
   return !PM.on && !LONG.n && !longBusy && !CART.on && !riderAdded && !A.state.ridden && (!PMX.style || A.idle.xLie) && A.state.rearR <= 0 && pmStill(A) && A.state.idle;
 }
 // Pushmi-pullyu transitions while lying (1.8.40-Anim, user 2026-12-12): Pop / Squeeze and Magic play lying down - he stays
@@ -5755,12 +5757,12 @@ function hIdleOk() {   // one-head horse: standing still, no rider (saddle), no 
 // Sit too (1.8.41-Anim, user 2026-12-12: "same thing for sit"): horse Sit 14 <-> pushmi Sit 5 with the back half sitting
 // (his hindquarters are the back half's end). A pushmi sitting on his own front end (user, 2026-12-12): the ends flip
 // silently first (pmFlip - same picture, the sitting end becomes the back half), then the transition runs as normal.
-const sitAny = () => (A.idle.id === 14 || A.idle.id === 5) && A.idle.w > 0;
+const sitAny = () => (PLAYER.animal.idle.id === 14 || PLAYER.animal.idle.id === 5) && PLAYER.animal.idle.w > 0;
 function lieAny() { return hLying() || pmLying() || sitAny(); }
 function lieFlat(A) { return (A.idle.id === 15 || A.idle.id === 4 || A.idle.id === 14 || A.idle.id === 5) && A.idle.w >= 1 && !A.idle.out; }
 function lieTransOk(A) { return !lieAny() || lieFlat(A); }
 const idleOkNow = id => (id >= 11 ? hIdleOk() : id > 0 ? pmIdleOk() : PM.on ? pmIdleOk() : hIdleOk());
-function pmIdleStart(id) {
+function pmIdleStart(id) { const A = PLAYER.animal;
   if (PMX.style || PMX.preparing) return false;   // 1.8.40-Anim: not while a transition runs (or waits)
   if (id === 16) {   // Roll: only from lying; picks up from the lying pose and comes back to it
     if (!(A.idle.id === 15 && A.idle.w >= 1 && !A.idle.out) || !hIdleOk()) return false;
@@ -5813,7 +5815,7 @@ function pmIdleTick(A, dt) {
   else A.idle.hold = null;
 }
 // how far into the idle (0..1 smooth envelope, plus its own clock)
-const idW = () => { const w = A.idle.w; return w * w * (3 - 2 * w); };
+const idW = () => { const w = PLAYER.animal.idle.w; return w * w * (3 - 2 * w); };
 function idMouths(A) {   // a mouth marker on each head (the same spot FEED.mouth uses)
   if (!A.idle.mB) {
     const mp = HP(0.66, 0.085);   // FEED.mouth's spot (that one is only made with the rider)
@@ -6062,12 +6064,12 @@ const ldS = (a, b, t) => sstep(a, b, t), ldArc = (a, b, t) => Math.sin(Math.PI *
 // Lying is a pose of its own (user, 2026-12-12: "2 poses so far, standing and laying down"): Lie down (15) stays down until
 // he's asked to move - a gait / turn / rider makes him get up first (he's held in place meanwhile) and then go. Roll (16)
 // only starts from lying and ends lying again; Random idles roll him now and then while he lies.
-const hLying = () => !PM.on && (A.idle.id === 15 || A.idle.id === 16);
+const hLying = () => !PM.on && (PLAYER.animal.idle.id === 15 || PLAYER.animal.idle.id === 16);
 // the pushmi-pullyu the same (user, 2026-12-12): Lie down (4) is a pose; Apple basket / High five (6, 7) only from lying,
 // back to lying after (rolling back onto his belly instead of getting up), unless he's asked to move
-const pmLying = () => PM.on && (A.idle.id === 4 || A.idle.id === 6 || A.idle.id === 7);
-const pmLyingDown = () => (A.idle.id === 4 && A.idle.w >= 1 && !A.idle.out) || ((A.idle.id === 6 || A.idle.id === 7) && !A.idle.out);
-const hLyingDown = () => (A.idle.id === 15 && A.idle.w >= 1 && !A.idle.out) || (A.idle.id === 16 && !A.idle.out);
+const pmLying = () => PM.on && (PLAYER.animal.idle.id === 4 || PLAYER.animal.idle.id === 6 || PLAYER.animal.idle.id === 7);
+const pmLyingDown = () => (PLAYER.animal.idle.id === 4 && PLAYER.animal.idle.w >= 1 && !PLAYER.animal.idle.out) || ((PLAYER.animal.idle.id === 6 || PLAYER.animal.idle.id === 7) && !PLAYER.animal.idle.out);
+const hLyingDown = () => (PLAYER.animal.idle.id === 15 && PLAYER.animal.idle.w >= 1 && !PLAYER.animal.idle.out) || (PLAYER.animal.idle.id === 16 && !PLAYER.animal.idle.out);
 const RL = { down: 3.6, rock: [3.7, 4.25, 4.75], over: 5.5, wrig: 8.6, flop: 9.6, up: 9.9, end: 13.4 };
 function ldPose(A) { const P = ldPose0(A); if (P && A.idle.lean < 1) P.roll *= A.idle.lean; return P; }   // 1.8.40-Anim: lean fades for a lying transition
 function ldPose0(A) {   // where Lie down is: { dF, dH (front / hind drop m), roll, fF: [first, second front knee], fH, gF, gH (gather steps), neck... }
@@ -6506,7 +6508,7 @@ function shiftPrim(P, dx) {
 // 1.7.10-Skin: built in steps like skinSteps (each yield = a moment the page can draw the loading toast); it used to be
 // one ~1.2 s step (headless) that froze the phone. buildLongShapes runs every step at once (setLongCount called directly).
 function buildLongShapes(withSkin = true) { for (const _ of longSteps()); if (withSkin) buildSkinShapes(...LONG.skinArgs); }
-function* longSteps() {
+function* longSteps() { const A = PLAYER.animal;
   const t0 = performance.now(); let busy = 0, t1 = t0; LONG.steps = [];
   const lap = name => { const t = performance.now(); busy += t - t1; LONG.steps.push(name + ' ' + Math.round(t - t1)); };
   const pickF = [], pickB = [];
@@ -6672,7 +6674,7 @@ function makeSection(A) {
     get bones() { return this[this.type].bones; }, get meshes() { return this[this.type].meshes; },
     get lod() { return this[this.type].lod; }, set lod(v) { this.F.lod = this.B.lod = v; } };
 }
-function layoutLong() {
+function layoutLong() { const A = PLAYER.animal;
   LONG.sections.forEach((S, i) => {
     S.type = sectionType(i, LONG.n);
     S.F.rev = S.B.rev = PM.on && i >= Math.ceil(LONG.n / 2);   // 1.8.8-Pushmi: back half - legs face the back head (replayHind)
@@ -6702,7 +6704,7 @@ function layoutLong() {
   SKIN.dirty = true;
   const el = document.getElementById('longOrder'); if (el) el.textContent = LONG.n ? longOrder(LONG.n).split('').join(' ') : 'F B';
 }
-function setLongCount(n) {
+function setLongCount(n) { const A = PLAYER.animal;
   n = clamp(Math.round(n), 0, 200);
   if (n > 0 && !LONG.built) { const t0 = performance.now(); buildLongShapes(); console.log(`long sections built in ${Math.round(performance.now() - t0)} ms - tris per section F ${LONG.lods.F.map(l => l.tris).join(' / ')}, B ${LONG.lods.B.map(l => l.tris).join(' / ')}`); }
   while (LONG.sections.length < n) LONG.sections.push(makeSection(A));
@@ -6929,7 +6931,7 @@ function ensureHolds(A) {
   SKIN.holdF = hold('loin'); SKIN.holdB = hold('hips');
 }
 // built in steps (each yield = a moment the page can draw the loading toast); buildSkinShapes runs them all at once
-function* skinSteps(define, pickF, pickB, box) {
+function* skinSteps(define, pickF, pickB, box) { const A = PLAYER.animal;
   const t0 = performance.now(); let busy = 0;   // time spent building, not waiting between steps
   const kinds = [['F', pickF, true, false], ['B', pickB, false, false], ['Bt', pickB, false, true]];
   for (let i = 0; i < kinds.length; i++) {
@@ -7045,7 +7047,7 @@ function ringAt(Aloc, s, k0, out, tmp) {
 // A section's legs made for its place in the line: near the trunk they ride on the real tube there (his own slimmer
 // body near the front cut, the ease between two sections...), not on the section's own barrel, then sink under it.
 // Same triangles as the generic legs; only positions, shading and colour near the trunk change.
-const legPivot = t => t === 'F' ? A.REST.scapL[0] : A.REST.femL[0] + HIND_DX;   // x of a section leg's top joint (1.8.8-Pushmi mirror)
+const legPivot = t => t === 'F' ? PLAYER.animal.REST.scapL[0] : PLAYER.animal.REST.femL[0] + HIND_DX;   // x of a section leg's top joint (1.8.8-Pushmi mirror)
 function legVariant(kind, Aloc, k, lod) {
   // 1.8.8-Pushmi: a mirrored (back-half) leg rides the tube where it ends up: x mirrored about its top joint
   const rev = !!Aloc[k].rev, pv = legPivot(kind[0]), mx = x => rev ? 2 * pv - x : x;
@@ -7224,7 +7226,7 @@ function applyLongMaterials() {
 // .pT = push aside (the stretch here is shoved sideways, eased in from pT). They live on the ground, so whichever part
 // of him passes that spot does the same, and they go when his tail end has passed. pathAt leaves them in PT.
 const PT = { l: 0, st: 0 };
-const ptStoop = q => q.st ? q.st * sstep(0, 0.6, A.state.time - q.stT) : 0;
+const ptStoop = q => q.st ? q.st * sstep(0, 0.6, PLAYER.animal.state.time - q.stT) : 0;
 // Crossing fork (user, 2026-12-07): a stretch that went over his body comes down once nothing of him is left under it.
 // Each crossing is a "hop" shared by the path points it lifted (.hop): w = 1 up .. 0 down, eased over HOP_DOWN s (back up: HOP_UP). It goes
 // back up if his body comes back under it (backing up, sections added). A hop over another hop (a ring crossing the same
@@ -7273,7 +7275,7 @@ function pathAt(A, s, out) {
 // into 1 m grid cells. Each sample keeps its horse id (`h`, always 0 until the multi-horse rewrite) for a 2nd horse.
 const CORNER = { mode: 'auto', slow: true, H: null, grid: new Map(), pts: [], GAP: 1.3, SKIP: 1.2, STEP: 0.25, CELL: 1, frame: -1, dbg: null };
 const cellKey = (ix, iz) => (ix + 50000) * 100000 + (iz + 50000);
-function selfGrid() {
+function selfGrid() { const A = PLAYER.animal;
   const P = LONG.path, G = CORNER.grid, pts = CORNER.pts; G.clear(); pts.length = 0;
   if (!LONG.n || P.length < 2) return;
   const end = LONG.sAt[LONG.n] + 1.0, st = CORNER.STEP;   // + his own hindquarters to the rump
@@ -7661,7 +7663,7 @@ const SCENE = { stop: 'none', gap: 'tight', ang: 90, kind: null, D: 0, ox: 0, oz
 const SCENE_W = { tight: 0.78, narrow: 1.1, wide: 2.2 };   // the two stretches' centre lines at -W and +W
 const SCENE_MIN = { gallop: 55, stuck: 40, eight: 70, stack3: 95, stack4: 135 };   // m of body each scene needs (it adds sections first)
 const sceneLocal = (x, z) => (x - SCENE.ox) * SCENE.c - (z - SCENE.oz) * SCENE.s;   // metres along the scene's forward line
-function sceneStart(kind) {
+function sceneStart(kind) { const A = PLAYER.animal;
   if (!LONG.n || CART.on || A.state.rear >= 0 || A.state.pendingRear) return;
   const Lb = LONG.sAt[LONG.n] + 1, L = [];   // local coords: +x = his heading now, his front (path head) at (hx, 0)
   const seg = (x0, z0, x1, z1) => { const d = Math.hypot(x1 - x0, z1 - z0), k = Math.max(1, Math.ceil(d / 0.05)); for (let i = L.length ? 1 : 0; i <= k; i++) L.push([x0 + (x1 - x0) * i / k, z0 + (z1 - z0) * i / k]); };
@@ -7785,7 +7787,7 @@ const HIND_REC = ['femL', 'tibL', 'hcanL', 'hpasL', 'femR', 'tibR', 'hcanR', 'hp
 // glide along the ribs (scapP, per side).
 const FRONT_LEG = ['scap', 'hum', 'rad', 'can', 'pas', 'hoof'], LEG_REC = [...HIND_REC, ...['L', 'R'].flatMap(x => FRONT_LEG.map(b => b + x))];
 const FB = HIND_REC.length, NREC = LEG_REC.length;
-A.scapLoc = ['L', 'R'].map(x => new V3(A.REST['scap' + x][0] - A.REST.chest[0], A.REST['scap' + x][1] - A.REST.chest[1], A.REST['scap' + x][2] - A.REST.chest[2]));
+A.scapLoc = ['L', 'R'].map(x => new V3(PLAYER.animal.REST['scap' + x][0] - PLAYER.animal.REST.chest[0], PLAYER.animal.REST['scap' + x][1] - PLAYER.animal.REST.chest[1], PLAYER.animal.REST['scap' + x][2] - PLAYER.animal.REST.chest[2]));
 const _qe = new THREE.Quaternion(), _qf = new THREE.Quaternion();
 function recordHind(A) {
   if (!LONG.table) LONG.table = Array.from({ length: NBIN }, () => ({ t: -99, q: LEG_REC.map(() => new THREE.Quaternion()), p: [new V3(), new V3()], yf: 0, yh: 0 }));
@@ -7938,7 +7940,7 @@ const _rpb = new V3(), _rpc = new V3();
 // floated up to ~11 cm, back-type sank up to ~11 cm).
 // ...on top of how far his back's height (bob) sits from those two, smoothed over ~0.5 s (standing still the sum is
 // exactly bob, so nothing moves while he stands; the gallop's own lift on his spine isn't copied into every section)
-const dY = (delay, front) => replayY(A, delay, front) + (LONG.yBase ?? 0);
+const dY = (delay, front) => replayY(PLAYER.animal, delay, front) + (LONG.yBase ?? 0);
 function replayY(A, delay, front) {
   const live = (front ? A.state.offF : A.state.offH) ?? 0, key = front ? 'yf' : 'yh'; if (!LONG.table) return live;
   const h = LONG.lastH ?? frac(A.state.phase) * NBIN, lb = Math.floor(h), back = delay * NBIN;
@@ -8060,7 +8062,7 @@ function rearBend(K, type, i, rw) {
   if (i === 0) LONG.rearDrop0 = drop;
 }
 const _pa = new V3(), _pb = new V3(), _cp = new V3(), _jw = new V3(), _hq = new THREE.Quaternion(), _lrq = new THREE.Quaternion(), _lq = new THREE.Quaternion(), _hp = new V3();
-function updateLong(dt) {
+function updateLong(dt) { const A = PLAYER.animal;
   { const want = A.state.v < 0.15 && A.state.gait === 0 ? 1 : 0; CORNER.restW += clamp(want - CORNER.restW, -dt / 0.7, dt / 0.7); }   // standing: what's over his body sinks onto it
   if (SKIN.dirty) rebuildSkin();
   if (!LONG.n) { recordHind(A); brainUpdate(A, dt); brainOwnLegs(A); return; }
@@ -8378,7 +8380,7 @@ async function buildCart(A) {
   CART.built = true; toast.hide();
 }
 const _hw = new V3(), _ht = new V3();
-function updateCart(dt, snap = false) {
+function updateCart(dt, snap = false) { const A = PLAYER.animal;
   if (!CART.built || !CART.group.visible) return;
   const g = CART.group, ox = CART.ax, oz = CART.az;
   const harnessOn = CART.on && LONG.n === 0;
@@ -8687,7 +8689,7 @@ function introOrbit(A, dt) {   // once he has come to a standstill: one lap in 1
   const a = TAU / 15 * sstep(0, 1, t) * (1 - sstep(14, 17, t)) * dt, c = Math.cos(a), s = Math.sin(a), p = camera.position, q = controls.target;
   const x = p.x - q.x, z = p.z - q.z; p.x = q.x + x * c + z * s; p.z = q.z + z * c - x * s;
 }
-function setGait(i, user, noSlide) {
+function setGait(i, user, noSlide) { const A = PLAYER.animal;
   if (DUF && DUF.on && i > 0) return;   // duffle-bag.html: no moving off while the bag is open
   if (user) introStop();
   if (user && i <= 0 && A.state.turnTo !== null && CART.on) { A.state.turnResume = -1; cancelTurn(A); }   // Stand always stops a cart turn
@@ -8717,7 +8719,7 @@ function startSlide(A, toV) {     // shared by the 180 at speed and the sliding 
 const Q = Math.PI / 2, turnBtns = { '1': 'tL', '-1': 'tR', '2': 'tU', '3': 'tK' };
 // Like Mixmo: every turn lands on one of the four main directions (exact 90/180 when square on,
 // otherwise the nearest main direction that way).
-function turnBy(dir) {          // 1 = left 90, -1 = right 90, 2 = turn around
+function turnBy(dir) { const A = PLAYER.animal;          // 1 = left 90, -1 = right 90, 2 = turn around
   if (A.state.rear >= 0 || A.state.pendingRear) return;
   if (dir === 2 && PM.on) {   // 1.8.8-Pushmi P2 (user): 180 hands the lead to the other head
     // 1.8.39-Pushmi (user, 2026-12-11): moving, he first skids to a stand (the 180's scrape, from whatever speed), then
@@ -8756,7 +8758,7 @@ function setBusy(el, on) {
   if (from.boxShadow === 'none') from.boxShadow = '0 0 0 0 rgba(255,170,40,0)';
   el.animate([from, end], { duration: 700, easing: 'cubic-bezier(.2,.7,.4,1)', id: 'busyFade' });
 }
-function spook() {             // startle: whip round 180 on the haunches, then trot off if he was standing
+function spook() { const A = PLAYER.animal;             // startle: whip round 180 on the haunches, then trot off if he was standing
   if (A.state.rear >= 0 || A.state.pendingRear || A.state.spookT >= 0 || (CORNER.H && CORNER.H.spook)) return;
   if (cornerWanted()) { if (CORNER.H) endCorner(A, 'cancel'); startCorner(A, true); return; }   // 1.7.10-Long
   if (A.state.v > 2 || CART.on) { turnBy(2); return; }   // at speed (or in the shafts) a spook is just the 180
@@ -8772,7 +8774,7 @@ document.getElementById('tL').addEventListener('click', () => { initAudio(); tur
 document.getElementById('tR').addEventListener('click', () => { initAudio(); turnBy(-1); });
 document.getElementById('tU').addEventListener('click', () => { initAudio(); turnBy(2); });
 const pivotBtn = document.getElementById('pivot'), bendBtn = document.getElementById('bendBtn');
-pivotBtn.addEventListener('click', () => { A.state.pivotFront = !A.state.pivotFront; pivotBtn.textContent = A.state.pivotFront ? 'Front first' : 'Back pivots'; });
+pivotBtn.addEventListener('click', () => { PLAYER.animal.state.pivotFront = !PLAYER.animal.state.pivotFront; pivotBtn.textContent = PLAYER.animal.state.pivotFront ? 'Front first' : 'Back pivots'; });
 let longBusy = false, longWant = null;   // longWant: the count asked for while the first build runs (1.7.11-Long: presses queue up)
 async function changeLong(A, d) {
   if (longBusy) {   // still growing the first sections: queue the press, apply it when the build is done
@@ -8810,16 +8812,16 @@ for (const [id, key] of [['gFB', 'gapFB'], ['gBF', 'gapBF'], ['gFF', 'gapFF'], [
 }
 {
   const gm = document.getElementById('gaitMode'), lb = document.getElementById('leadB');
-  const sync = () => { gm.textContent = A.brain.on ? 'Brain' : 'Old'; gm.classList.toggle('on', A.brain.on); refreshAvail();
-    lb.textContent = A.brain.lead === 0 ? 'First step: front legs' : 'First step: legs behind'; };
-  gm.addEventListener('click', () => { A.brain.on = !A.brain.on; sync(); });
-  const wb = document.getElementById('waveB'); wb.addEventListener('click', () => { A.wave.on = !A.wave.on; wb.classList.toggle('on', A.wave.on); });
-  lb.addEventListener('click', () => { A.brain.lead = 1 - A.brain.lead; sync(); });
+  const sync = () => { gm.textContent = PLAYER.animal.brain.on ? 'Brain' : 'Old'; gm.classList.toggle('on', PLAYER.animal.brain.on); refreshAvail();
+    lb.textContent = PLAYER.animal.brain.lead === 0 ? 'First step: front legs' : 'First step: legs behind'; };
+  gm.addEventListener('click', () => { PLAYER.animal.brain.on = !PLAYER.animal.brain.on; sync(); });
+  const wb = document.getElementById('waveB'); wb.addEventListener('click', () => { PLAYER.animal.wave.on = !PLAYER.animal.wave.on; wb.classList.toggle('on', PLAYER.animal.wave.on); });
+  lb.addEventListener('click', () => { PLAYER.animal.brain.lead = 1 - PLAYER.animal.brain.lead; sync(); });
   sync();
 }
 // 1.8.0-Long test scenes
 let sceneWait = null;   // 1.8.7: the scene button pulses amber while his body grows for it
-async function sceneGo(kind) {   // grow his body to the scene's length first (user, 2026-12-06: the scenes were hidden at 0 sections)
+async function sceneGo(kind) { const A = PLAYER.animal;   // grow his body to the scene's length first (user, 2026-12-06: the scenes were hidden at 0 sections)
   if (sceneWait) return; sceneWait = kind; try { await sceneGo2(A, kind); } finally { sceneWait = null; }
 }
 async function sceneGo2(A, kind) {
@@ -8864,14 +8866,14 @@ document.getElementById('reliefB').addEventListener('click', e => { SKIN.relief 
   CAMF.sync = syncCam; syncCam();
 }
 document.getElementById('oddB').addEventListener('click', e => { LONG.odd = LONG.odd === 'FBB' ? 'FFB' : 'FBB'; e.currentTarget.textContent = LONG.odd.split('').join(' '); layoutLong(); });
-for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => changeLong(A, d));
+for (const [id, d] of [['lm10', -10], ['lm1', -1], ['lp1', 1], ['lp10', 10]]) document.getElementById(id).addEventListener('click', () => changeLong(PLAYER.animal, d));
 document.getElementById('pmWeld').addEventListener('click', e => { WELD.on = !WELD.on; e.currentTarget.classList.toggle('on', WELD.on); refreshAvail(); });   // 1.8.40-Pushmi soft waist
 document.getElementById('pmWeldTop').addEventListener('click', e => { WELD.top = !WELD.top; e.currentTarget.classList.toggle('on', WELD.top); });   // 1.8.45-Pushmi
 document.getElementById('pmWeldHinge').addEventListener('click', e => { WELD.hinge = !WELD.hinge; e.currentTarget.classList.toggle('on', WELD.hinge); });
 document.getElementById('pmWeldZ').addEventListener('input', e => { WELD.z = +e.target.value / 100; document.getElementById('pmWeldZV').textContent = e.target.value + ' cm'; });
-document.getElementById('pmDecide').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; if (PM.decide) pmDecideStop(A); else { PM.decide = true; e.currentTarget.classList.add('on');
+document.getElementById('pmDecide').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; if (PM.decide) pmDecideStop(PLAYER.animal); else { PM.decide = true; e.currentTarget.classList.add('on');
   // 1.8.39-Pushmi (user, 2026-12-11): pressing it cancels the apple feeding at once (no slow give-up, arm and head snap back)
-  FEED.want = false; if (FEED.t >= 0) endFeed(); A.state.feedF = 0; A.state.chew = 0; } });
+  FEED.want = false; if (FEED.t >= 0) endFeed(); PLAYER.animal.state.feedF = 0; PLAYER.animal.state.chew = 0; } });
 document.getElementById('pmFirst').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.first = PM.first === 'back' ? 'front' : 'back'; e.currentTarget.textContent = 'Legs up first: ' + PM.first; e.currentTarget.classList.toggle('on', PM.first === 'front'); });
 document.getElementById('pmShort').addEventListener('click', e => { if (!canUse(e.currentTarget)) return; PM.short = !PM.short; e.currentTarget.classList.toggle('on', PM.short); });
 document.getElementById('pmBack').addEventListener('click', e => { if (!canUse(e.currentTarget.parentElement)) return; PM.backing = !PM.backing; e.currentTarget.classList.toggle('on', PM.backing); });
@@ -8880,7 +8882,7 @@ document.getElementById('pmBtn').addEventListener('click', e => { if (!canUse(e.
 document.getElementById('tailSpr').addEventListener('click', e => { HAIR.on = !HAIR.on; e.currentTarget.classList.toggle('on', HAIR.on);
   refreshAvail(); });
 document.getElementById('maneSh').addEventListener('click', e => { const on = !e.currentTarget.classList.contains('on'); e.currentTarget.classList.toggle('on', on);
-  A.group.traverse(o => { if (o.userData && o.userData.mane) o.castShadow = on; }); });
+  PLAYER.animal.group.traverse(o => { if (o.userData && o.userData.mane) o.castShadow = on; }); });
 { const inp = document.getElementById('slAt'), out = document.getElementById('slAtV');
   inp.addEventListener('input', () => { SLIDE_AT = +inp.value / 3.6; out.value = inp.value + ' km/h'; }); }
 { const inp = document.getElementById('slEnd'), out = document.getElementById('slEndV');
@@ -8896,7 +8898,7 @@ for (const [id, key] of [['tkS', 'k'], ['tgS', 'g'], ['stS', 'strand'], ['brS', 
 const tgL = (id, key, after) => document.getElementById(id).addEventListener('click', e => { LONG[key] = !LONG[key]; e.currentTarget.classList.toggle('on', LONG[key]); after && after(); });
 tgL('lodB', 'lod', () => LONG.sections.forEach(S => S.lod = -1)); tgL('shB', 'farShadow', () => PERF.shOff = false);   // a hand choice wins over Auto quality
 document.getElementById('autoQ').addEventListener('click', e => { PERF.auto = !PERF.auto; e.currentTarget.classList.toggle('on', PERF.auto);
-  if (!PERF.auto) { PERF.pr = PERF.prMax; renderer.setPixelRatio(PERF.pr); drawView(A); grassQ.target = 1; } });
+  if (!PERF.auto) { PERF.pr = PERF.prMax; renderer.setPixelRatio(PERF.pr); drawView(PLAYER.animal); grassQ.target = 1; } });
 // ---- collapsing split drawer (viewer + controls) ----
 (function () {
   const sp = document.getElementById('split'), root = document.documentElement, PREFIX = 'horseTurns';
@@ -8943,7 +8945,7 @@ document.getElementById('autoQ').addEventListener('click', e => { PERF.auto = !P
   sp.addEventListener('pointerup', end); sp.addEventListener('pointercancel', end);
 })();
 const cartBtn = document.getElementById('cartBtn');
-function toggleCart() { cartWant = !cartWant; cartBtn.textContent = cartWant ? 'Unhitch cart' : '+ Hitch cart'; cartBtn.classList.toggle('on', cartWant); setCart(A); }
+function toggleCart() { const A = PLAYER.animal; cartWant = !cartWant; cartBtn.textContent = cartWant ? 'Unhitch cart' : '+ Hitch cart'; cartBtn.classList.toggle('on', cartWant); setCart(A); }
 cartBtn.addEventListener('click', () => { initAudio(); toggleCart(); });
 const basketBtn = document.getElementById('basketBtn');
 basketBtn.addEventListener('click', () => { basketOn = !basketOn; basketBtn.classList.toggle('on', basketOn); refreshAvail(); });
@@ -8953,12 +8955,12 @@ document.getElementById('feedBtn').addEventListener('click', () => { initAudio()
 document.querySelectorAll('[data-hand]').forEach(b => b.addEventListener('click', () => { FEED.mode = b.dataset.hand; document.querySelectorAll('[data-hand]').forEach(x => x.classList.toggle('on', x === b)); }));   // 1.8.3: apple handover
 const tackBtn = document.getElementById('tack');
 const clothesBtn = document.getElementById('clothes');
-clothesBtn.addEventListener('click', () => { clothesOn = !clothesOn; clothesBtn.classList.toggle('on', clothesOn); showRider(A, clothesOn ? 'Dressing rider…' : 'Undressing rider…'); });
+clothesBtn.addEventListener('click', () => { clothesOn = !clothesOn; clothesBtn.classList.toggle('on', clothesOn); showRider(PLAYER.animal, clothesOn ? 'Dressing rider…' : 'Undressing rider…'); });
 const trotBtn = document.getElementById('trotBtn');
 trotBtn.addEventListener('click', () => { trotStyle = (trotStyle + 1) % 4; trotBtn.textContent = ['Rising trot', 'Sitting trot', 'Bouncing (beginner)', 'Rag doll'][trotStyle]; });
 const bodyBtn = document.getElementById('bodyType');
-bodyBtn.addEventListener('click', () => { riderBody = riderBody === 'anthro' ? 'equine' : 'anthro'; bodyBtn.textContent = riderBody === 'anthro' ? 'Anthro' : 'Horse-like'; showRider(A, riderBody === 'anthro' ? 'Building anthro body…' : 'Building horse-like body…'); });
-tackBtn.addEventListener('click', () => { if (RF.mode !== 'seated') rfSnapSeat(A); RF.pendingOff = false; A.state.ridden = !A.state.ridden; tackBtn.textContent = A.state.ridden ? 'Delete rider' : '+ Add rider'; tackBtn.classList.toggle('on', A.state.ridden); setTack(A, A.state.ridden); });
+bodyBtn.addEventListener('click', () => { riderBody = riderBody === 'anthro' ? 'equine' : 'anthro'; bodyBtn.textContent = riderBody === 'anthro' ? 'Anthro' : 'Horse-like'; showRider(PLAYER.animal, riderBody === 'anthro' ? 'Building anthro body…' : 'Building horse-like body…'); });
+tackBtn.addEventListener('click', () => { if (RF.mode !== 'seated') rfSnapSeat(PLAYER.animal); RF.pendingOff = false; PLAYER.animal.state.ridden = !PLAYER.animal.state.ridden; tackBtn.textContent = PLAYER.animal.state.ridden ? 'Delete rider' : '+ Add rider'; tackBtn.classList.toggle('on', PLAYER.animal.state.ridden); setTack(PLAYER.animal, PLAYER.animal.state.ridden); });
 document.getElementById('offBtn').addEventListener('click', () => { initAudio(); rfToggle(); rfUI(); });
 document.getElementById('jumpBtn').addEventListener('click', () => { initAudio(); rfJump(); });
 document.getElementById('ctrlBtn').addEventListener('click', () => rfSwitch());
@@ -8972,19 +8974,19 @@ document.getElementById('mountF').addEventListener('click', () => { rfToggle(); 
   const end = e => { if (e.pointerId !== id) return; id = null; RF.joy.x = RF.joy.y = 0; k.style.transform = ''; };
   j.addEventListener('pointerup', end); j.addEventListener('pointercancel', end);
 })();
-bendBtn.addEventListener('click', () => { A.state.bendOn = !A.state.bendOn; bendBtn.classList.toggle('on', A.state.bendOn); });
-function rearUp() {
+bendBtn.addEventListener('click', () => { PLAYER.animal.state.bendOn = !PLAYER.animal.state.bendOn; bendBtn.classList.toggle('on', PLAYER.animal.state.bendOn); });
+function rearUp() { const A = PLAYER.animal;
   if (A.state.rear >= 0 || A.state.pendingRear || !AVAIL.rear()) return;   // no rearing in the shafts (1.8.3: unless the cart is behind his body sections)
   if (A.state.gait !== 0) { const g = A.state.gait; setGait(0); A.state.resume = g; }
   A.state.pendingRear = true;
 }
 gaitButtons.forEach(b => b.addEventListener('click', () => { initAudio(); setGait(+b.dataset.g, true); }));
-document.getElementById('slower').addEventListener('click', () => { initAudio(); setGait(A.state.gait - 1, true); });
-document.getElementById('faster').addEventListener('click', () => { initAudio(); setGait(A.state.gait + 1, true); });
+document.getElementById('slower').addEventListener('click', () => { initAudio(); setGait(PLAYER.animal.state.gait - 1, true); });
+document.getElementById('faster').addEventListener('click', () => { initAudio(); setGait(PLAYER.animal.state.gait + 1, true); });
 document.getElementById('rear').addEventListener('click', () => { initAudio(); rearUp(); });
 const hold = (id, dir) => { const el = document.getElementById(id);
-  el.addEventListener('pointerdown', e => { initAudio(); cancelTurn(A); A.state.steer = dir; el.setPointerCapture(e.pointerId); });
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, () => { if (A.state.steer === dir) A.state.steer = 0; }); };
+  el.addEventListener('pointerdown', e => { initAudio(); cancelTurn(PLAYER.animal); PLAYER.animal.state.steer = dir; el.setPointerCapture(e.pointerId); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, () => { if (PLAYER.animal.state.steer === dir) PLAYER.animal.state.steer = 0; }); };
 hold('left', 1); hold('right', -1); hold('steerL', 1); hold('steerR', -1);   // 1.8.7: floating ◀ ▶ on the viewer too
 const wireBtn = document.getElementById('wire'), soundBtn = document.getElementById('sound');
 // Shape view (user, 2026-12-09: "is this a dent on the model or part of the texture?"): every lit material draws its own
@@ -9011,17 +9013,17 @@ const toggleWire = async () => {
   if (xray && !xrayMat) {                  // first time: make and compile the see-through coat off screen
     xrayBusy = true; toast.show('Giving it a skeleton…', null); await nextFrame();
     const m = makeCoatMaterial(); m.transparent = true; m.opacity = 0.3; m.depthWrite = false;
-    boneLines = new THREE.SkeletonHelper(A.group); boneLines.material.toneMapped = false; boneLines.visible = false; scene.add(boneLines);
-    const proxy = new THREE.SkinnedMesh(A.mesh.geometry, m); proxy.bind(A.mesh.skeleton, A.mesh.bindMatrix);
+    boneLines = new THREE.SkeletonHelper(PLAYER.animal.group); boneLines.material.toneMapped = false; boneLines.visible = false; scene.add(boneLines);
+    const proxy = new THREE.SkinnedMesh(PLAYER.animal.mesh.geometry, m); proxy.bind(PLAYER.animal.mesh.skeleton, PLAYER.animal.mesh.bindMatrix);
     try { await renderer.compileAsync(proxy, camera, scene); } catch (e) {}
     try { const v = boneLines.visible; boneLines.visible = true; const pr = renderer.compileAsync(boneLines, camera, scene); boneLines.visible = v; await pr; } catch (e) {}
     xrayMat = m; xrayBusy = false; toast.hide();
   }
   if (!xrayMat) return;
-  A.mesh.material = xray ? xrayMat : A.coatMat;
+  PLAYER.animal.mesh.material = xray ? xrayMat : PLAYER.animal.coatMat;
   if (boneLines) boneLines.visible = xray;
   applyLongMaterials();   // 1.7-Skin: the long body (skin, legs, joins) goes see-through too
-  xrayPmSync(A);
+  xrayPmSync(PLAYER.animal);
 };
 // 1.8.39-Pushmi (user, 2026-12-11: X-ray should work on the pushmi-pullyu, growing and shrinking too): xrayMat is a plain
 // coat, without the pushmi shader (waist cut / smoothing, squeeze, legs into the body, Ring), and the back head's body
@@ -9044,7 +9046,7 @@ wireBtn.addEventListener('click', toggleWire);
 soundBtn.addEventListener('click', () => { soundOn = !soundOn; soundBtn.classList.toggle('on', soundOn); if (soundOn) initAudio(); });
 
 const keysDown = new Set();
-const syncSteer = () => { A.state.steer = (keysDown.has('KeyA') || keysDown.has('ArrowLeft') ? 1 : 0) - (keysDown.has('KeyD') || keysDown.has('ArrowRight') ? 1 : 0); };
+const syncSteer = () => { PLAYER.animal.state.steer = (keysDown.has('KeyA') || keysDown.has('ArrowLeft') ? 1 : 0) - (keysDown.has('KeyD') || keysDown.has('ArrowRight') ? 1 : 0); };
 window.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   initAudio();
@@ -9056,11 +9058,11 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyE') { turnBy(-1); return; }
   if (e.code === 'KeyR') { turnBy(2); return; }
   if (e.code === 'KeyT') { spook(); return; }
-  if (e.code === 'KeyW' || e.code === 'ArrowUp') setGait(A.state.gait + 1, true);
-  else if (e.code === 'KeyS' || e.code === 'ArrowDown') setGait(A.state.gait - 1, true);
+  if (e.code === 'KeyW' || e.code === 'ArrowUp') setGait(PLAYER.animal.state.gait + 1, true);
+  else if (e.code === 'KeyS' || e.code === 'ArrowDown') setGait(PLAYER.animal.state.gait - 1, true);
   else if (e.code === 'KeyX') toggleWire();
   else if (e.code === 'KeyC') toggleCart();
-  else { keysDown.add(e.code); if (/^(KeyA|KeyD|ArrowLeft|ArrowRight)$/.test(e.code)) cancelTurn(A); syncSteer(); }
+  else { keysDown.add(e.code); if (/^(KeyA|KeyD|ArrowLeft|ArrowRight)$/.test(e.code)) cancelTurn(PLAYER.animal); syncSteer(); }
 });
 window.addEventListener('keyup', e => { keysDown.delete(e.code); RF.keys.delete(e.code); syncSteer(); });
 window.addEventListener('blur', () => { keysDown.clear(); RF.keys.clear(); syncSteer(); });
@@ -9075,13 +9077,13 @@ function overHorse(A) {
   return false;
 }
 let downAt = null;
-const setPointer = e => { const r = canvas.getBoundingClientRect(); pointer.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); pointerTime = A.state.time; };
+const setPointer = e => { const r = canvas.getBoundingClientRect(); pointer.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); pointerTime = PLAYER.animal.state.time; };
 document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.target !== canvas) setPointer(e); }, { passive: true });   // 1.8.23-Fix (user): he keeps looking at the mouse while it is over the menu
-canvas.addEventListener('pointermove', e => { setPointer(e); if (e.pointerType === 'mouse' && !e.buttons) canvas.style.cursor = overHorse(A) ? 'pointer' : 'grab'; });
+canvas.addEventListener('pointermove', e => { setPointer(e); if (e.pointerType === 'mouse' && !e.buttons) canvas.style.cursor = overHorse(PLAYER.animal) ? 'pointer' : 'grab'; });
 canvas.addEventListener('pointerdown', e => { initAudio(); setPointer(e); downAt = [e.clientX, e.clientY]; });
 canvas.addEventListener('pointerup', e => {
   if (!downAt) return; const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); downAt = null;
-  if (moved < 6) { setPointer(e); if (overHorse(A)) rearUp(); }
+  if (moved < 6) { setPointer(e); if (overHorse(PLAYER.animal)) rearUp(); }
 });
 // 1.8.8-Pushmi: Squeeze / stretch jog (user, 2026-12-09: in the drawer, not dragging him in the view - that clashed
 // with tapping him for Giddy up!). Held off the middle, the waist moves at a speed set by how far; let go = back to the
@@ -9092,7 +9094,7 @@ const PM_WIDE = 0.11, PM_NARROW = 0.08;   // back pair out / his front hooves in
 const SHORT_K = 0.6, SHORT_MAX = 0.85, SHORT_TMIN = 0.32;   // Short steps: step length share, longest step (m), quickest stride (s)    // squeezed short: the back pair's hooves this much further out than his (m)  // P4: how far both halves sink while one rears (m)
 const PM_RATE = 0.35;   // waist movement at full push, m/s
 const PM_SNAP = 2.5;    // body sections a second at full push
-document.getElementById('pmJogReset').addEventListener('click', () => { if (PM.on && !PMX.style && !A.idle.id && document.getElementById('pmJogRow').classList.contains('changed')) { PM.reset = true; PM.jogE = 0; } });   // 1.8.27: Reset his length (lit once he's not at his starting length, like the sliders' ↺)
+document.getElementById('pmJogReset').addEventListener('click', () => { if (PM.on && !PMX.style && !PLAYER.animal.idle.id && document.getElementById('pmJogRow').classList.contains('changed')) { PM.reset = true; PM.jogE = 0; } });   // 1.8.27: Reset his length (lit once he's not at his starting length, like the sliders' ↺)
 { const j = document.getElementById('pmJog'), knob = j.querySelector('i'); let id = -1;
   const set = e => { const r = j.getBoundingClientRect(), half = (r.width - 56) / 2;
     const x = clamp(e.clientX - (r.left + r.width / 2), -half, half); PM.jog = half > 0 ? x / half : 0;
@@ -9103,7 +9105,7 @@ document.getElementById('pmJogReset').addEventListener('click', () => { if (PM.o
   j.addEventListener('pointerup', end); j.addEventListener('pointercancel', end); j.addEventListener('lostpointercapture', end);
 }
 // size from the viewer, and draw straight away: setSize clears the canvas, so without this it blinks on every resize
-function resizeView() {
+function resizeView() { const A = PLAYER.animal;
   const w = viewEl.clientWidth || innerWidth, h = viewEl.clientHeight || innerHeight;
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   drawView(A);
@@ -9122,7 +9124,7 @@ function bodyLine(A) {   // a line through the middle of the body, front to back
   for (const x of [J_CUT, -0.55, -0.8]) put(SKIN.holdB, x, 1.25);
   P.length = k; return P;
 }
-function camClose(dt) {
+function camClose(dt) { const A = PLAYER.animal;
   const keep = CAMF.mode === 'keep' || CAMF.mode === 'both';
   if (keep) {
     const P = bodyLine(A), c = camera.position; let bd = 1e9;
@@ -9323,7 +9325,7 @@ function recApply(A, f) {
   for (const u of uu.U) { u.uTime.value = f.u[k++]; u.uWind.value = f.u[k++]; u.uGust.value = f.u[k++]; u.uStrand.value = f.u[k++]; }
   for (const a of uu.A) for (const v of a) v.set(f.u[k++], f.u[k++], f.u[k++]);
 }
-function recGo(i) {   // show recorded frame i; the newest one = back to live (paused there)
+function recGo(i) { const A = PLAYER.animal;   // show recorded frame i; the newest one = back to live (paused there)
   const n = REC.frames.length; if (!n) return;
   i = clamp(Math.round(i), 0, n - 1);
   if (REC.pos >= 0 && i === REC.pos + 1) recSounds(REC.frames[i]);   // one frame forward: its sounds
@@ -9356,7 +9358,7 @@ function recLegsMoved(A) {
 const recPmxBusy = () => !!(PMX.style || REC.pmxEnd || (PMX.sp && PMX.sp.live) || (PMX.poof && PMX.poof.t >= 0));
 // 1.8.39-Anim: an idle playing counts as movement too (most of them only move the head, neck or tail - the hooves stay put,
 // so the hoof check alone cut them out of the recording)
-const recIdleBusy = () => A.idle.id > 0 || A.idle.wDirty;
+const recIdleBusy = () => PLAYER.animal.idle.id > 0 || PLAYER.animal.idle.wDirty;
 // 1.8.21-Duffle b: the Snack keeps frames from the stop to back in the saddle (he stands still through most of it), and the frame it ends in
 const recDufBusy = () => !!(DUF && (DUF.on || REC.dufEnd));
 function recFrame(A, dt, rdt) {
@@ -9385,7 +9387,7 @@ function recBar() {
 }
 function recMB() { const N = REC.list ? REC.list.length : 2600; return (N * 21 + 120 + (REC.pmU ? REC.pmU.k * 8 + 400 : 0)) * recCap() / 1e6; }   // per object: position 12 B, rotation 8 B, visible 1 B; the pushmi-pullyu's shader values and PMX state
 function benchSay(t, ms = 2200) { toast.show(t, 1); clearTimeout(benchSay.T); benchSay.T = setTimeout(() => toast.hide(), ms); }
-async function benchStart() {
+async function benchStart() { const A = PLAYER.animal;
   if (BENCH.busy) return;
   if (A.state.rear >= 0 || A.state.pendingRear) { setTimeout(benchStart, 300); return; }
   if (CART.on) { benchSay('Unhitch the cart first (Cart section)'); return; }
@@ -9483,7 +9485,7 @@ function benchNext() {   // like Mixmo: pauses (if playing) and moves one frame 
   if (REC.pos >= 0) recGo(REC.pos + 1); else BENCH.step++;
   benchUI();
 }
-function benchBack() {
+function benchBack() { const A = PLAYER.animal;
   if (!BENCH.paused) { BENCH.paused = true; BENCH.step = 0; }
   const n = REC.frames.length + (REC.pos < 0 && REC.capF !== BENCH.frame && REC.simAcc > 0 ? 1 : 0);
   if (!recCap()) benchSay('Recording is off (Dev > Replay, Record slider)', 1800);
@@ -9508,7 +9510,7 @@ window.addEventListener('keydown', e => {
   else if (!e.repeat && e.code === 'Numpad3' && BENCH.on) { stop(); benchSnap('under'); }
   else if (!e.repeat && e.code === 'Numpad0' && BENCH.on) { stop(); benchSnap('free'); }
 }, true);
-document.getElementById('bReset').addEventListener('click', () => { benchReset(); drawView(A); });
+document.getElementById('bReset').addEventListener('click', () => { benchReset(); drawView(PLAYER.animal); });
 // drag / pinch on a bench view: swing that camera round the crossing (one finger), closer / further (two fingers).
 // Capture phase on the viewer, so the game camera and tap-to-rear never see these touches. Once two fingers are
 // down, a third touch is ignored (it can't steal the pinch).
@@ -9530,17 +9532,17 @@ document.getElementById('bReset').addEventListener('click', () => { benchReset()
     const o = key && BENCH.orb[key]; if (!o) return;
     if (ptrs.size === 1 && !pinch) { o.az += dx * 0.008; o.y = clamp(o.y + dy * 0.02, 0.1, 12); }
     else if (ptrs.size === 2 && pinch) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); o.rh = clamp(pinch.rh * pinch.d / Math.max(10, d), 1.5, 40); }
-    if (BENCH.paused) drawView(A);
+    if (BENCH.paused) drawView(PLAYER.animal);
   }, true);
   const up = e => { if (!ptrs.has(e.pointerId)) return; e.stopPropagation(); ptrs.delete(e.pointerId); if (ptrs.size < 2 && pinch) { pinch = null; if (ptrs.size === 1) ptrs.clear(); } if (!ptrs.size) key = null; };
   viewEl.addEventListener('pointerup', up, true); viewEl.addEventListener('pointercancel', up, true);
-  viewEl.addEventListener('wheel', e => { if (!mine(e)) return; e.stopPropagation(); e.preventDefault(); const k = paneAt(e), o = k && BENCH.orb[k]; if (o) { o.rh = clamp(o.rh * Math.exp(e.deltaY * 0.001), 1.5, 40); if (BENCH.paused) drawView(A); } }, { capture: true, passive: false });
+  viewEl.addEventListener('wheel', e => { if (!mine(e)) return; e.stopPropagation(); e.preventDefault(); const k = paneAt(e), o = k && BENCH.orb[k]; if (o) { o.rh = clamp(o.rh * Math.exp(e.deltaY * 0.001), 1.5, 40); if (BENCH.paused) drawView(PLAYER.animal); } }, { capture: true, passive: false });
 }
 /* ───────────────────────────── main loop ───────────────────────────── */
 const speedEl = document.getElementById('speed');
 let last = performance.now(), shownKmh = -1;
 const prev = new V3();
-function frame(now) {
+function frame(now) { const A = PLAYER.animal;
   const rdt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
   const dt = benchDt(rdt);   // Crossing: 0 while paused
   prev.copy(camFoc);
@@ -9588,20 +9590,20 @@ drawView(A);
 setTimeout(() => {
   try {
     const t0 = performance.now();
-    buildHorse(A);
-    A.legs.push(makeLeg(A, 0, true, -1), makeLeg(A, 1, true, 1), makeLeg(A, 2, false, -1), makeLeg(A, 3, false, 1));
-    A.group.updateMatrixWorld(true);
-    for (const L of A.legs) { homeWorld(A, L, L.lock); L.gNow.copy(L.lock); }
-    console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${A.mesh.geometry.attributes.position.count} vertices, ${A.mesh.geometry.index.count / 3} triangles, ${A.boneList.length} bones`);
-    window.horse = { ANIMALS, lookPtr: () => ({ x: pointer.x, y: pointer.y, t: pointerTime }), DUFP, riderArmsF: () => riderArms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => tack, IDLE: A.idle, pmIdleStart, pmIdleOk, hIdleOk, PM, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE: A.wave, BRAIN: A.brain, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP: A.clump, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh: A.mesh, state: A.state, setGait, rearUp, camera, controls, legs: A.legs, B: A.B, renderer, scene };
+    buildHorse(PLAYER.animal);
+    PLAYER.animal.legs.push(makeLeg(PLAYER.animal, 0, true, -1), makeLeg(PLAYER.animal, 1, true, 1), makeLeg(PLAYER.animal, 2, false, -1), makeLeg(PLAYER.animal, 3, false, 1));
+    PLAYER.animal.group.updateMatrixWorld(true);
+    for (const L of PLAYER.animal.legs) { homeWorld(PLAYER.animal, L, L.lock); L.gNow.copy(L.lock); }
+    console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${PLAYER.animal.mesh.geometry.attributes.position.count} vertices, ${PLAYER.animal.mesh.geometry.index.count / 3} triangles, ${PLAYER.animal.boneList.length} bones`);
+    window.horse = { ANIMALS, PLAYER, lookPtr: () => ({ x: pointer.x, y: pointer.y, t: pointerTime }), DUFP, riderArmsF: () => riderArms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => tack, IDLE: PLAYER.animal.idle, pmIdleStart, pmIdleOk, hIdleOk, PM, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE: PLAYER.animal.wave, BRAIN: PLAYER.animal.brain, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP: PLAYER.animal.clump, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh: PLAYER.animal.mesh, state: PLAYER.animal.state, setGait, rearUp, camera, controls, legs: PLAYER.animal.legs, B: PLAYER.animal.B, renderer, scene };
     window.THREE_ = THREE;   // for the headless tests
     availReady = true; refreshAvail();
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));
     window.horse.BENCH = BENCH; window.horse.REC = REC; window.horse.recGo = recGo; window.horse.benchStart = benchStart; window.horse.benchSnap = benchSnap;
     window.horse.INTRO = INTRO; window.introAudio = initAudio;
     // a moment for taps made while the build had the page busy to arrive, then start
-    setTimeout(() => { introStart(A); document.getElementById('loader').classList.add('done');
-      window.introLate = () => { if (INTRO.gait < 0 && INTRO.orbit === -1) introStart(A); };
+    setTimeout(() => { introStart(PLAYER.animal); document.getElementById('loader').classList.add('done');
+      window.introLate = () => { if (INTRO.gait < 0 && INTRO.orbit === -1) introStart(PLAYER.animal); };
       last = performance.now(); requestAnimationFrame(frame);
       requestAnimationFrame(() => requestAnimationFrame(() => { window.introDone = performance.now(); })); }, 150);
   } catch (err) {
@@ -9643,8 +9645,8 @@ document.getElementById('infoVer').textContent = document.getElementById('ver').
 { const infoBtn = document.getElementById('infoBtn'), infoPanel = document.getElementById('infoPanel');
   const camTxt = document.getElementById('camTxt'), infoCam = document.getElementById('infoCam');
   infoBtn.addEventListener('click', () => { const open = !infoPanel.classList.contains('open'); infoPanel.classList.toggle('open', open); infoBtn.classList.toggle('on', open); });
-  setInterval(() => { const t = camInfo(A); if (camTxt.textContent !== t) camTxt.textContent = t; if (infoPanel.classList.contains('open') && infoCam.textContent !== t) infoCam.textContent = t; }, 250);
-  const copy = btn => btn.addEventListener('click', async () => { const t = camInfo(A), was = btn.textContent;
+  setInterval(() => { const t = camInfo(PLAYER.animal); if (camTxt.textContent !== t) camTxt.textContent = t; if (infoPanel.classList.contains('open') && infoCam.textContent !== t) infoCam.textContent = t; }, 250);
+  const copy = btn => btn.addEventListener('click', async () => { const t = camInfo(PLAYER.animal), was = btn.textContent;
     try { await navigator.clipboard.writeText(t); btn.firstChild.textContent = 'Copied'; } catch (e) { btn.firstChild.textContent = 'Copy failed'; }
     setTimeout(() => { btn.firstChild.textContent = 'Copy camera info'; }, 1200); });
   copy(document.getElementById('camCopy')); copy(document.getElementById('infoCopy')); }
