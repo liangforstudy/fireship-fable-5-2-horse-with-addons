@@ -98,8 +98,10 @@ User's idea: everything that acts is a character, everything that's carried or w
 
 ### Saddle up / unsaddle (user, 2026-12-13) - plan, own fork `saddle-up.html`
 Add rider becomes a whole scene instead of the rider popping into the saddle:
-1. (user, 2026-12-13, replaces "the rider walks in from off screen"): the small rider, in his horse form (the one on
-   all fours, not Anthro), is on camera and whistles with his hoof (see "Hoof whistle"); the main horse - bigger than
+1. Depends on the rider's form (user, 2026-12-13): Anthro form - he walks in from off screen carrying the tack set (as
+   first planned). Horse form - pressing Add rider, the camera and scene seamlessly show the small rider in his horse
+   form (on all fours) - the current small horse-form rider needs a remodel so this reads as seamless (a convincing
+   small horse) - and he whistles with his hoof (see "Hoof whistle"); the main horse - bigger than
    him - trots into camera to him. Camera work + invisible swapping in the background make it work (e.g. the main horse
    is moved out of view first so he can arrive; the tack set is put by the rider / near side while the camera follows
    the horse). Then the rider, holding the tack set, is at the horse's near (left) side.
