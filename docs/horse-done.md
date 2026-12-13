@@ -1914,3 +1914,12 @@ by one, then the waist eases home to 0 (PM.reset in pmUpdate; the living squeeze
 the knob, a transition or an idle cancels it. Checked headless: W -0.30 -> 0, 5 sections -> 0, ↺ lit / unlit; screenshot.
 Forks with the knob pick this up on their next rebase.
 
+
+## Unsaddle scene - saddle-up.html 2.0.03-Saddle (2026-12-13, not merged)
+Delete rider (Anthro form, rider ready and seated, no pushmi / long horse / cart) plays a scene on the Snack engine
+(DUF, `DUF.uns`): he stops, gets off on the near side, undoes the girth (`unbuckle` 1.3 s), steps 1.05 m forward to the
+head and takes the bit rings into his near hand (`bridleOff` 2.6 s), steps back and lifts the saddle (`lift` 1.6 s),
+then walks ~12 m out from the horse's near side carrying the tack set (rfFoot auto-walk with `rf.autoTo` /
+`rf.onArrive`); then rider and tack are gone as before (`unsFinish`). Tapping Delete rider again mid-scene jumps to the
+end; the Snack's cancel ends it the same way. Tack item: worn -> held by the rider. Replay: covered by `recDufBusy`
+(DUF.on). Test: tests/horse-tests/unsaddle1.js (26-38 s); golden 14/14 match; showhidden1 passed.

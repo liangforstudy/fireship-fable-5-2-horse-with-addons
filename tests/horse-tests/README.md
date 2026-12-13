@@ -132,6 +132,9 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   covers 0.6x the ground and its planted hooves slide no more than 0.6x the full-size one's. ~16 s.
 
 ## Items (characters and items step 2)
+- unsaddle1.js - saddle-up.html: Delete rider plays the unsaddle scene (stages in order, tack held, walks ~12 m off, then
+  rider and tack gone); tapping again mid-scene jumps to the end; Add rider afterwards puts the tack back. Saves
+  /tmp/t/uns-*.png. Needs the stepped copy golden-mh.js writes. `node unsaddle1.js [saddle-up.html]`. ~30 s.
 - items1.js - the tack set item: worn on his back with the rider added (5 parts show together), then through a whole
   Snack (Apple): worn -> held by the rider -> ground -> held -> worn, saddle back on his body. 2c: stash apples are
   items (one eaten, the rest inside), the picked apple inside -> held -> eaten, basket + feed apple are items; Golden
