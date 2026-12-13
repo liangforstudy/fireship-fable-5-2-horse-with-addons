@@ -1577,6 +1577,10 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - **Soft waist defaults** (pushmi-pullyu.html 1.8.46-Pushmi, 2026-12-11, user): width 18 cm, Stiff back on, Hinge bend
   off (Soft waist itself stays on).
 
+## Main 2.0: multi-horse rewrite M1-M3 merged (2026-12-13, user approved, user picked 2.0)
+- horse-main.html = Rewrite.html (main was still 1.8.28, the fork's base, so a straight copy; title Horse, Version 2.0).
+  Rewrite.html label now 2.0-Rewrite. Golden check on main 2.0: 14/14 match, 163 s.
+
 ## M3 add-ons per animal (Rewrite.html 1.8.28-Rewrite, 2026-12-13)
 - Moved onto the animal (old -> new): tack, riderRoot, riderArms, riderUp, riderHead, riderLegs, riderBody, riderCtx,
   reins, handMk, bitMk, clothesOn, riderAdded, basketOn, trotStyle, RF -> rf, RT -> rt, FEED -> feed, FD -> fd,

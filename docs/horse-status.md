@@ -7,7 +7,7 @@ Detail lives elsewhere - plans: [horse-roadmap.md](horse-roadmap.md); done work 
 Last updated: 2026-12-13.
 
 ## Main page
-`horse-main.html` **Version 1.8.28** (2026-12-13: pushmi odds bar editor row built on tap / removed on close, no style.display, as 1.8.28; Length ↺ reset on the closer / apart knob as 1.8.27, duffle bag Snack replay + bag throat as 1.8.26, bug fixes on main as 1.8.24, pushmi-pullyu 1.8.47 soft waist slit fix as 1.8.25; 2026-12-12: pushmi-pullyu 1.8.46 as 1.8.20, duffle bag as 1.8.21, short kick
+`horse-main.html` **Version 2.0** (2026-12-13: multi-horse rewrite M1-M3 merged from Rewrite.html, moves exactly as 1.8.28; before that pushmi odds bar editor row built on tap / removed on close, no style.display, as 1.8.28; Length ↺ reset on the closer / apart knob as 1.8.27, duffle bag Snack replay + bag throat as 1.8.26, bug fixes on main as 1.8.24, pushmi-pullyu 1.8.47 soft waist slit fix as 1.8.25; 2026-12-12: pushmi-pullyu 1.8.46 as 1.8.20, duffle bag as 1.8.21, short kick
 as 1.8.22, animations (idles) as 1.8.23). Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html
 
 ## Forks with unmerged work
@@ -20,7 +20,7 @@ Every other fork equals an older main and has nothing to merge.
 
 ## Next, in order
 1. M0 golden baseline: re-recorded 2026-12-13 from main 1.8.27 (14 scenarios); main 1.8.28 checked against it: matches. Bugs still open below; fixing any of them on main means re-recording M0 again before M1.
-2. Multi-horse rewrite M1-M5 in `Rewrite.html` (started 2026-12-13 from main 1.8.28; code freeze on forks during M1-M3, duffle-bag.html holds its work). M1 done (passes 1-4 incl. PLAYER.animal, see horse-done.md); M2 and M3 done; next: merge Rewrite.html into main (user approves and picks the version), then merge the duplicate pushmi-pullyu / long horse code, then M4. Plan: roadmap "Multi-horse rewrite".
+2. Multi-horse rewrite M1-M5 in `Rewrite.html` (started 2026-12-13 from main 1.8.28; code freeze on forks during M1-M3, duffle-bag.html holds its work). M1 done (passes 1-4 incl. PLAYER.animal, see horse-done.md); M1-M3 done and merged into main as 2.0 (2026-12-13). Next: Characters and items (roadmap, user 2026-12-13): characters list + rider as a character, items / tack sets, two-headed back half and long horse sections as linked characters, then M4. Plan: roadmap "Multi-horse rewrite".
 3. After it: wind, rider (saddle types + saddle bugs), horse separation, rider as a second animal, horse types T1+,
    long horse foot planting / bendy spine / whole-body solver, P2 gait life, P3 dust / sounds / camera, add-ons
    (relief sliders, painting), ragdoll.

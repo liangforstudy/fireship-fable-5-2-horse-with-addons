@@ -21,6 +21,7 @@ Roles are still given by the user. This page is the suggested split; an agent st
 Watch: agents 1 and 3 both touch `brainUpdate` and the path code - name those hot spots in every commit.
 
 ## Merge order
+2026-12-13 (user approved): Rewrite.html (M1-M3) -> main 2.0 (main was still 1.8.28, the fork's base: straight copy; golden 14/14 match on main 2.0, 163 s). Forks rebase onto 2.0 with tests/rewrite-tools/ first.
 2026-12-13 (user approved): duffle-bag.html 1.8.25-Duffle (Snack replay, REC_X, recorder who-holds-what, bag throat / smooth slot) -> main 1.8.26.
 2026-12-12 (user approved): animations.html 1.8.41-Anim -> main 1.8.23 (base pushmi-pullyu 1.8.39 @ 21d2621).
 2026-12-12 (user): replay rule (AGENTS.md section 9) - each animation's owner records it in their own fork. Duffle bag Snack replay -> duffle-bag.html (Duffle bag agent); idles already record in animations.html. DONE in duffle-bag.html 1.8.21-Duffle b; merging it brings `REC_X` and the recorder's parent tracking (recFill / recApplyObj, hot spot: recorder) to main.

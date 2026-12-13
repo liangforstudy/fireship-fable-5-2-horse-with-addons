@@ -65,6 +65,33 @@ Everything about the horse exists once for the whole page:
 - Ragdoll-ready (user, 2026-12-08: think of it during the rewrite so it isn't rewritten again): M1-M3 must follow
   "Ragdoll for every animal" > "What the rewrite must leave room for", under Roadmap (user's ideas).
 
+### Characters and items (user, 2026-12-13) - plan, after M3 (main 2.0)
+User's idea: everything that acts is a character, everything that's carried or worn is an item. Replaces the old
+"rider as a second animal later" (T8) and "horse separation" as the base design.
+- **Characters:** one list; each built like the horse (body, skeleton, legs, brain, state, type). The horse is one.
+  The rider is another, with his own type (human, later any animal type) - not an add-on of the horse.
+- **Links between characters:** riding = "rider sits on horse" (getting off breaks the link, he walks as himself);
+  two-headed horse = the back half is a second horse character joined at the waist ("conjoined": the link decides who
+  leads, steering and the shared skin; separating = removing the link -> two normal horses); long horse = each extra
+  section is a character too, joined in a chain (user). The cheat (user: "duplicating these characters"): sections are
+  copies sharing one sculpt (cached per type), each with only its own skeleton / state / legs and a cheap follow-the-one-
+  ahead brain, LOD as today. Merges the duplicate pushmi-pullyu / long horse code (one link system instead of two).
+- **Items:** saddle, apples, basket, flashlight, stool ... One object kind, one rule for where an item is: on the ground,
+  held (a character's hand), worn (a slot on a character: the horse's back, belly ...), or inside (a container - the
+  duffle bag stash is a container of apple items). The rider gives the saddle (hand -> horse's back slot) and takes it
+  out again; feeding = an apple from his hand to the horse's mouth, used up; Snack = a chain of item moves (replay
+  already keeps who holds what).
+- **Tack sets (user, "the designs sound right"):** the saddle item is a set - saddle on the back + bridle and reins on
+  the head, put on / taken off together. One per saddle type: English = snaffle bridle with noseband, one continuous
+  flat rein; Western = headstall (usually no noseband), curb bit, split reins; Treeless = bitless bridle (sidepull),
+  one continuous rope rein. Open: does the bridle stay on alone when the saddle is off (today he wears it without a rider)?
+- **Order:** each step first as a refactor that still matches golden, then the behaviour:
+  1. Characters list (ANIMALS -> characters) + rider as a character (riding link).
+  2. Items + slots: tack set first, then apples / basket / Snack props.
+  3. Two-headed horse's back half as a conjoined horse character.
+  4. Long horse sections as chained characters (shared sculpt copies).
+  5. Then M4 "+ Add horse" = add another character.
+
 ### Steps (each one ends with the page looking and moving exactly the same unless it says otherwise)
 - M0 Golden baseline: DONE, re-recorded 2026-12-13 from main 1.8.27 (first 2026-12-12 from 1.8.19; docs/horse-done.md) in
   tests/horse-tests/golden-rewrite/, `node golden-mh.js check ../../Rewrite.html` compares (README). If main gets more
@@ -72,7 +99,7 @@ Everything about the horse exists once for the whole page:
 - M1 Wrap (pure refactor): move every "Body" and "Motion" global into `ANIMALS[0]`, pass `A` through the
   functions. No new features. Golden must match. This is the big step (touches most of the file).
 - M2 Types T0: `TYPES.horse`, `defineAnatomy(type)`, coat painter, KEYS from the type. Golden must match.
-- M3 Add-ons per animal: tack / rider / RF / feed, cart, long sections, X-ray move onto `A`. Golden must match.
+- M3 Add-ons per animal: tack / rider / RF / feed, cart, long sections, X-ray move onto `A`. Golden must match. DONE 2026-12-13; M1-M3 merged into main as 2.0 (user). Next: Characters and items (above), then M4.
 - M4 Second animal: a "+ Add horse" button (debug / test for now) puts a second horse beside him. He stands and
   idles (no AI yet - that is v1.5 "Horse on its own"). "Control: Horse 1 / Horse 2" switch, like Steer (V).
   Each has its own gait, turns and tail. Check fps on the iPhone with two horses (perf dashboard).
