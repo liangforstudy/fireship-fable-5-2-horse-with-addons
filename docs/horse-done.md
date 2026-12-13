@@ -1590,7 +1590,12 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
-- Next (step 1b): the rider's own functions take him instead of the horse; then step 2, items / tack sets.
+- Step 1b (Rewrite.html, 2026-12-13, not merged yet): tests/rewrite-tools/riderfn.js - functions that use the horse
+  only to reach his rider now take the rider (R): skinLegs, rfKey, rfQuadHand, rfSetRoot, rfUI, dufRiderOrder.
+  The other rider functions use both (where he sits, saddle, reins, mount / dismount, on-foot walking near the horse)
+  and keep the horse + A.rider: that is the riding link. dufStoolPose skipped (already uses a local R).
+  Golden 14/14 match, 158 s; showhidden1 passed, 39 s; Horse rider builds / gets off / walks, no page errors.
+- Was next (step 1b): the rider's own functions take him instead of the horse; then step 2, items / tack sets.
 
 ## Main 2.0: multi-horse rewrite M1-M3 merged (2026-12-13, user approved, user picked 2.0)
 - horse-main.html = Rewrite.html (main was still 1.8.28, the fork's base, so a straight copy; title Horse, Version 2.0).
