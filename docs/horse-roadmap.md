@@ -144,6 +144,9 @@ its own idles, looks, ears, tail, timing and decisions, and it moves because it 
   agree (the lead decides the direction, the other can drag its feet, look around, idle on its own); chained (long
   horse) - each section follows the path of the one ahead but keeps its own small life (ears / breathing / a hoof shift
   when stopped); free (a herd, the corn seed's horses) - fully on its own (v1.5 "Horse on its own").
+- Both heads glance about on their own (user, 2026-12-13: "the front head also glances about as well") - done in C1.
+- Later (user, 2026-12-13): duplicates can sit down and lie down like the regular horse (each on its own, when the link
+  allows); maybe the long horse the same (sections sitting / lying in the chain).
 - Comes with the one-duplicate-system merge (one "make a duplicate" + one link system) - changes motion, golden re-record.
 - Phases (Claude, user said go 2026-12-13): A makeDuplicate(A, D, opt) pulled out of pmBuild (DONE in Rewrite.html, no
   motion change); B a free duplicate standing beside him (base for M4 / herds; DONE in Rewrite.html: Dev > Herd > + Add horse); C the pushmi back half gets its own

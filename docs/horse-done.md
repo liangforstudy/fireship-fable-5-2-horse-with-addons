@@ -1591,7 +1591,8 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
 - One duplicate system, phase C1 (Rewrite.html, 2026-12-13, NOT merged, golden NOT re-recorded - waiting for the
-  user's look): the pushmi back head has a mind of its own when nobody points - pmLook picks its own glance every 2-6 s
+  user's look): both heads glance about on their own when nobody points (user: "the front head also glances about as
+  well" - his look code got the same glances, also for the one-head horse and free horses; not while ridden). Back head - pmLook picks its own glance every 2-6 s
   (straight ahead / down at the grass to a side / off to a side; less at speed) - and its ears flick on their own timers
   and follow its own look (were his ears, copied). The pointer still wins; idles still take the head. Golden: the
   pushmi scenarios now differ on purpose (pm channel), the rest matches. Picture: 6 shots 2 s apart.

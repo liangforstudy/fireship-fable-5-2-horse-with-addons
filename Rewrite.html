@@ -2051,6 +2051,13 @@ function poseSecondary(A, dt) {
     ty = clamp(yaw, -1.25, 1.25) * k;
     tp = clamp(Math.atan2(A.lookTarget.y, Math.hypot(A.lookTarget.x, A.lookTarget.z)) + 0.1, -0.5, 0.42) * k;
   }
+  else if (r < 0.05 && !A.state.ridden) {   // phase C (user 2026-12-13: "the front head also glances about"): no pointer - his
+    // head glances about on its own clock too, like the back head (pmLook): ahead, down at the grass to a side, off to a side
+    A.state.wT = (A.state.wT ?? 2.5) - dt;
+    if (A.state.wT <= 0) { const q = Math.random(), sd = Math.random() * 2 - 1; A.state.wT = 2 + Math.random() * 4;
+      if (q < 0.3) { A.state.wy = 0; A.state.wp = 0; } else if (q < 0.6) { A.state.wy = sd * 0.8; A.state.wp = -0.2 - Math.random() * 0.25; } else { A.state.wy = sd * 1.1; A.state.wp = Math.random() * 0.2; } }
+    const k = 1 - 0.75 * sstep(1, 8, A.state.v); ty = (A.state.wy || 0) * k; tp = (A.state.wp || 0) * k;
+  }
   if (A.idle.id) { ty = 0; tp = 0; }   // 1.8.39-Anim: during an idle the heads don't follow the pointer (user, 2026-12-12)
   A.state.lookYaw = damp(A.state.lookYaw, ty, 4, dt); A.state.lookPitch = damp(A.state.lookPitch, tp, 4, dt);
   A.state.rein = damp(A.state.rein || 0, A.state.ridden ? 1 : 0, 3, dt);
