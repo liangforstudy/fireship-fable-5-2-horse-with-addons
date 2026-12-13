@@ -130,6 +130,31 @@ Add rider becomes a whole scene instead of the rider popping into the saddle:
 - When: after the item steps (needs the tack set item, 2a done). Open (user): the three saddle types (with real
   bridles) first, or a simple version with today's tack now, upgraded later?
 
+#### Horse-form rider remodel (user, 2026-12-13) - plan, step 4 of Saddle up (saddle-up.html)
+The Horse-like rider becomes a real small copy of the main horse (same anatomy, bones and gaits) wearing clothes,
+instead of today's person-shaped sculpt on all fours. User's answers:
+- Size 0.6x (M5 scale wrapper; ~0.77 m tall where the main horse is 1.28 m; gait checked in M5).
+- Coat: the same as the main horse for now; his own colour later, when more animals come in.
+- Clothes: riding jacket (barrel and chest, sleeves on the upper front legs), helmet (poll, between the ears),
+  breeches (upper hind legs). Option: clothes only while riding (bare on the ground). Later (user): clothing animation,
+  cloth sim, taking them off / putting them on / folding them.
+- Riding: try in this order (Claude's reading of "B first, then a, then c"; fall back to the next if one doesn't work):
+  (B) swap when mounted - the small horse on the ground, today's upright Horse-like rider once seated, swap hidden
+  by the mount pose / camera; (A) the same small horse sits up astride the saddle, hind legs down both sides, front
+  hooves on the reins, no swap; (C) stands on all fours on the big horse's back, circus-style.
+Steps:
+- R1 Build him: makeAnimal(A, ..., 0.6) as the rider character (form 'equine'), no tack / add-ons, not in the herd
+  list or Dev > Herd; built in the loading toast; hidden until used. Hair at reduced density.
+- R2 Clothes: skinned shells grown from his own body mesh in the jacket / breeches regions (they bend with him) +
+  a helmet on the head bone; the Clothes button and the "only while riding" option.
+- R3 On foot: his own horse gaits (walk / trot / canter) steered by the rider controls, replacing the quad poses
+  (rfQuadHand etc.) for this form.
+- R4 Upright poses: stand on the hind legs (balance, front legs free) - base for the hoof whistle and saddling with
+  hooves.
+- R5 Riding as in the order above (B first), with mount / dismount.
+- R6 Retire the old Horse-like sculpt once R5 is approved.
+- Cost: one more skinned horse while he's out (about one herd horse). Golden: Anthro scenarios unchanged.
+
 ### Hoof whistle (user, 2026-12-13) - idea, for an agent to try
 Whistling with his own hoof: he stands on three legs, brings one front hoof up to his mouth and whistles (like a
 person whistling with two fingers). User 2026-12-13: it's the small rider in his horse form who whistles - that is how
