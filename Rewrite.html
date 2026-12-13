@@ -4362,10 +4362,10 @@ function pmxExtras(A) {   // the back head's mane, ears, eyes: not on the cut ma
   for (const m of A.pm.hide) m.visible = PMX.off < pmxBehind(m.getWorldPosition(_pmxV));
   for (const m of A.pm.tailMeshes) m.visible = PMX.off < PMX.tail;
 }
-function pmxNeck(A, w, force) {   // after pmUpdate copied his pose onto the back head
+function pmxNeck(T, w, force) {   // after pmUpdate copied his pose onto the back head
   if (w <= 0 && !force) return;
-  for (const [n, a] of PMX_NECK) A.twin.B[n].rotation.z += a * w;
-  A.twin.group.updateMatrixWorld(true);
+  for (const [n, a] of PMX_NECK) T.B[n].rotation.z += a * w;
+  T.group.updateMatrixWorld(true);
 }
 // the back half (the back head's half and his hindquarters) hinged up by k about the waist: Hw = T(waist) R(side, -k) T(-waist)
 const _pmxHw = new THREE.Matrix4(), _pmxR = new THREE.Matrix4(), _pmxT = new THREE.Matrix4(), _pmxM = new THREE.Matrix4(), _pmxQ = new THREE.Quaternion(), _pmxSc = new V3(), _pmxA = new V3(), _pmxG = new V3();
@@ -4670,13 +4670,13 @@ function pmxRingUpdate(dt) { const A = PLAYER.animal;
     const t = PMX.t, on = PMX.dir > 0, out = PMX.ringOut, T = out ? PMX_ON : PMX_OFF, st = a => sstep(a[0], a[1], t);   // out: the look (1.8.38), on: the direction
     A.pm.rA = 0; pmPlanes(A, false); PMX.p0.copy(A.pm.pW); PMX.hinge.copy(A.pm.pW);   // the waist, level, before anything moves this frame
     PMX.nL.set(1, 0, 0).transformDirection(A.group.matrixWorld); PMX.nL.y = 0; PMX.nL.normalize(); PMX.nT.copy(PMX.nL);
-    if (PMX.measure) { PMX.measure = false; pmxNeck(A, 1, true); pmxMeasure(A); if (!on) pmxNeck(A, -1, true); }
+    if (PMX.measure) { PMX.measure = false; pmxNeck(A.twin, 1, true); pmxMeasure(A); if (!on) pmxNeck(A.twin, -1, true); }
     // the back head's neck: on - out of the ring stretched out level, lifts slowly once the ring is past its base;
     // off - lowers level while it rears, before the ring comes
     if (on) { if (out ? PMX.off > PMX.sh + 0.3 : PMX.off < PMX.sh - 0.1 || t >= T.slide[1]) PMX.up = Math.min(1, PMX.up + dt / PMX_NECK_UP);   // once the ring is past its neck's base
       const u = PMX.up; PMX.nw = 1 - u * u * u * (u * (u * 6 - 15) + 10); }   // smootherstep: no jerk at either end
     else PMX.nw = st(T.neck || [0, 0.35]);   // lowers level before the ring reaches it
-    pmxNeck(A, PMX.nw);
+    pmxNeck(A.twin, PMX.nw);
     // the ring glides at an even pace (ease only at the very ends); the kick is tied to where it is
     const sl = st(T.slide);
     PMX.off = PMX.offMax * (out ? sl : 1 - sl);
@@ -4860,10 +4860,10 @@ const pmxPinchW = sl => (sl - 0.18) / 2;   // the waist where the back head's fr
 // neck pushes out to full length with an overshoot while the head comes down and the waist springs back.
 const PMX_PIN_OUT = { tail: 0.12, outShort: 0.35, grow: 1.15 };   // tail scale at the pinch; back head's neck at the snap; seconds to grow out
 const PMX_PIN = { neck: 0.62, waist: 0.045, look: [['neck1', 0.35], ['neck2', 0.15], ['head', 0.4]] };   // look: + raises the neck / tips the nose up
-function pmxPinchLook(A, w) {   // the back head looking up by w (after pmUpdate copied his pose onto it and nkUpdate its neck length)
+function pmxPinchLook(T, w) {   // the back head looking up by w (after pmUpdate copied his pose onto it and nkUpdate its neck length)
   if (w <= 0) return;
-  for (const [n, a] of PMX_PIN.look) A.twin.B[n].rotation.z += a * w;
-  A.twin.boneList[0].parent.updateMatrixWorld(true);
+  for (const [n, a] of PMX_PIN.look) T.B[n].rotation.z += a * w;
+  T.boneList[0].parent.updateMatrixWorld(true);
 }
 function pmxPinchStart(A, on) {
   const P = PMX.pi = { on, W0: Math.min(A.pm.W, A.pm.Wmax), l0: A.B.loin.position.clone(), sl: 0, swapped: false };
@@ -4901,10 +4901,10 @@ function pmxPinchUpdate(dt) { const A = PLAYER.animal;
     else { if (!A.pm.on) { pmxEnd(A); return; }
       pmxPinchWaist(A, P.Wa + PMX_PIN.waist * k + shud * 0.15, dt);
       NK.b = P.nb0 + (PMX_PIN.neck - P.nb0) * k + shud * 2.5; nkUpdate(A, 0);   // the neck squeezes in (and shudders)
-      pmxPinchLook(A, sstep(0, 1, k)); sqUpdate(); }   // looking up; the bunched neck's bulge follows
+      pmxPinchLook(A.twin, sstep(0, 1, k)); sqUpdate(); }   // looking up; the bunched neck's bulge follows
     if (t >= PMX_PI.swap) {   // the swap, at the shortest
       P.swapped = true; P.ts = t; pmxPopFoldsOff(A);
-      if (P.on) { A.B.loin.position.copy(P.l0); A.B.tail0.scale.setScalar(1); pmSet(true); pmxPinchWaist(A, P.W0 + PMX_PIN.waist, 0); NK.b = PMX_PIN_OUT.outShort; nkUpdate(A, 0); pmxPinchLook(A, 1); }   // the back head, its neck short at the neck base, looking up
+      if (P.on) { A.B.loin.position.copy(P.l0); A.B.tail0.scale.setScalar(1); pmSet(true); pmxPinchWaist(A, P.W0 + PMX_PIN.waist, 0); NK.b = PMX_PIN_OUT.outShort; nkUpdate(A, 0); pmxPinchLook(A.twin, 1); }   // the back head, its neck short at the neck base, looking up
       else { pmSet(false); NK.b = P.nb0; pmxPinchLoin(A, 2 * PMX_PIN.waist); A.B.tail0.scale.setScalar(0.03); A.B.tail0.updateMatrixWorld(true); }   // his rump comes back where the squeezed waist put it; the tail starts tiny
     }
   } else {   // springing back out: overshoot and wobble
@@ -4913,7 +4913,7 @@ function pmxPinchUpdate(dt) { const A = PLAYER.animal;
       pmxPinchWaist(A, P.W0 + PMX_PIN.waist * w, dt);
       const g = 1 - Math.exp(-4 * u) * Math.cos(Math.PI * 2 * 1.4 * u);   // the neck pushes out: overshoots, settles
       NK.b = PMX_PIN_OUT.outShort + (P.nb0 - PMX_PIN_OUT.outShort) * g; nkUpdate(A, 0);
-      pmxPinchLook(A, 1 - sstep(0, 0.8, u)); sqUpdate();   // the head comes down as the neck grows
+      pmxPinchLook(A.twin, 1 - sstep(0, 0.8, u)); sqUpdate();   // the head comes down as the neck grows
       if (u >= PMX_PIN_OUT.grow) pmxEnd(A); return; }
     else { pmxPinchLoin(A, 2 * PMX_PIN.waist * w);
       const pop = 1 - Math.exp(-6 * u) * Math.cos(Math.PI * 2 * 1.8 * u);   // the tail hair pops back out (user, 2026-12-10): quick, a little overshoot
@@ -5502,14 +5502,14 @@ function pmPortalPatch(sh, u, wp, sun) {   // sun: the shadow pass (toward the s
   sh.fragmentShader = sh.fragmentShader.replace(o2, o2 + ' if (pmThru(' + wp + ')) o2 = !o2;');
 }
 const pmDepth = u => { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); pmClipPatch(PLAYER.animal, d, u); return d; };
-function pmRevMat(A) {
-  if (A.twin.revMat) return A.twin.revMat;
+function pmRevMat(T) {
+  if (T.revMat) return T.revMat;
   const m = makeCoatMaterial(), ob = m.onBeforeCompile, k0 = m.customProgramCacheKey;
   m.side = THREE.DoubleSide;
   m.onBeforeCompile = (sh, r) => { ob(sh, r);
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - 1\.0/, '1.0')); };
   m.customProgramCacheKey = () => k0() + '|pmrev';
-  return (A.twin.revMat = m);
+  return (T.revMat = m);
 }
 // P2 - lead switch (user, 2026-12-09: 180 flips the lead; the rider stays on his end and rides backwards). The two
 // ends swap roles: he (the simulated horse) jumps to where the back head is, turned round, and the clone takes his old
@@ -6409,7 +6409,7 @@ function pmUpdate(A, dt) {
     // Pieces: a back-half section is one mesh (barrel + legs) with mirrored legs, so it gets a coat that draws both
     // sides without turning the normals round (PM.revMat); One skin's section meshes are only the legs (scale -1 above)
     for (let i = 0; i < A.long.n; i++) for (const K of [A.long.sections[i].F, A.long.sections[i].B]) {
-      const want = K.rev && !(SKIN.on && SKIN.built) && !A.xray ? pmRevMat(A) : null;
+      const want = K.rev && !(SKIN.on && SKIN.built) && !A.xray ? pmRevMat(A.twin) : null;
       for (const m of K.meshes) { if (want && m.material !== want) m.material = want; else if (!want && m.material === A.twin.revMat) m.material = A.long.coat; }
     }
   }

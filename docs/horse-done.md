@@ -1590,6 +1590,10 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
+- Step 3b (Rewrite.html, 2026-12-13, not merged): tests/rewrite-tools/linkfn.js (riderfn.js for any link) - the
+  functions that use the horse only to reach the twin now take the twin (T): pmRevMat, pmxNeck, pmxPinchLook. The rest
+  of the pushmi code works with both halves (waist, steering, lead, transitions) = the conjoined link, so it keeps the
+  horse + A.twin. Golden 14/14 match, 164 s; showhidden1 passed, 40 s.
 - Step 3a, the twin (Rewrite.html, 2026-12-13, not merged): the pushmi-pullyu's back half is a horse character of its
   own, `A.twin = { name: 'twin', type: TYPES.horse, conjoined: A, ... }`, on ANIMALS (horse, rider, twin). Its body
   moved off the join state A.pm (tests/rewrite-tools/twin.js, 121 refs): root -> twin.group, bones -> B, list ->

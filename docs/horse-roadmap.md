@@ -93,8 +93,8 @@ User's idea: everything that acts is a character, everything that's carried or w
   1. Characters list (ANIMALS -> characters) + rider as a character (riding link). DONE as main 2.0.01 (2026-12-13).
   2. Items + slots: tack set first (2a DONE in Rewrite.html 2026-12-13, not merged), then apples / basket / Snack props
      (2c DONE in Rewrite.html 2026-12-13, not merged).
-  3. Two-headed horse's back half as a conjoined horse character. (3a DONE in Rewrite.html 2026-12-13, not merged:
-     the twin character holds the back half's body; next 3b: its functions take the twin.)
+  3. Two-headed horse's back half as a conjoined horse character. (3a + 3b DONE in Rewrite.html 2026-12-13, not
+     merged: the twin character holds the back half's body; twin-only functions take the twin.)
   4. Long horse sections as chained characters (shared sculpt copies).
   5. Then M4 "+ Add horse" = add another character.
 
