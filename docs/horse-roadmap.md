@@ -96,6 +96,24 @@ User's idea: everything that acts is a character, everything that's carried or w
   4. Long horse sections as chained characters (shared sculpt copies).
   5. Then M4 "+ Add horse" = add another character.
 
+### Saddle up / unsaddle (user, 2026-12-13) - plan, own fork `saddle-up.html`
+Add rider becomes a whole scene instead of the rider popping into the saddle:
+1. The rider loads off screen and walks in carrying the tack set (item: held), to the horse's near (left) side.
+2. Saddles him in a realistic order (English; Western / treeless differences below):
+   saddle + pad on a little forward over the withers, slid back into place (hair lies flat) -> tack set item becomes
+   worn on the horse -> round the front to the off side: girth let down, pad checked -> back to the near side: girth
+   buckled loosely, snugged a hole at a time -> bridle: reins over the neck, bit in, headstall over the ears,
+   throatlatch and noseband buckled -> girth checked again, one more hole (the horse puffs his belly against it) ->
+   stirrups run down -> mounts from the near side: the riding link is on.
+   Western: cinch tied with the latigo, back cinch. Treeless: no slide into place, quick cinch, bitless bridle (no bit).
+3. Remove rider plays it in reverse: gets off, unbuckles, bridle and saddle off, walks off screen carrying the tack.
+4. The horse watches the rider curiously while he gets on / off and while he's being saddled (user).
+- Horse stands still meanwhile (no idles, no moving); camera frames both as the rider walks in.
+- Suggested (Claude, not decided): a way to skip (tap Add rider again, or a "Quick saddle" option = today's instant version).
+- Golden: changes what Add rider does - rider / duffle scenarios need the quick version or a re-record.
+- When: after the item steps (needs the tack set item, 2a done). Open (user): the three saddle types (with real
+  bridles) first, or a simple version with today's tack now, upgraded later?
+
 ### Steps (each one ends with the page looking and moving exactly the same unless it says otherwise)
 - M0 Golden baseline: DONE, re-recorded 2026-12-13 from main 1.8.27 (first 2026-12-12 from 1.8.19; docs/horse-done.md) in
   tests/horse-tests/golden-rewrite/, `node golden-mh.js check ../../Rewrite.html` compares (README). If main gets more
