@@ -13,6 +13,8 @@ Scope-aware rename helpers for the multi-horse rewrite (`Rewrite.html`). Setup: 
 - `node riderfn.js <in> <out>` - functions that use the animal only as A.rider take the rider (R) instead; calls pass A.rider.
 - `node twin.js <in> <out>` - characters step 3a: the pushmi back half's body fields (A.pm.root / bones / list / body / mat / legs / revMat) move onto its own character (group / B / boneList / mesh / coatMat / legs / revMat); A.pm keeps read-only stand-ins. (Wrote A.twin; renamed A.dup afterwards, user.)
 - `node linkfn.js <in> <out> [rider|twin] [R|T]` - riderfn.js for any link: functions that use the animal only as A.<link> take it as <param>.
+- `node fresh.js <in> <out> k,...` - phase B1: per-animal starting values become factories (FRESH[k]) so makeAnimal() can give another animal fresh copies.
+- `node animarg.js <in> <out> name,...` - helpers that picked PLAYER.animal themselves take the animal as an optional last parameter; calls with an animal in scope pass it.
 - `node pass3.js <in.html> <out.html> [old:new,...]` - every top-level function that uses the animal (directly or
   through one it calls) gets `A` as its first parameter and every call passes it; functions used as values (window.horse,
   callbacks, registries) are skipped and listed - they are the entry points that pick the animal.

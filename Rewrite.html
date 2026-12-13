@@ -365,6 +365,11 @@ document.addEventListener('pointerdown', e => {
     <p class="hint">Test scene (debug): lays his own body out round him, from where he stands, to try each Cornered option. If his body is too short it adds sections first (Gallop at himself: about 55 m, Stuck between halves: about 40 m). Gallop at himself: a stretch of his body lies across his way 10-25 m ahead and he sets off at a full gallop toward it. Stop: when Stand gets pressed for you - Don't, Just before (his chest 3 m from his body), Legs over (a front hoof over his body), Legs past (both front hooves landed beyond it). Stuck between halves: he stands between two parallel stretches of himself with a dead end ahead; then press 180, Spook, Walk or a gait. Figure 8: his body lies as a figure 8 behind him and he trots into its middle, where the other half of the 8 crosses his way (Cornered as set). Stack 3 / Stack 4: he trots round in a circle until 3 / 4 layers of his body lie on one spot, then Stand is pressed so he rests on top (sets Cornered to Jump, so he goes over instead of round). Angle (Gallop at himself, Walk over himself): the angle between his way and the stretch of body he crosses - 90° = straight across, below 90° it leans away from him, above 90° it leans back toward him. Gap: Tight (about 1 m between his bodies), Narrow (1.6 m), Wide (3.8 m).</p>
     </div>
     <div class="devSub">
+    <h3>Herd</h3>
+    <div class="row"><span>Horses</span><button id="addHorse">+ Add horse</button></div>
+    <p class="hint">Debug (multi-horse rewrite M4): adds a free horse beside him - a duplicate with its own body, legs and state. He stands and idles; no AI yet.</p>
+    </div>
+    <div class="devSub">
     <h3>Pushmi idles</h3>
     <div class="row"><span>Play</span><button id="pmIdle1" data-when="pmIdle">Nuzzle</button><button id="pmIdle2" data-when="pmIdle">Lean and giggle</button><button id="pmIdle3" data-when="pmIdle">Stretch and peek</button><button id="pmIdle4" data-when="pmLie">Lie down</button><button id="pmIdle5" data-when="pmIdle">Sit</button><button id="pmIdle6" data-when="pmBack">Apple basket</button><button id="pmIdle7" data-when="pmBack">High five</button></div>
     <div class="row"><span>Horse</span><button id="pmIdle11" data-when="hIdle">Groom</button><button id="pmIdle12" data-when="hIdle">Rest a hoof</button><button id="pmIdle13" data-when="hIdle">Stretch and look back</button><button id="pmIdle14" data-when="hIdle">Sit</button><button id="pmIdle15" data-when="hLie">Lie down</button><button id="pmIdle16" data-when="hRoll">Roll</button></div>
@@ -1470,6 +1475,7 @@ function makeHairMaterial(A, amount, clumpOff = A.clump.off) {   // clumpOff: wh
     uCartOn: { value: 0 }, uToCart: { value: new THREE.Matrix4() }, uFromCart: { value: new THREE.Matrix4() } };   // soft collider: hair can't enter the cart
   A.hairU.push(u);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0, envMapIntensity: 0.2, side: THREE.DoubleSide });
+  m.userData.hairU = u;   // phase B: a duplicate makes its own hair material with the same amount, driven by its own springs
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = 'attribute vec2 hair; uniform float uTime; uniform float uWind; uniform float uAmt; uniform float uCartOn; uniform mat4 uToCart; uniform mat4 uFromCart;\n' +
@@ -4149,8 +4155,9 @@ function pmManeMat(A, src) {
 }
 // Characters (one duplicate system, phase A; roadmap, user 2026-12-13): make D a duplicate of A's body - its own bones
 // (B, boneList), skeleton (skel), body mesh (mesh) and mane, sharing A's geometry and materials, on its own root (group).
-// o.bodyGeo(g): extra attributes for its body geometry; o.maneMat(mat): its mane's material; o.mark(mesh): tag each mesh;
-// o.other(mesh): A's other skinned meshes (not copied, e.g. his tail). Used by the pushmi back half (pmBuild).
+// opt.bodyGeo(g): extra attributes for its body geometry; opt.maneMat(mat): its mane's material; opt.mark(mesh): tag each
+// mesh; opt.other(mesh): A's other skinned meshes (not copied, e.g. his tail). Used by the pushmi back half (pmBuild).
+// opt.all: copy every skinned mesh (tail too); opt.hairMat(mat): material for a copied hair mesh (free horses, makeAnimal).
 function makeDuplicate(A, D, opt = {}) {
   const root = new THREE.Group(); root.matrixAutoUpdate = false; scene.add(root); D.group = root;
   // 1.8.29-Pushmi (user, 2026-12-10: two riders at once): his rider rides ON his bones (the saddle on B.body, the bit
@@ -4164,7 +4171,7 @@ function makeDuplicate(A, D, opt = {}) {
   D.boneList = A.boneList.map(b => D.B[b.name]);
   const skel = new THREE.Skeleton(D.boneList, A.skel.boneInverses); D.skel = skel;
   for (const m of A.group.children) if (m.isSkinnedMesh) {
-    if (m === A.mesh || m.userData.mane) {
+    if (m === A.mesh || m.userData.mane || opt.all) {
       let g = m.geometry;
       if (m === A.mesh) {   // its own geometry object: bodyMesh's attributes are swapped for the long body (cut / clip), the clone always keeps the whole horse
         g = new THREE.BufferGeometry(); for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(m.geometry.index);
@@ -4172,12 +4179,34 @@ function makeDuplicate(A, D, opt = {}) {
         if (SKIN.whole) { for (const k of ['position', 'normal', 'color', 'skinIndex', 'skinWeight', 'aCore']) g.setAttribute(k, SKIN.whole[k]); g.setIndex(SKIN.whole.index); }
         if (opt.bodyGeo) opt.bodyGeo(g);
       }
-      const c = new THREE.SkinnedMesh(g, m === A.mesh ? m.material : opt.maneMat ? opt.maneMat(m.material) : m.material); c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.frustumCulled = false;
+      const c = new THREE.SkinnedMesh(g, m === A.mesh ? m.material : opt.maneMat ? opt.maneMat(m.material) : opt.hairMat && m.material.userData.hairU ? opt.hairMat(m.material) : m.material); c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.frustumCulled = false;
       if (opt.mark) opt.mark(c); root.add(c); c.bind(skel, m.bindMatrix);
       if (m === A.mesh) D.mesh = c;
     } else if (opt.other) opt.other(m);                                         // his tail: hidden while he is a pushmi-pullyu
   }
   return D;
+}
+// Phase B (one duplicate system; M4 "+ Add horse"): a free horse of his own - a duplicate of src with its own body
+// (makeDuplicate, all meshes, its own hair materials), legs, and a fresh copy of every per-animal state (FRESH), on
+// ANIMALS. The frame loop updates every free horse with the same code as him (updateAnimal). No AI yet: he stands and
+// idles (roadmap v1.5 "Horse on its own").
+function makeAnimal(src, x, z, yaw = 0) {
+  const N = { name: 'horse ' + (ANIMALS.filter(c => c.free).length + 2), type: src.type, duplicateOf: src, free: true, B: {},
+    REST: src.REST, boneIndex: src.boneIndex, hipsRest: src.hipsRest, scapLoc: src.scapLoc, coatMat: src.coatMat, hairU: [], eyeMeshes: [] };
+  for (const k of Object.keys(FRESH)) { const p = k.split('.'); let o = N; for (let i = 0; i < p.length - 1; i++) o = o[p[i]]; o[p[p.length - 1]] = FRESH[k](N); }
+  for (const k of ['k', 'g', 'dir', 'gp']) N.clump[k] = src.clump[k];   // the tail springs' fixed per-clump settings (filled once at load), shared
+  makeDuplicate(src, N, { all: true, hairMat: mat => makeHairMaterial(N, mat.userData.hairU.uAmt.value) });
+  N.group.matrixAutoUpdate = true;
+  const hg = new Set(src.hoofMeshes.map(m => m.geometry)); N.hoofMeshes = []; N.group.traverse(o => { if (o.isMesh && hg.has(o.geometry)) N.hoofMeshes.push(o); });
+  N.legs.push(makeLeg(N, 0, true, -1), makeLeg(N, 1, true, 1), makeLeg(N, 2, false, -1), makeLeg(N, 3, false, 1));
+  Object.assign(N.state, { x, z, yaw });
+  N.group.position.set(x, 0, z); N.group.rotation.set(0, yaw, 0); N.group.updateMatrixWorld(true);
+  for (const L of N.legs) { homeWorld(N, L, L.lock); L.gNow.copy(L.lock); }
+  ANIMALS.push(N); return N;
+}
+function addHorse() {   // Dev > Herd > + Add horse: a free horse a few metres to his side
+  const A = PLAYER.animal, n = ANIMALS.filter(c => c.free).length, sd = 3.2 * (n + 1);
+  return makeAnimal(A, A.state.x - Math.sin(A.state.yaw) * sd, A.state.z - Math.cos(A.state.yaw) * sd, A.state.yaw);
 }
 function pmBuild(A) {
   makeDuplicate(A, A.dup, { bodyGeo: g => g.setAttribute('aLegW', legWeights(A, g.attributes)), maneMat: mat => pmManeMat(A, mat),
@@ -5765,7 +5794,7 @@ const ROLL_H = 0.4, onBack = id => id === 6 || id === 7;
 // High five (7): seconds after he is on his back - peek, the hooves come up and meet (slap), hold, back down; then he rolls back
 const HF_LEAN = 23 * D2R;   // how far the straight leg leans toward the waist (tuned so the hooves meet)
 const HF = { reach: [2.0, 3.0], slap: 3.0, back: [3.6, 4.6], end: 5.6 };
-const hfT = () => Math.max(0, PLAYER.animal.idle.t - (PLAYER.animal.idle.t7 || 0));
+const hfT = (A = PLAYER.animal) => Math.max(0, A.idle.t - (A.idle.t7 || 0));
 // One-head horse idles (user, 2026-12-11: "the one head horse also will get those animations"), ids 11-16:
 // 11 Groom (nibbles his own flank), 12 Rest a hoof (hind hoof on its toe, a snort and a head shake), 13 Stretch and look
 // back (bow stretch, then looks round at his tail), 14 Sit (like a dog, on his hind legs), 15 Lie down (belly, hind legs
@@ -5794,11 +5823,11 @@ function kneelFold(L, f) {   // blend a front leg's angles toward the kneel with
 }
 const KNEE_DROP = 0.92 - KNEE.fore - KNEE.r + 0.02;   // his front must be at least this far down before a knee is fully folded (elbow 0.92 m up standing)
 const _idT = new V3(), _idP = new V3(), _idM = new V3(), _idA = new V3(), _idB = new V3(), _idQ = new THREE.Quaternion(), _idPq = new THREE.Quaternion();
-function pmIdleOk() { const A = PLAYER.animal;   // pose set A can play: short two-headed, standing still, no saddle, nothing else going on
+function pmIdleOk(A = PLAYER.animal) {   // pose set A can play: short two-headed, standing still, no saddle, nothing else going on
   return A.pm.on && A.pm.built && !A.long.n && !longBusy && !A.riderAdded && !A.state.ridden && !(typeof A.tack !== 'undefined' && A.tack && A.tack.visible)
     && (A.idle.xLie || (!PMX.style && A.pm.Q < 1e-4)) && !A.pm.decide && A.state.rearR <= 0 && pmStill(A) && A.state.idle;   // 1.8.40-Anim: a transition while lying keeps the pose
 }
-function hIdleOk() { const A = PLAYER.animal;   // one-head horse: standing still, no rider (saddle), no cart, no body sections, nothing else going on
+function hIdleOk(A = PLAYER.animal) {   // one-head horse: standing still, no rider (saddle), no cart, no body sections, nothing else going on
   return !A.pm.on && !A.long.n && !longBusy && !A.cart.on && !A.riderAdded && !A.state.ridden && (!PMX.style || A.idle.xLie) && A.state.rearR <= 0 && pmStill(A) && A.state.idle;
 }
 // Pushmi-pullyu transitions while lying (1.8.40-Anim, user 2026-12-12): Pop / Squeeze and Magic play lying down - he stays
@@ -5810,19 +5839,19 @@ const sitAny = () => (PLAYER.animal.idle.id === 14 || PLAYER.animal.idle.id === 
 function lieAny() { return hLying() || pmLying() || sitAny(); }
 function lieFlat(A) { return (A.idle.id === 15 || A.idle.id === 4 || A.idle.id === 14 || A.idle.id === 5) && A.idle.w >= 1 && !A.idle.out; }
 function lieTransOk(A) { return !lieAny() || lieFlat(A); }
-const idleOkNow = id => (id >= 11 ? hIdleOk() : id > 0 ? pmIdleOk() : PLAYER.animal.pm.on ? pmIdleOk() : hIdleOk());
-function pmIdleStart(id) { const A = PLAYER.animal;
+const idleOkNow = (id, A = PLAYER.animal) => (id >= 11 ? hIdleOk(A) : id > 0 ? pmIdleOk(A) : A.pm.on ? pmIdleOk(A) : hIdleOk(A));
+function pmIdleStart(id, A = PLAYER.animal) {
   if (PMX.style || PMX.preparing) return false;   // 1.8.40-Anim: not while a transition runs (or waits)
   if (id === 16) {   // Roll: only from lying; picks up from the lying pose and comes back to it
-    if (!(A.idle.id === 15 && A.idle.w >= 1 && !A.idle.out) || !hIdleOk()) return false;
+    if (!(A.idle.id === 15 && A.idle.w >= 1 && !A.idle.out) || !hIdleOk(A)) return false;
     Object.assign(A.idle, { id: 16, last: 16, t: RL.down, out: false, over: Math.random() < 0.35, swapped: false }); A.idle.lieT = 0; pmIdleUI(A); return true;
   }
   if (id === 6 || id === 7) {   // on his back: only from lying - from the lying pose straight into the roll
-    if (!(A.idle.id === 4 && A.idle.w >= 1 && !A.idle.out) || !pmIdleOk()) return false;
+    if (!(A.idle.id === 4 && A.idle.w >= 1 && !A.idle.out) || !pmIdleOk(A)) return false;
     Object.assign(A.idle, { id, last: id, t: 3.0, w: 0.6, out: false, dur: 20, t7: 0, role: Math.random() < 0.5 ? 0 : 1, tw: 0, W0: A.pm.W, bite: -1 }); A.idle.lieT = 0; pmIdleUI(A); return true;
   }
-  if (hLying() || pmLying()) return false;   // lying: get up first (pressing Lie down again)
-  if (!idleOkNow(id)) return false;
+  if (hLying(A) || pmLying(A)) return false;   // lying: get up first (pressing Lie down again)
+  if (!idleOkNow(id, A)) return false;
   if (!id && A.pm.on) { id = 1 + Math.floor(Math.random() * 5); if (id === A.idle.last) id = id % 5 + 1; }   // standing ones + Lie down (6 / 7 come from lying)
   else if (!id) { id = 11 + Math.floor(Math.random() * 5); if (id === A.idle.last) id = (id - 10) % 5 + 11; }   // standing ones + Lie down (Roll comes from lying)
   if (A.idle.id && A.idle.id !== id && A.idle.w > 0.05) A.idle.w = 0;   // a new pick straight over an old one: start clean
@@ -5835,7 +5864,7 @@ function pmIdleUI(A) {
 function pmIdleTick(A, dt) {
   { const lt = A.idle.xLie && !A.idle.xDone ? 0 : 1;   // 1.8.40-Anim: the one-head lean onto his side fades out for a lying transition, back in after
     A.idle.lean = lt < A.idle.lean ? Math.max(lt, A.idle.lean - dt / 0.6) : Math.min(lt, A.idle.lean + dt / 0.8); }
-  const ok = idleOkNow(A.idle.id);
+  const ok = idleOkNow(A.idle.id, A);
   if (A.idle.W0 !== undefined && A.idle.wDirty) {   // (the old thumb war's waist squeeze: only restores now)
     const tgt = A.idle.W0;
     A.pm.W = A.pm.K = A.pm.W + (tgt - A.pm.W) * Math.min(1, dt * (A.idle.out ? 3 : 1.1)); A.idle.wDirty = Math.abs(A.pm.W - A.idle.W0) > 1e-4;
@@ -5852,15 +5881,15 @@ function pmIdleTick(A, dt) {
       A.idle.w = A.idle.t < RL.end ? 1 : 0; if (A.idle.t >= RL.end) A.idle.out = true;
     }
     if (A.idle.id === 7 && !A.idle.out && A.idle.w >= 1 && !A.idle.t7) { A.idle.t7 = A.idle.t; A.idle.n7 = (A.idle.n7 || 0) + 1; }
-    if (A.idle.id === 7 && !A.idle.out && A.idle.t7 && hfT() > HF.end) A.idle.out = true;   // done: roll back
+    if (A.idle.id === 7 && !A.idle.out && A.idle.t7 && hfT(A) > HF.end) A.idle.out = true;   // done: roll back
     if ((A.idle.id === 6 || A.idle.id === 7) && A.idle.out && ok && A.idle.w <= 0.6) { Object.assign(A.idle, { id: 4, w: 1, t: 0, out: false, dur: 1e9 }); A.idle.lieT = 0; pmIdleUI(A); }   // rolled back: lying again
     if (A.idle.out && A.idle.w <= 0 && !A.idle.wDirty) { A.idle.id = 0; A.idle.still = 0; A.idle.next = 8 + Math.random() * 7; pmIdleUI(A); }
   }
-  if (!A.idle.id) { A.idle.still = ok ? A.idle.still + dt : 0; if (A.idle.auto && A.idle.still > A.idle.next) pmIdleStart(0); }
-  if (A.pm.on && pmLyingDown() && A.idle.id === 4) { A.idle.lieT = (A.idle.lieT || 0) + dt; if (A.idle.auto && A.idle.lieT > (A.idle.lieNext || (A.idle.lieNext = 10 + Math.random() * 10))) { A.idle.lieNext = 0; pmIdleStart(Math.random() < 0.5 ? 6 : 7); } }
-  if (hLyingDown() && A.idle.id === 15) { A.idle.lieT = (A.idle.lieT || 0) + dt; if (A.idle.auto && A.idle.lieT > (A.idle.lieNext || (A.idle.lieNext = 10 + Math.random() * 10))) { A.idle.lieNext = 0; pmIdleStart(16); } }
+  if (!A.idle.id) { A.idle.still = ok ? A.idle.still + dt : 0; if (A.idle.auto && A.idle.still > A.idle.next) pmIdleStart(0, A); }
+  if (A.pm.on && pmLyingDown(A) && A.idle.id === 4) { A.idle.lieT = (A.idle.lieT || 0) + dt; if (A.idle.auto && A.idle.lieT > (A.idle.lieNext || (A.idle.lieNext = 10 + Math.random() * 10))) { A.idle.lieNext = 0; pmIdleStart(Math.random() < 0.5 ? 6 : 7, A); } }
+  if (hLyingDown(A) && A.idle.id === 15) { A.idle.lieT = (A.idle.lieT || 0) + dt; if (A.idle.auto && A.idle.lieT > (A.idle.lieNext || (A.idle.lieNext = 10 + Math.random() * 10))) { A.idle.lieNext = 0; pmIdleStart(16, A); } }
   // lying or getting up: he stays where he is (a gait or turn pressed meanwhile waits until he's up)
-  if (hLying() || pmLying()) { const H = A.idle.hold || (A.idle.hold = { x: A.state.x, z: A.state.z, yaw: A.state.yaw }); A.state.x = H.x; A.state.z = H.z; A.state.yaw = H.yaw; A.state.v = 0; A.state.omega = 0; }
+  if (hLying(A) || pmLying(A)) { const H = A.idle.hold || (A.idle.hold = { x: A.state.x, z: A.state.z, yaw: A.state.yaw }); A.state.x = H.x; A.state.z = H.z; A.state.yaw = H.yaw; A.state.v = 0; A.state.omega = 0; }
   else A.idle.hold = null;
 }
 // how far into the idle (0..1 smooth envelope, plus its own clock)
@@ -6021,7 +6050,7 @@ function pmIdleFold(A, L, back) {   // after the leg's IK: blend its angles towa
     for (let i = 0; i < 6; i++) L.ang[i] = lerp(L.ang[i], LIE_FK[i] - (i === 1 ? 0.25 * idRoll(A) : 0), f);
     if (A.idle.id === 7 && (back ? -L.s : L.s) === A.idle.side) {   // High five: this end's near front leg straightens up toward the middle (before
       // the roll it points down and back toward the waist; after the roll that is up and in) - the two hooves meet over his belly
-      const T = hfT(), up = ldS(HF.reach[0], HF.reach[1], T) * (1 - ldS(HF.back[0], HF.back[1], T)), slap = 0.08 * ldArc(HF.slap - 0.05, HF.slap + 0.25, T);
+      const T = hfT(A), up = ldS(HF.reach[0], HF.reach[1], T) * (1 - ldS(HF.back[0], HF.back[1], T)), slap = 0.08 * ldArc(HF.slap - 0.05, HF.slap + 0.25, T);
       const a = -(HF_LEAN + slap);
       for (let i = 1; i < 6; i++) L.ang[i] = lerp(L.ang[i], a + (i === 1 ? -0.1 : 0), up);
     }
@@ -6089,7 +6118,7 @@ function pmIdleRoll(A) {
     if (u > 0.62) { who.head.rotation.z += 0.05 * Math.sin(t * 15) * w; who.head.updateMatrixWorld(true); }   // chewing
   } else {   // High five (user, 2026-12-12, replaces the thumb war): both heads peek curiously at each other along his side,
     // little tilts; the front hooves meet above his belly (pmIdleFold) with a clop; then they roll back
-    const T = hfT(), pk = ldS(0, 1.2, T) * (1 - ldS(HF.back[1] - 0.2, HF.back[1] + 0.6, T)) * w;
+    const T = hfT(A), pk = ldS(0, 1.2, T) * (1 - ldS(HF.back[1] - 0.2, HF.back[1] + 0.6, T)) * w;
     A.B.head.rotation.x += 0.3 * pk * Math.sin(t * 1.7); pb.head.rotation.x -= 0.3 * pk * Math.sin(t * 1.5 + 0.8);   // curious tilts
     A.B.head.rotation.z -= 0.2 * pk; pb.head.rotation.z -= 0.2 * pk;   // chins tucked a little, looking along him
     A.B.neck1.updateMatrixWorld(true); pb.neck1.updateMatrixWorld(true);
@@ -6113,12 +6142,12 @@ const ldS = (a, b, t) => sstep(a, b, t), ldArc = (a, b, t) => Math.sin(Math.PI *
 // Lying is a pose of its own (user, 2026-12-12: "2 poses so far, standing and laying down"): Lie down (15) stays down until
 // he's asked to move - a gait / turn / rider makes him get up first (he's held in place meanwhile) and then go. Roll (16)
 // only starts from lying and ends lying again; Random idles roll him now and then while he lies.
-const hLying = () => !PLAYER.animal.pm.on && (PLAYER.animal.idle.id === 15 || PLAYER.animal.idle.id === 16);
+const hLying = (A = PLAYER.animal) => !A.pm.on && (A.idle.id === 15 || A.idle.id === 16);
 // the pushmi-pullyu the same (user, 2026-12-12): Lie down (4) is a pose; Apple basket / High five (6, 7) only from lying,
 // back to lying after (rolling back onto his belly instead of getting up), unless he's asked to move
-const pmLying = () => PLAYER.animal.pm.on && (PLAYER.animal.idle.id === 4 || PLAYER.animal.idle.id === 6 || PLAYER.animal.idle.id === 7);
-const pmLyingDown = () => (PLAYER.animal.idle.id === 4 && PLAYER.animal.idle.w >= 1 && !PLAYER.animal.idle.out) || ((PLAYER.animal.idle.id === 6 || PLAYER.animal.idle.id === 7) && !PLAYER.animal.idle.out);
-const hLyingDown = () => (PLAYER.animal.idle.id === 15 && PLAYER.animal.idle.w >= 1 && !PLAYER.animal.idle.out) || (PLAYER.animal.idle.id === 16 && !PLAYER.animal.idle.out);
+const pmLying = (A = PLAYER.animal) => A.pm.on && (A.idle.id === 4 || A.idle.id === 6 || A.idle.id === 7);
+const pmLyingDown = (A = PLAYER.animal) => (A.idle.id === 4 && A.idle.w >= 1 && !A.idle.out) || ((A.idle.id === 6 || A.idle.id === 7) && !A.idle.out);
+const hLyingDown = (A = PLAYER.animal) => (A.idle.id === 15 && A.idle.w >= 1 && !A.idle.out) || (A.idle.id === 16 && !A.idle.out);
 const RL = { down: 3.6, rock: [3.7, 4.25, 4.75], over: 5.5, wrig: 8.6, flop: 9.6, up: 9.9, end: 13.4 };
 function ldPose(A) { const P = ldPose0(A); if (P && A.idle.lean < 1) P.roll *= A.idle.lean; return P; }   // 1.8.40-Anim: lean fades for a lying transition
 function ldPose0(A) {   // where Lie down is: { dF, dH (front / hind drop m), roll, fF: [first, second front knee], fH, gF, gH (gather steps), neck... }
@@ -6321,7 +6350,7 @@ function hIdleRoll(A) {   // Roll: on his back and wriggling (about his long axi
   }
 }
 function pmIdleWire(A) {
-  for (const i of [1, 2, 3, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16]) { const b = document.getElementById('pmIdle' + i); if (b) b.addEventListener('click', () => { if (A.idle.id === i && !A.idle.out) A.idle.out = true; else pmIdleStart(i); pmIdleUI(A); }); }
+  for (const i of [1, 2, 3, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16]) { const b = document.getElementById('pmIdle' + i); if (b) b.addEventListener('click', () => { if (A.idle.id === i && !A.idle.out) A.idle.out = true; else pmIdleStart(i, A); pmIdleUI(A); }); }
   const a = document.getElementById('pmIdleAuto'); if (a) a.addEventListener('click', () => { A.idle.auto = !A.idle.auto; a.classList.toggle('on', A.idle.auto); A.idle.still = 0; });
 }
 function pmUpdate(A, dt) {
@@ -9599,7 +9628,7 @@ function frame(now) { const A = PLAYER.animal;
   const rdt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
   const dt = benchDt(rdt);   // Crossing: 0 while paused
   prev.copy(camFoc);
-  if (dt > 0) { introTick(A, dt); benchTick(A, dt); updateAnimal(A, dt); }
+  if (dt > 0) { introTick(A, dt); benchTick(A, dt); updateAnimal(A, dt); for (const C of ANIMALS) if (C.free && C !== A) updateAnimal(C, dt); }
   // the world follows whoever you steer (the horse, or the rider on foot): camera, light, ground, grass, hills
   if (REC.pos < 0) {   // Crossing: on a recorded frame the camera is locked on him in recFrame instead
   const key0 = camKey; camTarget(A, _camT); if (camKey !== key0) camOff.subVectors(camFoc, _camT);
@@ -9640,6 +9669,7 @@ function frame(now) { const A = PLAYER.animal;
 }
 
 drawView(A);
+document.getElementById('addHorse').addEventListener('click', () => { try { addHorse(); } catch (e) { console.error(e); } });
 setTimeout(() => {
   try {
     const t0 = performance.now();
@@ -9648,7 +9678,7 @@ setTimeout(() => {
     PLAYER.animal.group.updateMatrixWorld(true);
     for (const L of PLAYER.animal.legs) { homeWorld(PLAYER.animal, L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${PLAYER.animal.mesh.geometry.attributes.position.count} vertices, ${PLAYER.animal.mesh.geometry.index.count / 3} triangles, ${PLAYER.animal.boneList.length} bones`);
-    window.horse = { ANIMALS, PLAYER, TYPES, ITEMS, lookPtr: () => ({ x: pointer.x, y: pointer.y, t: pointerTime }), DUFP, riderArmsF: () => PLAYER.animal.rider.arms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => PLAYER.animal.tack, IDLE: PLAYER.animal.idle, pmIdleStart, pmIdleOk, hIdleOk, PM: PLAYER.animal.pm, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE: PLAYER.animal.wave, BRAIN: PLAYER.animal.brain, LONG: PLAYER.animal.long, setLongCount, layoutLong, longOrder, RT: PLAYER.animal.rider.tail, RF: PLAYER.animal.rider.rf, rfToggle, rfJump, rfSwitch, riderCtx: () => PLAYER.animal.rider.ctx, riderRoot: () => PLAYER.animal.rider.root, HAIR, CLUMP: PLAYER.animal.clump, FEED: PLAYER.animal.feed, startFeed, CART: PLAYER.animal.cart, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh: PLAYER.animal.mesh, state: PLAYER.animal.state, setGait, rearUp, camera, controls, legs: PLAYER.animal.legs, B: PLAYER.animal.B, renderer, scene };
+    window.horse = { ANIMALS, PLAYER, TYPES, ITEMS, addHorse, lookPtr: () => ({ x: pointer.x, y: pointer.y, t: pointerTime }), DUFP, riderArmsF: () => PLAYER.animal.rider.arms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => PLAYER.animal.tack, IDLE: PLAYER.animal.idle, pmIdleStart, pmIdleOk, hIdleOk, PM: PLAYER.animal.pm, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE: PLAYER.animal.wave, BRAIN: PLAYER.animal.brain, LONG: PLAYER.animal.long, setLongCount, layoutLong, longOrder, RT: PLAYER.animal.rider.tail, RF: PLAYER.animal.rider.rf, rfToggle, rfJump, rfSwitch, riderCtx: () => PLAYER.animal.rider.ctx, riderRoot: () => PLAYER.animal.rider.root, HAIR, CLUMP: PLAYER.animal.clump, FEED: PLAYER.animal.feed, startFeed, CART: PLAYER.animal.cart, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh: PLAYER.animal.mesh, state: PLAYER.animal.state, setGait, rearUp, camera, controls, legs: PLAYER.animal.legs, B: PLAYER.animal.B, renderer, scene };
     window.THREE_ = THREE;   // for the headless tests
     availReady = true; refreshAvail();
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));

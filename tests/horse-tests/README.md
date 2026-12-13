@@ -121,6 +121,11 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   sections for the reference (no replay): 1.7.2 matches it at every gait. `node gaitstop2.js ../../horse-main.html
   gs.html 3 1 4` (sections, first step 0 front / 1 behind, gait 2-4). ~1 min per case; 3 cases in parallel ~2 min.
 
+## Herd (one duplicate system, phase B / M4)
+- herd1.js - Dev > Herd > + Add horse: horse 2 has 4 legs, 4 hooves, body + mane + tail, its own hair materials; he walks
+  off and horse 2 stays put with its hooves planted; horse 2 starts an idle of its own. Uses the stepped copy golden-mh.js
+  writes. `node herd1.js [Rewrite.html]`. ~17 s.
+
 ## Items (characters and items step 2)
 - items1.js - the tack set item: worn on his back with the rider added (5 parts show together), then through a whole
   Snack (Apple): worn -> held by the rider -> ground -> held -> worn, saddle back on his body. 2c: stash apples are

@@ -1590,6 +1590,19 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
+- One duplicate system, phase B = M4 "+ Add horse" (Rewrite.html, 2026-12-13, not merged; user: yes).
+  B1: every per-animal starting value is a factory (FRESH, 39: state, legs, gait, springs, wave, brain, idle, rider, pm,
+  long, cart, feed, X-ray ...), today's horse built from them once (no change). B2: `makeAnimal(src, x, z, yaw)` - a free
+  horse: makeDuplicate with every mesh (mane and tail too, opt.all) and its own hair materials (makeHairMaterial now keeps
+  its uniforms on material.userData.hairU), fresh state from FRESH, its own legs (makeLeg), the tail springs' fixed
+  per-clump settings shared; on ANIMALS with `free: true`. The frame loop runs updateAnimal for every free horse too.
+  Dev > Herd > + Add horse (addHorse; window.horse.addHorse) puts one 3.2 m to his side (more go further out).
+  Fixed for it: 9 idle helpers (pmIdleOk, hIdleOk, pmIdleStart, pmLying(Down), hLying(Down), hfT, idleOkNow) picked
+  PLAYER.animal themselves - now an optional last parameter (A = PLAYER.animal), calls with an animal pass it
+  (tests/rewrite-tools/animarg.js, 21 calls) - so horse 2 starts its own idles.
+  Not yet: no AI (he only stands and idles), no Control: Horse 1 / Horse 2 switch, no fps check on the iPhone.
+  Tests: golden 14/14 match, 190 s; herd1.js (new) all passed, 17 s; showhidden1 passed, 46 s; picture: horse 2 sits
+  while he stands.
 - One duplicate system, phase A (Rewrite.html, 2026-12-13, not merged): `makeDuplicate(A, D, opt)` - D gets its own
   bones (B, boneList), skeleton (skel), body mesh (mesh) and mane on its own root (group), sharing A's geometry and
   materials; hooks opt.bodyGeo / maneMat / mark / other. pmBuild now calls it for the back half (A.dup) and keeps only the

@@ -146,7 +146,7 @@ its own idles, looks, ears, tail, timing and decisions, and it moves because it 
   when stopped); free (a herd, the corn seed's horses) - fully on its own (v1.5 "Horse on its own").
 - Comes with the one-duplicate-system merge (one "make a duplicate" + one link system) - changes motion, golden re-record.
 - Phases (Claude, user said go 2026-12-13): A makeDuplicate(A, D, opt) pulled out of pmBuild (DONE in Rewrite.html, no
-  motion change); B a free duplicate standing beside him (base for M4 / herds); C the pushmi back half gets its own
+  motion change); B a free duplicate standing beside him (base for M4 / herds; DONE in Rewrite.html: Dev > Herd > + Add horse); C the pushmi back half gets its own
   mind (own head / neck / ears / idles instead of copying his) - re-record; D the long horse sections join the same
   link system (chained) - design to agree first.
 - Future expansion: stats per character - e.g. mood, energy, hunger - and relationship values between characters
