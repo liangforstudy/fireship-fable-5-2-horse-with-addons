@@ -524,7 +524,10 @@ import { Sky } from 'three/addons/objects/Sky.js';
 // Multi-horse rewrite (M1): everything that belongs to one animal lives on its object. Today there is one,
 // ANIMALS[0] = A, the horse the page opens with. Later steps pass the animal into the functions.
 const ANIMALS = [{}];
-const A = ANIMALS[0];   // the animal load-time code builds
+const A = ANIMALS[0];
+// Phase B (one duplicate system): every per-animal starting value is recorded as a factory, so makeAnimal() can give
+// another animal its own fresh copy (filled in order, as the page creates them).
+const FRESH = {};   // the animal load-time code builds
 // The controlled animal: the joystick, keys, turn buttons and drawer act on it and the camera follows it.
 const PLAYER = { animal: A };
 // Animal types (M2, docs/horse-types-plan.md T0). Each animal points at its type (A.type); a type holds the numbers its
@@ -536,7 +539,7 @@ A.type = TYPES.horse; A.name = 'horse';
 // (horse-look, on foot he walks on all fours). Any animal type can take either form later.
 // A.rider is the riding link (the character on his back), rider.horse the horse he rides. ANIMALS is the list of
 // characters; the horse stays ANIMALS[0].
-A.rider = { name: 'rider', type: TYPES.horse, horse: A };
+A.rider = (FRESH['rider'] = A => ({ name: 'rider', type: TYPES.horse, horse: A }))(A);
 ANIMALS.push(A.rider);
 
 
@@ -561,7 +564,7 @@ const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
    Add a rule to AVAIL, tag the element, and call refreshAvail() after the state changes (it also runs a few times a
    second and after every click / key, so a forgotten call only delays it). Never hide or grey a control any other way.
    Keys follow their buttons: check canUse(button) before acting. */
-let availTick = 0; A.riderAdded = false; let availReady = false; let availEls = null;
+let availTick = 0; A.riderAdded = (FRESH['riderAdded'] = A => (false))(A); let availReady = false; let availEls = null;
 const AVAIL = {
   rider: () => PLAYER.animal.riderAdded,                                             // a rider is added (on the horse or off it)
   seated: () => PLAYER.animal.riderAdded && PLAYER.animal.rider.rf.mode === 'seated' && PLAYER.animal.state.ridden,    // Jump off
@@ -743,7 +746,7 @@ const canUse = el => { if (typeof el === 'string') el = document.getElementById(
   }
 }
 // tail clumps: n spring chains of 3 nodes (1/3, 2/3, tip); offsets in the horse's frame, read by the hair shader
-A.clump = { n: 20, off: Array.from({ length: 60 }, () => new V3()), vel: Array.from({ length: 60 }, () => new V3()), wind: new V3(), k: [], g: [], dir: [], gp: [] };
+A.clump = (FRESH['clump'] = A => ({ n: 20, off: Array.from({ length: 60 }, () => new V3()), vel: Array.from({ length: 60 }, () => new V3()), wind: new V3(), k: [], g: [], dir: [], gp: [] }))(A);
 for (let c = 0; c < A.clump.n; c++) { const a = (c % (A.clump.n / 2) + 0.5) / (A.clump.n / 2) * TAU, outer = c >= A.clump.n / 2, h = frac(Math.sin(c * 12.9898 + 1) * 43758.5453);
   A.clump.k.push(0.75 + 0.5 * h); A.clump.g.push((outer ? 1.25 : 0.8) * (0.8 + 0.4 * frac(h * 17.3))); A.clump.dir.push([Math.cos(a), Math.sin(a)]); A.clump.gp.push(frac(h * 31.7) * TAU); }
 function mulberry(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -1743,7 +1746,7 @@ TYPES.horse.keys = [
   { v: 6.0, T: 0.56, duty: 0.31, off: [0.28, 0.56, 0, 0.28], hF: 0.21, hH: 0.14, knee: 96, load: 16, base: 0.01, amp: -0.05, W: 0.6, spine: 6, neck: 10 },
   { v: 11.0, T: 0.44, duty: 0.21, off: [0.40, 0.53, 0, 0.13], hF: 0.23, hH: 0.16, knee: 108, load: 19, base: 0.0, amp: -0.05, W: 0.6, spine: 10, neck: 22 },
 ];
-A.G = { off: [0, 0, 0, 0] };
+A.G = (FRESH['G'] = A => ({ off: [0, 0, 0, 0] }))(A);
 const LEG_OFF = [0, 0, 0, 0];   // 1.7.3-Gait: each own leg's live footfall offset (see updateLegStates)
 function sampleGait(A, v) {
   let i = 0; while (i < A.type.keys.length - 2 && v > A.type.keys[i + 1].v) i++;
@@ -1757,16 +1760,16 @@ function sampleGait(A, v) {
     if (m > 0.5) { A.G.off[0] = A.G.off[2] = 0; A.G.off[1] = A.G.off[3] = 0.5; A.G.duty = Math.min(A.G.duty, lerp(0.6, 0.35, t * (i + 1) / (A.type.keys.length - 1))); A.G.hF *= 1.5; A.G.knee *= 1.3; A.G.T *= 0.8; }
   }
 }
-A.state = { x: 0, z: 0, yaw: 0, v: 0, omega: 0, accel: 0, gait: 0, steer: 0, phase: 0.1, idle: true, act: 0,
+A.state = (FRESH['state'] = A => ({ x: 0, z: 0, yaw: 0, v: 0, omega: 0, accel: 0, gait: 0, steer: 0, phase: 0.1, idle: true, act: 0,
   dropF: 0, dropH: 0, time: 0, rear: -1, pendingRear: false, resume: -1, rearR: 0, rearOff: 0,
   lookYaw: 0, lookPitch: 0, wind: 0, swish: 9, nextSwish: 3, earT: [2, 3.5], earF: [9, 9], pitch: 0,
   headF: 0, omegaF: 0, bend: 0, bendRate: 0, turnTo: null, turnDir: 0, turnWait: false, turnResume: -1, skid: 0, sliding: null, skidV: 0,
   boost: 1, spook: 0, spookT: -1, spookGait: -1, cross: [0, 0], crossIn: [-1, -1],   // [front, hind]
-  pivotFront: false, bendOn: true, ridden: false };
+  pivotFront: false, bendOn: true, ridden: false }))(A);
 TYPES.horse.wx = 0.45; TYPES.horse.hx = -0.62; TYPES.horse.span = A.type.wx - A.type.hx; TYPES.horse.bmax = 22 * D2R; TYPES.horse.frontShare = 0.5;   // withers / hips along the body, max bend
 
 TYPES.horse.hoofH = 0.08; TYPES.horse.gX = 0.012; TYPES.horse.toeX = 0.078; TYPES.horse.heelX = -0.05;
-A.legs = [];
+A.legs = (FRESH['legs'] = A => ([]))(A);
 const hyp = v => Math.hypot(v[0], v[1]), ang = v => Math.atan2(v[1], v[0]);
 function makeLeg(A, i, front, s) {
   const x = s > 0 ? 'R' : 'L';
@@ -1872,7 +1875,7 @@ function homeWorld(A, L, out, tAhead = 0, lead = 0) {
 const bump = (p, duty, W) => { const x = frac(p - duty / 2 + 0.5) - 0.5; return Math.abs(x) > W / 2 ? 0 : 0.5 * (1 + Math.cos(TAU * x / W)); };
 
 const REAR_FK = [6, 30, 78, -42, -84, -100].map(d => d * D2R);
-A.dtLeg = 0;
+A.dtLeg = (FRESH['dtLeg'] = A => (0))(A);
 function updateLegStates(A, dt, moving) {
   A.dtLeg = dt;
   let allDown = true, settled = true;
@@ -1934,7 +1937,7 @@ function updateLegStates(A, dt, moving) {
 // all four hooves are off the ground. Full at the gallop, half at the canter, none slower; fades in the skid.
 // Written on top of the spine flex and Bend (loin / chest z only), never replacing them. Saddle (on the body bone)
 // is untouched.
-A.wave = { on: true, w: 0, chest: 0, lift: 0 };
+A.wave = (FRESH['wave'] = A => ({ on: true, w: 0, chest: 0, lift: 0 }))(A);
 function poseTrunk(A) {
   const a = A.state.act; let bf = 0, bh = 0;
   for (const L of A.legs) { const b = bump(L.p, A.G.duty, A.G.W); if (L.front) bf += b; else bh += b; }
@@ -2016,7 +2019,7 @@ function solveAllLegs(A) {
 }
 
 const HAIR = { on: true, k: 3, g: 3, strand: 1, breeze: 1, gust: 1 };   // tail springs on/off, stiffness (TK) and push (TG) multipliers (default 3 / 3 since 1.7.6, user); per-strand motion, breeze, gusts
-A.lookTarget = new V3(); const pointer = new THREE.Vector2(0, 0); const raycaster = new THREE.Raycaster();
+A.lookTarget = (FRESH['lookTarget'] = A => (new V3()))(A); const pointer = new THREE.Vector2(0, 0); const raycaster = new THREE.Raycaster();
 let pointerTime = -99;
 // 1.7.9-Wind: the tail's inertia comes from where the tail head really is. On a long horse his hindquarters sit at the
 // end of the line (moved there after the legs are solved), so read the hips at the end of the frame, not under him.
@@ -2165,7 +2168,7 @@ function updateRear(A, dt) {
 /* apple feeding idle: he takes an apple from the basket (or reaches all the way to the cart), holds it out,
    the horse turns his head round, takes it with a crunch and chews. The apple appears in his hand where the
    basket walls (or the heap) hide it, so the basket and the cart never run out. */
-A.feed = { t: -1, next: 6, want: false, mode: 'meet', far: false, grabbed: false, eaten: false, apple: null, mouth: null, hand: new V3() };
+A.feed = (FRESH['feed'] = A => ({ t: -1, next: 6, want: false, mode: 'meet', far: false, grabbed: false, eaten: false, apple: null, mouth: null, hand: new V3() }))(A);
 const BASKET = { g: null, RX: 0.13, RZ: 0.15, H: 0.13, X: -0.39, Y: 0.125 };   // X, Y: where it sits (horse space; Y above the back)
 const _fT = new V3(), _fH = new V3(), _fS = new V3(), _fM = new V3();
 function buildBasket(A) {
@@ -2266,7 +2269,7 @@ function feedHeadIK(A, fd, Bn = A.B) {   // Bn: whose neck (B, or PM.bones when 
     bone.updateMatrixWorld(true);
   });
 }
-const NOFEED = { w: 0, tgt: null, twist: 0, lean: 0, roll: 0, look: 0, meetW: 0 }; A.fd = { ...NOFEED, meet: new V3() };
+const NOFEED = { w: 0, tgt: null, twist: 0, lean: 0, roll: 0, look: 0, meetW: 0 }; A.fd = (FRESH['fd'] = A => ({ ...NOFEED, meet: new V3() }))(A);
 let feedCan = null, feedBtn = null;
 function updateFeed(A, dt) {
   const F = A.feed, can = A.basketOn || cartReachable();
@@ -2338,8 +2341,8 @@ async function compileQuiet(objs) {
     await nextFrame();
   }
 }
-A.rider.arms = null; A.basketOn = false; A.rider.root = null;
-A.rider.trotStyle = 0; A.rider.legs = null; A.rider.head = null; A.tack = null; A.rider.up = null; A.reins = []; A.rider.handMk = []; A.bitMk = []; A.rider.clothesOn = true; A.rider.form = 'anthro'; A.rider.ctx = null;
+A.rider.arms = (FRESH['rider.arms'] = A => (null))(A); A.basketOn = (FRESH['basketOn'] = A => (false))(A); A.rider.root = (FRESH['rider.root'] = A => (null))(A);
+A.rider.trotStyle = (FRESH['rider.trotStyle'] = A => (0))(A); A.rider.legs = (FRESH['rider.legs'] = A => (null))(A); A.rider.head = (FRESH['rider.head'] = A => (null))(A); A.tack = (FRESH['tack'] = A => (null))(A); A.rider.up = (FRESH['rider.up'] = A => (null))(A); A.reins = (FRESH['reins'] = A => ([]))(A); A.rider.handMk = (FRESH['rider.handMk'] = A => ([]))(A); A.bitMk = (FRESH['bitMk'] = A => ([]))(A); A.rider.clothesOn = (FRESH['rider.clothesOn'] = A => (true))(A); A.rider.form = (FRESH['rider.form'] = A => ('anthro'))(A); A.rider.ctx = (FRESH['rider.ctx'] = A => (null))(A);
 const riderVariants = {};
 const tagLast = t => { prims[prims.length - 1].tag = t; };
 // Mesh a separate set of distance-field shapes (the horse's own shapes are set aside meanwhile).
@@ -2825,8 +2828,8 @@ function drawReins(A) {
    16 locks that swing on their own, with the same hair shader (per-strand wind flick, gusts, Strands / Stiffness /
    Push sliders) as the horse's tail. Riding: it lies along the croup and drops off the rump. Off the horse: hangs
    behind him and streams out as he runs. */
-A.rider.tail = { mesh: null, dock: null, bones: [], u: null, off: Array.from({ length: A.clump.n * 3 }, () => new V3()), vel: Array.from({ length: A.clump.n * 3 }, () => new V3()),
-  phi: [0, 0, 0, 0, 0], vphi: [0, 0, 0, 0, 0], sig: [0, 0, 0, 0, 0], vsig: [0, 0, 0, 0, 0], hp: null, hv: new V3(), ha: new V3(), init: false, swish: 9, next: 4 };
+A.rider.tail = (FRESH['rider.tail'] = A => ({ mesh: null, dock: null, bones: [], u: null, off: Array.from({ length: A.clump.n * 3 }, () => new V3()), vel: Array.from({ length: A.clump.n * 3 }, () => new V3()),
+  phi: [0, 0, 0, 0, 0], vphi: [0, 0, 0, 0, 0], sig: [0, 0, 0, 0, 0], vsig: [0, 0, 0, 0, 0], hp: null, hv: new V3(), ha: new V3(), init: false, swish: 9, next: 4 }))(A);
 const RT_SEG = 0.12, RT_NC = 16, _tq = new THREE.Quaternion(), _tv = new V3(), _tw = new V3();
 function buildRiderTail(A) {
   const dock = new THREE.Object3D(); dock.position.copy(A.rider.ctx.P(-0.24, A.rider.ctx.T + 0.1, 0)).sub(A.rider.up.position); A.rider.up.add(dock); A.rider.tail.dock = dock;
@@ -2941,9 +2944,9 @@ function rtUpdate(A, dt, seated, speed) {
    Off the horse: riderRoot moves into the world. The mount / dismount clips run with riderRoot back on the
    saddle, posed by his hip point H and turn Q (saddle frame), so the handover never pops.
    Anthro body: upright on two legs. Horse-like body: on all fours (stands up to mount). */
-A.rider.rf = { mode: 'seated', ctrl: 'horse', x: 0, z: 0, yaw: 0, v: 0, mx: 1, mz: 0, phase: 0, qw: 0, land: 0,
+A.rider.rf = (FRESH['rider.rf'] = A => ({ mode: 'seated', ctrl: 'horse', x: 0, z: 0, yaw: 0, v: 0, mx: 1, mz: 0, phase: 0, qw: 0, land: 0,
   keys: new Set(), joy: { x: 0, y: 0 }, auto: false, pendingOff: false, t: 0, dur: 2.6, dir: 1,
-  H0: new V3(), Hup: new V3(), Q0: new THREE.Quaternion(), qStart: 0, vel: new V3(), jH: new V3(), ring: null, timers: [] };
+  H0: new V3(), Hup: new V3(), Q0: new THREE.Quaternion(), qStart: 0, vel: new V3(), jH: new V3(), ring: null, timers: [] }))(A);
 const RF_SPOT = new V3(-0.05, 0, -0.62), RF_ANK = 0.06, RF_QH = 0.66;
 const _rq = new THREE.Quaternion(), _rq2 = new THREE.Quaternion(), _rv = new V3(), _rv2 = new V3(), _rH = new V3(), _rY = new V3(0, 1, 0);
 const _rFeet = [new V3(), new V3()], _rG = [new V3(), new V3()], _rS = [new V3(), new V3()], _rA = [new V3(), new V3()], _rX = new V3();
@@ -4121,13 +4124,13 @@ function pmCamPull() { const F = PMC.fly; pmCamZoom(F ? 1 + F.pull * Math.sin(Ma
 // frame (head, neck, chest...), then its forelegs get their own IK and footfalls: they take the hind legs' beats
 // and walk backwards (planted hooves stay put in the world). Lead switching, steering modes, Giddy up!, sections
 // and the waist hitch are later phases (docs/horse-roadmap.md, "Pushmi-pullyu").
-A.pm = { on: false, built: false, backing: true, short: false, decide: false, kicked: false, ph: 0, shT: 1, shD: 0.6, shSlide: 0, jog: 0, W: 0.0, acc: 0, endIn: 0.35, Wmin: -0.42, Wmax: 0.25, Wsq: 0.06, shrink: 0, K: 0, Q: 0, first: 'back', shH: 1, shC: 1, sink: 0, th: 0, T_s: 0, T_th: 0, T_W: 0, hide: [], tailMeshes: [], M: new THREE.Matrix4(),
-  plane: new THREE.Plane(), planeB: new THREE.Plane(), nW: new V3(), pW: new V3(), q: new THREE.Quaternion(), qi: new THREE.Quaternion(), noClip: new THREE.Plane(new V3(0, 1, 0), 1e6) };
+A.pm = (FRESH['pm'] = A => ({ on: false, built: false, backing: true, short: false, decide: false, kicked: false, ph: 0, shT: 1, shD: 0.6, shSlide: 0, jog: 0, W: 0.0, acc: 0, endIn: 0.35, Wmin: -0.42, Wmax: 0.25, Wsq: 0.06, shrink: 0, K: 0, Q: 0, first: 'back', shH: 1, shC: 1, sink: 0, th: 0, T_s: 0, T_th: 0, T_W: 0, hide: [], tailMeshes: [], M: new THREE.Matrix4(),
+  plane: new THREE.Plane(), planeB: new THREE.Plane(), nW: new V3(), pW: new V3(), q: new THREE.Quaternion(), qi: new THREE.Quaternion(), noClip: new THREE.Plane(new V3(0, 1, 0), 1e6) }))(A);
 // Characters step 3 (roadmap, user 2026-12-13): the back half is a duplicate of him - a horse character made by
 // duplicating the main horse (user: duplicates, so a whole herd can be made later, e.g. the corn seed's horses) -
 // conjoined with him while he is a pushmi-pullyu (A.dup / dup.conjoined). Its body: group (root), B (bones), boneList,
 // mesh, coatMat, legs (its forelegs), revMat. A.pm is the join between them (waist, squeeze, lead, transitions ...).
-A.dup = { name: 'duplicate', type: TYPES.horse, duplicateOf: A, conjoined: A, group: null, B: {}, boneList: [], mesh: null, coatMat: null, legs: [], revMat: null };
+A.dup = (FRESH['dup'] = A => ({ name: 'duplicate', type: TYPES.horse, duplicateOf: A, conjoined: A, group: null, B: {}, boneList: [], mesh: null, coatMat: null, legs: [], revMat: null }))(A);
 ANIMALS.push(A.dup);
 for (const [k, v] of Object.entries({"root":"group","bones":"B","list":"boneList","body":"mesh","mat":"coatMat","legs":"legs","revMat":"revMat"})) Object.defineProperty(A.pm, k, { get: () => A.dup[v], enumerable: false });   // old names, read-only (tests)
 // the back head's mane: its own copy of his mane's material (same hair uniforms) with the clone's cuts - the waist and,
@@ -5753,7 +5756,7 @@ function pmDecideStop(A) {
    never with the saddle on (a rider seated or on foot); short pushmi-pullyu only for now; any move ends it.
    Hooks: pmIdleTick at the top of pmUpdate, pmIdleNeck after the clone copies his pose (like neckBob), pmIdleLeg in
    both leg solves (his front legs in solveAllLegs, the back half's in pmUpdate). */
-A.idle = { id: 0, t: 0, dur: 7, w: 0, out: false, still: 0, next: 10, auto: true, role: 0, side: 1, last: 0, mB: null, mC: null, lean: 1, xLie: false, xDone: false, xPend: null };
+A.idle = (FRESH['idle'] = A => ({ id: 0, t: 0, dur: 7, w: 0, out: false, still: 0, next: 10, auto: true, role: 0, side: 1, last: 0, mB: null, mC: null, lean: 1, xLie: false, xDone: false, xPend: null }))(A);
 const IDLE_NAMES = ['', 'Nuzzle', 'Lean and giggle', 'Stretch and peek', 'Lie down', 'Sit', 'Apple basket', 'High five'];
 // On their backs (6 Apple basket, 7 High five): he lies down, then rolls over onto his back - both halves roll
 // together about the long axis through the waist (ROLL_H above the ground), so the join stays closed and the folded
@@ -6515,8 +6518,8 @@ function pmUpdate(A, dt) {
 //   2 pairs = F B, 4 = F B F B, 6 = F B F B F B. Odd counts: toggle F B B (extra back pair) or F F B (extra front).
 // Speed tricks: one shared shape per type and detail level, 3 detail levels by distance, no shadows from far
 // sections, off-screen sections skipped, automatic render resolution.
-A.long = { n: 0, built: false, lods: { F: [], B: [] }, sections: [], path: [], cap: null, lod: true, farShadow: true,
-  odd: 'FBB', flank: true, legS: [], gapFB: 1.18, gapBF: 1.02, gapFF: 1.08, gapBB: 1.06, pitch: [], sAt: [], table: null, hipsMoved: false, end: { x: 0, z: 0, yaw: 0, y: 0 } };
+A.long = (FRESH['long'] = A => ({ n: 0, built: false, lods: { F: [], B: [] }, sections: [], path: [], cap: null, lod: true, farShadow: true,
+  odd: 'FBB', flank: true, legS: [], gapFB: 1.18, gapBF: 1.02, gapFF: 1.08, gapBB: 1.06, pitch: [], sAt: [], table: null, hipsMoved: false, end: { x: 0, z: 0, yaw: 0, y: 0 } }))(A);
 const SEC_LEN = 0.78, SEC_X0 = -0.12, SEC_X1 = 0.80, SEC_OV = 0.07;   // section pitch, slice extent, overlap into the front
 const J_CUT = -0.35, J_Y = 1.34;   // where the body is opened up (horse space x, his slimmest point): sections go in behind it
 const HIND_DX = 1.10;          // back-type legs are the horse's own hind legs moved forward into the slice
@@ -7891,7 +7894,7 @@ const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THRE
            and each new pair after that starts BRAIN_GAP of a stride later.
    seq[k] = 0..1, how far pair k has got into its first steps after he sets off (Brain only), each pair starting
            BRAIN_STAG after the pair in front of it; the lead pair (front legs, or the pair behind them) goes first. */
-A.brain = { on: true, lead: 0, mix: 1, t0: -99, wasStill: true, D: [], seq: [], snapF: null, snapH: null };
+A.brain = (FRESH['brain'] = A => ({ on: true, lead: 0, mix: 1, t0: -99, wasStill: true, D: [], seq: [], snapF: null, snapH: null }))(A);
 const BRAIN_GAP = 0.22, BRAIN_STAG = 0.22, BRAIN_RAMP = 0.45;
 const BRAIN_LAG = 0.06, BRAIN_SURGE = 0.025;   // body stretch: a pair that hasn't started yet trails 6 cm; 2.5 cm surge per stride
 // 1.7.4 fix: a pair that hasn't started yet stands in its standing pose, so it slides along with the body. On a very
@@ -8264,8 +8267,8 @@ function updateLong(dt) { const A = PLAYER.animal;
 // Cart frame: origin on the ground under the axle, +X toward the horse, +Z the horse's right.
 // It trails like a trailer from a hitch point at the tugs, but the shafts only let it swing a little,
 // and the horse in the shafts turns wide (CART_R), bends less, can't turn on the spot or rear.
-A.cart = { on: false, built: false, group: null, pivot: null, inner: null, wheels: [], ax: 0, az: 0, yaw: 0, pitch: 0, dist: 0,
-  harness: [], top: null, traces: [], tug: null, shaftY: null, rumble: null };
+A.cart = (FRESH['cart'] = A => ({ on: false, built: false, group: null, pivot: null, inner: null, wheels: [], ax: 0, az: 0, yaw: 0, pitch: 0, dist: 0,
+  harness: [], top: null, traces: [], tug: null, shaftY: null, rumble: null }))(A);
 const CART_R = 6, CART_BMAX = 11 * D2R, CART_REL = 12 * D2R;     // min turn radius (m), max spine bend, max cart swing in the shafts
 const WHEEL_R = 0.62, WHEEL_Z = 0.72, SHAFT_Z = 0.5, HITCH_X = -0.08, RUMP_HORSE = -0.95, RUMP_SEC = -0.48;
 const CART_L = 1.64, TUG_H = 1.05;                                // tug to axle, tug height at rest
@@ -9055,8 +9058,8 @@ const wireBtn = document.getElementById('wire'), soundBtn = document.getElementB
     nextFrame().then(() => renderer.compileAsync(scene, camera)).catch(() => {}).then(() => toast.hide());
   });
 }
-A.xray = false; A.boneLines = null;
-A.xrayMat = null; A.xrayBusy = false;
+A.xray = (FRESH['xray'] = A => (false))(A); A.boneLines = (FRESH['boneLines'] = A => (null))(A);
+A.xrayMat = (FRESH['xrayMat'] = A => (null))(A); A.xrayBusy = (FRESH['xrayBusy'] = A => (false))(A);
 const toggleWire = async () => {
   if (PLAYER.animal.xrayBusy) return;
   PLAYER.animal.xray = !PLAYER.animal.xray; wireBtn.classList.toggle('on', PLAYER.animal.xray);
@@ -9080,7 +9083,7 @@ const toggleWire = async () => {
 // (PM.mat) never changed. So while he's a pushmi-pullyu, X-ray makes his own coat and the back head's see-through in
 // place - same materials, so every pushmi bend keeps working - and shows the back head's skeleton too. Runs every frame;
 // only does anything when pushmi-pullyu or X-ray changes.
-A.xrayPmK = false; A.boneLinesPm = null;
+A.xrayPmK = (FRESH['xrayPmK'] = A => (false))(A); A.boneLinesPm = (FRESH['boneLinesPm'] = A => (null))(A);
 function xrayPmSync(A) {
   const k = !!(A.xray && A.xrayMat && A.pm.on && A.pm.built && A.dup.coatMat);
   if (A.boneLinesPm) A.boneLinesPm.visible = k;
