@@ -132,6 +132,8 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   covers 0.6x the ground and its planted hooves slide no more than 0.6x the full-size one's. ~16 s.
 
 ## Items (characters and items step 2)
+- hfstand1.js - saddle-up.html remodel R4: the small horse's Stand up / Down button - up on his hind legs (forehooves
+  off the ground, hind planted, head up), stays up, no walking while up, back down. Saves /tmp/t/hfstand-*.png. ~31 s.
 - hfoot1.js - saddle-up.html remodel R3: the Horse-like rider off the horse is the small horse - walk / trot / canter
   and turn with the rider joystick, stops when let go, the rider position follows him; Get on swaps back and mounts.
   Saves /tmp/t/hfoot-*.png. `node hfoot1.js [saddle-up.html]`. ~31 s.

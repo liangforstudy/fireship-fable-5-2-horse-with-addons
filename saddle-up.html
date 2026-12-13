@@ -77,6 +77,7 @@
   #view { position: fixed; inset: 0 calc(var(--pw, 360px) + 10px) 0 0; touch-action: none; background: #b7c9d9; }
   #joy { position: absolute; left: 16px; bottom: 16px; width: 116px; height: 116px; border-radius: 50%; display: block; touch-action: none; z-index: 4; }
   #joyK { position: absolute; left: 37px; top: 37px; width: 42px; height: 42px; border-radius: 50%; background: rgba(255, 255, 255, .8); pointer-events: none; }
+  #standF { position: absolute; right: 16px; bottom: 86px; min-height: 44px; padding: 12px 18px; border-radius: 999px; color: #fff; border: 0; font: inherit; display: block; z-index: 4; }   /* saddle-up.html R4 */
   #mountF { position: absolute; right: 16px; bottom: 30px; padding: 12px 18px; border-radius: 999px; color: #fff; border: 0; font: inherit; display: block; z-index: 4; }
   #speed { position: absolute; top: 12px; right: 12px; padding: 7px 11px; border-radius: 999px; font-variant-numeric: tabular-nums; min-width: 70px; text-align: center; pointer-events: none; }
   /* gait bar: desktop = bottom of the viewer, every gait that fits; phone = top-left, current gait only, arrows step it */
@@ -239,6 +240,7 @@ document.addEventListener('pointerdown', e => {
   <div id="benchHud"></div>
   <div id="joy" data-when="onfoot" class="glass"><div id="joyK"></div></div>
   <button id="mountF" class="glass" data-when="onfoot">Get on</button>
+  <button id="standF" class="glass" data-when="hfFoot">Stand up</button>
   <button id="steerL" class="glass steerF" data-when="steerFloat" aria-label="Steer left (hold)">◀</button>
   <button id="steerR" class="glass steerF" data-when="steerFloat" aria-label="Steer right (hold)">▶</button>
   <button id="infoBtn" class="glass" aria-label="Info: fps and camera">i</button>
@@ -590,6 +592,7 @@ const AVAIL = {
   rider: () => PLAYER.animal.riderAdded,                                             // a rider is added (on the horse or off it)
   seated: () => PLAYER.animal.riderAdded && PLAYER.animal.rider.rf.mode === 'seated' && PLAYER.animal.state.ridden,    // Jump off
   riderOff: () => PLAYER.animal.riderAdded && PLAYER.animal.rider.rf.mode !== 'seated',                  // Steer: Horse / Rider
+  hfFoot: () => PLAYER.animal.riderAdded && PLAYER.animal.rider.rf.mode === 'foot' && PLAYER.animal.rider.rf.ctrl === 'rider' && !!PLAYER.animal.rider.hfShown,   // saddle-up.html R4: the small horse is on foot -> Stand up
   onfoot: () => PLAYER.animal.riderAdded && PLAYER.animal.rider.rf.mode === 'foot' && PLAYER.animal.rider.rf.ctrl === 'rider', // on-screen joystick + Get on
   steerFloat: () => !(PLAYER.animal.riderAdded && PLAYER.animal.rider.rf.mode === 'foot' && PLAYER.animal.rider.rf.ctrl === 'rider'),   // floating ◀ ▶ (1.8.7): not while the joystick drives the rider
   apples: () => PLAYER.animal.basketOn || cartReachable(),
@@ -2209,6 +2212,7 @@ function poseSecondary(A, dt) {
 }
 
 let rearBtn = null;
+const STAND_R = 1.4;   // saddle-up.html R4: standing on his hind legs = 1.4x the Giddy up! peak (~70 deg)
 function updateRear(A, dt) {
   if (A.state.pendingRear && A.state.idle && A.state.rear < 0) { A.state.pendingRear = false; A.state.rear = 0; whinny(); }
   {   // 1.7.12-Gait: Giddy up! pulses amber like 90 / 180 / Spook (same .busy class) from the press - including the wait
@@ -2216,7 +2220,17 @@ function updateRear(A, dt) {
     const busy = A.state.pendingRear || A.state.rear >= 0; rearBtn ||= document.getElementById('rear');
     if (rearBtn) setBusy(rearBtn, busy);
   }
-  if (A.state.rear < 0) { A.state.rearR = 0; A.state.rearOff = 0; return; }
+  if (A.state.rear < 0) {
+    // saddle-up.html R4 (roadmap "Horse-form rider remodel"): stand up on his hind legs and stay up (state.standOn), on
+    // the rearing machinery: pitch STAND_R x 50 deg (~70), forelegs folded and free, a slow balancing sway. Used by the
+    // horse-form rider (the hoof whistle and saddling with his hooves build on it); any horse could.
+    const on = !!A.state.standOn;
+    A.state.standK = damp(A.state.standK || 0, on ? 1 : 0, on ? 2.2 : 3, dt);
+    if (!on && A.state.standK < 0.003) { A.state.standK = 0; A.state.rearR = 0; A.state.rearOff = 0; return; }
+    const k = sstep(0, 1, A.state.standK);
+    A.state.rearR = k * STAND_R * (1 + 0.02 * k * Math.sin(A.state.time * 1.7));
+    A.state.rearOff = 0; return;
+  }
   const t = (A.state.rear += dt);
   const up = sstep(0.22, 0.95, t), down = sstep(1.55, 2.2, t);
   // 1.7.9-Wind: the balancing tremble at the top fades in and out (it used to switch on at 0.9 s and off at 1.6 s in one
@@ -4460,12 +4474,13 @@ function hfFoot(A, ix, iz, mag, run, dt) {
     if (Math.abs(err) > 1.2 && N.state.v < 0.6) g = 0;      // a big turn from slow: turn on the spot first
     N.state.steer = clamp(err * 2.2, -1, 1); if (Math.abs(err) < 0.03) N.state.steer = 0;
   } else N.state.steer = 0;
+  if (N.state.standOn || N.state.standK > 0.02) { g = 0; N.state.steer = 0; }   // R4: up on his hind legs: he stays put
   if (N.state.gait !== g) N.state.gait = g;
   N.group.getWorldPosition(_hfP); rf.x = _hfP.x; rf.z = _hfP.z; rf.yaw = N.state.yaw; rf.v = Math.max(0, N.state.v) * HF_SCALE; rf.qw = 1;
   _rH.set(rf.x, RF_QH, rf.z); rfYawQ(rf.yaw, _rq2); rfSetRoot(R, _rH, _rq2);   // the (hidden) Horse-like rider kept where he is, for whatever comes next
 }
 function hfHide(A) {
-  const R = A.rider; R.hfShown = false; if (R.root) R.root.visible = true;
+  const R = A.rider; R.hfShown = false; if (R.hb) { R.hb.state.standOn = false; R.hb.state.standK = 0; R.hb.state.rearR = 0; } const sb = document.getElementById('standF'); if (sb) sb.textContent = 'Stand up'; if (R.root) R.root.visible = true;
   if (R.hb) R.hb.wrap.visible = false; const b = document.getElementById('hfRider'); if (b) b.classList.remove('on');
 }
 function hfToMount(A) {   // at the mounting spot: today's Horse-like rider takes over (on all fours, facing the horse) and mounts
@@ -10028,6 +10043,9 @@ function frame(now) { const A = PLAYER.animal;
 }
 
 drawView(A);
+const standBtn = document.getElementById('standF');
+standBtn.addEventListener('click', () => { const R = PLAYER.animal.rider; if (!R.hfShown || !canUse(standBtn)) return;
+  const S = R.hb.state; S.standOn = !S.standOn; standBtn.textContent = S.standOn ? 'Down' : 'Stand up'; });   // saddle-up.html R4
 document.getElementById('hfRider').addEventListener('click', e => { try { const A = ANIMALS[0], on = !(A.rider.hb && A.rider.hb.wrap.visible); riderHorseBody(A, on); e.currentTarget.classList.toggle('on', on); } catch (er) { console.error(er); } });
 document.getElementById('addHorse').addEventListener('click', () => { try { addHorse(); } catch (e) { console.error(e); } });
 document.getElementById('hSz').addEventListener('input', e => { HERD.size = +e.target.value; document.getElementById('hSzV').value = HERD.size.toFixed(2); });

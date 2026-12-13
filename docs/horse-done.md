@@ -1963,3 +1963,11 @@ Getting off: he appears 1.4 m out on the near side, side by side with the horse 
 spot, then today's Horse-like rider takes over there and mounts (`hfToMount`); any other way off his feet (jump, a scene,
 back to Anthro) hides him (`hfHide`). The horse's watch (step 3) follows the small horse's head.
 Tests: hfoot1.js (new, 31 s), saddleup1, unsaddle1, hfrider1, showhidden1; golden-mh 13/14 (`rider` changes since step 3).
+
+## Horse-form rider R4 - saddle-up.html 2.0.03-Saddle (2026-12-13, not merged)
+Stand up on his hind legs and stay up: `state.standOn` / `standK` on the rearing machinery (updateRear, when not in a
+Giddy up!): rearR eases to STAND_R = 1.4 (~70 deg) with a slow balancing sway; forelegs folded (REAR_FK) and free; back
+down on Down. Any horse could use it; for now the floating **Stand up / Down** button (above Get on, AVAIL `hfFoot`)
+works the small horse while the Horse-like rider is on foot; no walking while up. Tests: hfstand1.js (new, 31 s:
+forehooves ~1.2 m up, hind on the ground, head up 0.6 m, stays up, back down), hfoot1, showhidden1; golden-mh 13/14
+(`rider` changes since step 3).

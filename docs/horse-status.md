@@ -16,7 +16,7 @@ as 1.8.22, animations (idles) as 1.8.23). Live: https://liangforstudy.github.io/
 - `animations.html` 1.8.41-Anim - merged into main 1.8.23; rebase onto main before more work.
 - `duffle-bag.html` 1.8.26-Duffle (= main 1.8.26) - nothing to merge; open: two-headed horse, long horse, X-ray zip line.
 - `horse-texture.html` 1.8.8-Texture - ON HOLD (user).
-- `saddle-up.html` 2.0.03-Saddle - unsaddle + saddle up scenes (Delete / Add rider) + the horse watching the rider, first cut (golden `rider` changes on purpose); horse-form rider R1 (0.6x copy, Dev > Herd) + M5 folded-legs fix (also in bugs-fixes-on-main.html); R3 on foot as the small horse; next: R4 standing on his hind legs, then R5, R2, R6 (the horse-form rider (whistle, trot in, hooves). Animation polish later by another agent (user).
+- `saddle-up.html` 2.0.03-Saddle - unsaddle + saddle up scenes (Delete / Add rider) + the horse watching the rider, first cut (golden `rider` changes on purpose); horse-form rider R1 (0.6x copy, Dev > Herd) + M5 folded-legs fix (also in bugs-fixes-on-main.html); R3 on foot as the small horse, R4 Stand up on his hind legs; next: R5 riding (swap when mounted first), then R2, R6 (the horse-form rider (whistle, trot in, hooves). Animation polish later by another agent (user).
 Every other fork equals an older main and has nothing to merge.
 
 ## Next, in order

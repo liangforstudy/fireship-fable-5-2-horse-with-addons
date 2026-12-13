@@ -148,8 +148,8 @@ Steps:
   a helmet on the head bone; the Clothes button and the "only while riding" option.
 - R3 On foot - first cut done (horse-done.md "Horse-form rider R3"); open: he can walk through the big horse (no
   collision oval yet), the dismount / mount still swap bodies with a pop (R5).
-- R4 Upright poses: stand on the hind legs (balance, front legs free) - base for the hoof whistle and saddling with
-  hooves.
+- R4 Upright poses - first cut done (horse-done.md "Horse-form rider R4"); open: the neck curls down onto the chest
+  when up (head should come forward / up), forelegs only fold (posable forelegs come with the whistle / saddling).
 - R5 Riding as in the order above (B first), with mount / dismount.
 - R6 Retire the old Horse-like sculpt once R5 is approved.
 - Order (user, 2026-12-13): R1, R3, R4, R5, then R2 (clothes come after riding), then R6.
