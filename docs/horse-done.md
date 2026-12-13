@@ -1590,6 +1590,12 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
+- Forelock on its own (Rewrite.html, 2026-12-13; user: the forehead hair thins at mane 0.95 and is gone at 0.9 - the
+  forelock strands were the last ones in the mane's buffer, so they were cut first; at the 0.45 default it was gone and
+  he looked different). The forelock is its own mesh (same hair material, userData.forelock) with Hair > Forelock: 0 =
+  none, 0.5 = the thinned look it had at mane 0.95 (46% of its strands), 1 = all (default). Golden re-recorded (renders:
+  forelock back), check matches; herd1 updated (4 skinned meshes, 3 hair materials on a free horse), all passed;
+  showhidden1 passed. Picture: Forelock 0 / 0.5 / 1.
 - Mane / Tail density + manual quality (Rewrite.html, 2026-12-13). User's iPhone picks: mane 0.45, tail 0.25 - now two
   sliders (Hair > Mane density / Tail density, those defaults; HAIR.maneDens / tailDens; free horses' copied hair keeps
   userData.mane). Info > with Auto quality off (rule manualQ, user: "maybe I can manually turn them off"): Grass slider
