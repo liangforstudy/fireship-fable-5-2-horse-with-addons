@@ -192,7 +192,8 @@ Glances (Characters, phase C1): the user will tweak them later.
 - M4 Second animal (DONE in Rewrite.html 2026-12-13 except the iPhone fps check - user): a "+ Add horse" button (debug / test for now) puts a second horse beside him. He stands and
   idles (no AI yet - that is v1.5 "Horse on its own"). "Control: Horse 1 / Horse 2" switch, like Steer (V).
   Each has its own gait, turns and tail. Check fps on the iPhone with two horses (perf dashboard).
-- M5 Scale (DONE in Rewrite.html 2026-12-13, geometric; timing open - see horse-done.md): `scale` per animal (0.5-1.2) with legs, IK, gait speeds and hair scaled together - what the
+- M5 Scale (DONE in Rewrite.html 2026-12-13, geometric; user 2026-12-13: size is only for the Saddle up cutscene for now - natural
+  (Froude) timing for small horses, camera distance by size, finer hair below ~0.6: later, not now): `scale` per animal (0.5-1.2) with legs, IK, gait speeds and hair scaled together - what the
   horse-like rider needs. Test: a 0.6x horse walks / trots / gallops with no foot slide.
 - Then other roles pick it up: rider (horse-like rider = scaled second animal, getting on = parenting it to the
   saddle), long horse (separation into two animals), wind (springs per animal), horse types (T1+).
