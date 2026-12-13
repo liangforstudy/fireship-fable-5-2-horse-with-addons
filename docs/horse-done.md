@@ -1590,6 +1590,10 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
+- One duplicate system, phase A (Rewrite.html, 2026-12-13, not merged): `makeDuplicate(A, D, opt)` - D gets its own
+  bones (B, boneList), skeleton (skel), body mesh (mesh) and mane on its own root (group), sharing A's geometry and
+  materials; hooks opt.bodyGeo / maneMat / mark / other. pmBuild now calls it for the back half (A.dup) and keeps only the
+  pushmi parts (hidden hooves, waist cut, its forelegs). Golden 14/14 match, 164 s; showhidden1 passed.
 - Step 4a, sections as chained duplicates (Rewrite.html, 2026-12-13, not merged): every long horse section is a
   duplicate of him - `{ name: 'section', type: A.type, duplicateOf: A, chained, ... }` - chained to the one ahead
   (the first section to him; set in layoutLong). The section's old `type` ('F' / 'B': which body it wears) is now `kind`

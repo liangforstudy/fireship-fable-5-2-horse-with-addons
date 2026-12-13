@@ -4144,8 +4144,12 @@ function pmManeMat(A, src) {
   mm.customProgramCacheKey = () => (k0 ? k0.call(src) : '') + '|pmmane';
   return mm;
 }
-function pmBuild(A) {
-  const root = new THREE.Group(); root.matrixAutoUpdate = false; scene.add(root); A.dup.group = root;
+// Characters (one duplicate system, phase A; roadmap, user 2026-12-13): make D a duplicate of A's body - its own bones
+// (B, boneList), skeleton (skel), body mesh (mesh) and mane, sharing A's geometry and materials, on its own root (group).
+// o.bodyGeo(g): extra attributes for its body geometry; o.maneMat(mat): its mane's material; o.mark(mesh): tag each mesh;
+// o.other(mesh): A's other skinned meshes (not copied, e.g. his tail). Used by the pushmi back half (pmBuild).
+function makeDuplicate(A, D, opt = {}) {
+  const root = new THREE.Group(); root.matrixAutoUpdate = false; scene.add(root); D.group = root;
   // 1.8.29-Pushmi (user, 2026-12-10: two riders at once): his rider rides ON his bones (the saddle on B.body, the bit
   // rings and the apple's mouth on B.head), so cloning B.body copied the rider too whenever he was added before the
   // first pushmi-pullyu. Take them off for the copy and put them back; pmTack puts them on the clone when needed.
@@ -4153,9 +4157,9 @@ function pmBuild(A) {
   for (const o of offB) o.parent.remove(o);
   const bRoot = A.B.body.clone(true); root.add(bRoot);                      // bones + the meshes on them (ears, eyes, hooves)
   offB.forEach((o, i) => offP[i].add(o));
-  bRoot.traverse(o => { if (o.isBone) A.dup.B[o.name] = o; });
-  A.dup.boneList = A.boneList.map(b => A.dup.B[b.name]);
-  const skel = new THREE.Skeleton(A.dup.boneList, A.skel.boneInverses);
+  bRoot.traverse(o => { if (o.isBone) D.B[o.name] = o; });
+  D.boneList = A.boneList.map(b => D.B[b.name]);
+  const skel = new THREE.Skeleton(D.boneList, A.skel.boneInverses); D.skel = skel;
   for (const m of A.group.children) if (m.isSkinnedMesh) {
     if (m === A.mesh || m.userData.mane) {
       let g = m.geometry;
@@ -4163,13 +4167,19 @@ function pmBuild(A) {
         g = new THREE.BufferGeometry(); for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(m.geometry.index);
         g.boundingSphere = m.geometry.boundingSphere; g.boundingBox = m.geometry.boundingBox;
         if (SKIN.whole) { for (const k of ['position', 'normal', 'color', 'skinIndex', 'skinWeight', 'aCore']) g.setAttribute(k, SKIN.whole[k]); g.setIndex(SKIN.whole.index); }
-        g.setAttribute('aLegW', legWeights(A, g.attributes));
+        if (opt.bodyGeo) opt.bodyGeo(g);
       }
-      const c = new THREE.SkinnedMesh(g, m === A.mesh ? m.material : pmManeMat(A, m.material)); c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.frustumCulled = false;
-      c.userData.pm = true; root.add(c); c.bind(skel, m.bindMatrix);
-      if (m === A.mesh) A.dup.mesh = c;
-    } else A.pm.tailMeshes.push(m);                                         // his tail: hidden while he is a pushmi-pullyu
+      const c = new THREE.SkinnedMesh(g, m === A.mesh ? m.material : opt.maneMat ? opt.maneMat(m.material) : m.material); c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.frustumCulled = false;
+      if (opt.mark) opt.mark(c); root.add(c); c.bind(skel, m.bindMatrix);
+      if (m === A.mesh) D.mesh = c;
+    } else if (opt.other) opt.other(m);                                         // his tail: hidden while he is a pushmi-pullyu
   }
+  return D;
+}
+function pmBuild(A) {
+  makeDuplicate(A, A.dup, { bodyGeo: g => g.setAttribute('aLegW', legWeights(A, g.attributes)), maneMat: mat => pmManeMat(A, mat),
+    mark: c => { c.userData.pm = true; }, other: m => A.pm.tailMeshes.push(m) });   // his tail: hidden while he is a pushmi-pullyu
+  const root = A.dup.group;
   for (const n of ['hhoofL', 'hhoofR']) { for (const k of A.dup.B[n].children) if (!k.isBone) k.visible = false; for (const k of A.B[n].children) if (!k.isBone) A.pm.hide.push(k); }
   // clip the body on one plane: his own half keeps the front side, the clone (its own coat material, so the two
   // clip states never share a cached program state) keeps the other
