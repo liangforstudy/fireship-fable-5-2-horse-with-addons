@@ -1951,3 +1951,5 @@ at merge time. Tests: saddleup1.js (look > 0.6 rad while saddled), unsaddle1, sh
   herdscale1.js now checks every hoof reaches the ground and adds the full-size horse just before its run (same start
   state; planted slide is then exactly 0.6x: 34.6 vs 57.7 cm).
 - Tests: hfrider1.js (new, 13 s), herdscale1 (20 s), herd1 (16 s), golden-mh 13/14 (`rider` changes on purpose, step 3).
+
+- 2026-12-13: the same M5 folded-legs fix is in `bugs-fixes-on-main.html` 2.0.03-Fix (refreshed from main 2.0.03; golden 14/14 match, herdscale1 + herd1 pass). Not merged yet.

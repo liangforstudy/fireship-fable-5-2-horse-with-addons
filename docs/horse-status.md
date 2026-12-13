@@ -11,12 +11,12 @@ Last updated: 2026-12-13.
 as 1.8.22, animations (idles) as 1.8.23). Live: https://liangforstudy.github.io/fireship-fable-5-2-horse-with-addons/horse-main.html
 
 ## Forks with unmerged work
-- `bugs-fixes-on-main.html` 1.8.23-Fix - merged into main 1.8.24; rebase onto main before the next fix.
+- `bugs-fixes-on-main.html` 2.0.03-Fix - main 2.0.03 + scaled horses' folded legs fix (M5); waiting for merge approval.
 - `pushmi-pullyu.html` 1.8.47-Pushmi - merged into main 1.8.25; rebase onto main before more work.
 - `animations.html` 1.8.41-Anim - merged into main 1.8.23; rebase onto main before more work.
 - `duffle-bag.html` 1.8.26-Duffle (= main 1.8.26) - nothing to merge; open: two-headed horse, long horse, X-ray zip line.
 - `horse-texture.html` 1.8.8-Texture - ON HOLD (user).
-- `saddle-up.html` 2.0.03-Saddle - unsaddle + saddle up scenes (Delete / Add rider) + the horse watching the rider, first cut (golden `rider` changes on purpose); horse-form rider R1 (0.6x copy, Dev > Herd) + M5 folded-legs fix (bug on main 2.0.03 too); next: R3 his own gaits on foot, then R4, R5, R2, R6 (the horse-form rider (whistle, trot in, hooves). Animation polish later by another agent (user).
+- `saddle-up.html` 2.0.03-Saddle - unsaddle + saddle up scenes (Delete / Add rider) + the horse watching the rider, first cut (golden `rider` changes on purpose); horse-form rider R1 (0.6x copy, Dev > Herd) + M5 folded-legs fix (also in bugs-fixes-on-main.html); next: R3 his own gaits on foot, then R4, R5, R2, R6 (the horse-form rider (whistle, trot in, hooves). Animation polish later by another agent (user).
 Every other fork equals an older main and has nothing to merge.
 
 ## Next, in order
