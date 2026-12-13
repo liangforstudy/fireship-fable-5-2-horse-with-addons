@@ -494,6 +494,8 @@ document.addEventListener('pointerdown', e => {
     <div class="slide"><label for="brS">Breeze</label><input id="brS" type="range" min="0" max="3" step="0.05" value="1"><output id="brV">1.00</output></div>
     <div class="slide"><label for="guS">Gusts</label><input id="guS" type="range" min="0" max="2" step="0.05" value="1"><output id="guV">1.00</output></div>
     <p class="hint">Breeze: strength of the wind (1 = about 1.2 m/s). Gusts: how much it comes and goes, rolling through the locks.</p>
+    <div class="slide"><label for="dnS">Density</label><input id="dnS" type="range" min="0.25" max="1" step="0.05" value="1"><output id="dnV">1.00</output></div>
+    <p class="hint">Density: how many mane and tail strands are drawn (1 = all). Fewer is faster when the hair fills the screen (from behind, close up); far horses draw fewer on top of this.</p>
     </div>
     <div class="devSub">
     <h3>Show hidden buttons</h3>
@@ -4241,10 +4243,10 @@ function setControl(C) {
 // casting shadows past 20 m; the controlled horse always keeps them all. Strands are stored in random root order, so
 // drawing the first part of the buffer thins them evenly. Free horses own their hair geometry (makeDuplicate opt.all).
 function herdHairLod() {
-  const hs = herdHorses(); if (hs.length < 2) return;
+  const hs = herdHorses(), dn = HAIR.dens ?? 1; if (hs.length < 2 && dn === 1 && !herdHairLod.on) return; herdHairLod.on = hs.length > 1 || dn < 1;   // (Hair > Density, user 2026-12-13: one horse, hair filling the screen ~50 vs 58 fps)
   for (const C of hs) {
     if (!C.hairMeshes) { C.hairMeshes = []; C.group.traverse(o => { if (o.isSkinnedMesh && o.material.userData && o.material.userData.hairU) C.hairMeshes.push(o); }); }
-    const d = camera.position.distanceTo(C.group.position), f = C === PLAYER.animal || d < 10 ? 1 : d < 20 ? 0.5 : 0.25;
+    const d = camera.position.distanceTo(C.group.position), f = (C === PLAYER.animal || d < 10 ? 1 : d < 20 ? 0.5 : 0.25) * dn;
     for (const m of C.hairMeshes) { const n = m.geometry.index.count, c = Math.floor(n * f / 6) * 6;
       if (m.geometry.drawRange.count !== (f === 1 ? Infinity : c)) m.geometry.setDrawRange(0, f === 1 ? Infinity : c);
       if (m.userData.shadow0 === undefined) m.userData.shadow0 = m.castShadow; m.castShadow = m.userData.shadow0 && (C === PLAYER.animal || d < 20); }
@@ -9060,7 +9062,7 @@ document.getElementById('maneSh').addEventListener('click', e => { const on = !e
   inp.addEventListener('input', () => { SLIDE_AT = +inp.value / 3.6; out.value = inp.value + ' km/h'; }); }
 { const inp = document.getElementById('slEnd'), out = document.getElementById('slEndV');
   inp.addEventListener('input', () => { SLIDE_END = +inp.value / 3.6; out.value = inp.value + ' km/h'; }); }
-for (const [id, key] of [['tkS', 'k'], ['tgS', 'g'], ['stS', 'strand'], ['brS', 'breeze'], ['guS', 'gust']]) {
+for (const [id, key] of [['tkS', 'k'], ['tgS', 'g'], ['stS', 'strand'], ['brS', 'breeze'], ['guS', 'gust'], ['dnS', 'dens']]) {
   const inp = document.getElementById(id), out = document.getElementById(id.slice(0, 2) + 'V');
   inp.addEventListener('input', () => { HAIR[key] = +inp.value; out.value = (+inp.value).toFixed(2); });
 }

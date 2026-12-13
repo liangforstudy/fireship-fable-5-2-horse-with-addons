@@ -1590,6 +1590,13 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
+- Hair > Density slider (Rewrite.html, 2026-12-13; user's iPhone, one horse, same camera: ~58 fps side-on, ~50 fps
+  with the tail / mane facing the camera - "been an issue since day 1... less hair?"): 0.25-1 (default 1, not saved,
+  like the other Hair sliders), multiplies every horse's strand share (herdHairLod; also with one horse). Measured: the
+  hair is only ~35k of ~840k triangles from behind (grass is most of the rest), so the cost is overdraw - many thin
+  strands over the same pixels, each lit in full - which fewer strands do cut but a desktop test can't measure: the
+  user checks fps on the iPhone. Next ideas if needed: cheaper hair lighting, or fewer wider strands built at load.
+  Golden 14/14 match, 168 s; showhidden1 passed.
 - M4 fps, round 2 (user's iPhone, 2026-12-13: 11 horses still ~20 fps, stable, even with only 2 on screen; res x1.75).
   Measured: the movement code is cheap (~0.11 ms per extra horse per frame on the test machine), so the cost was drawing:
   every free horse's meshes had frustumCulled off (copied from the pushmi clone), so all of them were drawn every frame,
