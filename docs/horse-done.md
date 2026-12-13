@@ -1577,6 +1577,16 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - **Soft waist defaults** (pushmi-pullyu.html 1.8.46-Pushmi, 2026-12-11, user): width 18 cm, Stiff back on, Hinge bend
   off (Soft waist itself stays on).
 
+## M1 pass 3: functions take the animal (Rewrite.html 1.8.28-Rewrite, 2026-12-13)
+- tests/rewrite-tools/pass3.js: 197 functions now take `A` as their first parameter (solveLeg(A, L, ...),
+  poseTrunk(A), updateLegStates(A, ...), brainUpdate(A, ...), the idle, pushmi and rider helpers ...) and every call
+  passes it. updateHorse renamed updateAnimal(A, dt).
+- 45 functions use the animal but stay as they are: they are entry points used as values (window.horse API, buttons,
+  the transition registry, the frame loop, setGait / rearUp / spook / turnBy, updateLong / updateCart, two generators).
+  They work on the module's A = ANIMALS[0]; in M4 they pick the controlled animal (PLAYER.animal) instead.
+- Tests: golden 14/14 match (0 error), 159 s; showhidden1 all passed, 41 s.
+- M1 is done unless the user wants the entry points switched to a PLAYER.animal now. Next: M2 (TYPES.horse).
+
 ## M1 pass 2: the rest of his own state (Rewrite.html 1.8.28-Rewrite, 2026-12-13)
 - Found with tests/rewrite-tools/uses.js (what updateHorse / updateLegStates / solveLeg / poseTrunk / poseSecondary /
   updateRear / brainUpdate use). Moved onto `A`: lookTarget (where his head looks), dtLeg, IDLE -> idle (406 refs),

@@ -6,4 +6,8 @@ Scope-aware rename helpers for the multi-horse rewrite (`Rewrite.html`). Setup: 
 - `node wrap.js <in.html> <out.html> old:new,...` - moves module-level bindings onto the animal `A` (= `ANIMALS[0]`):
   the declaration becomes `A.new = ...`, every reference becomes `A.new`, shorthand `{ X }` becomes `{ X: A.new }`.
   Local variables named `A` are renamed `Aloc` first. Multi-declarations are split. Output must still parse.
+- `node pass3.js <in.html> <out.html> [old:new,...]` - every top-level function that uses the animal (directly or
+  through one it calls) gets `A` as its first parameter and every call passes it; functions used as values (window.horse,
+  callbacks, registries) are skipped and listed - they are the entry points that pick the animal.
+- Step tests on the rewrite: the old Setup line `upd: updateHorse` becomes `upd: dt => updateAnimal(A, dt)`.
 After each pass: `node golden-mh.js check ../../Rewrite.html` (all 14 must match) and `PAGE=../../Rewrite.html node showhidden1.js`.
