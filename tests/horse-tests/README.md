@@ -132,6 +132,9 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   covers 0.6x the ground and its planted hooves slide no more than 0.6x the full-size one's. ~16 s.
 
 ## Items (characters and items step 2)
+- hfoot1.js - saddle-up.html remodel R3: the Horse-like rider off the horse is the small horse - walk / trot / canter
+  and turn with the rider joystick, stops when let go, the rider position follows him; Get on swaps back and mounts.
+  Saves /tmp/t/hfoot-*.png. `node hfoot1.js [saddle-up.html]`. ~31 s.
 - hfrider1.js - saddle-up.html remodel R1: Dev > Herd > Horse-form rider shows a 0.6x copy of him (rider.hb), not a
   herd horse, updated only while shown. Saves /tmp/t/hf-r1.png. `node hfrider1.js [saddle-up.html]`. ~13 s.
 - saddleup1.js - saddle-up.html: Add rider plays the saddle up scene (walk in with the tack, saddle, girth, bridle, mount;

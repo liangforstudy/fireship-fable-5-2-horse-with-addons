@@ -1954,3 +1954,12 @@ at merge time. Tests: saddleup1.js (look > 0.6 rad while saddled), unsaddle1, sh
 
 - 2026-12-13: the same M5 folded-legs fix is in `bugs-fixes-on-main.html` 2.0.03-Fix (refreshed from main 2.0.03; golden 14/14 match, herdscale1 + herd1 pass). Not merged yet.
 - 2026-12-13: MERGED into main as 2.0.04 (user approved).
+
+## Horse-form rider R3 - saddle-up.html 2.0.03-Saddle (2026-12-13, not merged)
+While the Horse-like rider is on foot he IS the small horse (rider.hb): `hfFoot` (from rfFoot) turns the rider controls
+into his gait (push < 0.6 walk, more trot, full push / Shift canter) and steering (horse steering; spot turn first when the
+turn is > 1.2 rad and he's slow); the rider's on-foot position follows him, so camera, ring and Get on work as before.
+Getting off: he appears 1.4 m out on the near side, side by side with the horse (a swap for now). Get on: he walks to the
+spot, then today's Horse-like rider takes over there and mounts (`hfToMount`); any other way off his feet (jump, a scene,
+back to Anthro) hides him (`hfHide`). The horse's watch (step 3) follows the small horse's head.
+Tests: hfoot1.js (new, 31 s), saddleup1, unsaddle1, hfrider1, showhidden1; golden-mh 13/14 (`rider` changes since step 3).

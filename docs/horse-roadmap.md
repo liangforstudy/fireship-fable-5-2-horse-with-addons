@@ -146,8 +146,8 @@ Steps:
 - R1 Build him - first cut done (horse-done.md "Horse-form rider R1"); open: build through the loading toast, hair density.
 - R2 Clothes: skinned shells grown from his own body mesh in the jacket / breeches regions (they bend with him) +
   a helmet on the head bone; the Clothes button and the "only while riding" option.
-- R3 On foot: his own horse gaits (walk / trot / canter) steered by the rider controls, replacing the quad poses
-  (rfQuadHand etc.) for this form.
+- R3 On foot - first cut done (horse-done.md "Horse-form rider R3"); open: he can walk through the big horse (no
+  collision oval yet), the dismount / mount still swap bodies with a pop (R5).
 - R4 Upright poses: stand on the hind legs (balance, front legs free) - base for the hoof whistle and saddling with
   hooves.
 - R5 Riding as in the order above (B first), with mount / dismount.
