@@ -11,6 +11,7 @@ Scope-aware rename helpers for the multi-horse rewrite (`Rewrite.html`). Setup: 
 - `node tcall.js <in> <out> fn key` - calls to fn where an animal is in scope become A.type.key(...) (check the TYPES line after: it is a load-time reference too).
 - `node sub.js <in> <out> sub old:new,...` - A.old / PLAYER.animal.old -> A.sub.new (moving fields into a linked character, e.g. the rider).
 - `node riderfn.js <in> <out>` - functions that use the animal only as A.rider take the rider (R) instead; calls pass A.rider.
+- `node twin.js <in> <out>` - characters step 3a: the pushmi back half's body fields (A.pm.root / bones / list / body / mat / legs / revMat) move onto the twin character (group / B / boneList / mesh / coatMat / legs / revMat); A.pm keeps read-only stand-ins.
 - `node pass3.js <in.html> <out.html> [old:new,...]` - every top-level function that uses the animal (directly or
   through one it calls) gets `A` as its first parameter and every call passes it; functions used as values (window.horse,
   callbacks, registries) are skipped and listed - they are the entry points that pick the animal.

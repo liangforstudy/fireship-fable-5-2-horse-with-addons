@@ -1590,6 +1590,14 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
+- Step 3a, the twin (Rewrite.html, 2026-12-13, not merged): the pushmi-pullyu's back half is a horse character of its
+  own, `A.twin = { name: 'twin', type: TYPES.horse, conjoined: A, ... }`, on ANIMALS (horse, rider, twin). Its body
+  moved off the join state A.pm (tests/rewrite-tools/twin.js, 121 refs): root -> twin.group, bones -> B, list ->
+  boneList, body -> mesh, mat -> coatMat, legs (its forelegs), revMat. A.pm stays the join (on, W, K, lead, transitions,
+  waist cut uniforms ...) and his own parts hidden while two-headed (hide, tailMeshes); it keeps read-only stand-ins
+  (PM.root / .bones / .legs ...) so tests and the golden harness still read them.
+  Tests: golden 14/14 match, 163 s; showhidden1 passed, 41 s; items1 passed, 19 s; anim1 (pushmi idles, served as
+  animations.html) 12 PASS, 414 s.
 - Step 2c, items: apples, basket, flashlight, stool (Rewrite.html, 2026-12-13, not merged). New item states 'eaten'
   (used up) and 'none' (not in the world). Each stash apple (56) is an item inside the horse's 'stash' (the pile entry
   itself); grabbed -> held in the rider's hand, bitten -> eaten; Refill and replay put them back. The flashlight: inside
