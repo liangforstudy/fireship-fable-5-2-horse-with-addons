@@ -122,8 +122,10 @@ Add rider becomes a whole scene instead of the rider popping into the saddle:
 3. Remove rider plays it in reverse: gets off, unbuckles, bridle and saddle off, walks off screen carrying the tack.
 4. The horse watches the rider curiously while he gets on / off and while he's being saddled (user).
 - Horse stands still meanwhile (no idles, no moving); camera frames both as the rider walks in.
-- A way to skip the scene: yes (user, 2026-12-13). Suggested form (not decided): tap Add rider again, or a "Quick saddle"
-  option = today's instant version.
+- Skip (user, 2026-12-13): tapping Add / Remove rider again while the scene plays jumps to its end.
+- Tack (user, 2026-12-13): today's simple tack (saddle, bit rings, reins) for now; the three real saddles with bridles later.
+- Build order (saddle-up.html, Claude): 1 Remove rider in reverse; 2 Add rider, Anthro form; 3 the horse watching
+  curiously + skip; 4 Add rider, horse form (remodel, whistle, trot in, hooves).
 - Golden: changes what Add rider does - rider / duffle scenarios need the quick version or a re-record.
 - When: after the item steps (needs the tack set item, 2a done). Open (user): the three saddle types (with real
   bridles) first, or a simple version with today's tack now, upgraded later?
