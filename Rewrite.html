@@ -4213,6 +4213,9 @@ function makeAnimal(src, x, z, yaw = 0) {
   for (const k of ['k', 'g', 'dir', 'gp']) N.clump[k] = src.clump[k];   // the tail springs' fixed per-clump settings (filled once at load), shared
   makeDuplicate(src, N, { all: true, hairMat: mat => makeHairMaterial(N, mat.userData.hairU.uAmt.value) });
   N.group.matrixAutoUpdate = true;
+  // M4 (user's iPhone: still ~20 fps with only 2 of 11 horses on screen - they were all drawn anyway): a free horse is
+  // culled when off camera (and out of the shadow camera); skinned parts get one fixed sphere round the whole horse
+  N.group.traverse(o => { if (o.isMesh) { o.frustumCulled = true; if (o.isSkinnedMesh) o.boundingSphere = new THREE.Sphere(new V3(0, 1.1, 0), 2.4); } });
   const hg = new Set(src.hoofMeshes.map(m => m.geometry)); N.hoofMeshes = []; N.group.traverse(o => { if (o.isMesh && hg.has(o.geometry)) N.hoofMeshes.push(o); });
   N.legs.push(makeLeg(N, 0, true, -1), makeLeg(N, 1, true, 1), makeLeg(N, 2, false, -1), makeLeg(N, 3, false, 1));
   Object.assign(N.state, { x, z, yaw });
@@ -4245,6 +4248,7 @@ function herdHairLod() {
     for (const m of C.hairMeshes) { const n = m.geometry.index.count, c = Math.floor(n * f / 6) * 6;
       if (m.geometry.drawRange.count !== (f === 1 ? Infinity : c)) m.geometry.setDrawRange(0, f === 1 ? Infinity : c);
       if (m.userData.shadow0 === undefined) m.userData.shadow0 = m.castShadow; m.castShadow = m.userData.shadow0 && (C === PLAYER.animal || d < 20); }
+    const b = C.mesh; if (b) { if (b.userData.shadow0 === undefined) b.userData.shadow0 = b.castShadow; b.castShadow = b.userData.shadow0 && (C === PLAYER.animal || d < 25); }   // body shadow too, past 25 m
   }
 }
 // M4: Dev > Herd > - Remove horse: the controlled horse if it's a free one (control goes back to horse 1), else the newest

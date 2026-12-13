@@ -1590,6 +1590,14 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
+- M4 fps, round 2 (user's iPhone, 2026-12-13: 11 horses still ~20 fps, stable, even with only 2 on screen; res x1.75).
+  Measured: the movement code is cheap (~0.11 ms per extra horse per frame on the test machine), so the cost was drawing:
+  every free horse's meshes had frustumCulled off (copied from the pushmi clone), so all of them were drawn every frame,
+  and all cast shadows. Now: free horses are culled off camera (fixed bounding sphere round the whole horse for the
+  skinned parts), and bodies stop casting shadows past 25 m from the camera (hair already past 20 m). Draw test, 11
+  horses, 800x600: looking at 2 - 5.98M -> 2.27M triangles, 91 -> 59 draws; all in view - 6.07M -> 3.10M, 128 -> 105.
+  Golden 14/14 match, 182 s; herd1 all passed; showhidden1 passed. Idea kept for later (user): far horses swap strand
+  hair for one solid tail / mane chunk (like the rider's tail before rider-1.3, commit 499ef35).
 - M4 fps (user's iPhone, 2026-12-13): 2 horses ~40 fps, 10 horses ~20 fps. Then (user: "good idea for the hair
   strands approach"): herdHairLod - with 2+ horses, a horse's mane and tail draw all strands < 10 m from the camera, half
   < 20 m, a quarter beyond, and stop casting hair shadows past 20 m; the controlled horse always keeps all (free horses
