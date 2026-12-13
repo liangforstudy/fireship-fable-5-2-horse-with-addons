@@ -1590,6 +1590,10 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
+- Renamed twin -> duplicate (user, 2026-12-13: "more like duplicate, just in case we need a whole herd of them for the
+  corn seed part"): A.twin -> A.dup = { name: 'duplicate', duplicateOf: A, conjoined: A, ... } (123 refs). Duplicates are
+  copies of the main horse made as many times as needed: the pushmi back half (conjoined), the long horse sections
+  (chained, step 4), a herd (corn seed, free). Golden 14/14 match, 161 s; showhidden1 passed, 39 s.
 - Step 3b (Rewrite.html, 2026-12-13, not merged): tests/rewrite-tools/linkfn.js (riderfn.js for any link) - the
   functions that use the horse only to reach the twin now take the twin (T): pmRevMat, pmxNeck, pmxPinchLook. The rest
   of the pushmi code works with both halves (waist, steering, lead, transitions) = the conjoined link, so it keeps the
