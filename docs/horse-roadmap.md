@@ -125,7 +125,7 @@ Add rider becomes a whole scene instead of the rider popping into the saddle:
 - Skip (user, 2026-12-13): tapping Add / Remove rider again while the scene plays jumps to its end.
 - Tack (user, 2026-12-13): today's simple tack (saddle, bit rings, reins) for now; the three real saddles with bridles later.
 - Build order (saddle-up.html, Claude): 1 Remove rider in reverse (first cut done); 2 Add rider, Anthro form (first cut done; still open: the full order - off side girth, girth re-check, stirrups - and a better carry); 3 the horse watching
-  curiously + skip; 4 Add rider, horse form (remodel, whistle, trot in, hooves).
+  curiously + skip (first cut done); 4 Add rider, horse form (remodel, whistle, trot in, hooves).
 - Golden: changes what Add rider does - rider / duffle scenarios need the quick version or a re-record.
 - When: after the item steps (needs the tack set item, 2a done). Open (user): the three saddle types (with real
   bridles) first, or a simple version with today's tack now, upgraded later?

@@ -20,12 +20,12 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   const st = () => p.evaluate(() => { const A = horse.ANIMALS[0], D = horse.DUF, t = A.tackSet;
     return { st: D.on ? (D.stage === 'run' ? D.seq[D.i] : D.stage) : 'end', t: D.t, at: t.at + (t.by ? ':' + t.by.name : ''), d: Math.hypot(A.rider.rf.x - A.group.position.x, A.rider.rf.z - A.group.position.z),
       ridden: A.state.ridden, mode: A.rider.rf.mode, onBody: A.tack.parent === A.B.body, bitsHome: A.bitMk.every(m => m.parent !== A.rider.handMk[0] && m.parent !== A.rider.handMk[1]),
-      reins: A.reins.every(l => l.visible), label: document.getElementById('tack').textContent, hv: A.state.v }; });
+      reins: A.reins.every(l => l.visible), look: A.state.lookYaw, cur: A.state.curious || 0, label: document.getElementById('tack').textContent, hv: A.state.v }; });
   const s0 = await st();
   ok(s0.d > 10 && !s0.ridden && s0.at === 'held:rider' && !s0.bitsHome, `starts ~12 m out, holding the tack (${s0.d.toFixed(1)} m, ${s0.at})`);
-  const stages = [], items = []; const shots = { walkIn: 0, place: 0.8, buckle: 0.7, bridleOn: 1.6, mount: 1 }; const done = {}; let n = 0, last, minD = 99;
+  const stages = [], items = []; const shots = { walkIn: 0, place: 0.8, buckle: 0.7, bridleOn: 1.6, mount: 1 }; const done = {}; let n = 0, last, minD = 99, lookMax = 0, curMax = 0;
   while (n < 5000) {
-    await p.evaluate(() => { for (let k = 0; k < 10; k++) window.__frame(-1); }); n += 10; const s = await st(); last = s; minD = Math.min(minD, s.d);
+    await p.evaluate(() => { for (let k = 0; k < 10; k++) window.__frame(-1); }); n += 10; const s = await st(); last = s; minD = Math.min(minD, s.d); if (s.st === 'place' || s.st === 'buckle') { lookMax = Math.max(lookMax, Math.abs(s.look)); curMax = Math.max(curMax, s.cur); }
     if (stages[stages.length - 1] !== s.st) stages.push(s.st);
     if (items[items.length - 1] !== s.at) items.push(s.at);
     const w = shots[s.st]; if (w !== undefined && !done[s.st] && (s.st === 'walkIn' ? s.d < 7 : s.st === 'mount' ? n % 60 === 0 && s.mode === 'mount' : s.t >= w)) {
@@ -39,6 +39,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   ok(items[0] === 'held:rider' && items[items.length - 1] === 'worn:horse', 'tack item: held by the rider -> worn on his back');
   ok(last.ridden && last.mode === 'seated' && last.onBody && last.bitsHome && last.reins && /Delete/.test(last.label), 'at the end: seated, tack on, bit rings and reins back, button says Delete rider ' + JSON.stringify(last));
   ok(last.hv < 0.05, 'the horse stood still');
+  ok(lookMax > 0.6 && curMax > 0.5, `step 3: he turns his head round to watch the rider while he's saddled (look ${lookMax.toFixed(2)}, curious ${curMax.toFixed(2)})`);
   // skip: Delete rider (plays the unsaddle) -> skip it -> Add rider -> skip mid-walk
   await p.evaluate(() => { const b = document.getElementById('tack'); b.click(); b.click(); });
   const off = await st(); ok(!off.ridden && off.st === 'end', 'unsaddle skipped: rider gone');

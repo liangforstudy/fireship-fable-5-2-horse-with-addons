@@ -1932,3 +1932,11 @@ lift backwards; tack item held -> worn), `buckle` 1.3 s (girth), `bridleOn` 2.6 
 back on the neck), then the usual mount. ~17 s. Tapping Delete rider mid-scene jumps to the end (seated, tack on).
 `window.__quickTack` keeps the old instant Add rider: golden-mh.js's test copy sets it (so the golden scenarios are
 unchanged), showhidden1.js too. Tests: saddleup1.js (new, 27-32 s), unsaddle1.js, golden-mh 14/14 (174 s), showhidden1.
+
+## The horse watches the rider - saddle-up.html 2.0.03-Saddle (2026-12-13, not merged)
+`riderWatch(A, pointerOn)` in poseSecondary: during the saddle up / unsaddle scenes and while the rider gets on / off
+he turns his head (and neck) round to the rider's head, slower than for the pointer, with a curious head tilt that
+changes side slowly (`A.state.curious`); steadier (35%) while the bridle goes on / off; fades out 10-16 m away. While
+the rider just walks about on foot he watches him too, unless the pointer moved in the last 5 s. Not during the Snack.
+Golden: the `rider` scenario changes on purpose (he watches the rider on foot / mounting); the other 13 match - re-record
+at merge time. Tests: saddleup1.js (look > 0.6 rad while saddled), unsaddle1, showhidden1.

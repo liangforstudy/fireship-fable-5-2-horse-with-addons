@@ -2047,14 +2047,39 @@ let pointerTime = -99;
 // end of the line (moved there after the legs are solved), so read the hips at the end of the frame, not under him.
 const _tsP = new V3();
 function tailSample(A) { const TS = A.state.tailS; if (!TS) return; A.B.hips.getWorldPosition(_tsP); (TS.sp || (TS.sp = new V3())).copy(_tsP); TS.spOk = true; }
+// saddle-up.html step 3: is the rider someone he watches right now? Returns how strongly (0 = no) and puts the rider's
+// head in A.lookTarget (his local space). Always during the saddle up / unsaddle scenes and getting on / off; while the
+// rider just walks about on foot nearby, only when the pointer isn't moving (the pointer wins then).
+function riderWatch(A, pointerOn) {
+  if (!A.riderAdded || !A.rider.root || !A.rider.root.visible) return 0;
+  const m = A.rider.rf.mode, scene = DUF.on && (DUF.sad || DUF.uns);
+  if (!scene && m !== 'mount' && m !== 'dismount' && !(m === 'foot' && !pointerOn)) return 0;
+  if (A === PLAYER.animal && DUF.on && !scene) return 0;    // the Snack has its own head work
+  (A.rider.head || A.rider.root).getWorldPosition(A.lookTarget); if (!A.rider.head) A.lookTarget.y += 1.5;
+  const d = Math.hypot(A.lookTarget.x - A.group.position.x, A.lookTarget.z - A.group.position.z);
+  if (d > 16) return 0;
+  A.group.worldToLocal(A.lookTarget);
+  const ph = scene && DUF.stage === 'run' ? DUF.seq[DUF.i] : '';
+  return (ph === 'bridleOn' || ph === 'bridleOff' ? 0.35 : 1) * (1 - sstep(10, 16, d));   // head kept steadier while the bridle goes on / off
+}
 function poseSecondary(A, dt) {
   const a = A.state.act, r = A.state.rearR, t = A.state.time, w = A.state.wind;
   // neck + head: nod with the gait, stretch out at speed, follow the cursor
   let nod = 0;
   if (A.state.v < 2.6) nod = a * 3.5 * D2R * Math.sin(2 * TAU * (A.state.phase - A.G.off[0]) + 0.6);
   else nod = a * (2 + A.G.neck * 0.25) * D2R * Math.sin(TAU * (A.state.phase - 0.5));
-  let ty = 0, tp = 0;
-  if (t - pointerTime < 5 && r < 0.05 && !A.state.ridden) {
+  let ty = 0, tp = 0, cur = 0;
+  const watch = r < 0.05 && !A.state.ridden ? riderWatch(A, t - pointerTime < 5) : 0;
+  if (watch > 0) {   // saddle-up.html step 3 (user, 2026-12-13): he watches the rider, curious, while he's saddled / unsaddled and gets on / off
+    A.B.head.getWorldPosition(_t); A.group.worldToLocal(_t); A.lookTarget.sub(_t);
+    let yaw = Math.atan2(-A.lookTarget.z, A.lookTarget.x);
+    if (Math.abs(yaw) > 1.25) { const side = A.state.lookSide || Math.sign(yaw); if (Math.sign(yaw) !== side && Math.abs(yaw) > Math.PI - 0.6) yaw = side * Math.PI; }
+    A.state.lookSide = Math.abs(yaw) > 0.3 ? Math.sign(yaw) : A.state.lookSide;
+    ty = clamp(yaw, -1.25, 1.25) * watch;
+    tp = clamp(Math.atan2(A.lookTarget.y, Math.hypot(A.lookTarget.x, A.lookTarget.z)) + 0.05, -0.5, 0.42) * watch;
+    cur = watch;
+  }
+  else if (t - pointerTime < 5 && r < 0.05 && !A.state.ridden) {
     raycaster.setFromCamera(pointer, camera);
     A.B.head.getWorldPosition(_t);
     A.lookTarget.copy(raycaster.ray.direction).multiplyScalar(Math.max(2, camera.position.distanceTo(_t) * 0.85)).add(raycaster.ray.origin);
@@ -2075,7 +2100,8 @@ function poseSecondary(A, dt) {
     const k = 1 - 0.75 * sstep(1, 8, A.state.v); ty = (A.state.wy || 0) * k; tp = (A.state.wp || 0) * k;
   }
   if (A.idle.id) { ty = 0; tp = 0; }   // 1.8.39-Anim: during an idle the heads don't follow the pointer (user, 2026-12-12)
-  A.state.lookYaw = damp(A.state.lookYaw, ty, 4, dt); A.state.lookPitch = damp(A.state.lookPitch, tp, 4, dt);
+  A.state.lookYaw = damp(A.state.lookYaw, ty, cur ? 2.5 : 4, dt); A.state.lookPitch = damp(A.state.lookPitch, tp, cur ? 2.5 : 4, dt);
+  A.state.curious = damp(A.state.curious || 0, cur, 2, dt);   // saddle-up.html: a curious head tilt that changes side now and then
   A.state.rein = damp(A.state.rein || 0, A.state.ridden ? 1 : 0, 3, dt);
   A.state.flex = damp(A.state.flex || 0, A.state.ridden ? clamp(A.state.omegaF / 0.7, -1, 1) : 0, 4, dt);   // rider asks for the head toward the turn
   const ly = A.state.lookYaw + A.state.flex * 0.35, lp = A.state.lookPitch + A.state.rein * 0.12, low = A.G.neck * D2R * a, idle = (1 - a) * Math.sin(t * 0.6) * 0.012;
@@ -2093,7 +2119,7 @@ function poseSecondary(A, dt) {
   A.B.neck1.rotation.z -= 1.1 * A.wave.chest;   // neck pump: the neck dips as the withers rise, so the head stays steadier
   A.B.neck2.rotation.set(fy * 0.1, ly * 0.24 + A.state.bend * 0.25 + fy * 0.6, -low * 0.3 + nod * 0.4 + lp * 0.25 - r * 0.2);
   A.B.neck3.rotation.set(0, ly * 0.24 + fy * 0.5, ff * 0.1 - low * 0.15 + lp * 0.2 - r * 0.1);
-  A.B.head.rotation.set(ly * 0.12 + fy * 0.3, ly * 0.3 + A.state.bend * 0.1 + fy * 0.45, chew - A.state.rein * 0.32 * (1 - 0.6 * ff) + low * 0.75 - nod * 0.9 + lp * 0.25 + comp * 0.4 - r * 0.08);
+  A.B.head.rotation.set(ly * 0.12 + fy * 0.3 + 0.16 * A.state.curious * Math.sin(t * 0.45), ly * 0.3 + A.state.bend * 0.1 + fy * 0.45, chew - A.state.rein * 0.32 * (1 - 0.6 * ff) + low * 0.75 - nod * 0.9 + lp * 0.25 + comp * 0.4 - r * 0.08);
   // ears: track the cursor, pin back at speed, flick now and then
   for (let i = 0; i < 2; i++) {
     const s = i ? -1 : 1, bone = i ? A.B.earL : A.B.earR;
