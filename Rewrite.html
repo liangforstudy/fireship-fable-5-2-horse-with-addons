@@ -531,11 +531,12 @@ const PLAYER = { animal: A };
 // body and gaits are built from, its anatomy (the sculpt) and its coat painter. Today there is one: the horse.
 const TYPES = { horse: { name: 'horse', anatomy: horseAnatomy, coat: coatColor } };
 A.type = TYPES.horse;
-// Characters and items, step 1 (roadmap, user 2026-12-13): the rider is a character of his own - Anthro (user's name):
-// a horse too, in the anthro form (a smaller main horse that wears clothes; rider.body picks the anthro / equine build).
+// Characters and items, step 1 (roadmap, user 2026-12-13): the rider is a character of his own, a smaller horse that
+// can wear clothes, in one of two rider forms (user): rider.form 'anthro' = Anthro (upright, hands) or 'equine' = Horse
+// (horse-look, on foot he walks on all fours). Any animal type can take either form later.
 // A.rider is the riding link (the character on his back), rider.horse the horse he rides. ANIMALS is the list of
 // characters; the horse stays ANIMALS[0].
-A.rider = { name: 'Anthro', type: TYPES.horse, form: 'anthro', horse: A };
+A.rider = { name: 'rider', type: TYPES.horse, horse: A };
 ANIMALS.push(A.rider);
 
 
@@ -2337,7 +2338,7 @@ async function compileQuiet(objs) {
   }
 }
 A.rider.arms = null; A.basketOn = false; A.rider.root = null;
-A.rider.trotStyle = 0; A.rider.legs = null; A.rider.head = null; A.tack = null; A.rider.up = null; A.reins = []; A.rider.handMk = []; A.bitMk = []; A.rider.clothesOn = true; A.rider.body = 'anthro'; A.rider.ctx = null;
+A.rider.trotStyle = 0; A.rider.legs = null; A.rider.head = null; A.tack = null; A.rider.up = null; A.reins = []; A.rider.handMk = []; A.bitMk = []; A.rider.clothesOn = true; A.rider.form = 'anthro'; A.rider.ctx = null;
 const riderVariants = {};
 const tagLast = t => { prims[prims.length - 1].tag = t; };
 // Mesh a separate set of distance-field shapes (the horse's own shapes are set aside meanwhile).
@@ -2649,9 +2650,9 @@ function riderVariant(A, body, bare, onP = () => {}) {   // async: built in step
 let riderReq = 0;
 async function showRider(A, label) {
   if (!A.tack) return;
-  const my = ++riderReq, key = A.rider.body + (!A.rider.clothesOn ? '-bare' : '-dressed'), fresh = !riderVariants[key];
+  const my = ++riderReq, key = A.rider.form + (!A.rider.clothesOn ? '-bare' : '-dressed'), fresh = !riderVariants[key];
   if (fresh) toast.show(label || 'Building rider…', 0);
-  const v = await riderVariant(A, A.rider.body, !A.rider.clothesOn, p => fresh && toast.set(p));
+  const v = await riderVariant(A, A.rider.form, !A.rider.clothesOn, p => fresh && toast.set(p));
   if (fresh) toast.hide();
   if (my !== riderReq) return;               // a newer choice came in while this one was building
   for (const k in riderVariants) for (const p of riderVariants[k].parts) p.visible = riderVariants[k] === v;
@@ -2777,7 +2778,7 @@ function updateTack(A, dt = 1 / 60) {
   A.rider.up.rotation.set(-A.state.omega * A.state.v * 0.02, 0, -A.B.body.rotation.z * 0.75 - 0.05 * A.state.act - (mode === 2 ? 0.02 : mode === 1 ? 0.06 : 0.17) * trot - 0.04 * post + 0.1 * thump - 0.03 * hop + 0.025 * rock - 0.62 * jk + 0.3 * A.state.skid + rd.p);
   A.rider.up.rotation.x += rd.r + fd.roll; A.rider.up.rotation.y = fd.twist; A.rider.up.rotation.z += fd.lean;   // feeding: twist round, lean back / out
   // anthro feeding: rather than stretch his arm out to the mouth, he leans forward until he can reach (FEED.fwd follows last frame's shortfall)
-  if (A.rider.body !== 'anthro' || fd.w <= 0) A.feed.fwd = damp(A.feed.fwd || 0, 0, 4, dt);
+  if (A.rider.form !== 'anthro' || fd.w <= 0) A.feed.fwd = damp(A.feed.fwd || 0, 0, 4, dt);
   A.rider.up.rotation.z -= A.feed.fwd || 0;
   if (A.rider.head) A.rider.head.rotation.y = fd.twist * 0.7 + fd.look;
   if (A.rider.head) A.rider.head.rotation.z = 0.5 * jk - 0.12 * A.state.skid - 0.22 * thump + 0.06 * hop + rd.h;   // head nods with each thump (and snaps about as a rag doll)
@@ -2787,7 +2788,7 @@ function updateTack(A, dt = 1 / 60) {
   if (A.rider.arms) {                    // arms: the right one does the feeding, both hold the reins otherwise
     let T = null; if (fd.w > 0) { T = A.rider.up.worldToLocal(_fT.copy(fd.tgt)); }
     A.rider.arms.sides.forEach((S, k) => { poseArm(S, k === 0 ? T : null, k === 0 ? fd.w : 0, _fH); if (A.rider.handMk[k]) A.rider.handMk[k].position.copy(_fH); if (k === 0) A.feed.hand.copy(_fH); });
-    if (A.rider.body === 'anthro' && fd.w > 0 && T) { const S = A.rider.arms.sides[0], need = T.x > S.sh.x ? T.distanceTo(S.sh) - (S.a + S.b) * 1.0 : -0.2;   // only for the forward reach to the mouth
+    if (A.rider.form === 'anthro' && fd.w > 0 && T) { const S = A.rider.arms.sides[0], need = T.x > S.sh.x ? T.distanceTo(S.sh) - (S.a + S.b) * 1.0 : -0.2;   // only for the forward reach to the mouth
       A.feed.fwd = damp(A.feed.fwd || 0, clamp((A.feed.fwd || 0) + need * 2.2, 0, 0.6), 5, dt); }
     if (A.feed.apple) { if (A.feed.apple.parent !== A.rider.up) A.rider.up.add(A.feed.apple); A.feed.apple.position.copy(A.feed.hand); }
   }
@@ -2940,7 +2941,7 @@ const rfStandH = () => RF_ANK + 0.95 * PLAYER.animal.rider.ctx.Lsum;
 const rfYawQ = (y, q) => q.setFromAxisAngle(_rY, y);
 const rfEase = t => t * t * (3 - 2 * t);
 const rfAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-const rfQuad = () => PLAYER.animal.rider.body === 'equine';
+const rfQuad = () => PLAYER.animal.rider.form === 'equine';
 function rfSay(msg, ms = 1800) { toast.show(msg, null); clearTimeout(rfSay.t); rfSay.t = setTimeout(() => toast.hide(), ms); }
 function rfSetRoot(A, H, Q) { A.rider.root.quaternion.copy(Q); A.rider.root.position.copy(A.rider.ctx.hipC).applyQuaternion(Q).negate().add(H); }
 // one foot's step: stance (planted, sliding back under the body) then swing (lifted forward)
@@ -8969,7 +8970,7 @@ clothesBtn.addEventListener('click', () => { PLAYER.animal.rider.clothesOn = !PL
 const trotBtn = document.getElementById('trotBtn');
 trotBtn.addEventListener('click', () => { PLAYER.animal.rider.trotStyle = (PLAYER.animal.rider.trotStyle + 1) % 4; trotBtn.textContent = ['Rising trot', 'Sitting trot', 'Bouncing (beginner)', 'Rag doll'][PLAYER.animal.rider.trotStyle]; });
 const bodyBtn = document.getElementById('bodyType');
-bodyBtn.addEventListener('click', () => { PLAYER.animal.rider.body = PLAYER.animal.rider.body === 'anthro' ? 'equine' : 'anthro'; bodyBtn.textContent = PLAYER.animal.rider.body === 'anthro' ? 'Anthro' : 'Horse-like'; showRider(PLAYER.animal, PLAYER.animal.rider.body === 'anthro' ? 'Building anthro body…' : 'Building horse-like body…'); });
+bodyBtn.addEventListener('click', () => { PLAYER.animal.rider.form = PLAYER.animal.rider.form === 'anthro' ? 'equine' : 'anthro'; bodyBtn.textContent = PLAYER.animal.rider.form === 'anthro' ? 'Anthro' : 'Horse-like'; showRider(PLAYER.animal, PLAYER.animal.rider.form === 'anthro' ? 'Building anthro body…' : 'Building horse-like body…'); });
 tackBtn.addEventListener('click', () => { if (PLAYER.animal.rider.rf.mode !== 'seated') rfSnapSeat(PLAYER.animal); PLAYER.animal.rider.rf.pendingOff = false; PLAYER.animal.state.ridden = !PLAYER.animal.state.ridden; tackBtn.textContent = PLAYER.animal.state.ridden ? 'Delete rider' : '+ Add rider'; tackBtn.classList.toggle('on', PLAYER.animal.state.ridden); setTack(PLAYER.animal, PLAYER.animal.state.ridden); });
 document.getElementById('offBtn').addEventListener('click', () => { initAudio(); rfToggle(); rfUI(PLAYER.animal); });
 document.getElementById('jumpBtn').addEventListener('click', () => { initAudio(); rfJump(); });

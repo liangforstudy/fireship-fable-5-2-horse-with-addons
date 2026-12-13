@@ -76,8 +76,9 @@ User's idea: everything that acts is a character, everything that's carried or w
   section is a character too, joined in a chain (user). The cheat (user: "duplicating these characters"): sections are
   copies sharing one sculpt (cached per type), each with only its own skeleton / state / legs and a cheap follow-the-one-
   ahead brain, LOD as today. Merges the duplicate pushmi-pullyu / long horse code (one link system instead of two).
-- **Anthro (user, 2026-12-13):** the rider is called Anthro. Anthro is a form, not a type: a smaller version of the
-  animal that wears clothes. Today's rider = horse type, anthro form; other animals can take the Anthro form too
+- **Rider forms (user, 2026-12-13):** the rider is a smaller version of an animal that can wear clothes, in one of two
+  rider forms - the old two body types: **Anthro** (upright, hands; rider.form 'anthro') and **Horse** (horse-look, walks
+  on all fours on foot; 'equine', button "Horse-like"). Forms, not types: other animals can take either form too
   (a character = type + form). Replaces "rider = human".
 - **Items:** saddle, apples, basket, flashlight, stool ... One object kind, one rule for where an item is: on the ground,
   held (a character's hand), worn (a slot on a character: the horse's back, belly ...), or inside (a container - the

@@ -1586,6 +1586,10 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   riderCtx -> ctx, handMk, clothesOn, RF -> rider.rf (on-foot controller), RT -> rider.tail (his tail springs),
   trotStyle. Stay on the horse until step 2 (items): tack, reins, bitMk, basketOn, riderAdded, feed.
 - Tests: golden 14/14 match, 157 s; showhidden1 all passed, 42 s; duffreplay1 16 ok, 108 s.
+- Fix in Rewrite.html (2.0.01-Rewrite b, user): the two old rider body types are the two rider forms, Anthro and Horse;
+  rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
+  wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
+  rider built, got off and walked on all fours, no page errors. Not merged yet.
 - Next (step 1b): the rider's own functions take him instead of the horse; then step 2, items / tack sets.
 
 ## Main 2.0: multi-horse rewrite M1-M3 merged (2026-12-13, user approved, user picked 2.0)
