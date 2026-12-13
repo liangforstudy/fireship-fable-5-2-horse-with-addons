@@ -1590,6 +1590,13 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
+- One duplicate system, phase D1 (Rewrite.html, 2026-12-13, NOT merged, golden not re-recorded - waiting for the user's
+  look): long horse sections get a small life of their own, cheap version (user: yes). secLife(A, S, K, kind): while he
+  stands still (no idle, not rearing), each section on its own random clock (first after 2-12 s, then every 4-16 s)
+  shifts its weight off one hoof for ~1.4 s: a hind pair cocks a hind hoof onto its toe (hock + fetlock flex), a front
+  pair flexes a knee and lifts a front hoof a little (SEC_LIFE angles). Section bone chains checked in the browser:
+  front 6 per side (+2 markers), hind 4 per side (+2). No breathing per section yet (One skin would ripple at the joins;
+  with the bendy spine). Golden: only the Stuck scene differs (a long body standing), as intended; showhidden1 passed.
 - One duplicate system, phase C1 (Rewrite.html, 2026-12-13, NOT merged; golden RE-RECORDED from the fork after the
   user saw both heads glancing - "I'll tweak the glances later"; record 166 s, check 176 s, matches): both heads glance about on their own when nobody points (user: "the front head also glances about as
   well" - his look code got the same glances, also for the one-head horse and free horses; not while ridden). Back head - pmLook picks its own glance every 2-6 s

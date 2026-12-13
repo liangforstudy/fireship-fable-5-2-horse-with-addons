@@ -8168,6 +8168,22 @@ function rearBend(A, K, type, i, rw) {
   if (i === 0) A.long.rearDrop0 = drop;
 }
 const _pa = new V3(), _pb = new V3(), _cp = new V3(), _jw = new V3(), _hq = new THREE.Quaternion(), _lrq = new THREE.Quaternion(), _lq = new THREE.Quaternion(), _hp = new V3();
+// Phase D (one duplicate system; user 2026-12-13: the long horse's sections get a small life of their own, the cheap
+// version): while he stands still, each section now and then shifts its weight off one hoof on its own random clock -
+// a hind pair cocks a hind hoof onto its toe (hock and fetlock flex), a front pair flexes a knee and lifts a front hoof
+// a little - over ~1.4 s, then puts it down. Not while moving or rearing (they follow his recorded legs then).
+const SEC_LIFE = { B: [0.06, -0.22, 0.2, 0.45], F: [0, 0, 0.12, -0.42, -0.35, 0] };   // rad per bone, one leg (B: fem tib hcan hpas; F: scap hum rad can pas hoof)
+function secLife(A, S, K, kind, rw, dt) {
+  const L = S.life || (S.life = { next: 2 + Math.random() * 10, t: -1, side: 0, w: 0 });
+  const still = A.state.idle && Math.abs(A.state.v) < 0.02 && rw <= 0 && !A.idle.id;
+  if (L.t < 0) { L.next -= still ? dt : 0; if (L.next <= 0 && still) { L.t = 0; L.side = Math.random() < 0.5 ? 0 : 1; } }
+  else { L.t += dt; if (L.t > 1.4 || !still) { L.t = -1; L.next = 4 + Math.random() * 12; } }
+  const e = L.t < 0 ? 0 : Math.sin(Math.PI * clamp(L.t / 1.4, 0, 1)); L.w = e;
+  if (e <= 0) return;
+  const D = SEC_LIFE[kind], per = D.length, b0 = 1 + L.side * per;
+  for (let k = 0; k < per; k++) if (D[k]) K.bones[b0 + k].quaternion.multiply(_slq.setFromAxisAngle(_slz, D[k] * e));
+}
+const _slq = new THREE.Quaternion(), _slz = new THREE.Vector3(0, 0, 1);
 function updateLong(dt) { const A = PLAYER.animal;
   { const want = A.state.v < 0.15 && A.state.gait === 0 ? 1 : 0; CORNER.restW += clamp(want - CORNER.restW, -dt / 0.7, dt / 0.7); }   // standing: what's over his body sinks onto it
   if (SKIN.dirty) rebuildSkin(A);
@@ -8246,6 +8262,7 @@ function updateLong(dt) { const A = PLAYER.animal;
       // rearing: they stand; the first few pairs bend to take his weight (rearBend)
       if (rw > 0) { for (let k = 0; k < 8; k++) K.bones[1 + k].quaternion.slerp(A.long.standH[k], rw); rearBend(A, K, 'B', i, rw); }
       groundPair(A, K, 'B', rw, dt);
+      secLife(A, S, K, 'B', rw, dt);
       continue;
     }
     // front-type legs (1.7.11-Gait): his own front legs replayed a little later, like the back-type pairs above
@@ -8253,6 +8270,7 @@ function updateLong(dt) { const A = PLAYER.animal;
     if (rw > 0) for (let k = 0; k < 12; k++) K.bones[1 + k].quaternion.slerp(A.long.squareH[FB + k], rw);
     if (rw > 0) rearBend(A, K, 'F', i, rw);
     groundPair(A, K, 'F', rw, dt);
+    secLife(A, S, K, 'F', rw, dt);
   }
   // 1.7.12-Gait fix (user's shots, 50 sections at the gallop): each section's own height offset (as his body was + the
   // stance grounding) differed from its neighbour's and from his own front body / hindquarters, so the skin showed a

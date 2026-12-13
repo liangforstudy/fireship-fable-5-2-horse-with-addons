@@ -151,7 +151,9 @@ its own idles, looks, ears, tail, timing and decisions, and it moves because it 
 - Phases (Claude, user said go 2026-12-13): A makeDuplicate(A, D, opt) pulled out of pmBuild (DONE in Rewrite.html, no
   motion change); B a free duplicate standing beside him (base for M4 / herds; DONE in Rewrite.html: Dev > Herd > + Add horse); C the pushmi back half gets its own
   mind (own head / neck / ears / idles instead of copying his) - re-record; D the long horse sections join the same
-  link system (chained) - design to agree first.
+  link system (chained) - cheap version (user: yes): sections keep their body blocks; D1 DONE in Rewrite.html: each
+  section shifts its weight off one hoof now and then on its own clock while he stands (secLife). Breathing per section
+  waits for the bendy spine (One skin would ripple at the joins).
 - Future expansion: stats per character - e.g. mood, energy, hunger - and relationship values between characters
   (high or low depending on how one feels about another, duplicate or not), driving who looks at / follows / avoids /
   is jealous of whom (the duffle bag plan already has the jealous other head). Includes a "love triangle" idea (user)
