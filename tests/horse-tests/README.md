@@ -121,6 +121,11 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   sections for the reference (no replay): 1.7.2 matches it at every gait. `node gaitstop2.js ../../horse-main.html
   gs.html 3 1 4` (sections, first step 0 front / 1 behind, gait 2-4). ~1 min per case; 3 cases in parallel ~2 min.
 
+## Items (characters and items step 2)
+- items1.js - the tack set item: worn on his back with the rider added (5 parts show together), then through a whole
+  Snack (Apple): worn -> held by the rider -> ground -> held -> worn, saddle back on his body. Uses the stepped copy
+  golden-mh.js writes, so run golden-mh.js on the page first. `node items1.js [Rewrite.html]`. ~17 s.
+
 ## Multi-horse rewrite golden test (M0) - for Rewrite.html
 - golden-mh.js - records how the main page moves so each rewrite step (M1-M3) can prove it moves exactly the same.
   `node golden-mh.js record ../../horse-main.html` writes the baseline into the folder `golden-rewrite/`;

@@ -1590,6 +1590,14 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
+- Step 2a, items: the tack set (Rewrite.html, 2026-12-13, not merged): `ITEMS`, `makeItem(kind, parts)`,
+  `itemAt(item, 'worn' | 'held' | 'ground' | 'inside', by, slot)`, `itemShow(item, show)`; window.horse.ITEMS. The tack
+  set = saddle + 2 reins + 2 bit rings (the bridle part), built with the rider, worn on the horse's 'back'; setTack shows
+  / hides it as one item. Snack: saddleOff -> held by the rider ('hands'), unzip -> 'ground', saddleOn -> held, home ->
+  worn. The horse character got `name: 'horse'`. Today there is no bridle mesh: bit rings + reins only, all shown only
+  with a rider - so "bridle comes off with the saddle" already holds.
+  Tests: golden 14/14 match, 161 s; showhidden1 passed, 38 s; duffreplay1 all passed, 108 s; items1.js (new) all
+  passed, 17 s.
 - Step 1b (Rewrite.html, 2026-12-13, not merged yet): tests/rewrite-tools/riderfn.js - functions that use the horse
   only to reach his rider now take the rider (R): skinLegs, rfKey, rfQuadHand, rfSetRoot, rfUI, dufRiderOrder.
   The other rider functions use both (where he sits, saddle, reins, mount / dismount, on-foot walking near the horse)

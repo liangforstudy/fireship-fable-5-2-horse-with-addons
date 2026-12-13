@@ -530,7 +530,7 @@ const PLAYER = { animal: A };
 // Animal types (M2, docs/horse-types-plan.md T0). Each animal points at its type (A.type); a type holds the numbers its
 // body and gaits are built from, its anatomy (the sculpt) and its coat painter. Today there is one: the horse.
 const TYPES = { horse: { name: 'horse', anatomy: horseAnatomy, coat: coatColor } };
-A.type = TYPES.horse;
+A.type = TYPES.horse; A.name = 'horse';
 // Characters and items, step 1 (roadmap, user 2026-12-13): the rider is a character of his own, a smaller horse that
 // can wear clothes, in one of two rider forms (user): rider.form 'anthro' = Anthro (upright, hands) or 'equine' = Horse
 // (horse-look, on foot he walks on all fours). Any animal type can take either form later.
@@ -2715,6 +2715,14 @@ function buildTack(A) {
     ln.frustumCulled = false; scene.add(ln); A.reins.push(ln);
   }
 }
+// Items (characters and items step 2, roadmap; user 2026-12-13): everything carried or worn is an item, with one rule
+// for where it is: 'worn' (a slot on a character: the horse's back, head ...), 'held' (a character's hands), 'ground',
+// or 'inside' (a container). Step 2a: the tack set (saddle + bit rings + reins - the bridle part - put on / taken off
+// together; user: the bridle comes off with the saddle). Apples, basket and the Snack props follow.
+const ITEMS = [];
+function makeItem(kind, parts) { const it = { kind, parts, at: 'none', by: null, slot: null }; ITEMS.push(it); return it; }
+function itemAt(it, at, by = null, slot = null) { it.at = at; it.by = by; it.slot = slot; }
+function itemShow(it, show) { for (const o of it.parts) o.visible = show; }
 let tackBuilding = null;
 async function setTack(A, on) {
   A.riderAdded = on; refreshAvail();
@@ -2722,13 +2730,13 @@ async function setTack(A, on) {
     if (!on) return;
     if (!tackBuilding) tackBuilding = (async () => {
       toast.show('Adding rider…', 0.02); await nextFrame();
-      buildTack(A); A.tack.visible = false; for (const l of A.reins) l.visible = false; for (const m of A.bitMk) m.visible = false;
+      buildTack(A); A.tackSet = makeItem('tack', [A.tack, ...A.reins, ...A.bitMk]); itemAt(A.tackSet, 'worn', A, 'back'); itemShow(A.tackSet, false);
       await compileQuiet([A.tack, BASKET.g]);
     })();
     await tackBuilding;
   }
   const show = A.state.ridden;                 // follow the latest choice, even if it changed while building
-  A.tack.visible = show; for (const l of A.reins) l.visible = show; for (const m of A.bitMk) m.visible = show;
+  itemShow(A.tackSet, show);
   if (show) await showRider(A, 'Adding rider…');
 }
 const _h = new V3(), _b = new V3();
@@ -3682,7 +3690,9 @@ function dufTick(A, dt) {
 }
 function dufEnter(A, ph) {
   const D = DUF;
-  if (ph === 'saddleOff') { A.tack.updateMatrixWorld(true); D.tp.copy(A.tack.position); D.tq.copy(A.tack.quaternion); }
+  if (ph === 'saddleOff') { A.tack.updateMatrixWorld(true); D.tp.copy(A.tack.position); D.tq.copy(A.tack.quaternion); itemAt(A.tackSet, 'held', A.rider, 'hands'); }   // he lifts it off
+  if (ph === 'unzip') itemAt(A.tackSet, 'ground');   // it lies on the ground while the bag is open
+  if (ph === 'saddleOn') itemAt(A.tackSet, 'held', A.rider, 'hands');
   if (ph === 'unzip') { D.zp = DUF.X0 + 0.2; D.zc = -9; D.lift = 0; dufClothReset(); }
   if (ph === 'golden') { D.heldWhat = null; }
   if (ph === 'apple') { D.grabbed = false; D.bite = false; D.pick = D.apples.findIndex(a => !a.gone); }
@@ -3700,7 +3710,7 @@ function dufLeave(A, ph) {
 }
 function dufTackHome(A) {
   if (A.tack.parent !== A.B.body) A.B.body.add(A.tack);
-  A.tack.position.copy(DUF.tp); A.tack.quaternion.copy(DUF.tq); DUF.saddleOff = false;
+  A.tack.position.copy(DUF.tp); A.tack.quaternion.copy(DUF.tq); DUF.saddleOff = false; itemAt(A.tackSet, 'worn', A, 'back');
 }
 function dufCancel() { const A = PLAYER.animal;        // rewind cleanly: zipped, saddle on, rider back in the saddle
   const D = DUF; if (!D.on) return;
@@ -9606,7 +9616,7 @@ setTimeout(() => {
     PLAYER.animal.group.updateMatrixWorld(true);
     for (const L of PLAYER.animal.legs) { homeWorld(PLAYER.animal, L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${PLAYER.animal.mesh.geometry.attributes.position.count} vertices, ${PLAYER.animal.mesh.geometry.index.count / 3} triangles, ${PLAYER.animal.boneList.length} bones`);
-    window.horse = { ANIMALS, PLAYER, TYPES, lookPtr: () => ({ x: pointer.x, y: pointer.y, t: pointerTime }), DUFP, riderArmsF: () => PLAYER.animal.rider.arms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => PLAYER.animal.tack, IDLE: PLAYER.animal.idle, pmIdleStart, pmIdleOk, hIdleOk, PM: PLAYER.animal.pm, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE: PLAYER.animal.wave, BRAIN: PLAYER.animal.brain, LONG: PLAYER.animal.long, setLongCount, layoutLong, longOrder, RT: PLAYER.animal.rider.tail, RF: PLAYER.animal.rider.rf, rfToggle, rfJump, rfSwitch, riderCtx: () => PLAYER.animal.rider.ctx, riderRoot: () => PLAYER.animal.rider.root, HAIR, CLUMP: PLAYER.animal.clump, FEED: PLAYER.animal.feed, startFeed, CART: PLAYER.animal.cart, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh: PLAYER.animal.mesh, state: PLAYER.animal.state, setGait, rearUp, camera, controls, legs: PLAYER.animal.legs, B: PLAYER.animal.B, renderer, scene };
+    window.horse = { ANIMALS, PLAYER, TYPES, ITEMS, lookPtr: () => ({ x: pointer.x, y: pointer.y, t: pointerTime }), DUFP, riderArmsF: () => PLAYER.animal.rider.arms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => PLAYER.animal.tack, IDLE: PLAYER.animal.idle, pmIdleStart, pmIdleOk, hIdleOk, PM: PLAYER.animal.pm, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE: PLAYER.animal.wave, BRAIN: PLAYER.animal.brain, LONG: PLAYER.animal.long, setLongCount, layoutLong, longOrder, RT: PLAYER.animal.rider.tail, RF: PLAYER.animal.rider.rf, rfToggle, rfJump, rfSwitch, riderCtx: () => PLAYER.animal.rider.ctx, riderRoot: () => PLAYER.animal.rider.root, HAIR, CLUMP: PLAYER.animal.clump, FEED: PLAYER.animal.feed, startFeed, CART: PLAYER.animal.cart, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh: PLAYER.animal.mesh, state: PLAYER.animal.state, setGait, rearUp, camera, controls, legs: PLAYER.animal.legs, B: PLAYER.animal.B, renderer, scene };
     window.THREE_ = THREE;   // for the headless tests
     availReady = true; refreshAvail();
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));

@@ -88,10 +88,10 @@ User's idea: everything that acts is a character, everything that's carried or w
 - **Tack sets (user, "the designs sound right"):** the saddle item is a set - saddle on the back + bridle and reins on
   the head, put on / taken off together. One per saddle type: English = snaffle bridle with noseband, one continuous
   flat rein; Western = headstall (usually no noseband), curb bit, split reins; Treeless = bitless bridle (sidepull),
-  one continuous rope rein. The bridle comes off with the saddle (user, 2026-12-13): no tack set = bare head, unlike today where he wears the bridle without a rider.
+  one continuous rope rein. The bridle comes off with the saddle (user, 2026-12-13): no tack set = bare head. (Checked 2026-12-13: that is already how it works - today's tack is saddle + bit rings + reins and all of it only shows with a rider; there is no bridle mesh yet, it comes with the three saddle types.)
 - **Order:** each step first as a refactor that still matches golden, then the behaviour:
   1. Characters list (ANIMALS -> characters) + rider as a character (riding link). DONE as main 2.0.01 (2026-12-13).
-  2. Items + slots: tack set first, then apples / basket / Snack props.
+  2. Items + slots: tack set first (2a DONE in Rewrite.html 2026-12-13, not merged), then apples / basket / Snack props.
   3. Two-headed horse's back half as a conjoined horse character.
   4. Long horse sections as chained characters (shared sculpt copies).
   5. Then M4 "+ Add horse" = add another character.
