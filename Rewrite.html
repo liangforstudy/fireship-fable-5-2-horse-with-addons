@@ -4293,6 +4293,13 @@ function pmLook(A, dt) {
     ty = clamp(yaw, -1.25, 1.25) * k;
     tp = clamp(Math.atan2(A.lookTarget.y, Math.hypot(A.lookTarget.x, A.lookTarget.z)) + 0.1, -0.5, 0.42) * k;
   }
+  else if (!absorbing) {   // phase C (user 2026-12-13: duplicates have a mind of their own): no pointer - the back head
+    // glances about on its own clock: straight ahead, down at the grass to one side, or off to a side (less at speed)
+    A.pm.wT = (A.pm.wT ?? 1.5) - dt;
+    if (A.pm.wT <= 0) { const r = Math.random(), sd = Math.random() * 2 - 1; A.pm.wT = 2 + Math.random() * 4;
+      if (r < 0.3) { A.pm.wy = 0; A.pm.wp = 0; } else if (r < 0.6) { A.pm.wy = sd * 0.8; A.pm.wp = -0.2 - Math.random() * 0.25; } else { A.pm.wy = sd * 1.1; A.pm.wp = Math.random() * 0.2; } }
+    const k = 1 - 0.75 * sstep(1, 8, A.state.v); ty = (A.pm.wy || 0) * k; tp = (A.pm.wp || 0) * k;
+  }
   if (A.idle.id) { ty = 0; tp = 0; }   // 1.8.39-Anim: not during an idle
   A.pm.ly = damp(A.pm.ly || 0, ty, absorbing ? 7 : 4, dt); A.pm.lp = damp(A.pm.lp || 0, tp, absorbing ? 7 : 4, dt);   // absorbing: eases to straight ahead a little quicker
   const dy = A.pm.ly - A.state.lookYaw, dp = A.pm.lp - A.state.lookPitch, b = A.dup.B;
@@ -4300,6 +4307,16 @@ function pmLook(A, dt) {
   b.neck2.rotation.y += dy * 0.24; b.neck2.rotation.z += dp * 0.25;
   b.neck3.rotation.y += dy * 0.24; b.neck3.rotation.z += dp * 0.2;
   b.head.rotation.x += dy * 0.12; b.head.rotation.y += dy * 0.3; b.head.rotation.z += dp * 0.25;
+  // phase C: its ears flick on their own timers (they were his, copied) and follow its own look; pinned back at speed
+  A.pm.earT ||= [0.8 + Math.random() * 3, 2 + Math.random() * 3]; A.pm.earF ||= [9, 9];
+  const back = Math.min(1.2, sstep(4.5, 10, A.state.v) * 0.75);
+  for (let i = 0; i < 2; i++) {
+    const sg = i ? -1 : 1, bone = i ? b.earL : b.earR;
+    A.pm.earT[i] -= dt; A.pm.earF[i] += dt;
+    if (A.pm.earT[i] < 0) { A.pm.earT[i] = 1.5 + Math.random() * 5; A.pm.earF[i] = 0; }
+    const fl = A.pm.earF[i] < 0.3 ? Math.sin(A.pm.earF[i] / 0.3 * Math.PI) : 0;
+    bone.rotation.set(sg * (0.1 * back - 0.12 * fl), A.pm.ly * 0.35 + sg * (0.55 * fl + 1.0 * back), back * 0.65 + 0.12 * fl);
+  }
 }
 // front legs only: his hind legs are folded away behind the cut on both bodies and stay cut with the trunk
 const LEG_NAMES = new Set(['L', 'R'].flatMap(x => ['hum', 'rad', 'can', 'pas', 'hoof'].map(b => b + x)));
