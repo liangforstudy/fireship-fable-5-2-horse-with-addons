@@ -1577,6 +1577,16 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - **Soft waist defaults** (pushmi-pullyu.html 1.8.46-Pushmi, 2026-12-11, user): width 18 cm, Stiff back on, Hinge bend
   off (Soft waist itself stays on).
 
+## M1 pass 2: the rest of his own state (Rewrite.html 1.8.28-Rewrite, 2026-12-13)
+- Found with tests/rewrite-tools/uses.js (what updateHorse / updateLegStates / solveLeg / poseTrunk / poseSecondary /
+  updateRear / brainUpdate use). Moved onto `A`: lookTarget (where his head looks), dtLeg, IDLE -> idle (406 refs),
+  HIPS_REST -> hipsRest, SCAP_LOC -> scapLoc (rest-pose offsets taken from his body). window.horse.IDLE kept.
+- Left on purpose: KEYS, GAITS, WX / HX / SPAN / BMAX, hoof sizes, REAR_* / SOLE / SLIDE_* tuning, anatomy (prims,
+  BONE_DEFS) = type data for M2; rider / tack / FEED / cart / LONG / PM / X-ray = add-ons for M3; HAIR, PERF, REC, SND,
+  scratch vectors = shared. Mane and tail strands already hang on his bones.
+- Tests: golden 14/14 match (0 error), 159 s; showhidden1 all passed, 41 s.
+- Next: pass 3, the functions take the animal (`updateAnimal(A, dt)`, `solveLeg(A, L)`, `poseTrunk(A)` ...).
+
 ## M1 pass 1: the animal object (Rewrite.html 1.8.28-Rewrite, 2026-12-13)
 - New `const ANIMALS = [{}]; const A = ANIMALS[0];` at the top of the module; `window.horse.ANIMALS` exposed.
 - Moved onto `A` (old name -> new): state, legs, G, B, boneList, boneIndex, REST, skeleton -> skel, bodyMesh -> mesh,

@@ -1,6 +1,7 @@
 # Rewrite tools (M1)
 Scope-aware rename helpers for the multi-horse rewrite (`Rewrite.html`). Setup: `npm i acorn eslint-scope@7 magic-string`.
 - `node scan.js <page.html> [names]` - every top-level binding of the module script with its read / write counts.
+- `node uses.js <page.html> fn1,fn2` - module-level names those functions use (how pass 2 found what belongs to him).
 - `node clash.js <page.html> A,ANIMALS` - which scopes declare a name.
 - `node wrap.js <in.html> <out.html> old:new,...` - moves module-level bindings onto the animal `A` (= `ANIMALS[0]`):
   the declaration becomes `A.new = ...`, every reference becomes `A.new`, shorthand `{ X }` becomes `{ X: A.new }`.
