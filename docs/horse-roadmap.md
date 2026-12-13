@@ -136,6 +136,12 @@ Everything about the horse exists once for the whole page:
   is after those fixes.
 
 
+## GLB support (user, 2026-12-13): after the rewrite, not started
+1. **Export to GLB:** save the current animal (each `A`) as a .glb - a still pose first, then gaits / idles as animation clips. Coat, skeleton and add-ons (saddle, rider, cart) included where possible.
+2. **Import GLB props:** load a .glb (hat, cart, basket, scenery) and attach it to a bone or anchor (e.g. the saddle anchor) or drop it in the world.
+3. **Import GLB characters:** a creature from a .glb (e.g. a sergal) joins as **his own character, separate from the horse** - his own rig and his own animations from the file, not driven by the horse's procedural system (no mapping onto the horse rig). Same idea as Mixmo. Lives in `ANIMALS` beside the horse (needs M4 "second animal"), so the joystick / camera can switch to him. Open: how he moves around (play the file's clips by speed: idle / walk / run), whether he can ride the horse, collisions with the horse.
+- Open questions: which order (export first?), whether imports are saved between visits, file picker types on iOS (see the ios-file-picker-types skill).
+
 ## Next (user's order, 2026-11-28)
 - Polish the long horse look: mostly done (P0, P1, Flank tuck; continuous skin waiting in horse-skin.html). Still
   open: a harness on the last front pair when the cart is hitched to it.
