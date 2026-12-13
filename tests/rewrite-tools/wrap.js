@@ -6,6 +6,8 @@
 // Any local variable named A (or ANIMALS) is renamed to Aloc first, so A always means the animal.
 const fs = require('fs'), acorn = require('acorn'), escope = require('eslint-scope'), MagicString = require('magic-string').default || require('magic-string');
 const [inp, out, list] = process.argv.slice(2);
+// env REF / DECL: what references and declarations become (default A. / A.; M2 type data: REF=A.type. DECL=TYPES.horse.)
+const REF = process.env.REF || 'A.', DECL = process.env.DECL || 'A.';
 const html = fs.readFileSync(inp, 'utf8');
 const TAG = '<script type="module">';
 const a = html.indexOf(TAG) + TAG.length, b = html.indexOf('</script>', a);
@@ -15,8 +17,8 @@ const parse = c => { const ast = acorn.parse(c, { ecmaVersion: 'latest', sourceT
 const parents = ast => { const P = new Map(); (function walk(n, p) { if (!n || typeof n.type !== 'string') return; P.set(n, p);
   for (const k in n) { if (k === 'range') continue; const v = n[k]; if (Array.isArray(v)) v.forEach(x => x && typeof x.type === 'string' && walk(x, n)); else if (v && typeof v.type === 'string') walk(v, n); } })(ast, null); return P; };
 
-// --- step 0: rename local A / ANIMALS ---
-{ const { ast, sm } = parse(code); const P = parents(ast); const ms = new MagicString(code); let n = 0;
+// --- step 0: rename local A / ANIMALS (first run only: after it, local A's are the animal parameters) ---
+if (!/\bconst ANIMALS = \[/.test(code)) { const { ast, sm } = parse(code); const P = parents(ast); const ms = new MagicString(code); let n = 0;
   for (const s of sm.scopes) { if (s.type === 'module' || s.type === 'global') continue;
     for (const v of s.variables) if (v.name === 'A' || v.name === 'ANIMALS') {
       const ids = new Set([...v.identifiers, ...v.references.map(r => r.identifier)]);
@@ -41,9 +43,9 @@ for (const [old, nw] of Object.entries(map)) {
   touched.add(decl);
   let refs = 0;
   for (const r of v.references) { if (r.init) continue; const id = r.identifier, p = P.get(id);
-    if (p && p.type === 'Property' && p.shorthand && p.value === id) ms.overwrite(id.range[0], id.range[1], `${old}: A.${nw}`);
-    else ms.overwrite(id.range[0], id.range[1], `A.${nw}`); refs++; }
-  console.log(`${old} -> A.${nw}: ${refs} refs`);
+    if (p && p.type === 'Property' && p.shorthand && p.value === id) ms.overwrite(id.range[0], id.range[1], `${old}: ${REF}${nw}`);
+    else ms.overwrite(id.range[0], id.range[1], `${REF}${nw}`); refs++; }
+  console.log(`${old} -> ${REF}${nw}: ${refs} refs`);
 }
 // declarations that hold a moved name: rewritten whole, one statement per declarator, order kept
 const moved = n => Object.prototype.hasOwnProperty.call(map, n);
@@ -51,7 +53,7 @@ for (const decl of touched) {
   const parts = decl.declarations.map(dt => { const nm = dt.id.name, init = dt.init ? code.slice(dt.init.range[0], dt.init.range[1]) : null;
     // inits keep their own (already rewritten) references: take them from ms, not code
     const txt = dt.init ? ms.slice(dt.init.range[0], dt.init.range[1]) : null;
-    if (dt.id.type === 'Identifier' && moved(nm)) return `A.${map[nm]} = ${txt === null ? 'undefined' : txt};`;
+    if (dt.id.type === 'Identifier' && moved(nm)) return `${DECL}${map[nm]} = ${txt === null ? 'undefined' : txt};`;
     return `${decl.kind} ${ms.slice(dt.range[0], dt.range[1])};`; });
   ms.overwrite(decl.range[0], decl.range[1], parts.join(' '));
 }

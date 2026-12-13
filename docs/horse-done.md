@@ -1577,6 +1577,21 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - **Soft waist defaults** (pushmi-pullyu.html 1.8.46-Pushmi, 2026-12-11, user): width 18 cm, Stiff back on, Hinge bend
   off (Soft waist itself stays on).
 
+## M2 Types T0: TYPES.horse (Rewrite.html 1.8.28-Rewrite, 2026-12-13)
+- `const TYPES = { horse: { name, anatomy: horseAnatomy, coat: coatColor } }` near the top; every animal points at
+  its type (`A.type = TYPES.horse`), window.horse.TYPES exposed.
+- Data moved into the type (old -> new): BONE_DEFS -> bones, GAITS -> gaits, KEYS -> keys, WX / HX / SPAN / BMAX /
+  FRONT_SHARE -> wx / hx / span / bmax / frontShare, HOOF_H / G_X / TOE_X / HEEL_X -> hoofH / gX / toeX / heelX;
+  read as A.type.x (all uses were at load or inside functions that take the animal).
+- defineAnatomy(A) is now horseAnatomy(A), called as A.type.anatomy(A); the coat painter is A.type.coat(...) in the
+  6 calls that have an animal (buildHorse, mane / tail, sections, pushmi back half); 5 calls inside the long horse's
+  mixed-coat helpers keep coatColor until M3 puts the sections on the animal.
+- Kept as the horse sculpt's / painter's own internals (move with them when T1 adds a second type): head frame
+  (POLL / HP / EYE / MUZZLE ...), DOCK, coat colours C_*. The sculpt buffer `prims` stays shared (rider uses it too).
+- Tests: golden 14/14 match incl. renders (0 error), 194 s; showhidden1 all passed, 45 s; live, drawer, load2, queue1
+  pass. toast, ui1 (Dev order, drawer order, haptic switch), pmreg1, pmrider1 fail - identically on main 1.8.28
+  (old tests not kept up with the UI), not caused by the rewrite.
+
 ## M1 pass 4: the controlled horse (Rewrite.html 1.8.28-Rewrite, 2026-12-13, user: "yes")
 - `const PLAYER = { animal: A }`: the animal the joystick, keys, turn buttons and drawer act on and the camera follows
   (window.horse.PLAYER). tests/rewrite-tools/player.js: the 45 entry-point functions (setGait, rearUp, spook, turnBy,

@@ -20,7 +20,7 @@ Every other fork equals an older main and has nothing to merge.
 
 ## Next, in order
 1. M0 golden baseline: re-recorded 2026-12-13 from main 1.8.27 (14 scenarios); main 1.8.28 checked against it: matches. Bugs still open below; fixing any of them on main means re-recording M0 again before M1.
-2. Multi-horse rewrite M1-M5 in `Rewrite.html` (started 2026-12-13 from main 1.8.28; code freeze on forks during M1-M3, duffle-bag.html holds its work). M1 done (passes 1-4 incl. PLAYER.animal, see horse-done.md); next M2, TYPES.horse. Plan: roadmap "Multi-horse rewrite".
+2. Multi-horse rewrite M1-M5 in `Rewrite.html` (started 2026-12-13 from main 1.8.28; code freeze on forks during M1-M3, duffle-bag.html holds its work). M1 done (passes 1-4 incl. PLAYER.animal, see horse-done.md); M2 (TYPES.horse, T0) done; next M3, add-ons per animal. Plan: roadmap "Multi-horse rewrite".
 3. After it: wind, rider (saddle types + saddle bugs), horse separation, rider as a second animal, horse types T1+,
    long horse foot planting / bendy spine / whole-body solver, P2 gait life, P3 dust / sounds / camera, add-ons
    (relief sliders, painting), ragdoll.

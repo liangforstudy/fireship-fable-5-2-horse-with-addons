@@ -527,6 +527,10 @@ const ANIMALS = [{}];
 const A = ANIMALS[0];   // the animal load-time code builds
 // The controlled animal: the joystick, keys, turn buttons and drawer act on it and the camera follows it.
 const PLAYER = { animal: A };
+// Animal types (M2, docs/horse-types-plan.md T0). Each animal points at its type (A.type); a type holds the numbers its
+// body and gaits are built from, its anatomy (the sculpt) and its coat painter. Today there is one: the horse.
+const TYPES = { horse: { name: 'horse', anatomy: horseAnatomy, coat: coatColor } };
+A.type = TYPES.horse;
 
 
 /* ───────────────────────────── helpers ───────────────────────────── */
@@ -1042,7 +1046,7 @@ function updateGrass(hx, hz) {
 /* ───────────────────────────── horse: skeleton layout ─────────────────────────────
    Rest pose, metres. +X = forward, +Y = up, +Z = the horse's right. Withers ≈ 1.63 m (16 hands). */
 A.REST = {};
-const BONE_DEFS = [
+TYPES.horse.bones = [
   ['body', null, [0.02, 1.28, 0]], ['ribs', 'body', [0.02, 1.28, 0]],
   ['chest', 'body', [0.40, 1.30, 0]],
   ['neck1', 'chest', [0.60, 1.41, 0]], ['neck2', 'neck1', [0.74, 1.55, 0]], ['neck3', 'neck2', [0.88, 1.69, 0]],
@@ -1053,7 +1057,7 @@ const BONE_DEFS = [
 ];
 for (const s of [1, -1]) {
   const x = s > 0 ? 'R' : 'L';
-  BONE_DEFS.push(
+  A.type.bones.push(
     ['ear' + x, 'head', [1.225, 1.99, s * 0.064]],
     ['scap' + x, 'chest', [0.42, 1.50, s * 0.12]], ['hum' + x, 'scap' + x, [0.68, 1.17, s * 0.19]],
     ['rad' + x, 'hum' + x, [0.47, 0.92, s * 0.185]], ['can' + x, 'rad' + x, [0.455, 0.50, s * 0.16]],
@@ -1063,7 +1067,7 @@ for (const s of [1, -1]) {
     ['hhoof' + x, 'hpas' + x, [-0.70, 0.08, s * 0.16]]);
 }
 A.B = {}; A.boneList = []; A.boneIndex = {};
-for (const [name, parent, p] of BONE_DEFS) {
+for (const [name, parent, p] of A.type.bones) {
   const b = new THREE.Bone(); b.name = name; A.REST[name] = p;
   const pp = parent ? A.REST[parent] : [0, 0, 0];
   b.position.set(p[0] - pp[0], p[1] - pp[1], p[2] - pp[2]);
@@ -1124,7 +1128,7 @@ function dockAt(u) {                                  // point on the dock line,
   return [lerp(a[0], b[0], (a[1] - y) / (a[1] - b[1])), y];
 }
 const dockU = y => clamp((DOCK[0][1] - y) / (DOCK[0][1] - DOCK[2][1]), 0, 1);
-function defineAnatomy(A) {
+function horseAnatomy(A) {   // TYPES.horse.anatomy
   const T = { k: 0.065, f: 0.14 };
   // barrel
   RC(A, 'chest', [0.42, 1.185, 0], [0.16, 1.195, 0], 0.335, 0.34, { sz: 0.86, ...T });
@@ -1598,13 +1602,13 @@ function dockDark(x, y, z) {                          // 0..1 how black the dock
   return sstep(lo, lo + 0.18, dockU(y) + (vnoise(x * 60, y * 60, z * 60) - 0.5) * 0.08);
 }
 function buildHorse(A) {
-  defineAnatomy(A);
+  A.type.anatomy(A);
   const { pos, idx, core } = meshField(0.0085);
   const nv = pos.length / 3;
   const col = new Float32Array(nv * 3), si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4);
   for (let i = 0; i < nv; i++) {
     const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
-    coatColor(x, y, z, col, i * 3); weightsAt(A, x, y, z, si, sw, i * 4);
+    A.type.coat(x, y, z, col, i * 3); weightsAt(A, x, y, z, si, sw, i * 4);
     for (let n = 0; n < 4; n++) if (si[i * 4 + n] === A.boneIndex.tail0) {      // the dock is black on a bay
       // tail root fix (1.7.2-Wind, merged in 1.7.3): coat ends where the dock leaves the croup with a soft edge (dockDark)
       const k = 1 - sstep(0.06, 0.4, sw[i * 4 + n]) * dockDark(x, y, z);
@@ -1714,7 +1718,7 @@ function buildHorse(A) {
     // first few cm, so it grows out of the skin instead of starting with a hard black edge
     // the ones near the tail head are finer (short hairs where the coat turns into the tail)
     const hi = 1 - sstep(-0.05, 0.4, u0), rc = [0, 0, 0], p0 = pts[0];
-    coatColor(p0[0], p0[1], p0[2], rc, 0); const dk = dockDark(p0[0], p0[1], p0[2]);
+    A.type.coat(p0[0], p0[1], p0[2], rc, 0); const dk = dockDark(p0[0], p0[1], p0[2]);
     for (let q = 0; q < 3; q++) rc[q] = lerp(rc[q], [C_BLACK.r, C_BLACK.g, C_BLACK.b][q], 0.4 + 0.6 * dk);   // tail hair is black from the root; only a hint of the coat
     tail.add(pts, sides, [cb * 0.8 - 0.25, 0.2, sb * 0.9], 0.019 * (1 - 0.45 * hi), 0.007, cHair, rnd(), tailSkin, s => s * 0.45, clump,
       u0 < 1 ? { c: rc, len: 0.04 + 0.03 * hi } : null);
@@ -1723,9 +1727,9 @@ function buildHorse(A) {
 }
 
 /* ───────────────────────────── locomotion ───────────────────────────── */
-const GAITS = [{ name: 'Stand', v: 0 }, { name: 'Walk', v: 1.5 }, { name: 'Trot', v: 3.4 }, { name: 'Canter', v: 6.0 }, { name: 'Gallop', v: 11.0 }];
+TYPES.horse.gaits = [{ name: 'Stand', v: 0 }, { name: 'Walk', v: 1.5 }, { name: 'Trot', v: 3.4 }, { name: 'Canter', v: 6.0 }, { name: 'Gallop', v: 11.0 }];
 // footfall offsets are [FL, FR, HL, HR] as fractions of the stride; duty = share of the stride each hoof is grounded
-const KEYS = [
+TYPES.horse.keys = [
   { v: 0.0, T: 1.45, duty: 0.80, off: [0.25, 0.75, 0, 0.5], hF: 0.06, hH: 0.045, knee: 40, load: 5, base: 0, amp: 0, W: 0.5, spine: 0, neck: 0 },
   { v: 1.5, T: 1.10, duty: 0.63, off: [0.25, 0.75, 0, 0.5], hF: 0.10, hH: 0.07, knee: 58, load: 8, base: -0.03, amp: 0.03, W: 0.5, spine: 0, neck: 2 },
   { v: 3.4, T: 0.70, duty: 0.42, off: [0.50, 1.00, 0, 0.5], hF: 0.17, hH: 0.11, knee: 82, load: 13, base: 0.02, amp: -0.06, W: 0.5, spine: 0, neck: 4 },
@@ -1735,15 +1739,15 @@ const KEYS = [
 A.G = { off: [0, 0, 0, 0] };
 const LEG_OFF = [0, 0, 0, 0];   // 1.7.3-Gait: each own leg's live footfall offset (see updateLegStates)
 function sampleGait(A, v) {
-  let i = 0; while (i < KEYS.length - 2 && v > KEYS[i + 1].v) i++;
-  const a = KEYS[i], b = KEYS[i + 1], t = clamp((v - a.v) / (b.v - a.v), 0, 1);
+  let i = 0; while (i < A.type.keys.length - 2 && v > A.type.keys[i + 1].v) i++;
+  const a = A.type.keys[i], b = A.type.keys[i + 1], t = clamp((v - a.v) / (b.v - a.v), 0, 1);
   for (const k of ['T', 'duty', 'hF', 'hH', 'knee', 'load', 'base', 'amp', 'W', 'spine', 'neck']) A.G[k] = lerp(a[k], b[k], t);
   for (let n = 0; n < 4; n++) A.G.off[n] = lerp(a.off[n], b.off[n], t);
   // P6 (user, 2026-12-09): on two legs he runs like an ostrich, walk to gallop - the standing pair always strides
   // left / right in turn (a biped), springier and quicker, knees lifted higher
   if (typeof PM !== 'undefined' && PM.on && !LONG.n) {
     const m = Math.max(PM.memeH || 0, PM.memeC || 0) * (1 - (PM.crawl || 0));
-    if (m > 0.5) { A.G.off[0] = A.G.off[2] = 0; A.G.off[1] = A.G.off[3] = 0.5; A.G.duty = Math.min(A.G.duty, lerp(0.6, 0.35, t * (i + 1) / (KEYS.length - 1))); A.G.hF *= 1.5; A.G.knee *= 1.3; A.G.T *= 0.8; }
+    if (m > 0.5) { A.G.off[0] = A.G.off[2] = 0; A.G.off[1] = A.G.off[3] = 0.5; A.G.duty = Math.min(A.G.duty, lerp(0.6, 0.35, t * (i + 1) / (A.type.keys.length - 1))); A.G.hF *= 1.5; A.G.knee *= 1.3; A.G.T *= 0.8; }
   }
 }
 A.state = { x: 0, z: 0, yaw: 0, v: 0, omega: 0, accel: 0, gait: 0, steer: 0, phase: 0.1, idle: true, act: 0,
@@ -1752,9 +1756,9 @@ A.state = { x: 0, z: 0, yaw: 0, v: 0, omega: 0, accel: 0, gait: 0, steer: 0, pha
   headF: 0, omegaF: 0, bend: 0, bendRate: 0, turnTo: null, turnDir: 0, turnWait: false, turnResume: -1, skid: 0, sliding: null, skidV: 0,
   boost: 1, spook: 0, spookT: -1, spookGait: -1, cross: [0, 0], crossIn: [-1, -1],   // [front, hind]
   pivotFront: false, bendOn: true, ridden: false };
-const WX = 0.45, HX = -0.62, SPAN = WX - HX, BMAX = 22 * D2R, FRONT_SHARE = 0.5;   // withers / hips along the body, max bend
+TYPES.horse.wx = 0.45; TYPES.horse.hx = -0.62; TYPES.horse.span = A.type.wx - A.type.hx; TYPES.horse.bmax = 22 * D2R; TYPES.horse.frontShare = 0.5;   // withers / hips along the body, max bend
 
-const HOOF_H = 0.08, G_X = 0.012, TOE_X = 0.078, HEEL_X = -0.05;
+TYPES.horse.hoofH = 0.08; TYPES.horse.gX = 0.012; TYPES.horse.toeX = 0.078; TYPES.horse.heelX = -0.05;
 A.legs = [];
 const hyp = v => Math.hypot(v[0], v[1]), ang = v => Math.atan2(v[1], v[0]);
 function makeLeg(A, i, front, s) {
@@ -1764,7 +1768,7 @@ function makeLeg(A, i, front, s) {
   const v2 = (a, b) => [r[b][0] - r[a][0], r[b][1] - r[a][1]];
   const L = { i, front, s, bones: names.map(n => A.B[n]), ang: new Array(n).fill(0), phi: 0, stance: true, sw: 0, u: 0.5, p: 0,
     lock: new V3(), p0: new V3(), gNow: new V3(), stepScale: 1, psi: 0, gx: 0, gy: 0, glideW: 1, restPos: A.B[names[0]].position.clone(),
-    home: new V3(C[0] + G_X, 0, C[2]), z0: C[2] - r[0][2], pv: [C[0] - F[0], C[1] - F[1]] };
+    home: new V3(C[0] + A.type.gX, 0, C[2]), z0: C[2] - r[0][2], pv: [C[0] - F[0], C[1] - F[1]] };
   if (front) {
     L.sv = v2(0, 1); L.hv = v2(1, 2); L.rv = v2(2, 3); L.cv = v2(3, 4);
     L.L1 = hyp(L.hv); L.a = hyp(L.rv); L.b = hyp(L.cv);
@@ -1799,10 +1803,10 @@ function solveLeg(A, L, g, psi, thPas, kappa, swing, F = A.group) {   // F: the 
   L.phi = wrapPi(Math.atan2(dz, dy) - Math.atan2(z0, v));
   const c = Math.cos(psi), s = Math.sin(psi);
   let px, ox;                                          // pivot (in-plane x) and its rest offset to the coffin joint
-  if (swing) { px = dx; ox = -G_X; }
-  else if (psi < 0) { px = dx + (TOE_X - G_X); ox = -TOE_X; }
-  else { px = dx + (HEEL_X - G_X); ox = -HEEL_X; }
-  const Cx = px + ox * c - HOOF_H * s, Cy = v + ox * s + HOOF_H * c;
+  if (swing) { px = dx; ox = -A.type.gX; }
+  else if (psi < 0) { px = dx + (A.type.toeX - A.type.gX); ox = -A.type.toeX; }
+  else { px = dx + (A.type.heelX - A.type.gX); ox = -A.type.heelX; }
+  const Cx = px + ox * c - A.type.hoofH * s, Cy = v + ox * s + A.type.hoofH * c;
   const cp = Math.cos(thPas), sp = Math.sin(thPas);
   const Fx = Cx - (L.pv[0] * cp - L.pv[1] * sp), Fy = Cy - (L.pv[0] * sp + L.pv[1] * cp);
   const n = L.ang.length; L.ang[n - 1] = psi; L.ang[n - 2] = thPas; L.psi = psi;
@@ -1847,8 +1851,8 @@ function homeWorld(A, L, out, tAhead = 0, lead = 0) {
   const fx = A.state.x + Math.cos(A.state.yaw) * A.state.v * tAhead, fz = A.state.z - Math.sin(A.state.yaw) * A.state.v * tAhead;
   let lx = L.home.x + lead, lz = L.home.z;
   if (L.front) {   // front hooves are placed in the chest's frame: rotated about the withers by part of the bend
-    const b = (A.state.bend + A.state.bendRate * tAhead) * FRONT_SHARE, cb = Math.cos(b), sb = Math.sin(b), dx = lx - WX;
-    lx = WX + cb * dx + sb * lz; lz = -sb * dx + cb * lz;
+    const b = (A.state.bend + A.state.bendRate * tAhead) * A.type.frontShare, cb = Math.cos(b), sb = Math.sin(b), dx = lx - A.type.wx;
+    lx = A.type.wx + cb * dx + sb * lz; lz = -sb * dx + cb * lz;
     // P6 (user, 2026-12-09): squeezed past the old closest point, his front hooves tuck in underneath him, in between
     // the back pair's legs (which go round the outside)
     if (PM.on && !LONG.n && PM.W > PM.Wsq) lz -= Math.sign(L.home.z) * PM_NARROW * sstep(PM.Wsq, PM.Wmax, PM.W);
@@ -1970,7 +1974,7 @@ function solveAllLegs(A) {
       psi = a * keys([[0, 5], [0.12, 0], [0.70, 0], [1, -38]], u) * D2R;
       thPas = keys([[0, -8 * a], [0.25, A.G.load * a], [0.6, A.G.load * a], [1, -14 * a]], u) * D2R;
       _g.copy(L.lock); A.group.worldToLocal(_g);
-      L.gNow.set(_g.x + (TOE_X - G_X) * (1 - Math.cos(psi)) * (psi < 0 ? 1 : 0), psi < 0 ? -(TOE_X - G_X) * Math.sin(psi) : 0, _g.z);
+      L.gNow.set(_g.x + (A.type.toeX - A.type.gX) * (1 - Math.cos(psi)) * (psi < 0 ? 1 : 0), psi < 0 ? -(A.type.toeX - A.type.gX) * Math.sin(psi) : 0, _g.z);
       A.group.localToWorld(L.gNow);
     } else {
       const s = L.sw, e = s * s * (3 - 2 * s);
@@ -3459,7 +3463,7 @@ function dufBuild() { const A = PLAYER.animal;
     const gI = new THREE.BufferGeometry(); gI.setAttribute('position', pos); gI.setIndex(idxI);
     const fp = []; for (let i = 0; i <= NR; i++) for (let j = 0; j <= NC; j++) fp.push(DUF.rows[i].pts[s > 0 ? NC + j : NC - j]);
     dufSkinAttrs(A, gO, fp);
-    { const cc = new Float32Array(fp.length * 3); fp.forEach((q, i) => coatColor(q.x, q.y, q.z, cc, i * 3)); gO.setAttribute('color', new THREE.BufferAttribute(cc, 3)); }   // his own coat colour at each spot (coatMat reads it)
+    { const cc = new Float32Array(fp.length * 3); fp.forEach((q, i) => A.type.coat(q.x, q.y, q.z, cc, i * 3)); gO.setAttribute('color', new THREE.BufferAttribute(cc, 3)); }   // his own coat colour at each spot (coatMat reads it)
     gI.setAttribute('skinIndex', gO.attributes.skinIndex); gI.setAttribute('skinWeight', gO.attributes.skinWeight); gI.setAttribute('aCore', gO.attributes.aCore);
     const mO = dufSkinned(A, gO, A.coatMat), mI = dufSkinned(A, gI, lining); mO.castShadow = mI.castShadow = true; mO.receiveShadow = mI.receiveShadow = true;
     // the cut edge along the backbone: a thin strip showing the skin's thickness
@@ -6552,7 +6556,7 @@ function* longSteps() { const A = PLAYER.animal;
     else ['L', 'R'].forEach((x, k) => { BI['fem' + x] = 1 + 4 * k; BI['tib' + x] = 2 + 4 * k; BI['hcan' + x] = 3 + 4 * k; BI['hpas' + x] = 4 + 4 * k; });
     for (let v = 0; v < n; v++) {
       const hind = kind === 'B' && tag[v] !== 'trunk';     // hind legs take the colours of where they came from
-      coatColor(pos.getX(v) - (hind ? HIND_DX : 0), pos.getY(v), pos.getZ(v), col, v * 3);
+      A.type.coat(pos.getX(v) - (hind ? HIND_DX : 0), pos.getY(v), pos.getZ(v), col, v * 3);
       si[v * 4] = BI[tag[v]] ?? 0; sw[v * 4] = 1;
       // the skin near each cut end also rides an end bone, which is pulled onto the neighbour each frame, so the
       // skin stretches across the joint instead of showing a seam when the sections tilt in the gallop wave
@@ -6604,7 +6608,7 @@ function* longSteps() { const A = PLAYER.animal;
   // up into his croup (rides the hips), so neither cut end of a section shows and the back runs through smoothly
   const join = (bone, def, box) => {
     const m = sculpt(def, box, 0.012), g = m.geometry, p = g.attributes.position;
-    for (let v = 0; v < p.count; v++) coatColor(p.getX(v), p.getY(v), p.getZ(v), g.attributes.color.array, v * 3);
+    for (let v = 0; v < p.count; v++) A.type.coat(p.getX(v), p.getY(v), p.getZ(v), g.attributes.color.array, v * 3);
     const mesh = new THREE.Mesh(g, coat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.visible = false;
     mesh.position.set(-A.REST[bone][0], -A.REST[bone][1], -A.REST[bone][2]); A.B[bone].add(mesh); return mesh;
   };
@@ -7311,7 +7315,7 @@ function selfNear(x, z, R, keep) {
 // his chest (front of the front body) in the world, and the heading of his front
 function chestAt(A, out) {
   const c = Math.cos(A.state.yaw), s = Math.sin(A.state.yaw), ch = Math.cos(A.state.headF), sh = Math.sin(A.state.headF);
-  return out.set(A.state.x + c * WX + ch * 0.5, 0, A.state.z - s * WX - sh * 0.5);
+  return out.set(A.state.x + c * A.type.wx + ch * 0.5, 0, A.state.z - s * A.type.wx - sh * 0.5);
 }
 const _ch = new V3();
 // point-in-polygon (even-odd), polygon = [[x, z], ...]
@@ -7387,7 +7391,7 @@ function standTouch(A, cmd) {
   if (Math.abs(cmd) < 1e-4) return 1;
   selfGrid(); chestAt(A, _ch);
   // where his front ends up once his body has caught up with it (yaw -> headF swings the chest on a little further)
-  const ch = Math.cos(A.state.headF), sh = Math.sin(A.state.headF), cx = A.state.x + ch * (WX + 0.5), cz = A.state.z - sh * (WX + 0.5), ox = cx - _ch.x, oz = cz - _ch.z;
+  const ch = Math.cos(A.state.headF), sh = Math.sin(A.state.headF), cx = A.state.x + ch * (A.type.wx + 0.5), cz = A.state.z - sh * (A.type.wx + 0.5), ox = cx - _ch.x, oz = cz - _ch.z;
   const F = [[cx, cz, 0.27]];   // chest, head (poll), muzzle: [x, z, radius]
   A.B.head.getWorldPosition(_stP); F.push([_stP.x + ox, _stP.z + oz, 0.12]); F.push([_stP.x + ox + ch * 0.45, _stP.z + oz - sh * 0.45, 0.09]);   // (muzzle ~0.45 m on)
   const px = A.state.x, pz = A.state.z, d = Math.sign(cmd) * 0.04, c = Math.cos(d), sn = Math.sin(d);
@@ -7478,10 +7482,10 @@ function cornerFence(A, cmd, dt) {
     cmd = clamp(3 * wrapPi((best ?? far) - h), -cap, cap);
   }
   const vl = vForDist(fNow - FEN.HEAD - 0.3); if (vl < Math.max(v, 0.3) + 0.5) CORNER.fenceV = vl;
-  if (CORNER.X && CORNER.X.kind === 'push') CORNER.fenceV = Math.min(CORNER.fenceV ?? 99, GAITS[1].v);   // pushing through at a walk (still braking for anything ahead)
+  if (CORNER.X && CORNER.X.kind === 'push') CORNER.fenceV = Math.min(CORNER.fenceV ?? 99, A.type.gaits[1].v);   // pushing through at a walk (still braking for anything ahead)
   // squeezing through a gap between two stretches of his body (user, 2026-12-05): the narrower it is, the slower he
   // goes - full speed at 2 x 1.3 m (centre to centre) or wider, down to a walk where it only just fits (1.7 m)
-  if (pl && pr) { const w = dl + dr, vg = lerp(GAITS[1].v, 12, clamp((w - FEN.SQ0) / (FEN.SQ1 - FEN.SQ0), 0, 1) ** 2);
+  if (pl && pr) { const w = dl + dr, vg = lerp(A.type.gaits[1].v, 12, clamp((w - FEN.SQ0) / (FEN.SQ1 - FEN.SQ0), 0, 1) ** 2);
     CORNER.gapW = w; if (vg < 11.5) CORNER.fenceV = Math.min(CORNER.fenceV ?? 99, vg);
     if (w < FEN.SQ0 - 0.1 && !CORNER.X && (CORNER.mode === 'auto' || CORNER.mode === 'push')) {   // too narrow to squeeze: shove it apart
       const S = CORNER.mode === 'auto' ? strandsAhead(pts, h) : null;   // (Auto: unless a stretch lies across the way just ahead - go over that one)
@@ -7605,7 +7609,7 @@ function crossUpdate(A, dt) {
   // the jump's height there (pitching about the ground swung J back ~0.6 m and folded the path)
   CORNER.liftJraw = ljP; CORNER.liftJ = lj; CORNER.liftC = lc; CORNER.pitchF = pf; CORNER.foldF = restFold(lc0);
   CORNER.offF = J_CUT * (1 - cp) + J_Y * sp; CORNER.liftF = J_Y + lj - (J_CUT * sp + J_Y * cp);
-  if (CORNER.slow) CORNER.fenceV = Math.max(GAITS[1].v, vForDist(Math.max(0, X.a1 - qc - 0.3)));   // down to a walk by the time his front is over it (Cross: Slow down)
+  if (CORNER.slow) CORNER.fenceV = Math.max(A.type.gaits[1].v, vForDist(Math.max(0, X.a1 - qc - 0.3)));   // down to a walk by the time his front is over it (Cross: Slow down)
   if (qj > X.T1 + 0.2 || X.t > 20) { CORNER.X = null; CORNER.offF = CORNER.liftJ = CORNER.liftJraw = CORNER.liftC = CORNER.liftF = CORNER.pitchF = CORNER.foldF = 0; return null; }
   return clamp(3 * wrapPi(X.h - A.state.headF), -1, 1);   // straight over
 }
@@ -7691,7 +7695,7 @@ function sceneStart(kind) { const A = PLAYER.animal;
   A.state.headF = A.state.yaw; A.state.bend = 0; A.state.omegaF = 0; A.state.turnTo = null; A.state.turnWait = false; A.state.turnResume = -1; A.state.spookT = -1; A.state.steer = 0; A.state.sliding = null;
   CORNER.H = CORNER.X = CORNER.R = CORNER.aim = CORNER.last = null; CORNER.clipT = 0; CORNER.stuck = 0; CORNER.fenceV = null; CORNER.hump = false;
   CORNER.liftJ = CORNER.liftJraw = CORNER.liftC = CORNER.liftF = CORNER.pitchF = CORNER.foldF = CORNER.restW = 0;
-  if (kind === 'gallop') { setGait(4); A.state.v = GAITS[4].v; } else if (kind === 'stuck') { setGait(0); A.state.v = 0; } else { setGait(2); SCENE.fired = false; }
+  if (kind === 'gallop') { setGait(4); A.state.v = A.type.gaits[4].v; } else if (kind === 'stuck') { setGait(0); A.state.v = 0; } else { setGait(2); SCENE.fired = false; }
   if (kind.startsWith('stack')) { A.state.steer = 1; const cb = document.querySelector('[data-corner="jump"]'); if (cb) cb.click(); else CORNER.mode = 'jump'; }   // (Auto would go round, never over)
   if (kind !== 'gallop' && kind !== 'stuck') { sceneSay(kind === 'eight' ? 'Figure 8: trotting into the middle of it' : `Circling until ${kind.slice(5)} layers lie on one spot`); return; }
   sceneSay(kind === 'gallop' ? `Galloping at his body ${SCENE.D.toFixed(0)} m ahead at ${SCENE.ang}°` + (SCENE.stop === 'none' ? '' : ', Stop: ' + { near: 'just before it', over: 'legs over it', past: 'legs past it' }[SCENE.stop]) : 'Stuck between two halves of himself');
@@ -8484,7 +8488,7 @@ function updateAnimal(A, dt) {
   sceneTick(A);     // 1.8.0-Long test scene: Stop at the picked moment
   updateRear(A, dt);
   const cornerCmd = CORNER.H ? cornerUpdate(A, dt) : null;   // 1.7.10-Long: cornered by his own body (wall-following)
-  const target = (A.state.rear >= 0 || A.state.pendingRear) ? 0 : CORNER.R ? -BACKV : CORNER.H ? CORNER.H.v : Math.min(GAITS[A.state.gait].v, CORNER.fenceV ?? 99, CORNER.hump && CORNER.slow ? GAITS[1].v : 99), v0 = A.state.v;   // hump: walk while his body crosses itself
+  const target = (A.state.rear >= 0 || A.state.pendingRear) ? 0 : CORNER.R ? -BACKV : CORNER.H ? CORNER.H.v : Math.min(A.type.gaits[A.state.gait].v, CORNER.fenceV ?? 99, CORNER.hump && CORNER.slow ? A.type.gaits[1].v : 99), v0 = A.state.v;   // hump: walk while his body crosses itself
   const acc = (target > A.state.v ? 1.3 + A.state.v * 0.4 : 2.4 + A.state.v * 0.55) * (slowing(A) ? 2.3 : 1);
   const e2v = PM.on && !LONG.n ? sstep(0.31, 0.4, PM.shrink) : 0, vCap = PM_CRAWL_V + 12 * (1 - e2v) * (1 - e2v);   // (user: 40 km/h on stubs is impossible) slower as the last pair shortens
   const tgtC = e2v > 0 ? Math.sign(target) * Math.min(Math.abs(target), vCap) : target;   // P6: legless = a slow wiggle
@@ -8522,19 +8526,19 @@ function updateAnimal(A, dt) {
   } else {
     A.state.headF += A.state.omegaF * dt;
     const b = A.state.headF - A.state.yaw;
-    const trail = A.state.v * Math.sin(b) / SPAN;                // hips trail the withers like a trailer
+    const trail = A.state.v * Math.sin(b) / A.type.span;                // hips trail the withers like a trailer
     const standFront = 2.6 * b;                                // "Front first": body catches up once the front has stepped round
     const standBack = A.state.omegaF + 3 * b;                    // "Back pivots": body turns with the front, bend stays small
     yawRate = mv * trail + (1 - mv) * (A.state.pivotFront && A.state.spookT < 0 ? standFront : standBack);
   }
   A.state.yaw += yawRate * dt;
-  if (A.state.bendOn) { const bm = CART.on ? CART_BMAX : BMAX; A.state.headF = A.state.yaw + clamp(A.state.headF - A.state.yaw, -bm, bm); }
+  if (A.state.bendOn) { const bm = CART.on ? CART_BMAX : A.type.bmax; A.state.headF = A.state.yaw + clamp(A.state.headF - A.state.yaw, -bm, bm); }
   A.state.bend = A.state.headF - A.state.yaw; A.state.bendRate = (A.state.bend - b0) / dt;
   A.state.omega = yawRate;
   // standing turns pivot about the hips (Back pivots) or the withers (Front first): move the root so that point stays put
-  const pf = A.state.pivotFront && A.state.spookT < 0, pmP = PM.on && !LONG.n && Math.max(PM.memeH || 0, PM.memeC || 0) > 0.3, px = (1 - mv) * (pmP ? PM.W + (PM.dx || 0) : pf ? WX : HX);   // P6: on two legs (or none) he spins on the spot about his waist
+  const pf = A.state.pivotFront && A.state.spookT < 0, pmP = PM.on && !LONG.n && Math.max(PM.memeH || 0, PM.memeC || 0) > 0.3, px = (1 - mv) * (pmP ? PM.W + (PM.dx || 0) : pf ? A.type.wx : A.type.hx);   // P6: on two legs (or none) he spins on the spot about his waist
   // how fast each end is moving sideways (body frame) decides how much its legs cross
-  const latF = yawRate * (WX - px) + A.state.bendRate * FRONT_SHARE * 0.6, latH = yawRate * (HX - px);
+  const latF = yawRate * (A.type.wx - px) + A.state.bendRate * A.type.frontShare * 0.6, latH = yawRate * (A.type.hx - px);
   for (const [k, lat] of [[0, latF], [1, latH]]) {
     A.state.cross[k] = damp(A.state.cross[k], (1 - mv) * clamp((Math.abs(lat) - 0.08) / (A.state.ridden ? 0.35 : 0.5), 0, 1) * (1 - 0.35 * A.state.spook), 6, dt);
     if (Math.abs(lat) > 0.05) A.state.crossIn[k] = lat > 0 ? -1 : 1;     // moving left (-z): left legs are inside
@@ -8668,7 +8672,7 @@ function introStop() { INTRO.gait = INTRO.orbit = -1; }
 controls.addEventListener('start', () => { INTRO.orbit = -1; });
 function introStart(A) {
   if (!window.introTap && !new URLSearchParams(location.search).has('intro')) return;
-  setGait(4); A.state.v = GAITS[4].v; INTRO.gait = 4; INTRO.t = 0; INTRO.orbit = -2;
+  setGait(4); A.state.v = A.type.gaits[4].v; INTRO.gait = 4; INTRO.t = 0; INTRO.orbit = -2;
   for (let i = 0; i < 60; i++) updateAnimal(A, 1 / 60);   // already in his stride when the loading screen fades
   // the opening shot (user, 2026-12-08): low, side-on, a little ahead of him - azimuth 21.6 deg, elevation 1.1 deg, 7.37 m
   const az = 21.6 * Math.PI / 180, el = 1.1 * Math.PI / 180, d = 7.37, q = controls.target;
@@ -8677,7 +8681,7 @@ function introStart(A) {
 function introTick(A, dt) {
   if (INTRO.gait < 0) return;
   if (A.state.gait !== INTRO.gait || A.state.steer || A.state.turnTo !== null || A.state.rear >= 0 || A.state.pendingRear || BENCH.on || RF.mode !== 'seated') { introStop(); return; }
-  if (Math.abs(A.state.v - GAITS[INTRO.gait].v) < 0.05) INTRO.t += dt;
+  if (Math.abs(A.state.v - A.type.gaits[INTRO.gait].v) < 0.05) INTRO.t += dt;
   if (INTRO.t < INTRO.HOLD[INTRO.gait]) return;
   INTRO.t = 0; const g = INTRO.NEXT[INTRO.gait]; setGait(g); INTRO.gait = g || -1;
 }
@@ -8699,7 +8703,7 @@ function setGait(i, user, noSlide) { const A = PLAYER.animal;
   // User 2026-12-08: from above the "Stop: slide from" speed he first slows normally, then the slide fires (in the main loop).
   A.state.slidePend = null;
   if (user && i <= 1 && !noSlide && A.state.v > 5 && !CART.on && A.state.rear < 0 && !A.state.pendingRear && A.state.turnWait !== 'slow') {
-    const toV = i <= 0 ? 0 : GAITS[1].v;
+    const toV = i <= 0 ? 0 : A.type.gaits[1].v;
     if (A.state.v > SLIDE_AT + 0.05 && !slowing(A)) A.state.slidePend = toV; else startSlide(A, toV);
   }
   else if (user && i >= 2) A.state.sliding = null;
@@ -9595,7 +9599,7 @@ setTimeout(() => {
     PLAYER.animal.group.updateMatrixWorld(true);
     for (const L of PLAYER.animal.legs) { homeWorld(PLAYER.animal, L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${PLAYER.animal.mesh.geometry.attributes.position.count} vertices, ${PLAYER.animal.mesh.geometry.index.count / 3} triangles, ${PLAYER.animal.boneList.length} bones`);
-    window.horse = { ANIMALS, PLAYER, lookPtr: () => ({ x: pointer.x, y: pointer.y, t: pointerTime }), DUFP, riderArmsF: () => riderArms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => tack, IDLE: PLAYER.animal.idle, pmIdleStart, pmIdleOk, hIdleOk, PM, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE: PLAYER.animal.wave, BRAIN: PLAYER.animal.brain, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP: PLAYER.animal.clump, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh: PLAYER.animal.mesh, state: PLAYER.animal.state, setGait, rearUp, camera, controls, legs: PLAYER.animal.legs, B: PLAYER.animal.B, renderer, scene };
+    window.horse = { ANIMALS, PLAYER, TYPES, lookPtr: () => ({ x: pointer.x, y: pointer.y, t: pointerTime }), DUFP, riderArmsF: () => riderArms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => tack, IDLE: PLAYER.animal.idle, pmIdleStart, pmIdleOk, hIdleOk, PM, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE: PLAYER.animal.wave, BRAIN: PLAYER.animal.brain, LONG, setLongCount, layoutLong, longOrder, RT, RF, rfToggle, rfJump, rfSwitch, riderCtx: () => riderCtx, riderRoot: () => riderRoot, HAIR, CLUMP: PLAYER.animal.clump, FEED, startFeed, CART, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh: PLAYER.animal.mesh, state: PLAYER.animal.state, setGait, rearUp, camera, controls, legs: PLAYER.animal.legs, B: PLAYER.animal.B, renderer, scene };
     window.THREE_ = THREE;   // for the headless tests
     availReady = true; refreshAvail();
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));

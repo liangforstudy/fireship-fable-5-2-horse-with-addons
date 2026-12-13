@@ -6,6 +6,9 @@ Scope-aware rename helpers for the multi-horse rewrite (`Rewrite.html`). Setup: 
 - `node wrap.js <in.html> <out.html> old:new,...` - moves module-level bindings onto the animal `A` (= `ANIMALS[0]`):
   the declaration becomes `A.new = ...`, every reference becomes `A.new`, shorthand `{ X }` becomes `{ X: A.new }`.
   Local variables named `A` are renamed `Aloc` first. Multi-declarations are split. Output must still parse.
+- `REF=A.type. DECL=TYPES.horse. node wrap.js ...` - same move, into the animal's type (M2).
+- `node tref.js <page.html> NAMES` - where each name is used: at load, with an animal in scope, or without one.
+- `node tcall.js <in> <out> fn key` - calls to fn where an animal is in scope become A.type.key(...) (check the TYPES line after: it is a load-time reference too).
 - `node pass3.js <in.html> <out.html> [old:new,...]` - every top-level function that uses the animal (directly or
   through one it calls) gets `A` as its first parameter and every call passes it; functions used as values (window.horse,
   callbacks, registries) are skipped and listed - they are the entry points that pick the animal.
