@@ -34,7 +34,8 @@ const calls = new Map();   // caller -> callees (top-level function names called
 for (const [n, v] of fnVar) for (const r of v.references) { const f = topFn(r.from); if (f) { if (!calls.has(f.id.name)) calls.set(f.id.name, new Set()); calls.get(f.id.name).add(n); } }
 let grew = true; const take = n => uses.has(n) && !bad.has(n);
 while (grew) { grew = false; for (const [caller, cs] of calls) if (!uses.has(caller) && [...cs].some(take)) { uses.add(caller); grew = true; } }
-const chosen = [...uses].filter(take).sort();
+const hasA = n => { const pr = fnVar.get(n).defs[0].node.params[0]; return pr && pr.type === 'Identifier' && pr.name === 'A'; };
+const chosen = [...uses].filter(take).filter(n => !hasA(n)).sort();
 const skipped = [...uses].filter(n => bad.has(n)).sort();
 const rename = Object.fromEntries((ren || '').split(',').filter(Boolean).map(x => x.split(':')));
 const ms = new MagicString(code);

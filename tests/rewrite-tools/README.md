@@ -15,4 +15,8 @@ Scope-aware rename helpers for the multi-horse rewrite (`Rewrite.html`). Setup: 
 - `node player.js <in.html> <out.html>` - adds `PLAYER = { animal: A }` (the controlled animal) and makes every entry
   point / handler / callback read PLAYER.animal instead of the module's A.
 - Step tests on the rewrite: the old Setup line `upd: updateHorse` becomes `upd: dt => updateAnimal(A, dt)`.
+Order for a move after M1: wrap.js (plain A.) -> pass3.js (helpers that now use the animal take it; already-converted
+ones are skipped) -> player.js (what's left reads PLAYER.animal; PLAYER is only added once).
+Tests that inject old names into the page source need the rewrite name (e.g. `horse` the group is ANIMALS[0].group,
+`reins` is ANIMALS[0].reins): crossing1.js / duffreplay1.js show the pattern (typeof ANIMALS check, works on main too).
 After each pass: `node golden-mh.js check ../../Rewrite.html` (all 14 must match) and `PAGE=../../Rewrite.html node showhidden1.js`.

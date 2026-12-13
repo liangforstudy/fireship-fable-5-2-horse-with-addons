@@ -1577,6 +1577,21 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - **Soft waist defaults** (pushmi-pullyu.html 1.8.46-Pushmi, 2026-12-11, user): width 18 cm, Stiff back on, Hinge bend
   off (Soft waist itself stays on).
 
+## M3 add-ons per animal (Rewrite.html 1.8.28-Rewrite, 2026-12-13)
+- Moved onto the animal (old -> new): tack, riderRoot, riderArms, riderUp, riderHead, riderLegs, riderBody, riderCtx,
+  reins, handMk, bitMk, clothesOn, riderAdded, basketOn, trotStyle, RF -> rf, RT -> rt, FEED -> feed, FD -> fd,
+  CART -> cart, LONG -> long, PM -> pm (pushmi-pullyu back half), X-ray: xray, xrayMat, boneLines, boneLinesPm,
+  xrayBusy, xrayPmK. ~2,400 references. window.horse keeps its old keys (CART, LONG, PM, RF, RT, FEED ...).
+- Then pass 3 again: 43 more helpers take the animal (rider mount / jump / legs / reins, feed, X-ray ...); then pass 4:
+  3 more entry points + 169 handler references read PLAYER.animal.
+- Still shared on purpose: PMX (the transition player), DUF (the Snack scene), REC (replay), SND, the sculpt buffer.
+  5 coat calls in coatColorMixed (a colour helper with no animal) keep coatColor.
+- Tests: golden 14/14 match (0 error; it now reads the cart / sections / pushmi from the animal), 167 s; showhidden1 all
+  passed, 40 s; duffreplay1 16 ok, 114 s; crossing1 17 ok, 27 s (both made rewrite-aware - they injected the old names
+  `reins` / `horse`; still pass on main).
+- M3 done: next is the merge into the main page (user approves, user picks the version), then the merge of the
+  duplicate pushmi-pullyu / long horse code (own re-record), then M4.
+
 ## M2 Types T0: TYPES.horse (Rewrite.html 1.8.28-Rewrite, 2026-12-13)
 - `const TYPES = { horse: { name, anatomy: horseAnatomy, coat: coatColor } }` near the top; every animal points at
   its type (`A.type = TYPES.horse`), window.horse.TYPES exposed.

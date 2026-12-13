@@ -15,7 +15,7 @@ const file = process.argv[2] || __dirname + '/../../duffle-bag.html', out = 'duf
 const src = fs.readFileSync(file, 'utf8').replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.170\.0\//g, '/node_modules/three/')
   .replace('const rdt = Math.min(0.05,', 'const rdt = window.__dt || Math.min(0.05,').replace('  requestAnimationFrame(frame);\n}', '  if (!window.__manual) requestAnimationFrame(frame);\n}')
   .replace('window.horse = { ', 'window.__frame = frame; window.horse = { ')
-  .replace('window.horse.REC = REC;', 'window.horse.REC = REC; window.horse.DUF_U = DUF_U; window.horse.reins = () => reins; window.horse.sndPend = sndPend;');
+  .replace('window.horse.REC = REC;', 'window.horse.REC = REC; window.horse.DUF_U = DUF_U; window.horse.reins = () => (typeof ANIMALS !== "undefined" ? ANIMALS[0].reins : reins); window.horse.sndPend = sndPend;');
 for (const k of ['const rdt = window.__dt', 'window.__manual', 'window.__frame = frame', 'window.horse.DUF_U']) if (!src.includes(k)) { console.log('FAIL test copy: ' + k + ' not patched in'); process.exit(1); }
 fs.writeFileSync((process.env.SERVE_DIR || '/tmp/t') + '/' + out, src);
 (async () => {

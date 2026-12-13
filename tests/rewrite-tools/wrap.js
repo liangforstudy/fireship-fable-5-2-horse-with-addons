@@ -7,7 +7,7 @@
 const fs = require('fs'), acorn = require('acorn'), escope = require('eslint-scope'), MagicString = require('magic-string').default || require('magic-string');
 const [inp, out, list] = process.argv.slice(2);
 // env REF / DECL: what references and declarations become (default A. / A.; M2 type data: REF=A.type. DECL=TYPES.horse.)
-const REF = process.env.REF || 'A.', DECL = process.env.DECL || 'A.';
+const REF0 = process.env.REF || 'A.', DECL = process.env.DECL || 'A.';
 const html = fs.readFileSync(inp, 'utf8');
 const TAG = '<script type="module">';
 const a = html.indexOf(TAG) + TAG.length, b = html.indexOf('</script>', a);
@@ -43,9 +43,12 @@ for (const [old, nw] of Object.entries(map)) {
   touched.add(decl);
   let refs = 0;
   for (const r of v.references) { if (r.init) continue; const id = r.identifier, p = P.get(id);
+    // inside a function with no animal of its own in scope: the controlled animal (as pass 4)
+    let sc = r.from, ownA = false, inFn = false; while (sc && sc !== mod) { if (sc.variables.some(x => x.name === 'A')) ownA = true; if (sc.type === 'function') inFn = true; sc = sc.upper; }
+    const REF = process.env.PLAYERREF === '1' && inFn && !ownA && /^A\./.test(REF0) ? 'PLAYER.animal.' + REF0.slice(2) : REF0;
     if (p && p.type === 'Property' && p.shorthand && p.value === id) ms.overwrite(id.range[0], id.range[1], `${old}: ${REF}${nw}`);
     else ms.overwrite(id.range[0], id.range[1], `${REF}${nw}`); refs++; }
-  console.log(`${old} -> ${REF}${nw}: ${refs} refs`);
+  console.log(`${old} -> ${REF0}${nw}: ${refs} refs`);
 }
 // declarations that hold a moved name: rewritten whole, one statement per declarator, order kept
 const moved = n => Object.prototype.hasOwnProperty.call(map, n);

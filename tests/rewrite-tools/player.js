@@ -29,6 +29,7 @@ for (const r of Avar.references) {
 }
 for (const f of fnHead) ms.appendLeft(f.body.range[0] + 1, ' const A = PLAYER.animal;');
 const decl = code.indexOf('const A = ANIMALS[0];'); if (decl < 0) throw new Error('no A declaration');
+if (!/\bconst PLAYER = /.test(code))
 ms.appendLeft(decl + 'const A = ANIMALS[0];'.length, `   // the animal load-time code builds
 // The controlled animal: the joystick, keys, turn buttons and drawer act on it and the camera follows it.
 const PLAYER = { animal: A };`);
