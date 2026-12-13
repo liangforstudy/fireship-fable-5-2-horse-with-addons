@@ -157,6 +157,22 @@ its own idles, looks, ears, tail, timing and decisions, and it moves because it 
   is jealous of whom (the duffle bag plan already has the jealous other head). Includes a "love triangle" idea (user)
   - not written down yet; to be described by the user.
 
+### Leg morphing (user, 2026-12-13) - part of the rewrite, later
+Front legs grow and morph into hind legs and back again (useful for tricks later). Notes (Claude): the two leg kinds
+differ - front 6 bones (shoulder blade, humerus, radius, cannon, pastern, hoof), knee bends forward; hind 5 bones (femur,
+tibia, cannon, pastern, hoof), the hock bends backward - so a morph needs one leg model that can blend: the bone
+lengths and joint angles lerp, the sculpted leg shape blends between the two (both kinds already exist side by side in
+the long horse's F / B sections), and the IK / gait slot switch over at the end. The pushmi-pullyu's "arms acting as
+back legs" (sitting like a dog) is a first step in that direction.
+
+### UI: a "Summon" category (user, 2026-12-13) - later
+A new Summon section in the drawer, gathering the "bring someone in" buttons:
+- **A friend** - summons the pushmi-pullyu (today's Pushmi-pullyu button).
+- **Rider** - add / remove the rider: the Anthro one that walks on two legs (today's Add rider).
+- **A horse** - the scene where the horse you are looking at is really the smaller horse-form rider, who whistles and the
+  main horse trots in to be saddled and ridden ("Saddle up / unsaddle", horse form; saddle-up.html).
+Glances (Characters, phase C1): the user will tweak them later.
+
 ### Steps (each one ends with the page looking and moving exactly the same unless it says otherwise)
 - M0 Golden baseline: DONE, re-recorded 2026-12-13 from main 1.8.27 (first 2026-12-12 from 1.8.19; docs/horse-done.md) in
   tests/horse-tests/golden-rewrite/, `node golden-mh.js check ../../Rewrite.html` compares (README). If main gets more
