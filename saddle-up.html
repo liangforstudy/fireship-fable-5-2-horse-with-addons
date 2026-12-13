@@ -372,8 +372,10 @@ document.addEventListener('pointerdown', e => {
     <h3>Herd</h3>
     <div class="row"><span>Horses</span><button id="addHorse">+ Add horse</button><button id="removeHorse" data-when="herd">− Remove horse</button></div>
     <div class="slide"><label for="hSz">Size</label><input id="hSz" type="range" min="0.5" max="1.2" step="0.05" value="1"><output id="hSzV">1.00</output></div>
+    <div class="row"><span>Rider</span><button id="hfRider">Horse-form rider</button></div>
     <div class="row"><span>Control</span><span id="herdCtl"><button class="pill on" data-horse="0">Horse 1</button></span></div>
     <p class="hint">Debug (multi-horse rewrite M4): adds a free horse beside him - a duplicate with its own body, legs and state. He stands and idles; no AI yet. Size (M5): how big the next horse is, 0.5-1.2 of him - legs, gaits and hair scale together. Control: which horse the joystick, keys, buttons and camera follow (H: next horse).</p>
+    <p class="hint">Horse-form rider (saddle-up.html, remodel R1): the rider's new horse form - a 0.6x copy of him with his own bones and gaits - stands beside him. Test only for now: not steered yet, no clothes, not riding.</p>
     <p class="hint" data-why="h1">Horse 2 and up: rider, Snack, cart, long horse and pushmi-pullyu are horse 1's only for now.</p>
     </div>
     <div class="devSub">
@@ -1996,8 +1998,15 @@ function poseTrunk(A) {
   hIdleBody(A);   // 1.8.39-Anim: one-head horse idles (sink / sit)
 }
 const _ptM = new THREE.Matrix4(), _ptM2 = new THREE.Matrix4(), _ptS = new V3();
+// saddle-up.html (fix for M5): a horse in a scale wrapper keeps his hoof locks in his parent's space (the wrapper's,
+// full-size units: homeWorld uses state.x / z), so they go to and from his body through his own matrix, not the world
+// matrix (that one includes the wrapper's scale: the hooves were pulled up to ~0.5 m and his legs folded).
+const _wInv = new THREE.Matrix4();
+const legToLocal = (A, v) => A.wrap ? v.applyMatrix4(_wInv) : A.group.worldToLocal(v);
+const legToWorld = (A, v) => A.wrap ? v.applyMatrix4(A.group.matrix) : A.group.localToWorld(v);
 function solveAllLegs(A) {
   let oF = 0, oH = 0;
+  if (A.wrap) { A.group.updateMatrix(); _wInv.copy(A.group.matrix).invert(); }
   const a = A.state.act, gi = A.G.knee / 100, wFK = Math.max(sstep(0.02, 0.3, A.state.rearR), CORNER.foldF), bodyPitch = A.state.pitch + A.B.chest.rotation.z;
   for (const L of A.legs) {
     let psi, thPas, kappa = 0, swing = !L.stance;
@@ -2005,9 +2014,9 @@ function solveAllLegs(A) {
       const u = L.u;
       psi = a * keys([[0, 5], [0.12, 0], [0.70, 0], [1, -38]], u) * D2R;
       thPas = keys([[0, -8 * a], [0.25, A.G.load * a], [0.6, A.G.load * a], [1, -14 * a]], u) * D2R;
-      _g.copy(L.lock); A.group.worldToLocal(_g);
+      _g.copy(L.lock); legToLocal(A, _g);
       L.gNow.set(_g.x + (A.type.toeX - A.type.gX) * (1 - Math.cos(psi)) * (psi < 0 ? 1 : 0), psi < 0 ? -(A.type.toeX - A.type.gX) * Math.sin(psi) : 0, _g.z);
-      A.group.localToWorld(L.gNow);
+      legToWorld(A, L.gNow);
     } else {
       const s = L.sw, e = s * s * (3 - 2 * s);
       psi = keys([[0, -38 * a], [0.3, -38 * a - 34 * gi], [0.7, -22 * gi], [0.92, 6 * a], [1, 5 * a]], s) * D2R;
@@ -2018,7 +2027,7 @@ function solveAllLegs(A) {
       const ce = A.state.cross[L.front ? 0 : 1], outside = ce > 0.01 && L.s !== A.state.crossIn[L.front ? 0 : 1];
       if (outside) { const fw = 0.05 * ce * Math.sin(Math.PI * s); _g.x += Math.cos(A.state.yaw) * fw; _g.z -= Math.sin(A.state.yaw) * fw; }
       _g.y = lerp(L.p0.y, 0, e) + (L.front ? A.G.hF : A.G.hH) * Math.max(L.stepScale, 0.6 * ce) * (1 + (outside ? 0.5 * ce : 0)) * Math.sin(Math.PI * s) * (1 + 0.35 * Math.cos(Math.PI * s));
-      L.gNow.copy(_g); A.group.worldToLocal(_g);
+      L.gNow.copy(_g); legToLocal(A, _g);
     }
     L.glideW = 1; if (L.front) { L.shr = A.pm.on && !A.long.n ? A.pm.shH : 1; L.hf = A.pm.on && !A.long.n ? A.pm.hfH ?? 1 : 1; }
     { const io = A.pm.on ? (L.front ? pmIdleLeg(A, false, L) : null) : hIdleLeg(A, L); if (io) { _g.x += io.x; _g.y += io.y; kappa += io.k; psi += io.psi; if (io.y > 0.005) swing = true; } }   // 1.8.39-Anim (one-head: hIdleLeg)
@@ -4397,6 +4406,21 @@ function makeAnimal(src, x, z, yaw = 0, scale = 1) {
   N.group.position.set(x, 0, z); N.group.rotation.set(0, yaw, 0); N.group.updateMatrixWorld(true);
   for (const L of N.legs) { homeWorld(N, L, L.lock); L.gNow.copy(L.lock); }
   ANIMALS.push(N); herdUI(); refreshAvail(); return N;
+}
+// saddle-up.html remodel R1 (roadmap "Horse-form rider remodel", user 2026-12-13): the rider's horse form is a real small
+// copy of the main horse - makeAnimal at 0.6x, same coat for now (user) - kept on the rider character as rider.hb. Not a
+// herd horse (free = false: no Control pill, not removed by - Remove horse); the frame loop updates him while he shows.
+const HF_SCALE = 0.6;
+function riderHorseBody(A, show) {
+  let N = A.rider.hb;
+  if (!N) {
+    A.group.updateMatrixWorld(true); const p = A.group.localToWorld(new V3(0.3, 0, -2.6));   // beside him on the near side
+    N = makeAnimal(A, p.x, p.z, A.state.yaw, HF_SCALE);
+    Object.assign(N, { free: false, riderForm: true, name: 'rider (horse form)', riderOf: A.rider }); A.rider.hb = N;
+    herdUI(); refreshAvail();
+  }
+  if (show !== undefined) N.wrap.visible = show;
+  return N;
 }
 function addHorse(scale = HERD.size) {   // Dev > Herd > + Add horse: a free horse a few metres to his side (Size: M5)
   const A = ANIMALS[0], n = ANIMALS.filter(c => c.free).length, sd = 3.2 * (n + 1);
@@ -9911,7 +9935,7 @@ function frame(now) { const A = PLAYER.animal;
   const rdt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
   const dt = benchDt(rdt);   // Crossing: 0 while paused
   prev.copy(camFoc);
-  if (dt > 0) { introTick(A, dt); benchTick(A, dt); updateAnimal(A, dt); for (const C of ANIMALS) if ((C === ANIMALS[0] || C.free) && C !== A) updateAnimal(C, dt); herdHairLod(); }
+  if (dt > 0) { introTick(A, dt); benchTick(A, dt); updateAnimal(A, dt); for (const C of ANIMALS) if ((C === ANIMALS[0] || C.free || (C.riderForm && C.wrap.visible)) && C !== A) updateAnimal(C, dt);   /* saddle-up.html: + the horse-form rider while he shows */ herdHairLod(); }
   // the world follows whoever you steer (the horse, or the rider on foot): camera, light, ground, grass, hills
   if (REC.pos < 0) {   // Crossing: on a recorded frame the camera is locked on him in recFrame instead
   const key0 = camKey; camTarget(A, _camT); if (camKey !== key0) camOff.subVectors(camFoc, _camT);
@@ -9952,6 +9976,7 @@ function frame(now) { const A = PLAYER.animal;
 }
 
 drawView(A);
+document.getElementById('hfRider').addEventListener('click', e => { try { const A = ANIMALS[0], on = !(A.rider.hb && A.rider.hb.wrap.visible); riderHorseBody(A, on); e.currentTarget.classList.toggle('on', on); } catch (er) { console.error(er); } });
 document.getElementById('addHorse').addEventListener('click', () => { try { addHorse(); } catch (e) { console.error(e); } });
 document.getElementById('hSz').addEventListener('input', e => { HERD.size = +e.target.value; document.getElementById('hSzV').value = HERD.size.toFixed(2); });
 document.getElementById('removeHorse').addEventListener('click', () => { try { removeHorse(); } catch (e) { console.error(e); } });

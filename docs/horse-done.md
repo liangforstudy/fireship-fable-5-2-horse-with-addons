@@ -1940,3 +1940,14 @@ changes side slowly (`A.state.curious`); steadier (35%) while the bridle goes on
 the rider just walks about on foot he watches him too, unless the pointer moved in the last 5 s. Not during the Snack.
 Golden: the `rider` scenario changes on purpose (he watches the rider on foot / mounting); the other 13 match - re-record
 at merge time. Tests: saddleup1.js (look > 0.6 rad while saddled), unsaddle1, showhidden1.
+
+## Horse-form rider R1 + M5 leg fix - saddle-up.html 2.0.03-Saddle (2026-12-13, not merged)
+- R1: `riderHorseBody(A, show)` builds the rider's horse form once - makeAnimal(A, ..., 0.6), same coat - kept on the
+  rider character as `rider.hb` (`riderForm: true`, `free: false`: not a herd horse, no Control pill); the frame loop
+  updates him while he shows. Dev > Herd > Horse-form rider shows / hides him beside the horse (test only).
+- M5 bug (also on main 2.0.03): a horse in a scale wrapper had his legs folded, hooves ~0.5 m up - his hoof locks are in
+  the wrapper's space but solveAllLegs converted them with the world matrix (which includes the wrapper's scale). Now
+  `legToLocal` / `legToWorld` use his own matrix when he has a wrapper (full-size horses unchanged: golden matches).
+  herdscale1.js now checks every hoof reaches the ground and adds the full-size horse just before its run (same start
+  state; planted slide is then exactly 0.6x: 34.6 vs 57.7 cm).
+- Tests: hfrider1.js (new, 13 s), herdscale1 (20 s), herd1 (16 s), golden-mh 13/14 (`rider` changes on purpose, step 3).

@@ -143,8 +143,7 @@ instead of today's person-shaped sculpt on all fours. User's answers:
   by the mount pose / camera; (A) the same small horse sits up astride the saddle, hind legs down both sides, front
   hooves on the reins, no swap; (C) stands on all fours on the big horse's back, circus-style.
 Steps:
-- R1 Build him: makeAnimal(A, ..., 0.6) as the rider character (form 'equine'), no tack / add-ons, not in the herd
-  list or Dev > Herd; built in the loading toast; hidden until used. Hair at reduced density.
+- R1 Build him - first cut done (horse-done.md "Horse-form rider R1"); open: build through the loading toast, hair density.
 - R2 Clothes: skinned shells grown from his own body mesh in the jacket / breeches regions (they bend with him) +
   a helmet on the head bone; the Clothes button and the "only while riding" option.
 - R3 On foot: his own horse gaits (walk / trot / canter) steered by the rider controls, replacing the quad poses
@@ -153,6 +152,7 @@ Steps:
   hooves.
 - R5 Riding as in the order above (B first), with mount / dismount.
 - R6 Retire the old Horse-like sculpt once R5 is approved.
+- Order (user, 2026-12-13): R1, R3, R4, R5, then R2 (clothes come after riding), then R6.
 - Cost: one more skinned horse while he's out (about one herd horse). Golden: Anthro scenarios unchanged.
 
 ### Hoof whistle (user, 2026-12-13) - idea, for an agent to try

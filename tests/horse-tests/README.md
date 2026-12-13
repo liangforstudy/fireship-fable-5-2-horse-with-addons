@@ -132,6 +132,8 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   covers 0.6x the ground and its planted hooves slide no more than 0.6x the full-size one's. ~16 s.
 
 ## Items (characters and items step 2)
+- hfrider1.js - saddle-up.html remodel R1: Dev > Herd > Horse-form rider shows a 0.6x copy of him (rider.hb), not a
+  herd horse, updated only while shown. Saves /tmp/t/hf-r1.png. `node hfrider1.js [saddle-up.html]`. ~13 s.
 - saddleup1.js - saddle-up.html: Add rider plays the saddle up scene (walk in with the tack, saddle, girth, bridle, mount;
   tack item held -> worn; horse stands still); tapping again mid-scene jumps to the end. Sets window.__quickTack = false
   (the test copy pops the rider in otherwise). Saves /tmp/t/sad-*.png. `node saddleup1.js [saddle-up.html]`. ~30 s.
