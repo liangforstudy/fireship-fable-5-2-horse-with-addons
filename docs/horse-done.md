@@ -1953,3 +1953,4 @@ at merge time. Tests: saddleup1.js (look > 0.6 rad while saddled), unsaddle1, sh
 - Tests: hfrider1.js (new, 13 s), herdscale1 (20 s), herd1 (16 s), golden-mh 13/14 (`rider` changes on purpose, step 3).
 
 - 2026-12-13: the same M5 folded-legs fix is in `bugs-fixes-on-main.html` 2.0.03-Fix (refreshed from main 2.0.03; golden 14/14 match, herdscale1 + herd1 pass). Not merged yet.
+- 2026-12-13: MERGED into main as 2.0.04 (user approved).

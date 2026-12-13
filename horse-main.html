@@ -530,7 +530,7 @@ document.addEventListener('pointerdown', e => {
       <kbd>drag</kbd><span>orbit · pinch or scroll to zoom</span>
     </div>
   </section>
-  <div id="ver">Version 2.0.03</div>
+  <div id="ver">Version 2.0.04</div>
 </div>
 
 <script type="module">
@@ -1996,8 +1996,16 @@ function poseTrunk(A) {
   hIdleBody(A);   // 1.8.39-Anim: one-head horse idles (sink / sit)
 }
 const _ptM = new THREE.Matrix4(), _ptM2 = new THREE.Matrix4(), _ptS = new V3();
+// 2.0.03-Fix (found in saddle-up.html, 2026-12-13): a horse in a scale wrapper (M5) keeps his hoof locks in his
+// parent's space (the wrapper's, full-size units: homeWorld uses state.x / z), so they go to and from his body through
+// his own matrix, not the world matrix (that one includes the wrapper's scale: the hooves were pulled up to ~0.5 m and
+// his legs folded).
+const _wInv = new THREE.Matrix4();
+const legToLocal = (A, v) => A.wrap ? v.applyMatrix4(_wInv) : A.group.worldToLocal(v);
+const legToWorld = (A, v) => A.wrap ? v.applyMatrix4(A.group.matrix) : A.group.localToWorld(v);
 function solveAllLegs(A) {
   let oF = 0, oH = 0;
+  if (A.wrap) { A.group.updateMatrix(); _wInv.copy(A.group.matrix).invert(); }
   const a = A.state.act, gi = A.G.knee / 100, wFK = Math.max(sstep(0.02, 0.3, A.state.rearR), CORNER.foldF), bodyPitch = A.state.pitch + A.B.chest.rotation.z;
   for (const L of A.legs) {
     let psi, thPas, kappa = 0, swing = !L.stance;
@@ -2005,9 +2013,9 @@ function solveAllLegs(A) {
       const u = L.u;
       psi = a * keys([[0, 5], [0.12, 0], [0.70, 0], [1, -38]], u) * D2R;
       thPas = keys([[0, -8 * a], [0.25, A.G.load * a], [0.6, A.G.load * a], [1, -14 * a]], u) * D2R;
-      _g.copy(L.lock); A.group.worldToLocal(_g);
+      _g.copy(L.lock); legToLocal(A, _g);
       L.gNow.set(_g.x + (A.type.toeX - A.type.gX) * (1 - Math.cos(psi)) * (psi < 0 ? 1 : 0), psi < 0 ? -(A.type.toeX - A.type.gX) * Math.sin(psi) : 0, _g.z);
-      A.group.localToWorld(L.gNow);
+      legToWorld(A, L.gNow);
     } else {
       const s = L.sw, e = s * s * (3 - 2 * s);
       psi = keys([[0, -38 * a], [0.3, -38 * a - 34 * gi], [0.7, -22 * gi], [0.92, 6 * a], [1, 5 * a]], s) * D2R;
@@ -2018,7 +2026,7 @@ function solveAllLegs(A) {
       const ce = A.state.cross[L.front ? 0 : 1], outside = ce > 0.01 && L.s !== A.state.crossIn[L.front ? 0 : 1];
       if (outside) { const fw = 0.05 * ce * Math.sin(Math.PI * s); _g.x += Math.cos(A.state.yaw) * fw; _g.z -= Math.sin(A.state.yaw) * fw; }
       _g.y = lerp(L.p0.y, 0, e) + (L.front ? A.G.hF : A.G.hH) * Math.max(L.stepScale, 0.6 * ce) * (1 + (outside ? 0.5 * ce : 0)) * Math.sin(Math.PI * s) * (1 + 0.35 * Math.cos(Math.PI * s));
-      L.gNow.copy(_g); A.group.worldToLocal(_g);
+      L.gNow.copy(_g); legToLocal(A, _g);
     }
     L.glideW = 1; if (L.front) { L.shr = A.pm.on && !A.long.n ? A.pm.shH : 1; L.hf = A.pm.on && !A.long.n ? A.pm.hfH ?? 1 : 1; }
     { const io = A.pm.on ? (L.front ? pmIdleLeg(A, false, L) : null) : hIdleLeg(A, L); if (io) { _g.x += io.x; _g.y += io.y; kappa += io.k; psi += io.psi; if (io.y > 0.005) swing = true; } }   // 1.8.39-Anim (one-head: hIdleLeg)
