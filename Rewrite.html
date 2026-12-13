@@ -340,6 +340,10 @@ document.addEventListener('pointerdown', e => {
     <div id="perfTxt">-- fps</div>
     <div class="row"><button id="autoQ" class="pill on">Auto quality</button></div>
     <p class="hint">Auto quality: when fps drops, thins the grass, then lowers the resolution, then turns off far shadows; and back up when fps recovers.</p>
+    <div class="slide" data-when="manualQ"><label for="qGr">Grass</label><input id="qGr" type="range" min="0.1" max="1" step="0.05" value="1"><output id="qGrV">1.00</output></div>
+    <div class="slide" data-when="manualQ"><label for="qRes">Resolution</label><input id="qRes" type="range" min="0.5" max="3" step="0.25" value="2"><output id="qResV">2.00</output></div>
+    <div class="row" data-when="manualQ"><button id="qSh" class="pill on">Shadows</button></div>
+    <p class="hint" data-when="manualQ">With Auto quality off you set them yourself (user, 2026-12-13): Grass - how many blades are drawn; Resolution - pixels per screen point (lower = faster, softer); Shadows - every shadow on or off.</p>
     <pre id="camTxt" class="camTxt">camera</pre>
     <div class="row"><button id="camCopy" class="pill">Copy camera info</button></div>
     <p class="hint">Camera: where it is, the point it looks at, how far away and from which angle (azimuth / elevation in degrees, world axes). Copy it to paste into a chat.</p>
@@ -494,8 +498,9 @@ document.addEventListener('pointerdown', e => {
     <div class="slide"><label for="brS">Breeze</label><input id="brS" type="range" min="0" max="3" step="0.05" value="1"><output id="brV">1.00</output></div>
     <div class="slide"><label for="guS">Gusts</label><input id="guS" type="range" min="0" max="2" step="0.05" value="1"><output id="guV">1.00</output></div>
     <p class="hint">Breeze: strength of the wind (1 = about 1.2 m/s). Gusts: how much it comes and goes, rolling through the locks.</p>
-    <div class="slide"><label for="dnS">Density</label><input id="dnS" type="range" min="0.25" max="1" step="0.05" value="1"><output id="dnV">1.00</output></div>
-    <p class="hint">Density: how many mane and tail strands are drawn (1 = all). Fewer is faster when the hair fills the screen (from behind, close up); far horses draw fewer on top of this.</p>
+    <div class="slide"><label for="dnM">Mane density</label><input id="dnM" type="range" min="0.1" max="1" step="0.05" value="0.45"><output id="dnMV">0.45</output></div>
+    <div class="slide"><label for="dnT">Tail density</label><input id="dnT" type="range" min="0.1" max="1" step="0.05" value="0.25"><output id="dnTV">0.25</output></div>
+    <p class="hint">Mane / Tail density: how many strands are drawn (1 = all; the defaults are the user's picks on the iPhone, 2026-12-13). Fewer is faster when the hair fills the screen (from behind, close up); far horses draw fewer on top of this.</p>
     </div>
     <div class="devSub">
     <h3>Show hidden buttons</h3>
@@ -575,6 +580,7 @@ const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
    Keys follow their buttons: check canUse(button) before acting. */
 let availTick = 0; A.riderAdded = (FRESH['riderAdded'] = A => (false))(A); let availReady = false; let availEls = null;
 const AVAIL = {
+  manualQ: () => !PERF.auto,                                                         // Info > Grass / Resolution / Shadows (Auto quality off)
   herd: () => ANIMALS.some(c => c.free),                                              // M4: there is a horse to remove
   h1: () => !PLAYER.animal.free,                                                     // M4: controlling horse 1 (add-ons are his only, for now)
   rider: () => PLAYER.animal.riderAdded,                                             // a rider is added (on the horse or off it)
@@ -2030,7 +2036,7 @@ function solveAllLegs(A) {
   return [oF, oH];
 }
 
-const HAIR = { on: true, k: 3, g: 3, strand: 1, breeze: 1, gust: 1 };   // tail springs on/off, stiffness (TK) and push (TG) multipliers (default 3 / 3 since 1.7.6, user); per-strand motion, breeze, gusts
+const HAIR = { on: true, k: 3, g: 3, strand: 1, breeze: 1, gust: 1, maneDens: 0.45, tailDens: 0.25 };   // tail springs on/off, stiffness (TK) and push (TG) multipliers (default 3 / 3 since 1.7.6, user); per-strand motion, breeze, gusts
 A.lookTarget = (FRESH['lookTarget'] = A => (new V3()))(A); const pointer = new THREE.Vector2(0, 0); const raycaster = new THREE.Raycaster();
 let pointerTime = -99;
 // 1.7.9-Wind: the tail's inertia comes from where the tail head really is. On a long horse his hindquarters sit at the
@@ -4197,7 +4203,7 @@ function makeDuplicate(A, D, opt = {}) {
         if (opt.bodyGeo) opt.bodyGeo(g);
       }
       const c = new THREE.SkinnedMesh(g, m === A.mesh ? m.material : opt.maneMat ? opt.maneMat(m.material) : opt.hairMat && m.material.userData.hairU ? opt.hairMat(m.material) : m.material); c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.frustumCulled = false;
-      if (opt.mark) opt.mark(c); root.add(c); c.bind(skel, m.bindMatrix);
+      c.userData.mane = !!m.userData.mane; if (opt.mark) opt.mark(c); root.add(c); c.bind(skel, m.bindMatrix);
       if (m === A.mesh) D.mesh = c;
       if (c.material.userData && c.material.userData.hairU) { (D.hairMeshes ||= []).push(c); if (opt.all) (D.own ||= []).push(c.material); }
     } else if (opt.other) opt.other(m);                                         // his tail: hidden while he is a pushmi-pullyu
@@ -4243,11 +4249,11 @@ function setControl(C) {
 // casting shadows past 20 m; the controlled horse always keeps them all. Strands are stored in random root order, so
 // drawing the first part of the buffer thins them evenly. Free horses own their hair geometry (makeDuplicate opt.all).
 function herdHairLod() {
-  const hs = herdHorses(), dn = HAIR.dens ?? 1; if (hs.length < 2 && dn === 1 && !herdHairLod.on) return; herdHairLod.on = hs.length > 1 || dn < 1;   // (Hair > Density, user 2026-12-13: one horse, hair filling the screen ~50 vs 58 fps)
+  const hs = herdHorses(), dnM = HAIR.maneDens, dnT = HAIR.tailDens, dn1 = dnM === 1 && dnT === 1; if (hs.length < 2 && dn1 && !herdHairLod.on) return; herdHairLod.on = hs.length > 1 || !dn1;   // (Hair > Density, user 2026-12-13: one horse, hair filling the screen ~50 vs 58 fps)
   for (const C of hs) {
     if (!C.hairMeshes) { C.hairMeshes = []; C.group.traverse(o => { if (o.isSkinnedMesh && o.material.userData && o.material.userData.hairU) C.hairMeshes.push(o); }); }
-    const d = camera.position.distanceTo(C.group.position), f = (C === PLAYER.animal || d < 10 ? 1 : d < 20 ? 0.5 : 0.25) * dn;
-    for (const m of C.hairMeshes) { const n = m.geometry.index.count, c = Math.floor(n * f / 6) * 6;
+    const d = camera.position.distanceTo(C.group.position), f0 = C === PLAYER.animal || d < 10 ? 1 : d < 20 ? 0.5 : 0.25;
+    for (const m of C.hairMeshes) { const f = f0 * (m.userData.mane ? dnM : dnT), n = m.geometry.index.count, c = Math.floor(n * f / 6) * 6;
       if (m.geometry.drawRange.count !== (f === 1 ? Infinity : c)) m.geometry.setDrawRange(0, f === 1 ? Infinity : c);
       if (m.userData.shadow0 === undefined) m.userData.shadow0 = m.castShadow; m.castShadow = m.userData.shadow0 && (C === PLAYER.animal || d < 20); }
     const b = C.mesh; if (b) { if (b.userData.shadow0 === undefined) b.userData.shadow0 = b.castShadow; b.castShadow = b.userData.shadow0 && (C === PLAYER.animal || d < 25); }   // body shadow too, past 25 m
@@ -9062,8 +9068,8 @@ document.getElementById('maneSh').addEventListener('click', e => { const on = !e
   inp.addEventListener('input', () => { SLIDE_AT = +inp.value / 3.6; out.value = inp.value + ' km/h'; }); }
 { const inp = document.getElementById('slEnd'), out = document.getElementById('slEndV');
   inp.addEventListener('input', () => { SLIDE_END = +inp.value / 3.6; out.value = inp.value + ' km/h'; }); }
-for (const [id, key] of [['tkS', 'k'], ['tgS', 'g'], ['stS', 'strand'], ['brS', 'breeze'], ['guS', 'gust'], ['dnS', 'dens']]) {
-  const inp = document.getElementById(id), out = document.getElementById(id.slice(0, 2) + 'V');
+for (const [id, key] of [['tkS', 'k'], ['tgS', 'g'], ['stS', 'strand'], ['brS', 'breeze'], ['guS', 'gust'], ['dnM', 'maneDens'], ['dnT', 'tailDens']]) {
+  const inp = document.getElementById(id), out = document.getElementById(id.startsWith('dn') ? id + 'V' : id.slice(0, 2) + 'V');
   inp.addEventListener('input', () => { HAIR[key] = +inp.value; out.value = (+inp.value).toFixed(2); });
 }
 { // Show hidden buttons: off on every load (user, 1.7: not remembered); the button stays put when toggled
@@ -9073,7 +9079,15 @@ for (const [id, key] of [['tkS', 'k'], ['tgS', 'g'], ['stS', 'strand'], ['brS', 
 const tgL = (id, key, after) => document.getElementById(id).addEventListener('click', e => { PLAYER.animal.long[key] = !PLAYER.animal.long[key]; e.currentTarget.classList.toggle('on', PLAYER.animal.long[key]); after && after(); });
 tgL('lodB', 'lod', () => PLAYER.animal.long.sections.forEach(S => S.lod = -1)); tgL('shB', 'farShadow', () => PERF.shOff = false);   // a hand choice wins over Auto quality
 document.getElementById('autoQ').addEventListener('click', e => { PERF.auto = !PERF.auto; e.currentTarget.classList.toggle('on', PERF.auto);
-  if (!PERF.auto) { PERF.pr = PERF.prMax; renderer.setPixelRatio(PERF.pr); drawView(PLAYER.animal); grassQ.target = 1; } });
+  if (!PERF.auto) { PERF.pr = PERF.prMax; renderer.setPixelRatio(PERF.pr); drawView(PLAYER.animal); grassQ.target = 1;
+    const g = document.getElementById('qGr'), r = document.getElementById('qRes'); g.value = 1; document.getElementById('qGrV').value = '1.00'; r.value = PERF.pr; document.getElementById('qResV').value = PERF.pr.toFixed(2); }
+  refreshAvail(); });
+{ // manual quality (Auto quality off; user 2026-12-13): grass, resolution, shadows
+  const r = document.getElementById('qRes'); r.max = Math.max(1, PERF.prMax); r.value = r.defaultValue = PERF.prMax; document.getElementById('qResV').value = PERF.prMax.toFixed(2);
+  document.getElementById('qGr').addEventListener('input', e => { grassQ.target = +e.target.value; document.getElementById('qGrV').value = (+e.target.value).toFixed(2); });
+  r.addEventListener('input', e => { PERF.pr = +e.target.value; renderer.setPixelRatio(PERF.pr); drawView(PLAYER.animal); document.getElementById('qResV').value = PERF.pr.toFixed(2); });
+  document.getElementById('qSh').addEventListener('click', e => { sun.castShadow = !sun.castShadow; e.currentTarget.classList.toggle('on', sun.castShadow); });
+}
 // ---- collapsing split drawer (viewer + controls) ----
 (function () {
   const sp = document.getElementById('split'), root = document.documentElement, PREFIX = 'horseTurns';
