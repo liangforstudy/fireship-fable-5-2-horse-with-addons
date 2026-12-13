@@ -136,6 +136,20 @@ it halfway - knee folded high, hoof turned in, head and neck bent down and round
 a raised leg); the three standing legs take his weight (a tripod, like Rest a hoof / the idles' foot planting).
 Open: the whistle sound; whether the main horse can do it too (as a trick / idle).
 
+### Duplicates with a mind of their own (user, 2026-12-13) - plan
+Duplicates must not just mirror the main horse because the code copies his pose (today: the pushmi back half copies
+his head / neck / chest every frame, sections replay his legs). Each duplicate is its own character with its own brain:
+its own idles, looks, ears, tail, timing and decisions, and it moves because it decides to, not because he moves.
+- Links only constrain, they don't drive: conjoined (pushmi) - the two halves share the waist, so walking needs them to
+  agree (the lead decides the direction, the other can drag its feet, look around, idle on its own); chained (long
+  horse) - each section follows the path of the one ahead but keeps its own small life (ears / breathing / a hoof shift
+  when stopped); free (a herd, the corn seed's horses) - fully on its own (v1.5 "Horse on its own").
+- Comes with the one-duplicate-system merge (one "make a duplicate" + one link system) - changes motion, golden re-record.
+- Future expansion: stats per character - e.g. mood, energy, hunger - and relationship values between characters
+  (high or low depending on how one feels about another, duplicate or not), driving who looks at / follows / avoids /
+  is jealous of whom (the duffle bag plan already has the jealous other head). Includes a "love triangle" idea (user)
+  - not written down yet; to be described by the user.
+
 ### Steps (each one ends with the page looking and moving exactly the same unless it says otherwise)
 - M0 Golden baseline: DONE, re-recorded 2026-12-13 from main 1.8.27 (first 2026-12-12 from 1.8.19; docs/horse-done.md) in
   tests/horse-tests/golden-rewrite/, `node golden-mh.js check ../../Rewrite.html` compares (README). If main gets more
