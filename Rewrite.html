@@ -366,7 +366,7 @@ document.addEventListener('pointerdown', e => {
     </div>
     <div class="devSub">
     <h3>Herd</h3>
-    <div class="row"><span>Horses</span><button id="addHorse">+ Add horse</button></div>
+    <div class="row"><span>Horses</span><button id="addHorse">+ Add horse</button><button id="removeHorse" data-when="herd">− Remove horse</button></div>
     <div class="row"><span>Control</span><span id="herdCtl"><button class="pill on" data-horse="0">Horse 1</button></span></div>
     <p class="hint">Debug (multi-horse rewrite M4): adds a free horse beside him - a duplicate with its own body, legs and state. He stands and idles; no AI yet. Control: which horse the joystick, keys, buttons and camera follow (H: next horse).</p>
     <p class="hint" data-why="h1">Horse 2 and up: rider, Snack, cart, long horse and pushmi-pullyu are horse 1's only for now.</p>
@@ -573,6 +573,7 @@ const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
    Keys follow their buttons: check canUse(button) before acting. */
 let availTick = 0; A.riderAdded = (FRESH['riderAdded'] = A => (false))(A); let availReady = false; let availEls = null;
 const AVAIL = {
+  herd: () => ANIMALS.some(c => c.free),                                              // M4: there is a horse to remove
   h1: () => !PLAYER.animal.free,                                                     // M4: controlling horse 1 (add-ons are his only, for now)
   rider: () => PLAYER.animal.riderAdded,                                             // a rider is added (on the horse or off it)
   seated: () => PLAYER.animal.riderAdded && PLAYER.animal.rider.rf.mode === 'seated' && PLAYER.animal.state.ridden,    // Jump off
@@ -4183,15 +4184,20 @@ function makeDuplicate(A, D, opt = {}) {
   for (const m of A.group.children) if (m.isSkinnedMesh) {
     if (m === A.mesh || m.userData.mane || opt.all) {
       let g = m.geometry;
+      if (opt.all && m !== A.mesh) {   // M4: its own geometry object over the shared hair data, so it can draw fewer strands far away
+        g = new THREE.BufferGeometry(); for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(m.geometry.index);
+        g.boundingSphere = m.geometry.boundingSphere; g.boundingBox = m.geometry.boundingBox; (D.own ||= []).push(g);
+      }
       if (m === A.mesh) {   // its own geometry object: bodyMesh's attributes are swapped for the long body (cut / clip), the clone always keeps the whole horse
         g = new THREE.BufferGeometry(); for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(m.geometry.index);
-        g.boundingSphere = m.geometry.boundingSphere; g.boundingBox = m.geometry.boundingBox;
+        g.boundingSphere = m.geometry.boundingSphere; g.boundingBox = m.geometry.boundingBox; (D.own ||= []).push(g);
         if (SKIN.whole) { for (const k of ['position', 'normal', 'color', 'skinIndex', 'skinWeight', 'aCore']) g.setAttribute(k, SKIN.whole[k]); g.setIndex(SKIN.whole.index); }
         if (opt.bodyGeo) opt.bodyGeo(g);
       }
       const c = new THREE.SkinnedMesh(g, m === A.mesh ? m.material : opt.maneMat ? opt.maneMat(m.material) : opt.hairMat && m.material.userData.hairU ? opt.hairMat(m.material) : m.material); c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.frustumCulled = false;
       if (opt.mark) opt.mark(c); root.add(c); c.bind(skel, m.bindMatrix);
       if (m === A.mesh) D.mesh = c;
+      if (c.material.userData && c.material.userData.hairU) { (D.hairMeshes ||= []).push(c); if (opt.all) (D.own ||= []).push(c.material); }
     } else if (opt.other) opt.other(m);                                         // his tail: hidden while he is a pushmi-pullyu
   }
   return D;
@@ -4212,7 +4218,7 @@ function makeAnimal(src, x, z, yaw = 0) {
   Object.assign(N.state, { x, z, yaw });
   N.group.position.set(x, 0, z); N.group.rotation.set(0, yaw, 0); N.group.updateMatrixWorld(true);
   for (const L of N.legs) { homeWorld(N, L, L.lock); L.gNow.copy(L.lock); }
-  ANIMALS.push(N); herdUI(); return N;
+  ANIMALS.push(N); herdUI(); refreshAvail(); return N;
 }
 function addHorse() {   // Dev > Herd > + Add horse: a free horse a few metres to his side
   const A = PLAYER.animal, n = ANIMALS.filter(c => c.free).length, sd = 3.2 * (n + 1);
@@ -4226,6 +4232,28 @@ function setControl(C) {
   keysDown.clear(); PLAYER.animal = C;
   gaitButtons.forEach(b => b.classList.toggle('on', +b.dataset.g === C.state.gait));
   herdUI(); refreshAvail();
+}
+// M4 (user's iPhone, 2026-12-13: 2 horses ~40 fps, 10 horses ~20 fps): hair detail by distance - a horse's mane and
+// tail draw fewer strands the further it is from the camera (all strands < 10 m, half < 20 m, a quarter beyond) and stop
+// casting shadows past 20 m; the controlled horse always keeps them all. Strands are stored in random root order, so
+// drawing the first part of the buffer thins them evenly. Free horses own their hair geometry (makeDuplicate opt.all).
+function herdHairLod() {
+  const hs = herdHorses(); if (hs.length < 2) return;
+  for (const C of hs) {
+    if (!C.hairMeshes) { C.hairMeshes = []; C.group.traverse(o => { if (o.isSkinnedMesh && o.material.userData && o.material.userData.hairU) C.hairMeshes.push(o); }); }
+    const d = camera.position.distanceTo(C.group.position), f = C === PLAYER.animal || d < 10 ? 1 : d < 20 ? 0.5 : 0.25;
+    for (const m of C.hairMeshes) { const n = m.geometry.index.count, c = Math.floor(n * f / 6) * 6;
+      if (m.geometry.drawRange.count !== (f === 1 ? Infinity : c)) m.geometry.setDrawRange(0, f === 1 ? Infinity : c);
+      if (m.userData.shadow0 === undefined) m.userData.shadow0 = m.castShadow; m.castShadow = m.userData.shadow0 && (C === PLAYER.animal || d < 20); }
+  }
+}
+// M4: Dev > Herd > - Remove horse: the controlled horse if it's a free one (control goes back to horse 1), else the newest
+function removeHorse() {
+  const hs = herdHorses(); if (hs.length < 2) return;
+  const N = PLAYER.animal.free ? PLAYER.animal : hs[hs.length - 1];
+  if (N === PLAYER.animal) setControl(ANIMALS[0]);
+  scene.remove(N.group); for (const o of N.own || []) o.dispose();
+  ANIMALS.splice(ANIMALS.indexOf(N), 1); herdUI(); refreshAvail();
 }
 function herdUI() {
   const el = document.getElementById('herdCtl'); if (!el) return;
@@ -9688,7 +9716,7 @@ function frame(now) { const A = PLAYER.animal;
   const rdt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
   const dt = benchDt(rdt);   // Crossing: 0 while paused
   prev.copy(camFoc);
-  if (dt > 0) { introTick(A, dt); benchTick(A, dt); updateAnimal(A, dt); for (const C of ANIMALS) if ((C === ANIMALS[0] || C.free) && C !== A) updateAnimal(C, dt); }
+  if (dt > 0) { introTick(A, dt); benchTick(A, dt); updateAnimal(A, dt); for (const C of ANIMALS) if ((C === ANIMALS[0] || C.free) && C !== A) updateAnimal(C, dt); herdHairLod(); }
   // the world follows whoever you steer (the horse, or the rider on foot): camera, light, ground, grass, hills
   if (REC.pos < 0) {   // Crossing: on a recorded frame the camera is locked on him in recFrame instead
   const key0 = camKey; camTarget(A, _camT); if (camKey !== key0) camOff.subVectors(camFoc, _camT);
@@ -9730,6 +9758,7 @@ function frame(now) { const A = PLAYER.animal;
 
 drawView(A);
 document.getElementById('addHorse').addEventListener('click', () => { try { addHorse(); } catch (e) { console.error(e); } });
+document.getElementById('removeHorse').addEventListener('click', () => { try { removeHorse(); } catch (e) { console.error(e); } });
 document.getElementById('herdCtl').addEventListener('click', e => { const b = e.target.closest('[data-horse]'); if (b) setControl(herdHorses()[+b.dataset.horse]); });
 setTimeout(() => {
   try {
@@ -9739,7 +9768,7 @@ setTimeout(() => {
     PLAYER.animal.group.updateMatrixWorld(true);
     for (const L of PLAYER.animal.legs) { homeWorld(PLAYER.animal, L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${PLAYER.animal.mesh.geometry.attributes.position.count} vertices, ${PLAYER.animal.mesh.geometry.index.count / 3} triangles, ${PLAYER.animal.boneList.length} bones`);
-    window.horse = { ANIMALS, PLAYER, TYPES, ITEMS, addHorse, setControl, lookPtr: () => ({ x: pointer.x, y: pointer.y, t: pointerTime }), DUFP, riderArmsF: () => PLAYER.animal.rider.arms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => PLAYER.animal.tack, IDLE: PLAYER.animal.idle, pmIdleStart, pmIdleOk, hIdleOk, PM: PLAYER.animal.pm, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE: PLAYER.animal.wave, BRAIN: PLAYER.animal.brain, LONG: PLAYER.animal.long, setLongCount, layoutLong, longOrder, RT: PLAYER.animal.rider.tail, RF: PLAYER.animal.rider.rf, rfToggle, rfJump, rfSwitch, riderCtx: () => PLAYER.animal.rider.ctx, riderRoot: () => PLAYER.animal.rider.root, HAIR, CLUMP: PLAYER.animal.clump, FEED: PLAYER.animal.feed, startFeed, CART: PLAYER.animal.cart, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh: PLAYER.animal.mesh, state: PLAYER.animal.state, setGait, rearUp, camera, controls, legs: PLAYER.animal.legs, B: PLAYER.animal.B, renderer, scene };
+    window.horse = { ANIMALS, PLAYER, TYPES, ITEMS, addHorse, removeHorse, setControl, lookPtr: () => ({ x: pointer.x, y: pointer.y, t: pointerTime }), DUFP, riderArmsF: () => PLAYER.animal.rider.arms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => PLAYER.animal.tack, IDLE: PLAYER.animal.idle, pmIdleStart, pmIdleOk, hIdleOk, PM: PLAYER.animal.pm, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE: PLAYER.animal.wave, BRAIN: PLAYER.animal.brain, LONG: PLAYER.animal.long, setLongCount, layoutLong, longOrder, RT: PLAYER.animal.rider.tail, RF: PLAYER.animal.rider.rf, rfToggle, rfJump, rfSwitch, riderCtx: () => PLAYER.animal.rider.ctx, riderRoot: () => PLAYER.animal.rider.root, HAIR, CLUMP: PLAYER.animal.clump, FEED: PLAYER.animal.feed, startFeed, CART: PLAYER.animal.cart, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh: PLAYER.animal.mesh, state: PLAYER.animal.state, setGait, rearUp, camera, controls, legs: PLAYER.animal.legs, B: PLAYER.animal.B, renderer, scene };
     window.THREE_ = THREE;   // for the headless tests
     availReady = true; refreshAvail();
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));

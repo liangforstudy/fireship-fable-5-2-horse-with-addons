@@ -1590,6 +1590,13 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
+- M4 fps (user's iPhone, 2026-12-13): 2 horses ~40 fps, 10 horses ~20 fps. Then (user: "good idea for the hair
+  strands approach"): herdHairLod - with 2+ horses, a horse's mane and tail draw all strands < 10 m from the camera, half
+  < 20 m, a quarter beyond, and stop casting hair shadows past 20 m; the controlled horse always keeps all (free horses
+  own their hair geometry wrapper, makeDuplicate opt.all). And Dev > Herd > - Remove horse (user: "no way to delete
+  horses"; rule herd): removes the controlled free horse (control back to horse 1) or the newest, disposes what it owned.
+  Tests: golden 14/14 match, 158 s; herd1.js all passed (16 checks), 18 s; showhidden1 passed, 42 s. To re-check on the
+  iPhone: fps with 10 horses.
 - M4 Control: Horse 1 / Horse 2 (Rewrite.html, 2026-12-13, not merged): Dev > Herd > Control - a pill per horse
   (herdUI, rebuilt when a horse is added), H = next horse; setControl(C) sets PLAYER.animal (the joystick, keys, buttons
   and camera follow it), clears held keys, shows its gait. The frame loop now runs every horse (horse 1 + free horses)
