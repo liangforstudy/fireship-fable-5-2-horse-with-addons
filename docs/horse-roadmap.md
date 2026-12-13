@@ -118,7 +118,9 @@ Everything about the horse exists once for the whole page:
   record the patch as the baseline. Goes with foot planting and the bendy spine, after M3 (sections on `A`).
 
 ### Working rules for the rewrite
-- Fork: Rewrite.html (user, 2026-12-12) from the main page the golden baseline was recorded from (1.8.19), label e.g. "1.8.19-Rewrite".
+- Fork: Rewrite.html (user, 2026-12-12), forked 2026-12-13 from main 1.8.28 (matches the 1.8.27 baseline), label "1.8.28-Rewrite".
+- Open bugs on main (Shape view, Giddy-up hip drop, close-up rims, slow stop, replay screenshots) are carried into the rewrite and fixed after M3 (user started M1 without them, 2026-12-13).
+- Merging the duplicate pushmi-pullyu / long horse code is not part of M1-M3 (it changes motion, golden must match): right after M3, with its own re-record.
   Merged into the main page after M3, then again after M5 (user's answer 2); the user picks the version numbers.
 - Code freeze on the other forks while M1-M3 run (docs are fine): M1 renames hundreds of lines, so any feature
   added elsewhere meanwhile would have to be redone by hand.

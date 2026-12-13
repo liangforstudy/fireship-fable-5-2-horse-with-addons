@@ -187,7 +187,8 @@ src = src.replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.170\.0\//g, '/nod
 patch('  requestAnimationFrame(frame);\n}', '  if (!window.__manual) requestAnimationFrame(frame);\n}');
 patch('window.horse = { ', 'window.__frame = frame; window.horse = { ');
 patch('function frame(now) {\n', 'function frame(now) {\n  if (window.__manual && now !== -1) return;   // golden: a frame the browser still had queued when stepping began\n');
-if (/\bhoofMeshes\b/.test(src)) patch('window.THREE_ = THREE;', 'window.THREE_ = THREE; window.horse.hoofMeshes = hoofMeshes;');   // (optional: else hooves are found by name)
+if (/\bconst ANIMALS = \[/.test(src)) patch('window.THREE_ = THREE;', 'window.THREE_ = THREE; window.horse.hoofMeshes = ANIMALS[0].hoofMeshes;');   // rewrite (M1+)
+else if (/\bhoofMeshes\b/.test(src)) patch('window.THREE_ = THREE;', 'window.THREE_ = THREE; window.horse.hoofMeshes = hoofMeshes;');   // (optional: else hooves are found by name)
 if (/\bvar PMX\b|\bconst PMX\b|\blet PMX\b/.test(src)) src = src.replace('window.THREE_ = THREE;', 'window.THREE_ = THREE; window.PMX = PMX;');   // transition state (Dev > Pushmi transitions)
 const version = (src.match(/id="ver">Version ([^<]+)</) || [])[1] || '?';
 const testPage = 'golden-' + path.basename(file);

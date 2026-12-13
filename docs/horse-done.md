@@ -1577,6 +1577,17 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
 - **Soft waist defaults** (pushmi-pullyu.html 1.8.46-Pushmi, 2026-12-11, user): width 18 cm, Stiff back on, Hinge bend
   off (Soft waist itself stays on).
 
+## M1 pass 1: the animal object (Rewrite.html 1.8.28-Rewrite, 2026-12-13)
+- New `const ANIMALS = [{}]; const A = ANIMALS[0];` at the top of the module; `window.horse.ANIMALS` exposed.
+- Moved onto `A` (old name -> new): state, legs, G, B, boneList, boneIndex, REST, skeleton -> skel, bodyMesh -> mesh,
+  coatMat, hairU, eyeMeshes, hoofMeshes, horse (the group) -> group, CLUMP -> clump, WAVE -> wave, BRAIN -> brain.
+  ~1,600 references rewritten by tests/rewrite-tools/wrap.js (scope-aware); 183 local variables named `A` renamed `Aloc`.
+  window.horse keeps its old keys (state, B, CLUMP, WAVE, BRAIN, bodyMesh...) so every existing test still works.
+- golden-mh.js: the hoofMeshes patch reads ANIMALS[0] on the rewrite; snapshots read the animal through ANIMALS[0].
+- Tests: golden check 14/14 match, every channel 0 error, 156 s; showhidden1 (PAGE=Rewrite.html) all passed, 40 s.
+- Next passes: the rest of Body / Motion (KEYS, GAITS, WX / HX / SPAN / BMAX stay for M2 as type data), then the
+  functions take the animal (`updateAnimal(A, dt)`, `solveLeg(A, L)`, `poseTrunk(A)`).
+
 ## M0 golden baseline redone (2026-12-13, user asked) - from main 1.8.27
 - Re-recorded from main 1.8.27, since main had the idles (animations.html), the duffle bag, the bug fixes and the
   pushmi soft waist merged after 1.8.19. New scenarios: idle (one-head Groom, Rest a hoof, Stretch and look back, Sit,
