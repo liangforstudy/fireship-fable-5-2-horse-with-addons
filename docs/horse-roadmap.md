@@ -109,10 +109,18 @@ Add rider becomes a whole scene instead of the rider popping into the saddle:
 3. Remove rider plays it in reverse: gets off, unbuckles, bridle and saddle off, walks off screen carrying the tack.
 4. The horse watches the rider curiously while he gets on / off and while he's being saddled (user).
 - Horse stands still meanwhile (no idles, no moving); camera frames both as the rider walks in.
-- Suggested (Claude, not decided): a way to skip (tap Add rider again, or a "Quick saddle" option = today's instant version).
+- A way to skip the scene: yes (user, 2026-12-13). Suggested form (not decided): tap Add rider again, or a "Quick saddle"
+  option = today's instant version.
 - Golden: changes what Add rider does - rider / duffle scenarios need the quick version or a re-record.
 - When: after the item steps (needs the tack set item, 2a done). Open (user): the three saddle types (with real
   bridles) first, or a simple version with today's tack now, upgraded later?
+
+### Hoof whistle (user, 2026-12-13) - idea, for an agent to try
+The main horse whistles with his own hoof: he stands on three legs, brings one front hoof up to his mouth and whistles
+(like a person whistling with two fingers). Notes (Claude): a horse's foreleg can't really reach his mouth, so he meets
+it halfway - knee folded high, hoof turned in, head and neck bent down and round to it (the way horses scratch or nibble
+a raised leg); the three standing legs take his weight (a tripod, like Rest a hoof / the idles' foot planting).
+Open: what the whistle is for (calling the rider in? just a trick / idle?), and a whistle sound.
 
 ### Steps (each one ends with the page looking and moving exactly the same unless it says otherwise)
 - M0 Golden baseline: DONE, re-recorded 2026-12-13 from main 1.8.27 (first 2026-12-12 from 1.8.19; docs/horse-done.md) in
