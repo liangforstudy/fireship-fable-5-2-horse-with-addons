@@ -189,7 +189,7 @@ Glances (Characters, phase C1): the user will tweak them later.
   functions. No new features. Golden must match. This is the big step (touches most of the file).
 - M2 Types T0: `TYPES.horse`, `defineAnatomy(type)`, coat painter, KEYS from the type. Golden must match.
 - M3 Add-ons per animal: tack / rider / RF / feed, cart, long sections, X-ray move onto `A`. Golden must match. DONE 2026-12-13; M1-M3 merged into main as 2.0 (user). Next: Characters and items (above), then M4.
-- M4 Second animal: a "+ Add horse" button (debug / test for now) puts a second horse beside him. He stands and
+- M4 Second animal (DONE in Rewrite.html 2026-12-13 except the iPhone fps check - user): a "+ Add horse" button (debug / test for now) puts a second horse beside him. He stands and
   idles (no AI yet - that is v1.5 "Horse on its own"). "Control: Horse 1 / Horse 2" switch, like Steer (V).
   Each has its own gait, turns and tail. Check fps on the iPhone with two horses (perf dashboard).
 - M5 Scale: `scale` per animal (0.5-1.2) with legs, IK, gait speeds and hair scaled together - what the

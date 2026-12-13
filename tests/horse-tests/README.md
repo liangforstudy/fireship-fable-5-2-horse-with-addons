@@ -123,7 +123,8 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
 
 ## Herd (one duplicate system, phase B / M4)
 - herd1.js - Dev > Herd > + Add horse: horse 2 has 4 legs, 4 hooves, body + mane + tail, its own hair materials; he walks
-  off and horse 2 stays put with its hooves planted; horse 2 starts an idle of its own. Uses the stepped copy golden-mh.js
+  off and horse 2 stays put with its hooves planted; horse 2 starts an idle of its own. M4: Control > Horse 2 - add-ons
+  unavailable (with the hint), horse 2 walks off under control while horse 1 stays and keeps running; H back to horse 1. Uses the stepped copy golden-mh.js
   writes. `node herd1.js [Rewrite.html]`. ~17 s.
 
 ## Items (characters and items step 2)

@@ -1590,6 +1590,13 @@ Hot spots: coat shader (FADE_GLSL / FADE_FRAG / vertex part of the coat material
   rider.body renamed rider.form ('anthro' / 'equine', values unchanged so the button and saved settings still work), the
   wrong fixed `form: 'anthro'` label from step 1 removed. Golden 14/14 match, 156 s; showhidden1 passed, 39 s; Horse
   rider built, got off and walked on all fours, no page errors. Not merged yet.
+- M4 Control: Horse 1 / Horse 2 (Rewrite.html, 2026-12-13, not merged): Dev > Herd > Control - a pill per horse
+  (herdUI, rebuilt when a horse is added), H = next horse; setControl(C) sets PLAYER.animal (the joystick, keys, buttons
+  and camera follow it), clears held keys, shows its gait. The frame loop now runs every horse (horse 1 + free horses)
+  besides the controlled one. New availability rule h1 (controlling horse 1) on Add rider, Snack, Hitch cart, Pushmi-
+  pullyu and the long horse +/- buttons, with a data-why hint ("horse 1's only for now"). Left for the user: the fps
+  check on the iPhone with two horses (Info > fps).
+  Tests: golden 14/14 match, 159 s; herd1.js all passed (11 checks), 16 s; showhidden1 passed, 40 s.
 - One duplicate system, phase D1 (Rewrite.html, 2026-12-13, NOT merged; golden re-recorded for the Stuck scene after
   the user's look - "I'll polish the leg idles later"; full check 14/14, 176 s): long horse sections get a small life of their own, cheap version (user: yes). secLife(A, S, K, kind): while he
   stands still (no idle, not rearing), each section on its own random clock (first after 2-12 s, then every 4-16 s)

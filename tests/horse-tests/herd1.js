@@ -32,6 +32,20 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   for (let k = 0; k < 160 && !idled; k++) { const r = await p.evaluate(() => { for (let i = 0; i < 10; i++) window.__frame(-1); const N = horse.ANIMALS.find(c => c.free), A = horse.ANIMALS[0]; return [N.idle.id, A.idle.id]; });
     if (r[0]) idled = r[0]; mine = r[1]; }
   ok(idled > 0, `horse 2 starts an idle on its own (id ${idled}; his own: ${mine})`);
+  // M4: Control - switch to horse 2, he walks off, horse 1 keeps running where he is; add-ons are horse 1's only; H back
+  const c0 = await p.evaluate(() => { const A = horse.ANIMALS[0]; return { x: A.state.x, z: A.state.z, t: A.state.time }; });
+  await p.evaluate(() => { horse.setGait(0, true); document.querySelector('#herdCtl [data-horse="1"]').click(); });
+  const sw = await p.evaluate(() => { horse.refreshAvail(); const na = id => document.getElementById(id).classList.contains('na');
+    return { ctl: horse.PLAYER.animal.name, on: document.querySelector('#herdCtl .on').textContent, na: ['tack', 'cartBtn', 'pmBtn', 'lp1'].map(na), why: !document.querySelector('[data-why="h1"]').classList.contains('na') }; });
+  ok(sw.ctl === 'horse 2' && sw.on === 'Horse 2', 'Control: Horse 2 ' + JSON.stringify(sw));
+  ok(sw.na.every(Boolean) && sw.why, 'rider / cart / pushmi / long horse unavailable on horse 2, with the hint');
+  const n0 = await p.evaluate(() => { const N = horse.ANIMALS.find(c => c.free); return { x: N.state.x, z: N.state.z }; });
+  await p.evaluate(() => { horse.setGait(1, true); for (let i = 0; i < 240; i++) window.__frame(-1); });
+  const c1 = await p.evaluate(() => { const A = horse.ANIMALS[0], N = horse.ANIMALS.find(c => c.free); return { ax: A.state.x, az: A.state.z, at: A.state.time, av: A.state.v, nd: Math.hypot(N.state.x, N.state.z) }; });
+  ok(Math.hypot(c1.ax - c0.x, c1.az - c0.z) < 0.05 && c1.at > c0.t + 3, `horse 1 stays and keeps running (clock ${c0.t.toFixed(1)} -> ${c1.at.toFixed(1)} s)`);
+  ok(Math.abs(c1.nd - Math.hypot(n0.x, n0.z)) > 2, `horse 2 walks off under control (${Math.hypot(n0.x, n0.z).toFixed(2)} -> ${c1.nd.toFixed(2)} m from the start)`);
+  await p.keyboard.press('KeyH');
+  ok(await p.evaluate(() => horse.PLAYER.animal === horse.ANIMALS[0] && document.querySelector('#herdCtl .on').textContent === 'Horse 1'), 'H: back to horse 1');
   ok(!errs.length, 'no page errors ' + JSON.stringify(errs.slice(0, 3)));
   console.log(`\n${fails ? fails + ' FAILED' : 'all passed'} in ${((Date.now() - t0) / 1000).toFixed(1)} s`); await b.close(); process.exit(fails ? 1 : 0);
 })();
