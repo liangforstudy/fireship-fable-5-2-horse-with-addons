@@ -121,6 +121,7 @@ Everything about the horse exists once for the whole page:
 - Fork: Rewrite.html (user, 2026-12-12), forked 2026-12-13 from main 1.8.28 (matches the 1.8.27 baseline), label "1.8.28-Rewrite".
 - Open bugs on main (Shape view, Giddy-up hip drop, close-up rims, slow stop, replay screenshots) are carried into the rewrite and fixed after M3 (user started M1 without them, 2026-12-13).
 - Merging the duplicate pushmi-pullyu / long horse code is not part of M1-M3 (it changes motion, golden must match): right after M3, with its own re-record.
+- Post-M3 cleanup (user, 2026-12-13): duplicate CSS, starting with the crossing test bench styles (Rewrite.html ~lines 87-106: `#bScrub` and `#bTime` written twice - the second `#bTime` wins, 52 px not 58 - and `#benchHud` bottom set three times). Fold each into one rule with the values that win today, so nothing looks different; then sweep the rest of the drawer / Dev styles for the same. Not during M1-M3 (keep those pure refactors).
   Merged into the main page after M3, then again after M5 (user's answer 2); the user picks the version numbers.
 - Code freeze on the other forks while M1-M3 run (docs are fine): M1 renames hundreds of lines, so any feature
   added elsewhere meanwhile would have to be redone by hand.
