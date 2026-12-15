@@ -1285,6 +1285,54 @@ Build order (`steampunk.html`):
 9. Two-headed horse support, then a test (tests/horse-tests/steam1.js) and Playwright desktop screenshots of each stage.
 
 
+### Slim body and bendy spine (user, 2026-12-15): PLANNED, no fork yet
+Goal: give the horse (and the pushmi-pullyu) the body shape and flexibility of the user's "kangaroo sisters" pose
+sketches: a deep ribcage, then a waist that pinches in and tucks up, and a back that can curl, arch and twist
+(handstand, curled on his back, crunch). Today he lies on his back like a sausage (Apple basket / High five shots).
+
+Why he looks like that now (main 2.0.04, `horseAnatomy()` ~line 1162):
+- The barrel is three round cones, `chest` (r 0.335 / 0.34), `ribs` (0.34 / 0.305) and `loin` (0.305 / 0.25), all
+  with `sz` ~0.9. That keeps him ~68 cm deep right back to the loin, and only slims to ~50 cm at the hips.
+- The trunk has no real spine: `ribs` sits on the same point as `body`, so the trunk only bends at `chest` and `loin`
+  (a stiff plank hinged at the shoulders and hips).
+
+Things that follow the new shape by themselves (they sample the mesh / field): the pushmi trunk profile
+(`pmSmoothProfile`), the long horse skin profiles, the duffle bag, and in `buildTack()` the pad width, flaps,
+stirrup leathers and the rider's knee / ankle (`topY` / `sideZ`). The seat, pommel and cantle sit on the topline,
+which doesn't change.
+
+#### Stage A - slim barrel (new fork, e.g. `slim-body.html`, from main)
+1. Taper the `ribs` cone (about 0.30 -> 0.22, back end raised ~1.235 -> 1.27) and pinch the `loin` (about 0.21 / 0.20,
+   centre ~1.32, `sz` ~0.78), plus an optional `sub` tuck under the loin like the long horse's flank tuck. The chest
+   cone stays as it is. Topline unchanged.
+2. A Body switch, Slim / Classic, with Classic as the default, so main's golden frames still match.
+   The field is baked into a mesh, so this is a preset or type (its own anatomy, like the cheetah), not a live slider.
+3. Tack that follows the body:
+   - `setTack()` builds the saddle only once (`if (!A.tack)`): rebuild it whenever the body shape changes.
+   - The rider's ankle is measured at `T - 0.58`, low on the belly; on a tucked waist his lower legs would angle in
+     under the horse. Never let the ankle come further in than the knee.
+   - The rider's hip width is fixed (`s * 0.115`): check it in screenshots.
+4. Check the poses that rely on belly height: lying down / sink depth (`PM_SEAL_D`, `BELLY`) and the apple basket on
+   the upturned belly (`ROLL_H + 0.22`).
+
+#### Stage B - girth (in `saddle-up.html`, the Saddle up role; independent of Stage A)
+5. The girth is two 18 cm stubs at x 0.06 (`limb(P(0.06, y1, ...), P(0.06, y1 - 0.18, ...))`), ending ~15 cm above
+   the belly, with nothing under it, and ~34 cm behind the elbow. Move it forward into the girth groove (about
+   x 0.25-0.30, inside the unchanged chest) and make it one band that wraps under the belly, measured with `sideZ`.
+6. The unbuckle / buckle reach is hard-coded: `dufBodyW(0.02, T - 0.42, -0.21)`. Point it at the real girth buckle,
+   saved when the tack is built. (Same code in `duffle-bag.html`; it picks this up when it merges.)
+
+#### Stage C - bendy spine (own fork, after Stage A is in main)
+7. Split the trunk into a chain of 4-5 back bones (chest -> T1 ~0.20 -> T2 ~0.00 -> L1 ~-0.20 -> L2 ~-0.40 -> hips)
+   and blend the barrel's skin across them so the waist bends smoothly. This is the same bendy spine the rearing
+   bowl-back and the ragdoll need, so build it once for all three. With a slim waist the hind legs can then fold
+   against the body without the `HIND_SPLAY` workaround.
+8. Rework the idles (pushmi pose set A/B, lying, Apple basket, High five) so they actually curl and arch, using the
+   kangaroo sisters sketches as the pose reference.
+
+Merge order: A and B can each go into main once approved, in either order. C waits until A is in, because the
+spine has to blend the new barrel. Other forks get it when they rebase onto main.
+
 ### Multi-headed horse (user, 2026-12-03)
 - A horse with 2 to 6 heads. Each side (the front end and the back end) can have up to six heads, so up to 12
   heads in total.
