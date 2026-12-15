@@ -4,7 +4,7 @@ Where things stand right now. Keep this to one screen: REWRITE it when things ch
 Detail lives elsewhere - plans: [horse-roadmap.md](horse-roadmap.md); done work (search it, don't read it all):
 [horse-done.md](horse-done.md); who does what: [coordination.md](coordination.md).
 
-Last updated: 2026-12-13.
+Last updated: 2026-12-15.
 
 ## Main page
 `horse-main.html` **Version 2.0.04** (2026-12-13: scaled horses' folded legs fixed (bugs-fixes-on-main.html); 2.0.03: M5 size per horse; 2.0.02: Rewrite.html merged - characters / items / duplicates / herd (M4) / hair + quality sliders; 2.0.01: Anthro, the rider, is a character of his own; 2.0: multi-horse rewrite M1-M3 merged from Rewrite.html, moves exactly as 1.8.28; before that pushmi odds bar editor row built on tap / removed on close, no style.display, as 1.8.28; Length ↺ reset on the closer / apart knob as 1.8.27, duffle bag Snack replay + bag throat as 1.8.26, bug fixes on main as 1.8.24, pushmi-pullyu 1.8.47 soft waist slit fix as 1.8.25; 2026-12-12: pushmi-pullyu 1.8.46 as 1.8.20, duffle bag as 1.8.21, short kick
@@ -17,6 +17,7 @@ as 1.8.22, animations (idles) as 1.8.23). Live: https://liangforstudy.github.io/
 - `duffle-bag.html` 1.8.26-Duffle (= main 1.8.26) - nothing to merge; open: two-headed horse, long horse, X-ray zip line.
 - `horse-texture.html` 1.8.8-Texture - ON HOLD (user).
 - `saddle-up.html` 2.0.03-Saddle - unsaddle + saddle up scenes (Delete / Add rider) + the horse watching the rider, first cut (golden `rider` changes on purpose); horse-form rider R1 (0.6x copy, Dev > Herd) + M5 folded-legs fix (also in bugs-fixes-on-main.html); R3 on foot as the small horse, R4 Stand up on his hind legs; next: R5 riding (swap when mounted first), then R2, R6 (the horse-form rider (whistle, trot in, hooves). Animation polish later by another agent (user).
+- `slim-body.html` 2.0.04-Slim - Body Classic / Slim (roadmap Stage A), waiting for the user; open: long horse sections, saddle flaps.
 Every other fork equals an older main and has nothing to merge.
 
 ## Next, in order

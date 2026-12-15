@@ -1285,7 +1285,7 @@ Build order (`steampunk.html`):
 9. Two-headed horse support, then a test (tests/horse-tests/steam1.js) and Playwright desktop screenshots of each stage.
 
 
-### Slim body and bendy spine (user, 2026-12-15): PLANNED, no fork yet
+### Slim body and bendy spine (user, 2026-12-15): Stage A in `slim-body.html` (2.0.04-Slim), not merged
 Goal: give the horse (and the pushmi-pullyu) the body shape and flexibility of the user's "kangaroo sisters" pose
 sketches: a deep ribcage, then a waist that pinches in and tucks up, and a back that can curl, arch and twist
 (handstand, curled on his back, crunch). Today he lies on his back like a sausage (Apple basket / High five shots).
@@ -1301,7 +1301,16 @@ Things that follow the new shape by themselves (they sample the mesh / field): t
 stirrup leathers and the rider's knee / ankle (`topY` / `sideZ`). The seat, pommel and cantle sit on the topline,
 which doesn't change.
 
-#### Stage A - slim barrel (new fork, e.g. `slim-body.html`, from main)
+#### Stage A - slim barrel (`slim-body.html`, from main 2.0.04): built 2026-12-15, waiting for the user
+Built: Body Classic / Slim (reloads; `SLIM` numbers at the top of `horseAnatomy`), slim barrel that already narrows behind
+the girth so the short pushmi-pullyu's join (x 0) is a waist too, rider ankle rule, basket on the slim waist (`bodyVsClassic`),
+`pmSmooth` on skinned vertices only. Measured: waist (x -0.2) 39 cm deep / 26 cm wide vs chest 73 / 60; pushmi join (x 0)
+49 / 32. Still open in Stage A:
+- Long horse: the body sections are their own straight tube (`buildLongShapes`, r 0.33), so behind his slim waist they step
+  back out to the classic depth. Give the sections the slim barrel too (Long horse role, or here with the user's OK).
+- Saddle flaps: on the slim waist the flat flap boxes stand off the body behind their front edge; shape them to the barrel.
+- Lying idles: the waist no longer touches the ground lying down (chest does) - check with the user that this reads right.
+Original plan:
 1. Taper the `ribs` cone (about 0.30 -> 0.22, back end raised ~1.235 -> 1.27) and pinch the `loin` (about 0.21 / 0.20,
    centre ~1.32, `sz` ~0.78), plus an optional `sub` tuck under the loin like the long horse's flank tuck. The chest
    cone stays as it is. Topline unchanged.

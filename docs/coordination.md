@@ -168,3 +168,4 @@ sculpt, clipBody, buildPiece, legVariant, setBodyVariant). A pending 1.8.2 chang
 
 - 2026-12-11: **Duffle bag** role (new) - Claude, fork `duffle-bag.html` (🍎 Snack: unzip the horse's back, secret apple stash; plan in docs/horse-roadmap.md, "Duffle bag").
 - 2026-12-11: **Animations** role (new) - Claude, fork `animations.html` (pushmi-pullyu idle animations; plan in docs/horse-roadmap.md, "Pushmi-pullyu idle animations").
+- 2026-12-15: **Slim body** role (new) - Claude, fork `slim-body.html` (Stage A of docs/horse-roadmap.md "Slim body and bendy spine").
