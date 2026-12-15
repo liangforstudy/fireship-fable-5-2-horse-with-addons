@@ -327,5 +327,6 @@ Continuous skin 1.7-Skin (horse-skin.html, saved as index.html with the usual se
 - fixmain1.js - finger scrolling the drawer up over the 3D view never jumps back; sliding the drawer handle keeps the menu in place (part scrolled) or moves it with the drawer (at the top); the mouse over the menu moves the look pointer. ~2 min.
 
 ## Slim body (writes its own copy into /tmp/t)
-- slimbody1.js - slim-body.html 2.0.04-Slim: Body Classic default, Slim saves + reloads; topline unchanged, waist and pushmi
-  join pinched (field measurements); pushmi ears stay on the heads (ears-only render); rider ankles not inside the knees. `node slimbody1.js [page]`. ~40 s.
+- slimbody1.js - slim-body.html 2.0.04-Slim: Classic default = one-head horse classic, the pushmi-pullyu slims (waist up >= 12 cm at
+  the join, back half too, ears on the heads, replay hook, Slimness 0.5 half-way, classic again as one horse, free herd horse stays
+  classic); Body Slim saves + reloads, topline unchanged, waist / join pinched, ears, rider ankles. `node slimbody1.js [page]`. ~110 s.

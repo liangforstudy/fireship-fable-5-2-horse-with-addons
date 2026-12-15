@@ -276,7 +276,7 @@ document.addEventListener('pointerdown', e => {
       <button id="sound" class="pill on">Sound</button>
     </div>
     <div class="row"><span>Body</span><button class="pill" data-body="classic">Classic</button><button class="pill" data-body="slim">Slim</button></div>
-    <p class="hint">Body (slim-body.html, user 2026-12-15): Classic is the barrel he always had. Slim: a deep chest, then a waist that pinches in and tucks up under the loin (the kangaroo sisters sketches). The topline and the saddle seat stay where they were; the saddle flaps, stirrups and the rider's legs follow the new shape. The body is built once while the page loads, so switching reloads the page (your choice is remembered).</p>
+    <p class="hint">Body (slim-body.html, user 2026-12-15): Classic (default) - the one-head horse and the long horse keep the barrel he always had, and only the pushmi-pullyu slims (Dev > Slim body). Slim: slim all the time - a deep chest, then a waist that pinches in and tucks up under the loin (the kangaroo sisters sketches). The topline and the saddle seat stay where they were; the saddle flaps, stirrups and the rider's legs follow the new shape. The body is built once while the page loads, so switching reloads the page (your choice is remembered).</p>
     <p class="hint">X-ray: shows the skeleton. Shape view: colours every surface by the way it faces (the rainbow look), with no coat texture - a dent or bump in the model shows as a colour change, a mark in the coat disappears. Everything keeps its pose and movement.</p>
   </section>
   <section>
@@ -505,6 +505,11 @@ document.addEventListener('pointerdown', e => {
     <div class="slide"><label for="dnF">Forelock</label><input id="dnF" type="range" min="0" max="1" step="0.05" value="1"><output id="dnFV">1.00</output></div>
     <div class="slide"><label for="dnT">Tail density</label><input id="dnT" type="range" min="0.1" max="1" step="0.05" value="0.25"><output id="dnTV">0.25</output></div>
     <p class="hint">Mane / Forelock / Tail density: how many strands are drawn (Forelock: 0 = none, 0.5 = thinned, 1 = all) (1 = all; the defaults are the user's picks on the iPhone, 2026-12-13). Fewer is faster when the hair fills the screen (from behind, close up); far horses draw fewer on top of this.</p>
+    </div>
+    <div class="devSub">
+    <h3>Slim body</h3>
+    <div class="slide"><label for="slimAmt">Slimness</label><input id="slimAmt" type="range" min="0" max="1" step="0.05" value="1"><output id="slimAmtV">1.00</output></div>
+    <p class="hint">Slimness (slim-body.html, user 2026-12-15): how slim the pushmi-pullyu gets - 0 = the classic barrel, 1 = the full slim waist. The one-head horse and the long horse stay classic. Pop / Squeeze only: going two-headed, his waist hands its volume over to the second horse (squash and stretch) - a bulge runs back along his barrel while the waist slims behind it, crosses the join and settles in the other half; going back to one horse plays it in reverse. Ring, Camera and Magic: the waist slims in / fills out evenly, no bulge. With Horse > Body = Slim he is slim all the time and this does nothing.</p>
     </div>
     <div class="devSub">
     <h3>Show hidden buttons</h3>
@@ -1174,10 +1179,10 @@ function setBody(k) {
   const u = new URL(location.href); u.searchParams.delete('body'); toast.show('Rebuilding his body…', 0.02);
   setTimeout(() => location.replace(u.href), 60);
 }
-function horseAnatomy(A) {   // TYPES.horse.anatomy
+function horseAnatomy(A, body = BODY) {   // TYPES.horse.anatomy (slim-body.html: body 'classic' / 'slim')
   const T = { k: 0.065, f: 0.14 };
   // barrel
-  if (BODY === 'slim') {   // the deep chest ends at the girth; behind it the ribs narrow and rise to the waist, then a slim loin under the unchanged topline
+  if (body === 'slim') {   // the deep chest ends at the girth; behind it the ribs narrow and rise to the waist, then a slim loin under the unchanged topline
     const S = SLIM;
     RC(A, 'chest', [0.42, 1.185, 0], [S.chX, S.chY, 0], 0.335, S.chR, { sz: 0.86, ...T });
     RC(A, 'ribs', [S.chX, S.chY, 0], [S.wX, S.wY, 0], S.chR, S.wR, { sz: lerp(0.86, S.wSz, 0.5), ...T });
@@ -1686,6 +1691,7 @@ function buildHorse(A) {
   A.mesh = new THREE.SkinnedMesh(geo, A.coatMat);
   A.mesh.castShadow = A.mesh.receiveShadow = true; A.mesh.frustumCulled = false;
   A.group.add(A.mesh); A.mesh.bind(A.skel);
+  if (BODY !== 'slim') slimPrep(A);   // (slim-body.html) the pushmi-pullyu's slim waist, as an offset per vertex of this mesh (worked out in the background)
 
   // hooves
   const hg = hoofGeometry();
@@ -4237,6 +4243,7 @@ function makeDuplicate(A, D, opt = {}) {
         g = new THREE.BufferGeometry(); for (const k in m.geometry.attributes) g.setAttribute(k, m.geometry.attributes[k]); g.setIndex(m.geometry.index);
         g.boundingSphere = m.geometry.boundingSphere; g.boundingBox = m.geometry.boundingBox; (D.own ||= []).push(g);
         if (SKIN.whole) { for (const k of ['position', 'normal', 'color', 'skinIndex', 'skinWeight', 'aCore']) g.setAttribute(k, SKIN.whole[k]); g.setIndex(SKIN.whole.index); }
+        if (opt.all && A.slimG) { g.setAttribute('position', A.slimG.base.position); g.setAttribute('normal', A.slimG.base.normal); }   // (slim-body.html) free horses keep the classic body
         if (opt.bodyGeo) opt.bodyGeo(g);
       }
       const c = new THREE.SkinnedMesh(g, m === A.mesh ? m.material : opt.maneMat ? opt.maneMat(m.material) : opt.hairMat && m.material.userData.hairU ? opt.hairMat(m.material) : m.material); c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.frustumCulled = false;
@@ -4334,6 +4341,7 @@ function pmBuild(A) {
   A.pm.legW = legWeights(A, SKIN.whole || A.mesh.geometry.attributes);
   if (!SKIN.whole || A.mesh.geometry.attributes.position === SKIN.whole.position) A.mesh.geometry.setAttribute('aLegW', A.pm.legW);
   pmSmoothProfile(SKIN.whole || A.mesh.geometry.attributes, A.pm.legW);
+  if (slimReady(A)) slimProf(A);   // (slim-body.html) the slim body's waist profile too, for pmProfBlend
   A.pm.uA = pmClipPatch(A, A.coatMat); A.pm.uB = pmClipPatch(A, A.dup.coatMat); A.pm.uB.uPmSide.value = 1;
   A.mesh.customDepthMaterial = pmDepth(A.pm.uA);
   A.dup.mesh.material = A.dup.coatMat; root.traverse(o => { if (o.material === A.coatMat) o.material = A.dup.coatMat; });
@@ -5285,6 +5293,99 @@ function spRegen(A, seed) {
 // Replay hooks for anything that isn't a pushmi transition (AGENTS.md section 9): same rec(exact) / show(d) shape as
 // PMX_T's entries, kept in the same f.x per frame (keys must not clash with PMX_T's). Added by the Duffle bag fork.
 const REC_X = { duffle: DUF_REC };
+/* ───────── (slim-body.html, user 2026-12-15) the pushmi-pullyu slims, the one-head horse doesn't ─────────
+   The regular horse (and the long horse, for now) keeps the Body switch's shape; the pushmi-pullyu gets the slim waist
+   (the kangaroo sisters sketches) - and so will the small horse-form rider (saddle-up.html, its own fork). With Body =
+   Classic, every vertex of his mesh gets an offset to the slim surface once at load (slimPrep: along its normal, to where
+   the slim anatomy's field is zero), and the waist blends in while a transition makes him two-headed and back out while
+   it makes him one horse again (slimTick, SLIM_TIME). Positions / normals are blended on the CPU into buffers of his own
+   (and his back half's), so every material that draws the body follows (coat, shadows, X-ray, Shape view, portal);
+   free herd horses keep the classic buffers. The pushmi waist profile (uProf / the tuck outline) blends with it.
+   Dev > Slim body > Slimness: how far he slims (0 = classic, 1 = the full slim body). Replay: REC_X.slim. */
+const SLIMB = { amt: 1 };
+const SLIM_TIME = 1.6, SLIM_BACK = 0.9;   // s for the hand-over: one horse -> two-headed (may settle after the transition, the second half is there), and back (must be home before the second half is gone)
+// fieldOf(list, x, y, z): the long horse's field of a prim list (further down), used for the slim anatomy too
+function slimPrep(A) {   // starts the job; it runs in ~6 ms slices in the background after load (slimWork), or all at once when needed (slimReady)
+  const g = A.mesh.geometry;
+  A.slimJob = { L: capturePrims(() => A.type.anatomy(A, 'slim')), g, i: 0, idx: [], dP: [], sN: [], ms: 0 };
+  A.slimV = 0;
+  const step = () => { if (!A.slimJob) return; slimWork(A, 6); if (A.slimJob) setTimeout(step, 16); };
+  setTimeout(step, 1500);   // after the opening scene has started
+}
+function slimWork(A, budget = 1e9) {
+  const J = A.slimJob; if (!J) return; const t0 = performance.now(), L = J.L, P = J.g.attributes.position.array, N = J.g.attributes.normal.array, n = P.length / 3, e = 0.004;
+  for (; J.i < n; J.i++) {
+    if ((J.i & 255) === 0 && performance.now() - t0 > budget) break;
+    const i = J.i, x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], fs = fieldOf(L, x, y, z);
+    if (Math.abs(fs) < 3e-4) continue;
+    const nx = N[i * 3], ny = N[i * 3 + 1], nz = N[i * 3 + 2], dir = fs > 0 ? -1 : 1, at = t => fieldOf(L, x + dir * t * nx, y + dir * t * ny, z + dir * t * nz);
+    let a = 0, b = -1; for (let t = 0.004; t <= 0.45; t += 0.004) { if (at(t) * fs <= 0) { b = t; break; } a = t; }
+    if (b < 0) continue;
+    for (let k = 0; k < 12; k++) { const m = 0.5 * (a + b); if (at(m) * fs <= 0) b = m; else a = m; }
+    const t = dir * 0.5 * (a + b), qx = x + t * nx, qy = y + t * ny, qz = z + t * nz;
+    const gx = fieldOf(L, qx + e, qy, qz) - fieldOf(L, qx - e, qy, qz), gy = fieldOf(L, qx, qy + e, qz) - fieldOf(L, qx, qy - e, qz), gz = fieldOf(L, qx, qy, qz + e) - fieldOf(L, qx, qy, qz - e);
+    const l = Math.hypot(gx, gy, gz) || 1;
+    J.idx.push(i); J.dP.push(t * nx, t * ny, t * nz); J.sN.push(gx / l, gy / l, gz / l);
+  }
+  J.ms += performance.now() - t0;
+  if (J.i < n) return;
+  A.slimG = { p: 0, amt: 1, W: 0, prims: L, base: { position: J.g.attributes.position, normal: J.g.attributes.normal }, idx: Int32Array.from(J.idx), dP: Float32Array.from(J.dP), sN: Float32Array.from(J.sN), shown: 0 };
+  A.slimJob = null;
+  console.log(`slim waist offsets: ${J.idx.length} of ${n} vertices in ${Math.round(J.ms)} ms (work time)`);
+  if (A.pm.built) slimProf(A);
+}
+function slimReady(A) { if (A.slimJob) slimWork(A); return !!A.slimG; }   // finish now if it is needed before the background is done
+function slimProf(A) {   // the slim body's waist profile, for pmProfBlend
+  const G = A.slimG; if (!G || !A.pm.legW) return; const P = new Float32Array(G.base.position.array);
+  for (let k = 0; k < G.idx.length; k++) { const o = G.idx[k] * 3; P[o] += G.dP[k * 3]; P[o + 1] += G.dP[k * 3 + 1]; P[o + 2] += G.dP[k * 3 + 2]; }
+  PM_SMOOTH.prof1 = pmProfArrays(P, A.pm.legW.array); pmProfBlend(G.shown);
+}
+// Squash and stretch only on Pop / Squeeze (PMX style 'pinch'; user 2026-12-15: "only the squeeze and pull transition gets
+// the squash and stretch, don't touch the smoke transition"); Ring, Camera, Magic, Poof and pmSet: an even blend, no bulge.
+// Squash and stretch (user, 2026-12-15, "the Disney animators' bible"): the second horse is as if inside the first, and
+// the volume his waist gives up is handed over to it. p = how far he is through it (0 one horse .. 1 two-headed). A bulge
+// - the volume the waist lost - runs from his chest back along the barrel, his waist slims behind it, it crosses the join
+// and runs on through the second half to its chest, where it settles (that half is slim behind it). 2 -> 1 plays the same
+// backwards: the bulge leaves the second half's chest, comes back through the join, and his own barrel fills out behind it.
+// Along the barrel: xi 0 at the chest (x 0.32) .. 1 at the loin's end (x -0.42); the join is at xi(W).
+const SLIM_XI = x => (0.32 - x) / 0.74, SLIM_BW = 0.12, SLIM_BUL = 0.55;
+function slimApply(A, p, amt = SLIMB.amt, sq = A.slimSq) {   // show his body at progress p (0 = his own buffers back); sq: squash and stretch (Pop / Squeeze) or an even blend
+  const G = A.slimG; if (!G) return; p = clamp(p, 0, 1); const W = A.pm.W || 0; sq = !!sq;
+  if (Math.abs(p - G.p) < 1e-5 && amt === G.amt && W === G.W && sq === G.sq) return;
+  const geos = [[A.mesh.geometry, 'pos', 'nor']]; if (A.dup && A.dup.mesh) geos.push([A.dup.mesh.geometry, 'posB', 'norB']);
+  if (p <= 0 || amt <= 0) { for (const [g] of geos) if (g.attributes.position !== G.base.position) { g.setAttribute('position', G.base.position); g.setAttribute('normal', G.base.normal); }
+    G.p = p; G.amt = amt; G.W = W; G.sq = sq; G.shown = 0; pmProfBlend(0); return; }
+  const xj = clamp(SLIM_XI(W), 0, 1), u = lerp(-SLIM_BW * 1.5, 2 * xj + SLIM_BW * 1.5, p);   // the bulge's place: along his barrel to the join, then along the other's
+  const env = sq ? sstep(0, 0.12, p) * sstep(1, 0.88, p) : 0, done = sq ? sstep(0.85, 1, p) : p * p * (3 - 2 * p);   // even blend: no bulge, every part eased together           // the bulge only exists mid-way; at the end every part is fully slim
+  const P0 = G.base.position.array, N0 = G.base.normal.array, I = G.idx, D = G.dP, S = G.sN;
+  for (const [g, kp, kn] of geos) {
+    if (!G[kp]) { G[kp] = new THREE.BufferAttribute(new Float32Array(P0), 3); G[kn] = new THREE.BufferAttribute(new Float32Array(N0), 3); }
+    const P = G[kp].array, Nn = G[kn].array, second = kp === 'posB', c = second ? 2 * xj - u : u;   // the second half: the bulge comes in from its join side
+    for (let k = 0; k < I.length; k++) { const o = I[k] * 3, q = k * 3, xi = SLIM_XI(P0[o]);
+      const slim = !sq ? done : second ? 1 : Math.max(sstep(-0.5, 0.5, (u - SLIM_BW - xi) / 0.2), done);          // his own barrel: slim behind the bulge
+      const bul = SLIM_BUL * env * Math.exp(-(((xi - c) / SLIM_BW) ** 2));                            // the volume on its way (outward, against the slimming)
+      const w = amt * (slim - bul);
+      P[o] = P0[o] + D[q] * w; P[o + 1] = P0[o + 1] + D[q + 1] * w; P[o + 2] = P0[o + 2] + D[q + 2] * w;
+      const x = N0[o] + (S[q] - N0[o]) * w, y = N0[o + 1] + (S[q + 1] - N0[o + 1]) * w, z = N0[o + 2] + (S[q + 2] - N0[o + 2]) * w, l = Math.hypot(x, y, z) || 1;
+      Nn[o] = x / l; Nn[o + 1] = y / l; Nn[o + 2] = z / l; }
+    G[kp].needsUpdate = G[kn].needsUpdate = true;
+    if (g.attributes.position !== G[kp]) { g.setAttribute('position', G[kp]); g.setAttribute('normal', G[kn]); }
+  }
+  G.p = p; G.amt = amt; G.W = W; G.sq = sq;
+  G.shown = amt * (sq ? Math.max(sstep(-0.5, 0.5, (u - SLIM_BW - xj) / 0.2), done) : done);   // how slim his waist is now (basket, profile)
+  pmProfBlend(G.shown);
+}
+function slimTick(A, dt) {
+  if (REC.pos >= 0 || (!A.slimG && !A.slimJob)) return;
+  const want = (PMX.style ? PMX.dir > 0 : A.pm.on) && !(A.long.n > 0 || longBusy);
+  if (!A.slimG && !(want && slimReady(A))) return;
+  if (A.long.n > 0 || longBusy) { A.slimV = 0; slimApply(A, 0); return; }   // the long horse stays classic (his sections are classic tubes)
+  if (PMX.style) A.slimSq = PMX.style === 'pinch'; else if (A.slimV <= 0 || A.slimV >= 1) A.slimSq = false;   // latched for the whole hand-over
+  const tgt = (PMX.style ? PMX.dir > 0 : A.pm.on) ? 1 : 0, r = dt / (tgt > A.slimV ? SLIM_TIME : SLIM_BACK);
+  A.slimV = A.slimV < tgt ? Math.min(tgt, A.slimV + r) : Math.max(tgt, A.slimV - r);
+  slimApply(A, A.slimV);
+}
+REC_X.slim = { rec: () => { const G = ANIMALS[0].slimG; return G && G.p > 0 ? [G.p, G.amt, G.sq ? 1 : 0] : undefined; }, show: d => slimApply(ANIMALS[0], d ? d[0] : 0, d ? d[1] : SLIMB.amt, d ? !!d[2] : false) };
 const PMX_T = {
   wipe:   { name: 'Ring',          btn: 'pmxWipe',   avail: () => AVAIL.pmxWipe(),   start: pmxRingStart, update: pmxRingUpdate, end: pmxRingEnd, fallback: 'poof',
             rec: () => PMX.ring && PMX.ring.visible ? { a: PMX.ringA, s: PMX.ringSkin } : undefined,   // 1.8.16-Recorder (replay Phase 1): the ring's fade; 1.8.33: + its skin
@@ -5406,6 +5507,7 @@ document.getElementById('pmOddsReset').addEventListener('click', () => {
   pmxOddsSave();
 });
 document.querySelectorAll('[data-ringskin]').forEach(b => b.addEventListener('click', () => pmxRingSkin(b.dataset.ringskin, true)));
+document.getElementById('slimAmt').addEventListener('input', e => { SLIMB.amt = +e.target.value; document.getElementById('slimAmtV').value = SLIMB.amt.toFixed(2); });   // Dev > Slim body > Slimness
 document.querySelectorAll('[data-body]').forEach(b => { b.classList.toggle('on', b.dataset.body === BODY); b.addEventListener('click', () => setBody(b.dataset.body)); });   // Body: Classic / Slim (slim-body.html)
 pmxRingSkin(PMX.ringSkin);
 document.querySelectorAll('[data-pmpick]').forEach(b => b.addEventListener('click', () => { PMX.pick = b.dataset.pmpick;
@@ -5514,9 +5616,8 @@ vec3 pmSmooth(vec3 p, float legW) {
 }`;
 for (let i = 0; i < PM_SMOOTH.N; i++) PM_SMOOTH.uProf.value.push(new V3(1.3, 1.0, 0.25));
 for (let i = 0; i < PM_SMOOTH.TK.N; i++) PM_SMOOTH.TK.u.value.push(new V3(1.5, 0.84, 0.31));
-function pmSmoothProfile(at, legW) {   // top, belly, half width of his trunk every 1 cm along x (rest pose, legs left out)
-  const CA = at.color ? at.color.array : null, cs = at.color ? at.color.itemSize : 3;
-  const P = at.position.array, L = legW.array, N = PM_SMOOTH.N, top = new Float32Array(N).fill(-1e9), bot = new Float32Array(N).fill(1e9), wid = new Float32Array(N).fill(-1);
+function pmProfArrays(P, L) {   // top, belly, half width of his trunk every 1 cm along x, from positions P (rest pose, legs left out)
+  const N = PM_SMOOTH.N, top = new Float32Array(N).fill(-1e9), bot = new Float32Array(N).fill(1e9), wid = new Float32Array(N).fill(-1);
   for (let v = 0; v < L.length; v++) {
     if (L[v] > 0.05) continue;
     const i = Math.round((P[v * 3] - PM_SMOOTH.X0) / 0.01); if (i < 0 || i >= N) continue;
@@ -5527,13 +5628,27 @@ function pmSmoothProfile(at, legW) {   // top, belly, half width of his trunk ev
     for (let d = 1; d < N; d++) { const j = [i - d, i + d].find(j => j >= 0 && j < N && wid[j] >= 0); if (j !== undefined) { top[i] = top[j]; bot[i] = bot[j]; wid[i] = wid[j]; break; } }
   }
   const sm = a => a.map((_, i) => { let t = 0, n = 0; for (let d = -2; d <= 2; d++) { const j = i + d; if (j >= 0 && j < N) { t += a[j]; n++; } } return t / n; });
-  const T = sm(top), Bt = sm(bot), Wd = sm(wid);
+  return { T: sm(top), Bt: sm(bot), Wd: sm(wid) };
+}
+function pmProfWrite(T, Bt, Wd) {   // into the shader's profile and the tuck outline
+  const N = PM_SMOOTH.N;
   for (let i = 0; i < N; i++) PM_SMOOTH.uProf.value[i].set(T[i], Bt[i], Wd[i]);
   {   // 1.8.8-Backing: the tuck outline - the barrel's own cross-section from TK.X0 to TK.XB (pmTk); the round nose in front of it is in the shader
     const K = PM_SMOOTH.TK;
     for (let i = 0; i < K.N; i++) { const f = clamp((K.X0 + i * K.DX - PM_SMOOTH.X0) / 0.01, 0, N - 1), j = Math.floor(f), k = Math.min(j + 1, N - 1), t = f - j;
       K.u.value[i].set(Math.min(T[j] + (T[k] - T[j]) * t, 1.5), Math.max(Bt[j] + (Bt[k] - Bt[j]) * t, 0.8), Wd[j] + (Wd[k] - Wd[j]) * t); }
   }
+}
+function pmProfBlend(s) {   // (slim-body.html) the profile part way to the slim body's (slimApply)
+  const a = PM_SMOOTH.prof0, b = PM_SMOOTH.prof1; if (!a) return;
+  if (!b || s <= 0) { pmProfWrite(a.T, a.Bt, a.Wd); return; }
+  const m = (x, y) => x.map((v, i) => v + (y[i] - v) * s); pmProfWrite(m(a.T, b.T), m(a.Bt, b.Bt), m(a.Wd, b.Wd));
+}
+function pmSmoothProfile(at, legW) {   // top, belly, half width of his trunk every 1 cm along x (rest pose, legs left out)
+  const CA = at.color ? at.color.array : null, cs = at.color ? at.color.itemSize : 3;
+  const P = at.position.array, L = legW.array, N = PM_SMOOTH.N;
+  const { T, Bt, Wd } = PM_SMOOTH.prof0 = pmProfArrays(P, L);
+  pmProfWrite(T, Bt, Wd);
   // (user, 2026-12-09: a line down the middle of the join) the coat's painted colours mirror at the cut. Their smoothed
   // version by x and by angle round the trunk (24 sectors, blurred 7 cm x 3 sectors): near the cut the painted detail
   // fades into it, so nothing sharp meets its mirror image there
@@ -5926,13 +6041,16 @@ const IDLE_NAMES = ['', 'Nuzzle', 'Lean and giggle', 'Stretch and peek', 'Lie do
 const CLASSIC_BELLY = [0.844, 0.84, 0.84, 0.844, 0.856, 0.872, 0.89, 0.902, 0.91, 0.92, 0.934, 0.956, 0.984, 1.014, 1.026];
 const CLASSIC_HALF = [0.3, 0.3, 0.3, 0.3, 0.3, 0.295, 0.291, 0.291, 0.289, 0.284, 0.273, 0.259, 0.25, 0.279, 0.3];
 const _bvc = new Map();
-function bodyVsClassic(x) {
-  if (BODY !== 'slim') return { dy: 0, kz: 1 };
-  x = clamp(Math.round(x * 100) / 100, -0.45, 0.25); let r = _bvc.get(x); if (r) return r;
-  const f = (0.25 - x) / 0.05, i = Math.min(Math.floor(f), 13), t = f - i, cb = lerp(CLASSIC_BELLY[i], CLASSIC_BELLY[i + 1], t), ch = lerp(CLASSIC_HALF[i], CLASSIC_HALF[i + 1], t);
-  const top = topY(x); let y = 0.6; while (y < top && field(x, y, 0) > 0) y += 0.004;
-  let w = 0; for (let yy = y; yy < top; yy += 0.02) w = Math.max(w, sideZ(x, yy));
-  r = { dy: y - cb, kz: clamp(w / ch, 0.3, 1) }; _bvc.set(x, r); return r;
+function bodyVsClassic(x, A) {   // slim-body.html: the Slim body, or the pushmi-pullyu's slim waist (as far as it has slimmed)
+  const L = BODY === 'slim' ? null : A && A.slimG ? A.slimG.prims : undefined, s = BODY === 'slim' ? 1 : A && A.slimG ? A.slimG.shown : 0;
+  if (L === undefined || s <= 0) return { dy: 0, kz: 1 };
+  const F = L ? (a, b, c) => fieldOf(L, a, b, c) : field;
+  x = clamp(Math.round(x * 100) / 100, -0.45, 0.25); let r = _bvc.get(x);
+  if (!r) { const f = (0.25 - x) / 0.05, i = Math.min(Math.floor(f), 13), t = f - i, cb = lerp(CLASSIC_BELLY[i], CLASSIC_BELLY[i + 1], t), ch = lerp(CLASSIC_HALF[i], CLASSIC_HALF[i + 1], t);
+    const top = topY(x); let y = 0.6; while (y < top && F(x, y, 0) > 0) y += 0.004;
+    let w = 0; for (let yy = y; yy < top; yy += 0.02) { let z = 0.3; while (z > 0 && F(x, yy, z) > 0) z -= 0.002; w = Math.max(w, z); }
+    r = { dy: y - cb, kz: clamp(w / ch, 0.3, 1) }; _bvc.set(x, r); }
+  return { dy: r.dy * s, kz: lerp(1, r.kz, s) };
 }
 const ROLL_H = 0.4, onBack = id => id === 6 || id === 7;
 // High five (7): seconds after he is on his back - peek, the hooves come up and meet (slap), hold, back down; then he rolls back
@@ -6248,7 +6366,7 @@ function pmIdleRoll(A) {
   const t = A.idle.t, w = sstep(0.85, 1, r), pb = A.dup.B;
   // the belly faces up now: its top is about ROLL_H * 2 - 0.13 (the belly was 0.13 above the ground lying down)
   // the basket on the belly toward side s, where both heads can reach (measured: the upturned belly's top is about ROLL_H + 0.22)
-  const bs = bodyVsClassic(A.pm.W);   // (slim-body.html) Slim: the waist is higher and narrower - the basket sits down on it, nearer the middle
+  const bs = bodyVsClassic(A.pm.W, A);   // (slim-body.html) Slim: the waist is higher and narrower - the basket sits down on it, nearer the middle
   const top = A.group.localToWorld(_rlT.set(A.pm.W, ROLL_H + 0.2 - bs.dy, s * 0.32 * bs.kz));
   if (A.idle.id === 6) {   // Apple basket: the heads take turns dipping into it - an apple, a crunch, chewing
     const g = idBasket(A); g.visible = w > 0.5; g.position.copy(top); g.quaternion.setFromAxisAngle(YA, A.state.yaw); g.rotateX(s * 0.35); g.scale.setScalar(sstep(0.5, 1, w));
@@ -9830,6 +9948,7 @@ function frame(now) { const A = PLAYER.animal;
   if (kmh !== shownKmh) { shownKmh = kmh; speedEl.textContent = kmh + ' km/h'; }
   if (dt > 0) { updateLong(dt); updateCart(dt); }
   if (dt > 0) pmxUpdate(dt);   // Pushmi transitions (Dev)
+  if (dt > 0) slimTick(ANIMALS[0], dt);   // (slim-body.html) the pushmi-pullyu's waist slims in / out
   camClose(dt);
   if (REC.pos < 0) pmPlanes(A);   // 1.8.16-Recorder: the cuts as they will be drawn, before the recorder keeps them
   recFrame(A, dt, rdt);   // Crossing recorder: keep this frame, or show a recorded one

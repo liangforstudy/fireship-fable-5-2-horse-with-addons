@@ -1302,14 +1302,21 @@ stirrup leathers and the rider's knee / ankle (`topY` / `sideZ`). The seat, pomm
 which doesn't change.
 
 #### Stage A - slim barrel (`slim-body.html`, from main 2.0.04): built 2026-12-15, waiting for the user
-Built: Body Classic / Slim (reloads; `SLIM` numbers at the top of `horseAnatomy`), slim barrel that already narrows behind
-the girth so the short pushmi-pullyu's join (x 0) is a waist too, rider ankle rule, basket on the slim waist (`bodyVsClassic`),
-`pmSmooth` on skinned vertices only. Measured: waist (x -0.2) 39 cm deep / 26 cm wide vs chest 73 / 60; pushmi join (x 0)
-49 / 32. Still open in Stage A:
-- Long horse: the body sections are their own straight tube (`buildLongShapes`, r 0.33), so behind his slim waist they step
-  back out to the classic depth. Give the sections the slim barrel too (Long horse role, or here with the user's OK).
-- Saddle flaps: on the slim waist the flat flap boxes stand off the body behind their front edge; shape them to the barrel.
-- Lying idles: the waist no longer touches the ground lying down (chest does) - check with the user that this reads right.
+Rule (user, 2026-12-15): the regular horse and the long horse stay classic (until the long horse has to climb a ladder or
+stand up with several pairs of hooves off the ground); the pushmi-pullyu and the small horse-form rider are slim.
+Built: slim barrel that already narrows behind the girth, so the short pushmi's join (x 0) is a waist too (waist x -0.2:
+39 cm deep / 26 wide vs chest 73 / 60; join: 49 / 32). Body = Classic (default): one-head horse classic, the pushmi slims -
+per-vertex offsets worked out in the background, blended on the CPU, waist profile blended too. Pop / Squeeze: squash and
+stretch hand-over (the waist's volume runs into the second horse, and back); Ring / Camera / Magic / Poof: even blend
+(user: don't touch the smoke transition). Dev > Slim body > Slimness. Body = Slim: slim always (moves to Dev later, user).
+Rider ankle rule, basket on the slim waist, `pmSmooth` ears fix. Still open in Stage A:
+- Small horse-form rider (saddle-up.html, Saddle up role): make it slim once that fork rebases onto this. Suggested hook:
+  give it its own `slimG` (slimPrep on its mesh) and `slimApply(C, 1)` - nothing in slimApply is pushmi-only except the
+  back half's buffer and pmProfBlend.
+- Hand-over timing is by the clock (1.6 s going two-headed, 0.9 s back), not tied to each transition's own progress.
+- With a rider: the saddle flaps / girth are built on the classic body, so on the slim pushmi they stand off the waist.
+- Body = Slim only: long horse sections are their own straight tube (classic depth) behind his slim waist; saddle flaps
+  stand off the body; the waist no longer touches the ground lying down.
 Original plan:
 1. Taper the `ribs` cone (about 0.30 -> 0.22, back end raised ~1.235 -> 1.27) and pinch the `loin` (about 0.21 / 0.20,
    centre ~1.32, `sz` ~0.78), plus an optional `sub` tuck under the loin like the long horse's flank tuck. The chest

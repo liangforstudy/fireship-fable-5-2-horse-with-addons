@@ -169,3 +169,4 @@ sculpt, clipBody, buildPiece, legVariant, setBodyVariant). A pending 1.8.2 chang
 - 2026-12-11: **Duffle bag** role (new) - Claude, fork `duffle-bag.html` (🍎 Snack: unzip the horse's back, secret apple stash; plan in docs/horse-roadmap.md, "Duffle bag").
 - 2026-12-11: **Animations** role (new) - Claude, fork `animations.html` (pushmi-pullyu idle animations; plan in docs/horse-roadmap.md, "Pushmi-pullyu idle animations").
 - 2026-12-15: **Slim body** role (new) - Claude, fork `slim-body.html` (Stage A of docs/horse-roadmap.md "Slim body and bendy spine").
+- 2026-12-15: **Saddle up** role, note from the Slim body role (user): the small horse-form rider should get the slim body. slim-body.html has per-horse slim offsets (`slimPrep(C)` builds them, `slimApply(C, 1)` shows them); pick them up when saddle-up.html rebases onto slim-body.html / main after its merge. See docs/horse-roadmap.md Stage A.
