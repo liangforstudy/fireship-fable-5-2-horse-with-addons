@@ -1971,3 +1971,14 @@ down on Down. Any horse could use it; for now the floating **Stand up / Down** b
 works the small horse while the Horse-like rider is on foot; no walking while up. Tests: hfstand1.js (new, 31 s:
 forehooves ~1.2 m up, hind on the ground, head up 0.6 m, stays up, back down), hfoot1, showhidden1; golden-mh 13/14
 (`rider` changes since step 3).
+
+## export.html 2.0.04-Export - Dev > Export GLB (user, 2026-12-16)
+Saves him exactly as drawn this frame as a .glb, for sculpting / painting in the user's 3D Editor (liangforstudy/3D-Editor) or
+Blender. Shared shader chunks (common, project_vertex, fog_vertex, dithering_fragment) carry an `EXP_CAP` branch that only the
+export copies of the materials define; each vertex is drawn as one point on its own pixel of a float target (xyz = where it
+ends up, w = 1 + coat colour in 24 bits) and read back, so skinning and every onBeforeCompile bend (pushmi legs into the body,
+tucks, slides, smoothing, squeeze) come out as on screen; a vertex the shader cuts away discards its point and is left out
+(with its triangles). One object per part (Body, Body (back half), Ear, Ear inside, Eye, Hoof ...; no hair), metres, his own
+frame (x forward, y up), vertex order kept, `_REST` = standing-horse position per vertex, pose in `asset.extras`. Parts: Horse /
+Body skin only. Save file / Share… (AVAIL expDone / expCanShare). About 0.5-1 s on desktop; standing horse 245k triangles,
+8.4 MB. Tests: export1.js (all pass, ~1 min 45 s), golden-mh 14/14 on export.html (151.6 s).

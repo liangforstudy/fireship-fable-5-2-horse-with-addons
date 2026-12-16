@@ -152,6 +152,10 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
   golden-mh.js writes, so run golden-mh.js on the page first. `node items1.js [Rewrite.html]`. ~17 s.
 
 ## Multi-horse rewrite golden test (M0) - for Rewrite.html
+- export1.js - export.html Dev > Export GLB: standing horse (every body vertex, 11 parts, valid GLB with POSITION / NORMAL /
+  COLOR_0 / _REST, hooves on y = 0, his own frame, coat colours, matches CPU skinning of the live mesh in the same frame) and the
+  two-legged pushmi-pullyu (two Body parts, cut-away skin left out, pose in extras, one pair of legs down). .glb files and
+  page shots in /tmp/export1-*. `node export1.js [page]`. ~1 min 45 s.
 - golden-mh.js - records how the main page moves so each rewrite step (M1-M3) can prove it moves exactly the same.
   `node golden-mh.js record ../../horse-main.html` writes the baseline into the folder `golden-rewrite/`;
   `node golden-mh.js check ../../Rewrite.html` compares; `node golden-mh.js list` names the scenarios; add a comma list

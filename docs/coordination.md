@@ -21,6 +21,7 @@ Roles are still given by the user. This page is the suggested split; an agent st
 Watch: agents 1 and 3 both touch `brainUpdate` and the path code - name those hot spots in every commit.
 
 ## Merge order
+2026-12-16 (user): Export role given to Claude - `export.html` forked from main 2.0.04 (Dev > Export GLB for sculpting / painting in 3D Editor). Not merged.
 2026-12-13 (user approved): Rewrite.html (M5) -> main 2.0.03 (straight copy, main was 2.0.02; golden 14/14 match on main, 177 s); then saddle-up.html forked from it (Saddle up role: Claude).
 2026-12-13 (user approved): Rewrite.html -> main 2.0.02 (main was still 2.0.01, the fork's base: straight copy; golden 14/14 match on main, 157 s). Next in the fork: M5.
 2026-12-13 (user approved): Rewrite.html (M1-M3) -> main 2.0 (main was still 1.8.28, the fork's base: straight copy; golden 14/14 match on main 2.0, 163 s). Forks rebase onto 2.0 with tests/rewrite-tools/ first.
