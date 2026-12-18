@@ -292,6 +292,7 @@ document.addEventListener('pointerdown', e => {
     <div class="row" role="group" aria-label="Saddle">
       <button class="pill on" data-saddle="simple" data-when="h1 sadPick">Simple saddle</button>
       <button class="pill" data-saddle="treeless" data-when="h1 sadPick">Treeless</button>
+      <button class="pill" data-saddle="english" data-when="h1 sadPick">English</button>
     </div>
     <div class="row">
       <button id="offBtn" class="pill" data-when="rider">Get off (F)</button>
@@ -300,7 +301,7 @@ document.addEventListener('pointerdown', e => {
     </div>
     <p class="hint" data-when="rider">Get off / on: he gets off on the horse's left side (the horse stops first if moving). On foot, walk him back to the ring by the left shoulder and press Get on. Anthro walks on two legs, Horse-like on all fours. Jump off: vaults off at speed and lands running. Steer: who the joystick / WASD moves while he's off (Shift = run).</p>
     <p class="hint">Add rider: saddles up and adds a rider, or takes him off.</p>
-    <p class="hint" data-when="h1 sadPick">Saddle: which saddle and bridle he wears (pick before or after adding the rider). Simple: the old saddle, fitted to his back. Treeless: a soft treeless saddle (no tree, it bends with his back) with a bitless sidepull bridle and a rope rein.</p>
+    <p class="hint" data-when="h1 sadPick">Saddle: which saddle and bridle he wears (pick before or after adding the rider). Simple: the old saddle, fitted to his back. Treeless: a soft treeless saddle (no tree, it bends with his back) with a bitless sidepull bridle and a rope rein. English: an all-purpose English saddle on a rigid tree, white numnah, steel irons, snaffle bridle with a cavesson noseband and flat leather reins.</p>
     <p class="hint" data-why="roomForRider">Add rider: the pushmi-pullyu is squeezed too short for a saddle. The rider and saddle come back by themselves when he grows again.</p>
     <p class="hint" data-when="duffle">🍎 Snack: he stops, gets off, takes the saddle off and unzips the horse's back like a duffle bag. Inside: the secret apple stash (he feeds one), nothing at all (he shrugs), or a golden light... Then he zips up, saddles up and rides on like nothing happened. Press again to call it off.</p>
     <p class="hint" id="feedWhy" data-when="rider" data-why="apples">Give apple: no apples in reach. Turn the basket on or hitch the cart.</p>
@@ -3176,7 +3177,9 @@ function sadReins(A) {   // after the rein lines are final this frame (main loop
       const h0 = A.reins[0].geometry.attributes.position, a = new V3().fromBufferAttribute(h0, 0), b = new V3().fromBufferAttribute(A.reins[1].geometry.attributes.position, 0);
       const mid = a.clone().add(b).multiplyScalar(0.5), sag = 0.16;
       const side = new V3(0, 0, -1).applyQuaternion(A.group.getWorldQuaternion(new THREE.Quaternion())).multiplyScalar(0.05);
-      sadTubeAlong(R.bight, [a, a.clone().lerp(mid, 0.5).add(new V3(0, -sag * 0.7, 0)).add(side), b.clone().lerp(mid, 0.5).add(new V3(0, -sag * 0.7, 0)).add(side), b]);
+      const bp = [a, a.clone().lerp(mid, 0.5).add(new V3(0, -sag * 0.7, 0)).add(side), b.clone().lerp(mid, 0.5).add(new V3(0, -sag * 0.7, 0)).add(side), b];
+      const nk = A.bitMk[0].parent; if (nk && nk.isBone) for (const q of [1, 2]) bp[q] = sadOutside(A, nk, bp[q], R.bight.userData.tube.r);   // not through his crest / withers
+      sadTubeAlong(R.bight, bp);
     }
   }
   for (const L of A.reins) if (L.material && L.material.visible !== !S.sets[S.kind].rein) L.material.visible = !S.sets[S.kind].rein;   // the old lines only for Simple
@@ -3280,6 +3283,99 @@ function sadBuildTreeless(A, set) {
   }
   sadMakeReins(A, set, { r: 0.0065, mat: new THREE.MeshStandardMaterial({ color: 0x2b2a35, roughness: 0.85 }), bight: true });
 }
+// a hard (rigid) part from a sadShell sheet: shaped on his rest back, then riding the fitted anchor like a tree would
+function sadHard(A, set, name, g, mat, fit = 'top') {
+  const R = new THREE.Mesh(g, mat); R.name = 'sad-' + set.kind + '-' + name; R.castShadow = true; R.receiveShadow = true; R.userData.fit = fit;
+  R.position.set(-A.REST.body[0], -A.REST.body[1], -(A.REST.body[2] || 0)); set.g.add(R); return R;
+}
+// a bridle for bit or noseband rings: crownpiece behind the ears, cheekpieces down to the ring tops, browband,
+// throatlatch, optional noseband (cavesson). o: { mat, ringAt: [x, y, z] rest point of the +z ring, cheekW, nose: a | null }
+function sadBridle(A, set, o) {
+  const D = Math.PI / 180, H = set.br, add = g => sadMesh(g, o.mat, H);
+  const p = new V3(...o.ringAt), aR = (p.x - POLL[0]) * HD[0] + (p.y - POLL[1]) * HD[1], bR = (p.x - POLL[0]) * HN[0] + (p.y - POLL[1]) * HN[1];
+  const phR = Math.atan2(Math.abs(p.z), 0.11 - bR);   // the ring's angle round his face (0 = front of the face)
+  const cheek = sd => [[aR - 0.03, sd * phR], [aR - 0.09, sd * Math.max(phR - 4 * D, 92 * D)], [0.26, sd * 92 * D], [0.17, sd * 90 * D], [0.09, sd * 86 * D], [0.02, sd * 80 * D], [-0.035, sd * 66 * D], [-0.062, sd * 35 * D], [-0.07, 0]];
+  add(sadStrap(A, [...cheek(1), ...cheek(-1).reverse().slice(1)], o.cheekW || 0.022, 0.005));
+  add(sadStrap(A, [[0.0, -80 * D], [0.02, -55 * D], [0.03, -25 * D], [0.033, 0], [0.03, 25 * D], [0.02, 55 * D], [0.0, 80 * D]], 0.02, 0.004));
+  add(sadStrap(A, [[-0.04, 76 * D], [0.0, 110 * D, 0.13], [0.05, 150 * D, 0.15], [0.07, 180 * D, 0.16], [0.05, 210 * D, 0.15], [0.0, 250 * D, 0.13], [-0.04, 284 * D]], 0.014, 0.004));
+  if (o.nose) add(sadStrap(A, Array.from({ length: 25 }, (_, i) => [o.nose, i / 24 * 2 * Math.PI]), o.noseW || 0.026, 0.006));
+  return { aR, phR };
+}
+// the mouth corners: the bit rings sit just outside his lips, at the old bit-ring spot (HP 0.52, 0.10)
+function sadMouth(A, out = 0.012) { const c = HP(0.52, 0.10); let z = 0; while (z < 0.2 && field(c[0], c[1], z) <= 0) z += 0.002; return [c[0], c[1], z + out]; }
+
+// ── set: English (user, 2026-12-18) - an all-purpose English saddle on a rigid tree: white quilted numnah, wool-stuffed
+// panels either side of the gullet, deep dished seat between a pommel arch and a raised cantle, skirts over the stirrup
+// bars, forward-cut flaps with knee rolls, leather girth; stainless irons with rubber treads on brown leathers; snaffle
+// bridle with a cavesson noseband and loose bit rings, flat leather reins with a laced grip. Fitted / skinned: numnah,
+// panels, flaps, girth (they lie on him); rigid on the fitted anchor: seat, cantle, pommel, skirts, irons.
+function sadBuildEnglish(A, set) {
+  const sm = (a, b, t) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }, bump = (c, w, t) => Math.exp(-(((t - c) / w) ** 2));
+  const brown = 0x3c2414, tan = 0x5a3519;
+  const L = sadLeather(brown, { rough: 0.42, stitch: [0.008, 0.006, 0.5, 0.4], thread: 0x8a6a48, wear: 0.4 });
+  const seatL = sadLeather(brown, { rough: 0.5, stitch: [0.01, 0.006, 0.42, 0.3], thread: 0x8a6a48, wear: 0.55 });
+  const flapL = sadLeather(tan, { rough: 0.45, stitch: [0.01, 0.006, 0.3, 0.38], thread: 0x9a7a58, wear: 0.35 });
+  const numnahM = sadLeather(0xf2efe8, { rough: 0.9, grain: 0.15, wear: 0, quilt: 0.05, stitch: [0.012, 0.008, 0.6, 0.72], thread: 0xdcd6ca });
+  // 1 numnah: white quilted cotton pad, saddle-shaped (front edge cut forward like the flaps), shows ~3-4 cm round the saddle
+  const NU = 0.36, nShape = (s, t) => { const x = 0.30 - 0.62 * s, tt = Math.abs(2 * t - 1), U = NU - 0.07 * (1 - Math.sqrt(Math.max(0, 1 - (1 - sm(0, 0.2, Math.min(s, 1 - s))) ** 2)));
+    return [x + 0.06 * tt * tt * (1 - s), (2 * t - 1) * U]; };   // lower corners swept forward
+  const num = sadShell(A, { ns: 30, nt: 30, uv: true, map: nShape, bot: () => 0.0015, th: () => 0.0085 });
+  sadPart(A, set, 'numnah', num, numnahM, 'both'); sadSamples(A, set);
+  // 2 panels: stuffed, either side of the gullet (spine channel 6 cm), 2.8 cm thick, rounder at the edges
+  for (const sd of [1, -1]) {
+    const pn = sadShell(A, { ns: 24, nt: 10, uv: true, map: (s, t) => [0.21 - 0.46 * s, sd * (0.035 + 0.15 * t + 0.03 * s)],
+      bot: () => 0.0105, th: (s, t) => 0.006 + 0.024 * Math.sin(Math.PI * clamp(t * 1.05, 0, 1)) ** 0.6 * (1 - 0.35 * bump(0, 0.12, s)) });
+    sadPart(A, set, 'panel' + (sd > 0 ? 'L' : 'R'), pn, L, 'top');
+  }
+  // 3 seat (the tree's top, rigid): pommel arch over the withers -> deep dish where he sits -> raised cantle;
+  //    narrow twist at the front, wide behind; rounded across. Its top at the seat's deepest point = T + 0.057 (rider)
+  const T = A.rider.ctx.T, seatTop = (s, x) => { const deep = 0.057, pom = 0.105, can = 0.118;
+    return deep + (pom - deep) * sm(0.32, 0.0, s) ** 1.6 + (can - deep) * sm(0.62, 1.0, s) ** 1.8; };
+  const seatG = sadShell(A, { ns: 34, nt: 22, uv: true,
+    map: (s, t) => { const x = 0.19 - 0.43 * s, W = 0.07 + 0.105 * sm(0.0, 0.72, s) - 0.02 * sm(0.9, 1.0, s); return [x, (2 * t - 1) * W]; },
+    bot: () => 0.033,
+    th: (s, t) => { const x = 0.19 - 0.43 * s, tt = Math.abs(2 * t - 1), skin = sadSurf(x, 0).y - T, base = seatTop(s, x) - skin - 0.033;
+      return Math.max(0.006, base * (1 - 0.55 * tt * tt) - 0.012 * tt ** 4); } });
+  sadHard(A, set, 'seat', seatG, seatL);
+  // 4 skirts: small flaps over the stirrup bars, at the front of the seat's sides
+  for (const sd of [1, -1]) sadHard(A, set, 'skirt' + (sd > 0 ? 'L' : 'R'), sadShell(A, { ns: 10, nt: 8, uv: true,
+    map: (s, t) => [0.17 - 0.17 * s, sd * (0.10 + 0.11 * t)], bot: (s, t) => 0.036 + 0.01 * (1 - t), th: () => 0.005 }), L);
+  // 5 flaps: forward cut (front edge swept forward toward the bottom), knee roll along the front edge, 5 mm leather
+  for (const sd of [1, -1]) {
+    const f = sadShell(A, { ns: 18, nt: 18, uv: true,
+      map: (s, t) => { const x0 = 0.20 + 0.07 * t, x1 = -0.10 + 0.04 * t, x = x0 + (x1 - x0) * s, U = 0.13 + 0.33 * t * (1 - 0.18 * (2 * s - 1) ** 6); return [x, sd * U]; },
+      bot: (s, t) => 0.0115 + 0.03 * (1 - sm(0.0, 0.35, t)) * sm(0.05, 0.25, s) * (1 - sm(0.8, 1.0, s)),   // over the panels at the top
+      th: (s, t) => 0.005 + 0.022 * bump(0.05, 0.06, s) * sm(0.05, 0.3, t) * (1 - sm(0.85, 1, t)) });       // knee roll
+    sadPart(A, set, 'flap' + (sd > 0 ? 'L' : 'R'), f, flapL, 'top');
+  }
+  // 6 girth: leather, 8 cm, shaped (wider under the belly), from under the flaps round his belly
+  const gX = 0.10, gU = sadProfile(gX).len - 0.002, g0 = 0.40;
+  sadPart(A, set, 'girth', sadShell(A, { ns: 4, nt: 44, uv: true, map: (s, t) => { const w = 0.04 + 0.015 * Math.sin(Math.PI * t); return [gX + w - 2 * w * s, t < 0.5 ? g0 + (gU - g0) * t * 2 : -(gU - (gU - g0) * (t - 0.5) * 2)]; },
+    bot: () => 0.003, th: () => 0.006 }), L, 'none');
+  // 7 irons: stainless, 12.5 cm inside (room for his hoof, 9 cm), black rubber tread pad; brown leathers
+  const steel = sadMetal(0xd6d9dc, 0.22), rubber = new THREE.MeshStandardMaterial({ color: 0x18191a, roughness: 0.92 });
+  sadStirrups(A, set, { leaMat: L, leaW: 0.025, leaT: 0.004, drop: 0.155, topOff: new V3(0.035, 0.012, 0), tread: SAD_TREAD.clone().add(new V3(0, -0.003, 0)), make: () => {
+    const g = new THREE.Group(), pts = [], W = 0.0705;   // the iron: one rounded loop of round steel from the tread up to the eye
+    for (let i = 0; i <= 24; i++) { const a = Math.PI * i / 24; pts.push(new V3(0, -0.152 + 0.142 * Math.pow(Math.sin(a), 0.65), -W * Math.cos(a))); }
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, 0.0065, 10, false), steel));
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.02, 0.036), steel); eye.position.y = -0.008; g.add(eye);
+    const tread = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.009, 0.146), rubber); tread.position.y = -0.155; g.add(tread);   // (all-steel reflected the grass: green)
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.006, 0.132), rubber); pad.position.y = -0.1485; g.add(pad);
+    for (const sz of [1, -1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.008), steel); e.position.set(0, -0.155, sz * 0.069); g.add(e); }   // the steel ends the loop stands on
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return g; } });
+  // 8 snaffle bridle: cavesson noseband above the bit, loose rings at the corners of his mouth, a jointed mouthpiece
+  const bl = sadLeather(0x2e1b10, { rough: 0.45, grain: 0.6, wear: 0.2 }), mouth = sadMouth(A, 0.014);
+  sadBridle(A, set, { mat: bl, ringAt: mouth, cheekW: 0.02, nose: 0.36, noseW: 0.026 });
+  set.bits = [];
+  for (const sd of [1, -1]) {
+    const q = new V3(mouth[0], mouth[1], sd * mouth[2]).sub(new V3(...A.REST.head));
+    const r = sadMesh(new THREE.TorusGeometry(0.03, 0.004, 10, 24), steel, set.br); r.position.copy(q);   // ring in the plane of his cheek
+    set.bits.push(q.clone().add(new V3(-0.01, -0.024, 0)));   // the rein buckles on at the ring's back / bottom
+  }
+  { const mp = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 2 * mouth[2], 10).rotateX(Math.PI / 2), steel);   // mouthpiece (mostly inside his mouth)
+    mp.position.set(mouth[0], mouth[1], 0).sub(new V3(...A.REST.head)); set.br.add(mp); }
+  sadMakeReins(A, set, { r: 0.0022, flat: 0.008, mat: sadLeather(0x3a2414, { rough: 0.5, grain: 0.5, wear: 0.2 }), bight: true });
+}
 // show a set: its group, its bridle, its stirrups for the rider's legs, the rein ends on its rings
 function sadShowSet(A, kind) {
   const S = A.sad; S.kind = kind;
@@ -3289,7 +3385,7 @@ function sadShowSet(A, kind) {
   A.bitMk.slice(0, 2).forEach((m, i) => { if (m.parent === A.B.head || (A.dup && A.dup.B && m.parent === A.dup.B.head)) m.position.copy(set.bits ? set.bits[i] : S.bit0[i]); });   // (not while they're in his hand)
   S.vkey = null; A.pm.reinsDirty = true;
 }
-const SADDLES = { simple: { name: 'Simple' }, treeless: { name: 'Treeless', build: sadBuildTreeless } };
+const SADDLES = { simple: { name: 'Simple' }, treeless: { name: 'Treeless', build: sadBuildTreeless }, english: { name: 'English', build: sadBuildEnglish } };
 let sadBusy = null;
 async function sadSetKind(A, kind) {   // the Saddle picker: build the set the first time (loading toast), then show it
   if (!SADDLES[kind]) return; A.sadWant = kind;

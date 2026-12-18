@@ -118,8 +118,9 @@ Still open for it: lying on his back with it on (the idles never run with a ride
 work - "Saddle design 3" in the roadmap: it squashes flat under him, stirrups and girth flop aside); the bridle is
 carried in the hand as it sits on the head (a hanging, folded bridle later).
 
+## English: DONE (saddle-up.html, 2026-12-18) - see horse-done.md "English saddle"
+
 ## Next (in this order)
-1. **English** saddle with snaffle bridle + noseband, flat leather reins.
-2. **Western** saddle with headstall, curb bit, split reins; wooden stirrups, tapaderos switch.
-3. Ask the user: does Simple stay in the picker, and which saddle is the default?
-Bug 2 (bulb hooves through the stirrups) is fixed per saddle as its stirrups are built (treeless: done).
+1. **Western** saddle with headstall, curb bit, split reins; wooden stirrups, tapaderos switch.
+2. Ask the user: does Simple stay in the picker, and which saddle is the default?
+Bug 2 (bulb hooves through the stirrups) is fixed per saddle as its stirrups are built (treeless, English: done).

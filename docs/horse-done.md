@@ -2034,3 +2034,16 @@ letting the pad bridge the bend (SAD_BRIDGE 0.5) fixed the 180 but floated 3 cm 
   the test now skips hits on a sheet's rim. saddleup1.js / unsaddle1.js with SADDLE=treeless: all passed (62 s each).
   golden-mh: same as the fit (Simple default).
 
+## English saddle - saddle-up.html 2.0.03-Saddle (Saddle types role, 2026-12-18, not merged)
+- Rider > Saddle > English: all-purpose English saddle. Fitted / skinned: white quilted numnah (saddle-shaped, shows round
+  the saddle), wool-stuffed panels either side of a 6 cm gullet, forward-cut tan flaps with knee rolls, shaped leather
+  girth. Rigid on the fitted anchor (a tree doesn't bend): dished seat from the pommel arch down to T + 0.057 where he
+  sits (same height as before) up to the raised cantle, skirts over the stirrup bars (`sadHard`).
+- Stainless irons (one rounded loop, 14 cm across inside - room for his 9 cm hoof - on a black rubber tread; an
+  all-steel tread reflected the grass green) on brown leathers - bug 2 fixed for this saddle.
+- Snaffle bridle (`sadBridle`): crownpiece behind the ears, cheekpieces into loose bit rings at the corners of his mouth
+  (`sadMouth`), jointed mouthpiece, browband, throatlatch, cavesson noseband; flat leather reins (tubes) kept outside
+  his head and neck, the slack between the hands kept off his crest.
+- Tests: saddlefit1.js english 0 / 1 / 3 PASS (sink -0.1 / 1.8 / 2.3 mm, float 4.4 / 5.3 / 4.7 mm, poke < 0), 126 + 228 s;
+  saddleup1.js / unsaddle1.js SADDLE=english all passed (68 / 60 s); golden-mh gaits (no rider) unchanged.
+
