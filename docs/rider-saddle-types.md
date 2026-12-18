@@ -103,7 +103,18 @@ all three saddles must be realistic, so saddle 3 is a real kind of saddle, not a
   and the stirrups / girth flop aside instead of going through the ground.
 - Cost guess: ~2-5k triangles, the cheapest of the three.
 
-## Open questions for the user (after the rewrite)
-1. Order of the three (English, Western, treeless), all behind one Saddle toggle?
-2. If Western: tapaderos, or open stirrups so the hooves show?
-3. Fit-only first (today's shape, just sitting on the back), then the remodel - or straight to the remodel?
+## Decided (user, 2026-12-18) - Saddle types role, Claude, in `saddle-up.html`
+1. Order: **Treeless first, then English, then Western**, all behind one Saddle picker.
+2. Western: **open wooden stirrups, tapaderos as an option** (a switch).
+3. **Fit first** (today's saddle refitted so it sits on his back every frame), then the remodel.
+4. Where: inside `saddle-up.html` (not a new fork), alongside the Saddle up scene.
+
+## Step F - the fit: DONE (saddle-up.html, 2026-12-18) - see horse-done.md "Saddle fit"
+Still open from it (body side, not the saddle): with sections the clipped body's weight step at x 0, and the loin's
+rigid edge covering the back of the pad in Giddy up! / a 180 (bendy spine, roadmap Stage C).
+
+## Next (in this order)
+1. Saddle picker (Treeless / English / Western, Show hidden system) + **treeless** saddle with a bitless (sidepull) bridle.
+2. **English** saddle with snaffle bridle + noseband.
+3. **Western** saddle with headstall, curb bit, split reins; wooden stirrups, tapaderos switch.
+Bug 2 (bulb hooves through the stirrups) is fixed per saddle as its stirrups are built.

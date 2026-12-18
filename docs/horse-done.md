@@ -1982,3 +1982,35 @@ tucks, slides, smoothing, squeeze) come out as on screen; a vertex the shader cu
 frame (x forward, y up), vertex order kept, `_REST` = standing-horse position per vertex, pose in `asset.extras`. Parts: Horse /
 Body skin only. Save file / Share… (AVAIL expDone / expCanShare). About 0.5-1 s on desktop; standing horse 245k triangles,
 8.4 MB. Tests: export1.js (all pass, ~1 min 45 s), golden-mh 14/14 on export.html (151.6 s).
+
+## Saddle fit - saddle-up.html 2.0.03-Saddle (Saddle types role, 2026-12-18, not merged)
+The saddle sits on his back at all times (docs/rider-saddle-types.md bug 1). Hot spots: saddle anchor (A.tack now fitted
+every frame), main loop (sadFit after updateLong with sections), updateHorse (sadFit after pmUpdate). Golden: `rider`
+(rider follows the fitted saddle, up to 6.8 cm at the gallop; picture) and `duffle` (1.9 mm) change on purpose; the rest match.
+Built differently from the CPU height map planned above: the GPU way works for all three body variants.
+- Soft parts (pad, flaps, girth) are sheets laid on his rest skin (`sadProfile` / `sadSurf`: his barrel's
+  cross-sections from the field, by arc length from the spine) and skinned to his own skeleton with his own skin
+  weights (`weightsAt`, like the duffle bag's flaps) - they move exactly like the skin under them, no CPU cost.
+- With body sections they copy the body variant (`sadBodyVariant` / `sadVariant`): `cut` = loin only behind
+  J_CUT + 0.15 and drawn in at the cut; `clip` = loin only from x 0 back, behind JF the tube's own outline and weights
+  (loin easing into the first section's frame - that frame is one extra bone on the end of his skeleton, inverse =
+  the tube's). Rebuilt when the first skin piece changes.
+- Hard parts (seat, pommel, cantle, stirrups) and the rider ride the tack anchor, which `sadFit` fits every frame to
+  where four points on the pad's top went (rigid fit); run before updateTack, after pmUpdate when the saddle is on the
+  pushmi back half, and after updateLong with sections. The seat now has a flat underside on the pad (same top, so
+  the rider sits where he did).
+- Carried (held / on the ground): the same geometry shows unskinned under the anchor; worn: the skinned copy of the
+  body it's on (his own or the pushmi back half's). Replay keeps all of it (positions, visibility, parents).
+- Test `tests/horse-tests/saddlefit1.js` (post-rewrite saddle1.js; re-raycasts the drawn saddle every measured frame).
+
+| Sections | before (old blobs): sink / float / poke | after: sink / float / poke |
+|---|---|---|
+| 0 | 79.3 / 79.0 / 27.9 mm | -0.9 / 5.3 / -13.5 mm (PASS) |
+| 1 | 99.6 / 125.8 / 70.1 mm | 2.9 / 5.7 / -7.2 mm (PASS) |
+| 3 | 98.2 / 124.8 / 43.9 mm | 1.6 / 5.5 / -6.2 mm (PASS) |
+
+Known, body side (printed by the test, not counted): with sections (1) the clipped body switches from his own weights
+to the loin only at x 0 - a kink under the flap the smooth pad can't follow (~27 mm at the gallop; never pokes
+through); (2) Giddy up! and the trot 180 bend him sharply at the cut behind the saddle and his loin's rigid edge
+sticks out over the tube, covering the back corner of the pad (~16 cm). That is the bendy spine's job (roadmap Stage C);
+letting the pad bridge the bend (SAD_BRIDGE 0.5) fixed the 180 but floated 3 cm at the gallop, so it follows the tube.

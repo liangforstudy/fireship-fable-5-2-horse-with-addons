@@ -2421,7 +2421,7 @@ async function compileQuiet(objs) {
   }
 }
 A.rider.arms = (FRESH['rider.arms'] = A => (null))(A); A.basketOn = (FRESH['basketOn'] = A => (false))(A); A.rider.root = (FRESH['rider.root'] = A => (null))(A);
-A.rider.trotStyle = (FRESH['rider.trotStyle'] = A => (0))(A); A.rider.legs = (FRESH['rider.legs'] = A => (null))(A); A.rider.head = (FRESH['rider.head'] = A => (null))(A); A.tack = (FRESH['tack'] = A => (null))(A); A.rider.up = (FRESH['rider.up'] = A => (null))(A); A.reins = (FRESH['reins'] = A => ([]))(A); A.rider.handMk = (FRESH['rider.handMk'] = A => ([]))(A); A.bitMk = (FRESH['bitMk'] = A => ([]))(A); A.rider.clothesOn = (FRESH['rider.clothesOn'] = A => (true))(A); A.rider.form = (FRESH['rider.form'] = A => ('anthro'))(A); A.rider.ctx = (FRESH['rider.ctx'] = A => (null))(A);
+A.rider.trotStyle = (FRESH['rider.trotStyle'] = A => (0))(A); A.rider.legs = (FRESH['rider.legs'] = A => (null))(A); A.rider.head = (FRESH['rider.head'] = A => (null))(A); A.tack = (FRESH['tack'] = A => (null))(A); A.sad = (FRESH['sad'] = A => (null))(A); A.rider.up = (FRESH['rider.up'] = A => (null))(A); A.reins = (FRESH['reins'] = A => ([]))(A); A.rider.handMk = (FRESH['rider.handMk'] = A => ([]))(A); A.bitMk = (FRESH['bitMk'] = A => ([]))(A); A.rider.clothesOn = (FRESH['rider.clothesOn'] = A => (true))(A); A.rider.form = (FRESH['rider.form'] = A => ('anthro'))(A); A.rider.ctx = (FRESH['rider.ctx'] = A => (null))(A);
 const riderVariants = {};
 const tagLast = t => { prims[prims.length - 1].tag = t; };
 // Mesh a separate set of distance-field shapes (the horse's own shapes are set aside meanwhile).
@@ -2751,16 +2751,14 @@ function buildTack(A) {
   const blob = (p, sc, m, parent) => { const o = mesh(new THREE.SphereGeometry(1, 20, 14), m, parent); o.position.copy(p); o.scale.set(...sc); return o; };
   A.tack = new THREE.Group(); A.B.body.add(A.tack);
   const T = topY(0.0), sw = y => sideZ(0.02, y);
-  blob(P(0.0, T - 0.012, 0), [0.30, 0.03, sw(T - 0.05) + 0.01], mPad, A.tack);
-  blob(P(-0.01, T + 0.012, 0), [0.24, 0.045, 0.17], mSaddle, A.tack);
-  blob(P(0.17, T + 0.04, 0), [0.05, 0.05, 0.12], mSaddle, A.tack);          // pommel
-  blob(P(-0.19, T + 0.05, 0), [0.05, 0.06, 0.15], mSaddle, A.tack);         // cantle
-  for (const s of [1, -1]) {
-    const y0 = T - 0.04, y1 = T - 0.32, z0 = sw(y0) + 0.012, z1 = sw(y1) + 0.012;
-    const f = mesh(new THREE.BoxGeometry(0.30, Math.hypot(y0 - y1, z0 - z1), 0.012), mSaddle, A.tack);
-    f.position.copy(P(0.04, (y0 + y1) / 2, s * (z0 + z1) / 2)); f.rotation.x = s * Math.atan2(z0 - z1, y0 - y1);
-    limb(P(0.06, y1, s * z1), P(0.06, y1 - 0.18, s * sideZ(0.06, y1 - 0.18) * 0.9), 0.022, mSaddle, A.tack);   // girth
-  }
+  // saddle-up.html, Saddle types role (user, 2026-12-18), step F "fit first": today's saddle, but the pad, flaps and
+  // girth are fitted sheets skinned to his back (sadBuildFit), so it never sinks or floats; the seat sits on the pad
+  // (flat underside, same top as before, so the rider is where he was) and rides the fitted anchor (sadFit)
+  sadBuildFit(A, { mPad, mSaddle });
+  const tag = (o, f) => { o.userData.fit = f; return o; };
+  tag(blob(P(-0.01, T + 0.035, 0), [0.24, 0.022, 0.17], mSaddle, A.tack), 'top');   // seat (top T + 0.057 as before)
+  tag(blob(P(0.17, T + 0.04, 0), [0.05, 0.05, 0.12], mSaddle, A.tack), 'top');          // pommel
+  tag(blob(P(-0.19, T + 0.05, 0), [0.05, 0.06, 0.15], mSaddle, A.tack), 'top');         // cantle
   const legPts = [1, -1].map(s => { const kneeY = T - 0.17, ankY = T - 0.58;
     return { s, hip: [-0.02, T + 0.09, s * 0.115], knee: [0.24, kneeY, s * (sideZ(0.24, kneeY) + 0.075)],
       ank: [0.02, ankY, s * (sideZ(0.02, ankY) + 0.07)], leather: [0.0, T - 0.02, s * (sw(T - 0.02) + 0.02)] }; });
@@ -2798,6 +2796,203 @@ function buildTack(A) {
     ln.frustumCulled = false; scene.add(ln); A.reins.push(ln);
   }
 }
+// ─────────── Saddle types role (user, 2026-12-18): the saddle sits on his back at all times ───────────
+// docs/rider-saddle-types.md, "The fix all saddle types share". The soft parts (pad / panels, flaps, girth) are sheets
+// laid on his rest skin and skinned to his own skeleton with his own skin weights (weightsAt, like the duffle bag's
+// flaps), so the GPU moves them exactly like the skin under them, at no CPU cost. The hard parts (seat, tree, pommel,
+// cantle, stirrups) and the rider ride the tack anchor, which sadFit() fits every frame to where a few points on the
+// pad's top went (a rigid fit), so they follow his back too. While the tack is carried (held, on the ground) the
+// same geometry shows unskinned under the anchor instead. Carrier = the body the anchor is on: his own, or the pushmi
+// back half's (pmTack), each with its own skinned copy (made ahead of time where possible: replay rule 2).
+const SADP = new Map();     // his barrel's cross-sections, by x in mm: points round from the topline to the belly
+function sadProfile(x) {
+  const key = Math.round(x * 1000); if (SADP.has(key)) return SADP.get(key);
+  x = key / 1000;
+  const top = topY(x); let bot = top - 0.25; while (bot > 0.25 && field(x, bot, 0) <= 0) bot -= 0.01;
+  { let a = bot, b = bot + 0.01; for (let i = 0; i < 10; i++) { const m = (a + b) / 2; if (field(x, m, 0) > 0) a = m; else b = m; } bot = b; }
+  const cy = (top + bot) / 2, N = 120, ys = new Float32Array(N + 1), zs = new Float32Array(N + 1), cum = new Float32Array(N + 1);
+  for (let i = 0; i <= N; i++) {            // a ray from the middle of the barrel, top (0) round the side to the belly (PI)
+    const th = Math.PI * i / N, cs = Math.cos(th), sn = Math.sin(th); let r = 0.02;
+    while (r < 0.8 && field(x, cy + r * cs, r * sn) <= 0) r += 0.01;
+    let a = r - 0.01, b = r; for (let k = 0; k < 12; k++) { const m = (a + b) / 2; if (field(x, cy + m * cs, m * sn) > 0) b = m; else a = m; }
+    ys[i] = cy + a * cs; zs[i] = a * sn; if (i) cum[i] = cum[i - 1] + Math.hypot(ys[i] - ys[i - 1], zs[i] - zs[i - 1]);
+  }
+  const P = { ys, zs, cum, len: cum[N] }; SADP.set(key, P); return P;
+}
+const _sadN = [0, 0, 0];
+function sadSurf(x, u, off = 0, out = new V3()) {   // rest-space point on his skin at x, u along the skin from the spine (+ = +z side), lifted off it by off along the normal
+  const k0 = Math.floor(x * 100) / 100, f = (x - k0) * 100, s = u < 0 ? -1 : 1, au = Math.abs(u);
+  const at = P => { const c = P.cum, n = c.length - 1; if (au >= c[n]) return [P.ys[n], P.zs[n]];
+    let lo = 0, hi = n; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (c[m] <= au) lo = m; else hi = m; }
+    const t = (au - c[lo]) / Math.max(1e-6, c[hi] - c[lo]); return [P.ys[lo] + (P.ys[hi] - P.ys[lo]) * t, P.zs[lo] + (P.zs[hi] - P.zs[lo]) * t]; };
+  const a = at(sadProfile(k0)), b = f > 1e-4 ? at(sadProfile(k0 + 0.01)) : a;
+  out.set(x, a[0] + (b[0] - a[0]) * f, s * (a[1] + (b[1] - a[1]) * f));
+  if (off) { fieldNormal(out.x, out.y, out.z, _sadN); out.x += _sadN[0] * off; out.y += _sadN[1] * off; out.z += _sadN[2] * off; }
+  return out;
+}
+// A padded sheet on his skin: map(s, t) -> [x, u] over s, t in 0..1 (s along his back, t across), lifted off the
+// skin by bot(s, t), th(s, t) thick, closed round its rim. Rest-space geometry with his skin weights.
+function sadShell(A, o) {
+  const NS = o.ns || 24, NT = o.nt || 24, pos = [], skn = [], idx = [], ws = [];
+  const grid = (lift) => { const base = pos.length / 3;
+    for (let j = 0; j <= NT; j++) for (let i = 0; i <= NS; i++) { const s = i / NS, t = j / NT, [x, u] = o.map(s, t);
+      const sk = sadSurf(x, u), p = sadSurf(x, u, lift(s, t)); pos.push(p.x, p.y, p.z); skn.push(sk.x, sk.y, sk.z); }
+    return base; };
+  const b0 = grid((s, t) => o.bot(s, t)), b1 = grid((s, t) => o.bot(s, t) + o.th(s, t)), W = NS + 1;
+  for (let j = 0; j < NT; j++) for (let i = 0; i < NS; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1;
+    idx.push(b1 + a, b1 + b, b1 + d, b1 + a, b1 + d, b1 + c);           // top, faces out
+    idx.push(b0 + a, b0 + d, b0 + b, b0 + a, b0 + c, b0 + d); }         // underside, faces his skin
+  const rim = (ids) => { for (let k = 0; k + 1 < ids.length; k++) { const a = ids[k], b = ids[k + 1]; idx.push(b0 + a, b0 + b, b1 + b, b0 + a, b1 + b, b1 + a); } };
+  const e = []; for (let i = 0; i <= NS; i++) e.push(i); rim(e.slice().reverse());                      // t = 0 edge
+  e.length = 0; for (let i = 0; i <= NS; i++) e.push(NT * W + i); rim(e);                               // t = 1 edge
+  e.length = 0; for (let j = 0; j <= NT; j++) e.push(j * W); rim(e);                                   // s = 0 edge
+  e.length = 0; for (let j = 0; j <= NT; j++) e.push(j * W + NS); rim(e.slice().reverse());            // s = 1 edge
+  const g = new THREE.BufferGeometry(), n = pos.length / 3;
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) weightsAt(A, skn[i * 3], skn[i * 3 + 1], skn[i * 3 + 2], si, sw, i * 4);
+  g.userData.skn = new Float32Array(skn);   // where on his skin each vertex sits (sadVariant rebuilds from these)
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  // the rim folds over hard edges: flip the winding where it ends up facing in (the sheet bends round his barrel)
+  g.computeVertexNormals();
+  if (o.uv) { const uv = new Float32Array(n * 2); for (let L = 0; L < 2; L++) for (let j = 0; j <= NT; j++) for (let i = 0; i <= NS; i++) { const k = L * W * (NT + 1) + j * W + i; uv[k * 2] = i / NS; uv[k * 2 + 1] = j / NT; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+  g.userData.grid = { NS, NT, top: b1, bot: b0, W };
+  return g;
+}
+// one fitted part: a rigid copy under the anchor (carried) + skinned copies per carrier (worn)
+function sadPart(A, name, g, mat, fit) {
+  const R = new THREE.Mesh(g, mat); R.name = 'sad-' + name; R.castShadow = true; R.receiveShadow = true; R.userData.fit = fit;
+  R.position.set(-A.REST.body[0], -A.REST.body[1], -(A.REST.body[2] || 0)); A.tack.add(R);
+  const part = { name, g, mat, fit, rigid: R, sk: {} }; A.sad.parts.push(part); return part;
+}
+function sadCarrier(A) {
+  const t = A.tack; if (!t) return null;
+  if (t.parent === A.B.body) return { key: 'main', mesh: A.mesh, group: A.group, body: A.B.body };
+  if (A.dup && A.dup.B && A.dup.mesh && t.parent === A.dup.B.body) return { key: 'dup', mesh: A.dup.mesh, group: A.dup.group, body: A.dup.B.body };
+  return null;
+}
+// His skin under the saddle changes with body sections (setBodyVariant): 'whole' (none); 'cut' (One skin off: from
+// J_CUT + 0.15 back the loin only, drawn in near J_CUT); 'clip' (One skin on: x 0..JF the loin only, behind JF the
+// first tube piece - the loin (SKIN.holdF) easing into the first section's frame, with the tube's own outline). The
+// fitted parts do the same: per variant their own positions and weights, and for 'clip' the section frame as one
+// extra bone on the end of his skeleton, its inverse the tube's (translation by -T1), so the GPU still does it all.
+function sadBodyVariant(A) {
+  const g = A.mesh.geometry.attributes.position;
+  if (!SKIN.whole || g === SKIN.whole.position) return 'whole';
+  if (SKIN.clip && g === SKIN.clip.position && SKIN.pieces[0] && SKIN.A && SKIN.A.length > 1) return 'clip';
+  return 'cut';
+}
+const _sadR = new Float32Array(64), _sadT = new Float32Array(64);
+let SAD_BRIDGE = 1;   // how much of the first section's frame the saddle's back follows behind the cut (1 = like the tube; 0.5 tried: bridges a 180 but floats 3 cm at the gallop)
+function sadVariantGeo(A, part, v, aux) {   // aux (clip): { Aloc, extra: bone index of the section frame }
+  const g0 = part.g, P0 = g0.attributes.position.array, SK = g0.userData.skn, n = P0.length / 3;
+  const g = new THREE.BufferGeometry(); g.setIndex(g0.index);
+  for (const k of ['normal', 'uv']) if (g0.attributes[k]) g.setAttribute(k, g0.attributes[k]);
+  const pos = new Float32Array(P0), si = new Uint16Array(g0.attributes.skinIndex.array), sw = new Float32Array(g0.attributes.skinWeight.array);
+  const loin = A.boneIndex.loin, JF = J_CUT + SKIN_FWD, one = (i, b, w2 = 0, b2 = 0) => { si.set([b, b2, 0, 0], i * 4); sw.set([1 - w2, w2, 0, 0], i * 4); };
+  for (let i = 0; i < n; i++) {
+    const x = SK[i * 3];
+    if (v === 'cut') {
+      if (x < J_CUT + 0.15) one(i, x < J_CUT ? A.boneIndex.hips : loin);
+      const f = 1 - Math.abs(pos[i * 3] - J_CUT) / 0.09;   // drawn in like his skin at the cut
+      if (f > 0) { const dy = pos[i * 3 + 1] - 1.28, dz = pos[i * 3 + 2], r = Math.hypot(dy, dz) || 1, k = Math.max(0, 1 - 0.03 * f * f / r); pos[i * 3 + 1] = 1.28 + dy * k; pos[i * 3 + 2] = dz * k; }
+    } else if (v === 'clip') {
+      if (x >= JF + 0.15) continue;
+      if (x >= JF) { one(i, loin); continue; }
+      const Aloc = aux.Aloc, s = J_CUT - x, st = Aloc[0].st; let u = 0;
+      if (s > st[0]) u = smoother(clamp((s - st[0]) / (st[1] - st[0]), 0, 1));
+      one(i, loin, u * SAD_BRIDGE, aux.extra);   // a saddle bridges a sharp bend at the cut instead of folding into it
+      // on the tube's outline instead of his field: same direction from the tube's centre line, the tube's radius
+      ringAt(Aloc, s, 0, _sadR, _sadT);
+      const NA = SKIN.NA, sy = SK[i * 3 + 1] - SKIN.CY, sz = SK[i * 3 + 2], th = Math.atan2(sz, sy), fa = ((th / TAU) * NA + NA) % NA, a0 = Math.floor(fa), a1 = (a0 + 1) % NA, t = fa - a0;
+      const r = _sadR[a0] + (_sadR[a1] - _sadR[a0]) * t, r0 = Math.hypot(sy, sz) || 1;
+      const lift = Math.hypot(P0[i * 3] - SK[i * 3], P0[i * 3 + 1] - SK[i * 3 + 1], P0[i * 3 + 2] - SK[i * 3 + 2]);
+      pos[i * 3 + 1] = SKIN.CY + Math.cos(th) * (r + lift); pos[i * 3 + 2] = Math.sin(th) * (r + lift);
+      void r0;
+    }
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  g.computeBoundingSphere(); return g;
+}
+function sadVariant(A, C) {   // put the main carrier's skinned copies on the variant his body has now
+  const S = A.sad, v = C.key === 'main' ? sadBodyVariant(A) : 'whole';
+  const p0 = v === 'clip' ? SKIN.pieces[0] : null, key = v + (p0 ? '|' + p0.key + '|' + p0.bones[2].uuid : '');
+  if (S.vkey === key) return; S.vkey = key;
+  const B = C.mesh.bindMatrix, sk0 = C.mesh.skeleton;
+  let skel = sk0, aux = null;
+  if (v === 'clip') {
+    const Aloc = SKIN.A, inv = new THREE.Matrix4().makeTranslation(-Aloc[1].T, 0, 0).multiply(B.clone().invert());
+    skel = new THREE.Skeleton([...sk0.bones, p0.bones[2]], [...sk0.boneInverses, inv]); aux = { Aloc, extra: sk0.bones.length };
+  }
+  if (S.vskel && S.vskel !== sk0) S.vskel.dispose(); S.vskel = skel;
+  for (const part of S.parts) {
+    const m = sadSkinned(A, part, C), old = m.geometry;
+    m.geometry = v === 'whole' ? part.g : sadVariantGeo(A, part, v, aux);
+    if (old !== part.g && old !== m.geometry) old.dispose();
+    m.bind(skel, B);
+  }
+  // the fit's rest points move with the outline too
+  const g = sadSkinned(A, S.parts[0], C).geometry.attributes.position, B0 = new V3(...A.REST.body);
+  S.samples.rest = S.samples.ids.map(i => new V3(g.getX(i), g.getY(i), g.getZ(i)).sub(B0));
+}
+function sadSkinned(A, part, C) {
+  let m = part.sk[C.key]; if (m) return m;
+  m = new THREE.SkinnedMesh(part.g, part.mat); m.name = 'sad-' + part.name + '-' + C.key; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true;
+  m.userData.fit = part.fit; m.userData.sadSkin = true; m.visible = false;
+  C.group.add(m); C.group.updateMatrixWorld(true); m.bind(C.mesh.skeleton, C.mesh.bindMatrix); part.sk[C.key] = m; return m;
+}
+function sadSkinAll(A) {   // make the skinned copies ahead of time (loading toast), for every carrier there is now
+  const out = []; for (const part of A.sad.parts) { out.push(sadSkinned(A, part, { key: 'main', mesh: A.mesh, group: A.group }));
+    if (A.dup && A.dup.mesh && A.dup.group) out.push(sadSkinned(A, part, { key: 'dup', mesh: A.dup.mesh, group: A.dup.group })); }
+  return out;
+}
+// the fit: pad + flaps + girth (step F, today's look)
+function sadBuildFit(A, M) {
+  A.sad = { parts: [], samples: null };
+  const sm = (a, b, t) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+  // pad (numnah): 64 cm along the back, 2 x 36 cm down his sides, rounded corners; ~2 cm thick in the middle
+  const pad = sadShell(A, { ns: 26, nt: 30,
+    map: (s, t) => { const x = 0.31 - 0.64 * s, c = Math.min(s, 1 - s), round = 0.06 * (1 - sm(0, 0.25, c));   // corners shorter
+      const U = 0.36 - round; return [x, (2 * t - 1) * U]; },
+    bot: () => 0.002, th: (s, t) => 0.006 + 0.014 * (1 - sm(0.55, 1, Math.abs(2 * t - 1))) * (1 - sm(0.8, 1, Math.abs(2 * s - 1))) });
+  const P = sadPart(A, 'pad', pad, M.mPad, 'both');
+  // the anchor follows four points on the pad's top: front and back on the spine, left and right under the seat
+  const G = pad.userData.grid, at = (i, j) => G.top + j * G.W + i, mid = G.NT / 2;
+  const ids = [at(Math.round(G.NS * 0.2), mid), at(Math.round(G.NS * 0.78), mid), at(Math.round(G.NS * 0.5), Math.round(G.NT * 0.3)), at(Math.round(G.NS * 0.5), Math.round(G.NT * 0.7))];
+  const pa = pad.attributes.position, B0 = new V3(...A.REST.body);
+  A.sad.samples = { ids, rest: ids.map(i => new V3(pa.getX(i), pa.getY(i), pa.getZ(i)).sub(B0)) };
+  // flaps: leather over the pad on each side, under the seat (as before: x -0.11..0.19, 10 to 33 cm down the side)
+  for (const sd of [1, -1]) {
+    const f = sadShell(A, { ns: 10, nt: 10, map: (s, t) => [0.19 - 0.30 * s, sd * (0.11 + 0.22 * t)],
+      bot: (s, t) => 0.002 + 0.006 + 0.014 * (1 - sm(0.55, 1, Math.abs(0.11 + 0.22 * t) / 0.36)) + 0.002, th: () => 0.006 });
+    sadPart(A, 'flap' + (sd > 0 ? 'L' : 'R'), f, M.mSaddle, 'top');
+  }
+  // girth: a 6 cm band from under one flap, round his belly, up under the other
+  const gX = 0.06, prof = sadProfile(gX), gU = prof.len - 0.002;
+  const girth = sadShell(A, { ns: 3, nt: 40, map: (s, t) => [gX + 0.03 - 0.06 * s, t < 0.5 ? 0.29 + (gU - 0.29) * t * 2 : -(gU - (gU - 0.29) * (t - 0.5) * 2)],
+    bot: () => 0.003, th: () => 0.006 });
+  sadPart(A, 'girth', girth, M.mSaddle, 'none');
+}
+const _sr = new V3(), _se = [new V3(), new V3(), new V3()], _sfC = [new V3(), new V3(), new V3()], _sm = new THREE.Matrix4(), _sm2 = new THREE.Matrix4();
+function sadFit(A) {
+  const S = A.sad; if (!S) return;
+  const C = A.tack.visible ? sadCarrier(A) : null;
+  for (const part of S.parts) { part.rigid.visible = !C; for (const k in part.sk) part.sk[k].visible = !!C && k === C.key; }
+  if (!C) return;
+  if (C.key === 'main') sadVariant(A, C);
+  const m = sadSkinned(A, S.parts[0], C); C.group.updateMatrixWorld(true); C.body.updateMatrixWorld(true);
+  const cur = S.samples.cur || (S.samples.cur = S.samples.ids.map(() => new V3()));
+  S.samples.ids.forEach((id, k) => { m.getVertexPosition(id, cur[k]); C.body.worldToLocal(m.localToWorld(cur[k])); });
+  const rest = S.samples.rest;
+  // rigid fit: centre, then the frame of (back -> front) and (right -> left) - rest to now
+  const cR = new V3(), cC = new V3(); for (let k = 0; k < 4; k++) { cR.add(rest[k]); cC.add(cur[k]); } cR.multiplyScalar(0.25); cC.multiplyScalar(0.25);
+  const frame = (f, b, l, r, out) => { out[0].subVectors(f, b).normalize(); out[2].subVectors(l, r); out[2].addScaledVector(out[0], -out[2].dot(out[0])).normalize(); out[1].crossVectors(out[2], out[0]); return out; };
+  frame(rest[0], rest[1], rest[2], rest[3], _se); const fC = frame(cur[0], cur[1], cur[2], cur[3], _sfC);
+  _sm.makeBasis(fC[0], fC[1], fC[2]); _sm2.makeBasis(_se[0], _se[1], _se[2]).transpose(); _sm.multiply(_sm2);
+  A.tack.quaternion.setFromRotationMatrix(_sm);
+  A.tack.position.copy(cC).sub(_sr.copy(cR).applyQuaternion(A.tack.quaternion));
+  A.tack.updateMatrixWorld(true);
+}
 // Items (characters and items step 2, roadmap; user 2026-12-13): everything carried or worn is an item, with one rule
 // for where it is: 'worn' (a slot on a character: the horse's back, head ...), 'held' (a character's hands), 'ground',
 // 'inside' (a container), 'eaten' (used up) or 'none' (not in the world). Step 2a: the tack set (saddle + bit rings + reins - the bridle part - put on / taken off
@@ -2814,7 +3009,8 @@ async function setTack(A, on) {
     if (!tackBuilding) tackBuilding = (async () => {
       toast.show('Adding rider…', 0.02); await nextFrame();
       buildTack(A); A.tackSet = makeItem('tack', [A.tack, ...A.reins, ...A.bitMk]); itemAt(A.tackSet, 'worn', A, 'back'); itemShow(A.tackSet, false);
-      await compileQuiet([A.tack, BASKET.g]);
+      const sk = sadSkinAll(A); sk.forEach(m => { m.visible = true; });   // Saddle types: the fitted parts' skinned copies, compiled now too
+      await compileQuiet([A.tack, BASKET.g, ...sk]); sk.forEach(m => { m.visible = false; });
     })();
     await tackBuilding;
   }
@@ -2824,6 +3020,7 @@ async function setTack(A, on) {
 }
 const _h = new V3(), _b = new V3();
 function updateTack(A, dt = 1 / 60) {
+  sadFit(A);   // Saddle types: the anchor sits on his back this frame (before the rider is posed on it)
   if (BASKET.g) { BASKET.g.visible = !!(A.tack && A.tack.visible && A.basketOn);
     if (BASKET.g.visible !== (BASKET.item.at === 'worn')) itemAt(BASKET.item, BASKET.g.visible ? 'worn' : 'none', BASKET.g.visible ? A : null, BASKET.g.visible ? 'croup' : null); }
   if (!A.tack || !A.tack.visible) { if (A.feed.t >= 0) endFeed(A); A.state.feedF = damp(A.state.feedF || 0, 0, 3, dt); return; }
@@ -8649,7 +8846,7 @@ function updateLong(dt) { const A = PLAYER.animal;
     const PE = SKIN.pieces[A.long.n + 1];
     if (PE) { const d = _cp.distanceTo(_pb.set(_pa.x, _jw.y, _pa.z)), lod = !A.long.lod ? 0 : d < 7 ? 0 : d < 16 ? 1 : 2; setPieceLod(PE, lod, A.long.farShadow || lod === 0); }
   }
-  pmUpdate(A, dt); pmReinsAfter(A);   // 1.8.23-Pushmi: reins redrawn once the back head is posed / after a lead flip
+  pmUpdate(A, dt); if (A.tack && A.dup && A.tack.parent === A.dup.B.body) sadFit(A); pmReinsAfter(A);   // 1.8.23-Pushmi: reins redrawn once the back head is posed / after a lead flip
   // (above) 1.8.8-Pushmi: the back head goes where his hindquarters are now
 }
 
@@ -9048,7 +9245,7 @@ function updateAnimal(A, dt) {
   pmFlipWait(A);
   hIdleRoll(A); hIdleTail(A);   // 1.8.39-Anim: one-head horse Roll; the tail under gravity / above the grass
   updateTack(A, dt);
-  if (!A.long.n) { pmUpdate(A, dt); pmReinsAfter(A); }   // 1.8.8-Pushmi (with body sections: at the end of updateLong, after his hindquarters are placed); 1.8.23-Pushmi: reins redrawn once the back head is posed / after a lead flip
+  if (!A.long.n) { pmUpdate(A, dt); if (A.tack && A.dup && A.tack.parent === A.dup.B.body) sadFit(A); pmReinsAfter(A); }   // 1.8.8-Pushmi (with body sections: at the end of updateLong, after his hindquarters are placed); 1.8.23-Pushmi: reins redrawn once the back head is posed / after a lead flip
 }
 
 /* ───────────────────────────── sound ───────────────────────────── */
@@ -10030,7 +10227,7 @@ function frame(now) { const A = PLAYER.animal;
   grassU.uTime.value = A.state.time; grassU.uCenter.value.set(hx, hz);
   const kmh = Math.round(A.state.v * 3.6);
   if (kmh !== shownKmh) { shownKmh = kmh; speedEl.textContent = kmh + ' km/h'; }
-  if (dt > 0) { updateLong(dt); updateCart(dt); }
+  if (dt > 0) { updateLong(dt); updateCart(dt); if (A.long.n && A.tack) sadFit(A); }   // Saddle types: with sections the skin under the saddle's back is placed in updateLong
   if (dt > 0) pmxUpdate(dt);   // Pushmi transitions (Dev)
   camClose(dt);
   if (REC.pos < 0) pmPlanes(A);   // 1.8.16-Recorder: the cuts as they will be drawn, before the recorder keeps them
@@ -10059,7 +10256,7 @@ setTimeout(() => {
     PLAYER.animal.group.updateMatrixWorld(true);
     for (const L of PLAYER.animal.legs) { homeWorld(PLAYER.animal, L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${PLAYER.animal.mesh.geometry.attributes.position.count} vertices, ${PLAYER.animal.mesh.geometry.index.count / 3} triangles, ${PLAYER.animal.boneList.length} bones`);
-    window.horse = { ANIMALS, PLAYER, TYPES, ITEMS, addHorse, removeHorse, setControl, lookPtr: () => ({ x: pointer.x, y: pointer.y, t: pointerTime }), DUFP, riderArmsF: () => PLAYER.animal.rider.arms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => PLAYER.animal.tack, IDLE: PLAYER.animal.idle, pmIdleStart, pmIdleOk, hIdleOk, PM: PLAYER.animal.pm, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE: PLAYER.animal.wave, BRAIN: PLAYER.animal.brain, LONG: PLAYER.animal.long, setLongCount, layoutLong, longOrder, RT: PLAYER.animal.rider.tail, RF: PLAYER.animal.rider.rf, rfToggle, rfJump, rfSwitch, riderCtx: () => PLAYER.animal.rider.ctx, riderRoot: () => PLAYER.animal.rider.root, HAIR, CLUMP: PLAYER.animal.clump, FEED: PLAYER.animal.feed, startFeed, CART: PLAYER.animal.cart, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh: PLAYER.animal.mesh, state: PLAYER.animal.state, setGait, rearUp, camera, controls, legs: PLAYER.animal.legs, B: PLAYER.animal.B, renderer, scene };
+    window.horse = { ANIMALS, PLAYER, TYPES, ITEMS, addHorse, removeHorse, setControl, lookPtr: () => ({ x: pointer.x, y: pointer.y, t: pointerTime }), DUFP, riderArmsF: () => PLAYER.animal.rider.arms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => PLAYER.animal.tack, sad: () => PLAYER.animal.sad, sadBridge: k => { SAD_BRIDGE = k; if (PLAYER.animal.sad) PLAYER.animal.sad.vkey = null; }, sadProfile, sadSurf, IDLE: PLAYER.animal.idle, pmIdleStart, pmIdleOk, hIdleOk, PM: PLAYER.animal.pm, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE: PLAYER.animal.wave, BRAIN: PLAYER.animal.brain, LONG: PLAYER.animal.long, setLongCount, layoutLong, longOrder, RT: PLAYER.animal.rider.tail, RF: PLAYER.animal.rider.rf, rfToggle, rfJump, rfSwitch, riderCtx: () => PLAYER.animal.rider.ctx, riderRoot: () => PLAYER.animal.rider.root, HAIR, CLUMP: PLAYER.animal.clump, FEED: PLAYER.animal.feed, startFeed, CART: PLAYER.animal.cart, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh: PLAYER.animal.mesh, state: PLAYER.animal.state, setGait, rearUp, camera, controls, legs: PLAYER.animal.legs, B: PLAYER.animal.B, renderer, scene };
     window.THREE_ = THREE;   // for the headless tests
     availReady = true; refreshAvail();
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));

@@ -16,7 +16,7 @@ as 1.8.22, animations (idles) as 1.8.23). Live: https://liangforstudy.github.io/
 - `animations.html` 1.8.41-Anim - merged into main 1.8.23; rebase onto main before more work.
 - `duffle-bag.html` 1.8.26-Duffle (= main 1.8.26) - nothing to merge; open: two-headed horse, long horse, X-ray zip line.
 - `horse-texture.html` 1.8.8-Texture - ON HOLD (user).
-- `saddle-up.html` 2.0.03-Saddle - unsaddle + saddle up scenes (Delete / Add rider) + the horse watching the rider, first cut (golden `rider` changes on purpose); horse-form rider R1 (0.6x copy, Dev > Herd) + M5 folded-legs fix (also in bugs-fixes-on-main.html); R3 on foot as the small horse, R4 Stand up on his hind legs; next: R5 riding (swap when mounted first), then R2, R6 (the horse-form rider (whistle, trot in, hooves). Animation polish later by another agent (user).
+- `saddle-up.html` 2.0.03-Saddle - unsaddle + saddle up scenes (Delete / Add rider) + the horse watching the rider, first cut (golden `rider` changes on purpose); horse-form rider R1 (0.6x copy, Dev > Herd) + M5 folded-legs fix (also in bugs-fixes-on-main.html); R3 on foot as the small horse, R4 Stand up on his hind legs; Saddle types (2026-12-18): the saddle now sits on his back at all times (fit, saddlefit1.js), next the Treeless / English / Western saddles; saddle-up next: R5 riding (swap when mounted first), then R2, R6 (the horse-form rider (whistle, trot in, hooves). Animation polish later by another agent (user).
 - `export.html` 2.0.04-Export - Dev > Export GLB (him as drawn, for sculpting / painting in the user's 3D Editor); golden 14/14 = main. Next: the user sculpts the two-legged pushmi-pullyu once the waist bug below is fixed, then bring the sculpt back as a pose-only correction.
 - `slim-body.html` 2.0.04-Slim - pushmi-pullyu slims (Pop / Squeeze: squash and stretch hand-over), one-head / long horse classic; waiting for the user. Small horse-form rider to follow in saddle-up.html.
 Every other fork equals an older main and has nothing to merge.
@@ -45,7 +45,7 @@ Every other fork equals an older main and has nothing to merge.
 - Replay pictures: pmreplay4.js fails its screenshot checks (state checks pass) for Ring / Camera / Pinch / Poof on main 1.8.25
   and duffle-bag.html alike (Camera worst: mean 24 / 255); found 2026-12-12, not looked into (Pushmi-pullyu / Crossing roles).
 - Crossing: picture-in-picture second test view still to build.
-- After the rewrite (user's call): saddle sinking + anthro hooves clipping stirrups (docs/rider-saddle-types.md);
+- Saddle sinking: fixed in saddle-up.html (not merged). Still open: anthro hooves clipping stirrups (with each new saddle); with sections the loin's edge covers the back of the saddle in Giddy up! / a 180 (bendy spine). After the rewrite (user's call):
   180 / Spook through his body in a tight channel; skin contact where he crosses himself.
 - Low priority (may never be fixed): his own hind hoof sinks ~11 cm at the gallop; section hooves dip 2-4 cm on landing.
 
