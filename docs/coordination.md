@@ -21,6 +21,7 @@ Roles are still given by the user. This page is the suggested split; an agent st
 Watch: agents 1 and 3 both touch `brainUpdate` and the path code - name those hot spots in every commit.
 
 ## Merge order
+2026-12-18 (user): **Waist fix** role given to Claude - `pushmi-waist-fix.html` forked from main 2.0.04 (`2.0.04-Waist`): the two-legged pushmi-pullyu's box of overlapping skin at the waist. Fixed in the fork, waiting for the user; merge before the sculpt (export.html).
 2026-12-18 (user): **Saddle types** role given to Claude - inside `saddle-up.html` (not a new fork): the three realistic saddles, Treeless -> English -> Western, after a shared fit (docs/rider-saddle-types.md).
 2026-12-16 (user): Export role given to Claude - `export.html` forked from main 2.0.04 (Dev > Export GLB for sculpting / painting in 3D Editor). Not merged.
 2026-12-13 (user approved): Rewrite.html (M5) -> main 2.0.03 (straight copy, main was 2.0.02; golden 14/14 match on main, 177 s); then saddle-up.html forked from it (Saddle up role: Claude).
