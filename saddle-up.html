@@ -293,6 +293,8 @@ document.addEventListener('pointerdown', e => {
       <button class="pill on" data-saddle="simple" data-when="h1 sadPick">Simple saddle</button>
       <button class="pill" data-saddle="treeless" data-when="h1 sadPick">Treeless</button>
       <button class="pill" data-saddle="english" data-when="h1 sadPick">English</button>
+      <button class="pill" data-saddle="western" data-when="h1 sadPick">Western</button>
+      <button id="tapBtn" class="pill" data-when="h1 sadPick sadWestern">Tapaderos</button>
     </div>
     <div class="row">
       <button id="offBtn" class="pill" data-when="rider">Get off (F)</button>
@@ -301,7 +303,7 @@ document.addEventListener('pointerdown', e => {
     </div>
     <p class="hint" data-when="rider">Get off / on: he gets off on the horse's left side (the horse stops first if moving). On foot, walk him back to the ring by the left shoulder and press Get on. Anthro walks on two legs, Horse-like on all fours. Jump off: vaults off at speed and lands running. Steer: who the joystick / WASD moves while he's off (Shift = run).</p>
     <p class="hint">Add rider: saddles up and adds a rider, or takes him off.</p>
-    <p class="hint" data-when="h1 sadPick">Saddle: which saddle and bridle he wears (pick before or after adding the rider). Simple: the old saddle, fitted to his back. Treeless: a soft treeless saddle (no tree, it bends with his back) with a bitless sidepull bridle and a rope rein. English: an all-purpose English saddle on a rigid tree, white numnah, steel irons, snaffle bridle with a cavesson noseband and flat leather reins.</p>
+    <p class="hint" data-when="h1 sadPick">Saddle: which saddle and bridle he wears (pick before or after adding the rider). Simple: the old saddle, fitted to his back. Treeless: a soft treeless saddle (no tree, it bends with his back) with a bitless sidepull bridle and a rope rein. English: an all-purpose English saddle on a rigid tree, white numnah, steel irons, snaffle bridle with a cavesson noseband and flat leather reins. Western: a ranch saddle (horn, high cantle, fenders, Navajo blanket, two cinches), wooden stirrups, curb bit and split reins; Tapaderos: leather hoods over the stirrups.</p>
     <p class="hint" data-why="roomForRider">Add rider: the pushmi-pullyu is squeezed too short for a saddle. The rider and saddle come back by themselves when he grows again.</p>
     <p class="hint" data-when="duffle">🍎 Snack: he stops, gets off, takes the saddle off and unzips the horse's back like a duffle bag. Inside: the secret apple stash (he feeds one), nothing at all (he shrugs), or a golden light... Then he zips up, saddles up and rides on like nothing happened. Press again to call it off.</p>
     <p class="hint" id="feedWhy" data-when="rider" data-why="apples">Give apple: no apples in reach. Turn the basket on or hitch the cart.</p>
@@ -596,7 +598,8 @@ const AVAIL = {
   herd: () => ANIMALS.some(c => c.free),                                              // M4: there is a horse to remove
   h1: () => !PLAYER.animal.free,                                                     // M4: controlling horse 1 (add-ons are his only, for now)
   rider: () => PLAYER.animal.riderAdded,
-  sadPick: () => !(DUF && DUF.on),                                                   // Saddle types: no saddle change while the Snack / saddle up scenes run                                             // a rider is added (on the horse or off it)
+  sadPick: () => !(DUF && DUF.on),
+  sadWestern: () => (PLAYER.animal.sad ? PLAYER.animal.sad.kind : PLAYER.animal.sadWant) === 'western',   // Tapaderos: Western only                                                   // Saddle types: no saddle change while the Snack / saddle up scenes run                                             // a rider is added (on the horse or off it)
   seated: () => PLAYER.animal.riderAdded && PLAYER.animal.rider.rf.mode === 'seated' && PLAYER.animal.state.ridden,    // Jump off
   riderOff: () => PLAYER.animal.riderAdded && PLAYER.animal.rider.rf.mode !== 'seated',                  // Steer: Horse / Rider
   hfFoot: () => PLAYER.animal.riderAdded && PLAYER.animal.rider.rf.mode === 'foot' && PLAYER.animal.rider.rf.ctrl === 'rider' && !!PLAYER.animal.rider.hfShown,   // saddle-up.html R4: the small horse is on foot -> Stand up
@@ -2428,7 +2431,7 @@ async function compileQuiet(objs) {
   }
 }
 A.rider.arms = (FRESH['rider.arms'] = A => (null))(A); A.basketOn = (FRESH['basketOn'] = A => (false))(A); A.rider.root = (FRESH['rider.root'] = A => (null))(A);
-A.rider.trotStyle = (FRESH['rider.trotStyle'] = A => (0))(A); A.rider.legs = (FRESH['rider.legs'] = A => (null))(A); A.rider.head = (FRESH['rider.head'] = A => (null))(A); A.tack = (FRESH['tack'] = A => (null))(A); A.sad = (FRESH['sad'] = A => (null))(A); A.sadWant = (FRESH['sadWant'] = A => ('simple'))(A); A.rider.up = (FRESH['rider.up'] = A => (null))(A); A.reins = (FRESH['reins'] = A => ([]))(A); A.rider.handMk = (FRESH['rider.handMk'] = A => ([]))(A); A.bitMk = (FRESH['bitMk'] = A => ([]))(A); A.rider.clothesOn = (FRESH['rider.clothesOn'] = A => (true))(A); A.rider.form = (FRESH['rider.form'] = A => ('anthro'))(A); A.rider.ctx = (FRESH['rider.ctx'] = A => (null))(A);
+A.rider.trotStyle = (FRESH['rider.trotStyle'] = A => (0))(A); A.rider.legs = (FRESH['rider.legs'] = A => (null))(A); A.rider.head = (FRESH['rider.head'] = A => (null))(A); A.tack = (FRESH['tack'] = A => (null))(A); A.sad = (FRESH['sad'] = A => (null))(A); A.sadWant = (FRESH['sadWant'] = A => ('simple'))(A); A.sadTapa = (FRESH['sadTapa'] = A => (false))(A); A.rider.up = (FRESH['rider.up'] = A => (null))(A); A.reins = (FRESH['reins'] = A => ([]))(A); A.rider.handMk = (FRESH['rider.handMk'] = A => ([]))(A); A.bitMk = (FRESH['bitMk'] = A => ([]))(A); A.rider.clothesOn = (FRESH['rider.clothesOn'] = A => (true))(A); A.rider.form = (FRESH['rider.form'] = A => ('anthro'))(A); A.rider.ctx = (FRESH['rider.ctx'] = A => (null))(A);
 const riderVariants = {};
 const tagLast = t => { prims[prims.length - 1].tag = t; };
 // Mesh a separate set of distance-field shapes (the horse's own shapes are set aside meanwhile).
@@ -2857,7 +2860,7 @@ function sadShell(A, o) {
   for (let j = 0; j < NT; j++) for (let i = 0; i < NS; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1;
     idx.push(b1 + a, b1 + b, b1 + d, b1 + a, b1 + d, b1 + c);           // top, faces out
     idx.push(b0 + a, b0 + d, b0 + b, b0 + a, b0 + c, b0 + d); }         // underside, faces his skin
-  const rim = (ids) => { for (let k = 0; k + 1 < ids.length; k++) { const a = ids[k], b = ids[k + 1]; idx.push(b0 + a, b0 + b, b1 + b, b0 + a, b1 + b, b1 + a); } };
+  const rim = (ids) => { for (let k = 0; k + 1 < ids.length; k++) { const a = ids[k], b = ids[k + 1]; idx.push(b0 + a, b1 + b, b0 + b, b0 + a, b1 + a, b1 + b); } };   // faces out (was in: rims were culled)
   const e = []; for (let i = 0; i <= NS; i++) e.push(i); rim(e.slice().reverse());                      // t = 0 edge
   e.length = 0; for (let i = 0; i <= NS; i++) e.push(NT * W + i); rim(e);                               // t = 1 edge
   e.length = 0; for (let j = 0; j <= NT; j++) e.push(j * W); rim(e);                                   // s = 0 edge
@@ -2868,7 +2871,6 @@ function sadShell(A, o) {
   for (let i = 0; i < n; i++) weightsAt(A, skn[i * 3], skn[i * 3 + 1], skn[i * 3 + 2], si, sw, i * 4);
   g.userData.skn = new Float32Array(skn);   // where on his skin each vertex sits (sadVariant rebuilds from these)
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
-  // the rim folds over hard edges: flip the winding where it ends up facing in (the sheet bends round his barrel)
   g.computeVertexNormals();
   if (o.uv) { const uv = new Float32Array(n * 2); for (let L = 0; L < 2; L++) for (let j = 0; j <= NT; j++) for (let i = 0; i <= NS; i++) { const k = L * W * (NT + 1) + j * W + i; uv[k * 2] = i / NS; uv[k * 2 + 1] = j / NT; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
   g.userData.grid = { NS, NT, top: b1, bot: b0, W };
@@ -3007,7 +3009,7 @@ function sadFit(A) {
 // All procedural in the shader (no texture downloads). Sheets from sadShell carry uv = (s along his back, t across).
 function sadLeather(color, o = {}) {
   const m = new THREE.MeshStandardMaterial({ color, roughness: o.rough ?? 0.55, metalness: 0 });
-  const U = { uSadQuilt: { value: o.quilt || 0 }, uSadStitch: { value: new THREE.Vector4(...(o.stitch || [0, 0, 0, 0])) }, uSadThread: { value: new THREE.Color(o.thread ?? 0xd8c8a8) },
+  const U = { uSadTool: { value: o.tool || 0 }, uSadQuilt: { value: o.quilt || 0 }, uSadStitch: { value: new THREE.Vector4(...(o.stitch || [0, 0, 0, 0])) }, uSadThread: { value: new THREE.Color(o.thread ?? 0xd8c8a8) },
     uSadGrain: { value: o.grain ?? 1 }, uSadWear: { value: o.wear ?? 0.35 } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
@@ -3015,7 +3017,7 @@ function sadLeather(color, o = {}) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSadP = position; vSadUv = uv;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vSadP; varying vec2 vSadUv;
-uniform float uSadQuilt, uSadGrain, uSadWear; uniform vec4 uSadStitch; uniform vec3 uSadThread;
+uniform float uSadQuilt, uSadGrain, uSadWear, uSadTool; uniform vec4 uSadStitch; uniform vec3 uSadThread;
 float sadH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float sadN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(sadH(i), sadH(i + vec3(1,0,0)), f.x), mix(sadH(i + vec3(0,1,0)), sadH(i + vec3(1,1,0)), f.x), f.y),
@@ -3040,9 +3042,16 @@ if (uSadQuilt > 0.0) {                                                          
   sadQ = 1.0 - smoothstep(0.0, 0.06, min(0.5 - a, 0.5 - b));
 }
 diffuseColor.rgb *= 1.0 - 0.35 * sadQ;
+float sadTl = 0.0;
+if (uSadTool > 0.0) {                                                              // floral tooling: pressed scrolls and leaves
+  vec3 tp = vSadP * 38.0; float w = sadN(tp * 0.35) * 6.0;
+  float sw = sin(tp.x + 2.2 * sin(tp.y * 1.3 + w)) * sin(tp.y * 1.1 + 2.0 * cos(tp.x * 0.9 + w) + tp.z);
+  sadTl = (1.0 - smoothstep(0.05, 0.16, abs(sw))) * uSadTool;
+  diffuseColor.rgb *= 1.0 - 0.38 * sadTl;
+}
 diffuseColor.rgb = mix(diffuseColor.rgb, uSadThread, sadSt * 0.85);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-roughnessFactor = clamp(roughnessFactor + (sadG - 0.5) * 0.25 - sadW * uSadWear * 0.2 + sadQ * 0.15, 0.2, 1.0);`);
+roughnessFactor = clamp(roughnessFactor + (sadG - 0.5) * 0.25 - sadW * uSadWear * 0.2 + sadQ * 0.15 + sadTl * 0.15, 0.2, 1.0);`);
   };
   m.customProgramCacheKey = () => 'sadLeather';
   m.userData.sadU = U; return m;
@@ -3108,11 +3117,23 @@ const sadMesh = (g, m, parent, shadow = true) => { const o = new THREE.Mesh(g, m
 
 // stirrups of a set: leathers (flat straps) from L.leather down to the stirrup's eye, the stirrup hanging from it with
 // its tread under his hoof. make(k) builds a stirrup group: origin at the eye, hanging along -y, tread centre at (0, -drop, 0).
+// o.drape: the leathers (and fenders) lie on his side from under the flap / skirt (drape.from, u along his skin) down
+// to the widest point of his barrel - a fitted strip - and hang free from there; drape.bot(u): how far off his skin
+function sadWidest(x) { const P = sadProfile(x); let k = 0; for (let i = 0; i < P.zs.length; i++) if (P.zs[i] > P.zs[k]) k = i; return P.cum[k]; }
 function sadStirrups(A, set, o) {
   const ctx = A.rider.ctx, P = ctx.P; set.stir = [];
   for (const L of ctx.legPts) {
-    const ank = P(...L.ank), top = P(...L.leather).add(o.topOff || new V3()), st = o.make(L.s); set.g.add(st);
-    const lea = sadMesh(new THREE.BoxGeometry(o.leaT || 0.004, 1, o.leaW || 0.025).translate(0, -0.5, 0), o.leaMat, set.g);
+    const ank = P(...L.ank), st = o.make(L.s); set.g.add(st);
+    let top = P(...L.leather).add(o.topOff || new V3());
+    if (o.drape) {
+      const D = o.drape, sd = L.s, x0 = L.leather[0] + (o.topOff ? o.topOff.x : 0), uw = sadWidest(x0) - 0.01, u0 = D.from, nm = sd > 0 ? 'L' : 'R', T = o.leaT || 0.004;
+      sadPart(A, set, 'leaUp' + nm, sadShell(A, { ns: 2, nt: 12, uv: true, map: (s, t) => [x0 + (o.leaW || 0.025) * (s - 0.5), sd * (u0 + (uw - u0) * t)], bot: (s, t) => D.bot(u0 + (uw - u0) * t), th: () => T }), o.leaMat, 'none');
+      if (D.fender) sadPart(A, set, 'fenderUp' + nm, sadShell(A, { ns: 8, nt: 12, uv: true,
+        map: (s, t) => { const w = D.fender[0] + (D.fender[1] - D.fender[0]) * t; return [x0 + 0.02 * t + w * (s - 0.5), sd * (u0 + (uw - u0) * t)]; },
+        bot: (s, t) => D.bot(u0 + (uw - u0) * t) + T + 0.0005, th: () => 0.005 }), D.fenderMat, 'none');
+      top = P(...sadSurf(x0, sd * uw, D.bot(uw) + T + (D.fender ? 0.006 : 0) + 0.002).toArray());
+    }
+    const lea = sadMesh(new THREE.BoxGeometry(o.leaW || 0.025, 1, o.leaT || 0.004).translate(0, -0.5, 0), o.leaMat, set.g);   // flat against his side: width fore-aft
     set.stir.push({ lea, st, top, ank: ank.clone(), drop: o.drop, tread: o.tread || new V3(0.045, -0.085, 0), gen: true });
   }
 }
@@ -3167,6 +3188,7 @@ function sadReins(A) {   // after the rein lines are final this frame (main loop
   for (const k in S.sets) { const R = S.sets[k].rein; if (!R) continue; const on = k === S.kind;
     R.tubes.forEach((t, i) => { const L = A.reins[i]; t.visible = on && !!L && L.visible && A.tack.visible !== false; });
     if (R.bight) R.bight.visible = on && R.tubes[0].visible && R.tubes[1].visible && A.rider.rf.mode === 'seated';
+    if (R.tails) R.tails.forEach((t, i) => { t.visible = on && R.tubes[i].visible && A.rider.rf.mode === 'seated'; });
     if (!on) continue;
     for (let i = 0; i < 2; i++) { const t = R.tubes[i]; if (!t.visible) continue; const p = A.reins[i].geometry.attributes.position;
       for (let q = 0; q < 4; q++) _sadTP[q].fromBufferAttribute(p, q);
@@ -3181,13 +3203,18 @@ function sadReins(A) {   // after the rein lines are final this frame (main loop
       const nk = A.bitMk[0].parent; if (nk && nk.isBone) for (const q of [1, 2]) bp[q] = sadOutside(A, nk, bp[q], R.bight.userData.tube.r);   // not through his crest / withers
       sadTubeAlong(R.bight, bp);
     }
+    if (R.tails) for (let i = 0; i < 2; i++) { const t = R.tails[i]; if (!t.visible) continue;   // split reins: the free ends hang from his hands down his side
+      const h = new V3().fromBufferAttribute(A.reins[i].geometry.attributes.position, 0), q = A.group.getWorldQuaternion(new THREE.Quaternion());
+      const sd = new V3(0, 0, i === 0 ? 1 : -1).applyQuaternion(q), bk = new V3(-1, 0, 0).applyQuaternion(q), nk = A.bitMk[i].parent;
+      const pts = [h, h.clone().addScaledVector(sd, 0.03).add(new V3(0, -0.12, 0)).addScaledVector(bk, 0.02), h.clone().addScaledVector(sd, 0.07).add(new V3(0, -0.30, 0)).addScaledVector(bk, 0.04), h.clone().addScaledVector(sd, 0.09).add(new V3(0, -0.46, 0)).addScaledVector(bk, 0.05)];
+      if (nk && nk.isBone) for (const k of [1, 2, 3]) pts[k] = sadOutside(A, nk, pts[k], t.userData.tube.r);
+      sadTubeAlong(t, pts); }
   }
   for (const L of A.reins) if (L.material && L.material.visible !== !S.sets[S.kind].rein) L.material.visible = !S.sets[S.kind].rein;   // the old lines only for Simple
 }
-function sadMakeReins(A, set, o) {   // o: { r, flat, mat, bight }
-  const tubes = [0, 1].map(() => { const t = sadReinTube(o.r, o.flat); t.material = o.mat; t.visible = false; scene.add(t); return t; });
-  let bight = null; if (o.bight) { bight = sadReinTube(o.r, o.flat); bight.material = o.mat; bight.visible = false; scene.add(bight); }
-  set.rein = { tubes, bight };
+function sadMakeReins(A, set, o) {   // o: { r, flat, mat, bight, split }
+  const mk = () => { const t = sadReinTube(o.r, o.flat); t.material = o.mat; t.visible = false; scene.add(t); return t; };
+  set.rein = { tubes: [mk(), mk()], bight: o.bight ? mk() : null, tails: o.split ? [mk(), mk()] : null };
 }
 
 // ── set: Simple (today's saddle, fitted - step F)
@@ -3257,7 +3284,8 @@ function sadBuildTreeless(A, set) {
   }
   // 6 stirrups: light composite, wide grippy tread (14 cm across, room for his hooves), on flat black leathers
   const comp = new THREE.MeshStandardMaterial({ color: 0x232527, roughness: 0.55, metalness: 0.1 }), grip = new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.9 });
-  sadStirrups(A, set, { leaMat: black, leaW: 0.026, leaT: 0.005, drop: 0.13, topOff: new V3(0.03, 0.01, 0), tread: SAD_TREAD.clone(), make: () => {
+  sadStirrups(A, set, { leaMat: black, leaW: 0.026, leaT: 0.005, drop: 0.13, topOff: new V3(0.03, 0.01, 0), tread: SAD_TREAD.clone(),
+    drape: { from: 0.22, bot: u => 0.012 * (1 - sm(0.29, 0.33, u)) + 0.002 }, make: () => {
     const g = new THREE.Group(), pts = [];   // arch: a rounded half-ring standing on the tread's ends, up to the eye
     for (let i = 0; i <= 20; i++) { const a = Math.PI * i / 20; pts.push(new V3(0, -0.13 + 0.122 * Math.pow(Math.sin(a), 0.8), -0.073 * Math.cos(a))); }
     g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0085, 8, false), comp));
@@ -3344,7 +3372,7 @@ function sadBuildEnglish(A, set) {
   for (const sd of [1, -1]) {
     const f = sadShell(A, { ns: 18, nt: 18, uv: true,
       map: (s, t) => { const x0 = 0.20 + 0.07 * t, x1 = -0.10 + 0.04 * t, x = x0 + (x1 - x0) * s, U = 0.13 + 0.33 * t * (1 - 0.18 * (2 * s - 1) ** 6); return [x, sd * U]; },
-      bot: (s, t) => 0.0115 + 0.03 * (1 - sm(0.0, 0.35, t)) * sm(0.05, 0.25, s) * (1 - sm(0.8, 1.0, s)),   // over the panels at the top
+      bot: (s, t) => 0.0155 + 0.03 * (1 - sm(0.0, 0.35, t)) * sm(0.05, 0.25, s) * (1 - sm(0.8, 1.0, s)),   // over the panels at the top, the stirrup leathers under it
       th: (s, t) => 0.005 + 0.022 * bump(0.05, 0.06, s) * sm(0.05, 0.3, t) * (1 - sm(0.85, 1, t)) });       // knee roll
     sadPart(A, set, 'flap' + (sd > 0 ? 'L' : 'R'), f, flapL, 'top');
   }
@@ -3354,7 +3382,8 @@ function sadBuildEnglish(A, set) {
     bot: () => 0.003, th: () => 0.006 }), L, 'none');
   // 7 irons: stainless, 12.5 cm inside (room for his hoof, 9 cm), black rubber tread pad; brown leathers
   const steel = sadMetal(0xd6d9dc, 0.22), rubber = new THREE.MeshStandardMaterial({ color: 0x18191a, roughness: 0.92 });
-  sadStirrups(A, set, { leaMat: L, leaW: 0.025, leaT: 0.004, drop: 0.155, topOff: new V3(0.035, 0.012, 0), tread: SAD_TREAD.clone().add(new V3(0, -0.003, 0)), make: () => {
+  sadStirrups(A, set, { leaMat: L, leaW: 0.025, leaT: 0.004, drop: 0.155, topOff: new V3(0.035, 0.012, 0), tread: SAD_TREAD.clone().add(new V3(0, -0.003, 0)),
+    drape: { from: 0.2, bot: u => 0.0105 * (1 - sm(0.33, 0.37, u)) + 0.002 }, make: () => {
     const g = new THREE.Group(), pts = [], W = 0.0705;   // the iron: one rounded loop of round steel from the tread up to the eye
     for (let i = 0; i <= 24; i++) { const a = Math.PI * i / 24; pts.push(new V3(0, -0.152 + 0.142 * Math.pow(Math.sin(a), 0.65), -W * Math.cos(a))); }
     g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, 0.0065, 10, false), steel));
@@ -3376,6 +3405,136 @@ function sadBuildEnglish(A, set) {
     mp.position.set(mouth[0], mouth[1], 0).sub(new V3(...A.REST.head)); set.br.add(mp); }
   sadMakeReins(A, set, { r: 0.0022, flat: 0.008, mat: sadLeather(0x3a2414, { rough: 0.5, grain: 0.5, wear: 0.2 }), bight: true });
 }
+// a wool saddle blanket: Navajo-style stripes parallel to his spine (by uv t = across), a stepped band, fringe-free
+function sadBlanketMat() {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSadUv; varying vec3 vSadP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSadUv = uv; vSadP = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec2 vSadUv; varying vec3 vSadP;
+float sadH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float sadN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(sadH(i), sadH(i + vec3(1,0,0)), f.x), mix(sadH(i + vec3(0,1,0)), sadH(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(sadH(i + vec3(0,0,1)), sadH(i + vec3(1,0,1)), f.x), mix(sadH(i + vec3(0,1,1)), sadH(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float u = abs(vSadUv.y * 2.0 - 1.0), s = vSadUv.x;                          // 0 on his spine .. 1 at the blanket's edge
+vec3 red = vec3(0.50, 0.09, 0.07), cream = vec3(0.86, 0.80, 0.68), blk = vec3(0.09, 0.08, 0.08), grey = vec3(0.42, 0.40, 0.38);
+float zig = abs(fract(s * 14.0) - 0.5) * 0.06;                                // stepped (zigzag) edge on the middle band
+vec3 c = grey;
+c = mix(c, red, step(0.30, u));  c = mix(c, cream, step(0.46 + zig, u)); c = mix(c, blk, step(0.52 + zig, u));
+c = mix(c, red, step(0.60, u));  c = mix(c, cream, step(0.80, u)); c = mix(c, blk, step(0.86, u)); c = mix(c, red, step(0.92, u));
+float wool = sadN(vSadP * 380.0) * 0.6 + sadN(vSadP * 1100.0) * 0.4;
+diffuseColor.rgb = c * (0.82 + 0.3 * wool);`);
+  };
+  m.customProgramCacheKey = () => 'sadBlanket'; return m;
+}
+// a mohair string cinch: strands along its length (uv t), between them darker gaps
+function sadCinchMat() {
+  const m = new THREE.MeshStandardMaterial({ color: 0xc9b48c, roughness: 0.9 });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSadUv;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSadUv = uv;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSadUv;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float st = abs(fract(vSadUv.x * 13.0) - 0.5) * 2.0;
+diffuseColor.rgb *= 0.55 + 0.45 * smoothstep(0.95, 0.4, st);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.35, 0.22, 0.12), step(0.45, abs(vSadUv.x - 0.5)) * 0.8);`);   // leather edge binding
+  };
+  m.customProgramCacheKey = () => 'sadCinch'; return m;
+}
+
+// ── set: Western (user, 2026-12-18) - a ranch / trail saddle: wool Navajo blanket, big tooled skirts, rigid tree with a
+// deep seat, high swells with the horn and a tall cantle with a binding roll, rigging rings, fenders over the stirrup
+// leathers (they swing with his legs), wide wooden bell stirrups (open by default; Tapaderos switch: leather hoods);
+// mohair front cinch, leather back cinch, hobble strap between them; browband headstall with a curb bit (shanks, curb
+// strap) and split reins that hang free from his hands.
+function sadBuildWestern(A, set) {
+  const sm = (a, b, t) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }, bump = (c, w, t) => Math.exp(-(((t - c) / w) ** 2));
+  const chest = 0x5b3219, dark = 0x3a1f10;
+  const tooled = sadLeather(chest, { rough: 0.5, stitch: [0.012, 0.007, 0.7, 0.5], thread: 0xb59468, wear: 0.45, tool: 1 });
+  const seatL = sadLeather(dark, { rough: 0.55, stitch: [0.012, 0.007, 0.48, 0.36], thread: 0xb59468, wear: 0.5 });
+  const plain = sadLeather(chest, { rough: 0.55, stitch: [0.008, 0.006, 0.2, 0.6], thread: 0xb59468, wear: 0.35 });
+  const fenderM = sadLeather(chest, { rough: 0.5, stitch: [0.03, 0.008, 1, 1], thread: 0xb59468, wear: 0.45, tool: 1 }); fenderM.side = THREE.DoubleSide;
+  // 1 blanket: 70 cm x 2 x 41 cm, 1.6 cm of wool
+  const BU = 0.41, rnd = (s, R, U) => { const c = Math.min(s, 1 - s); return U - R * (1 - Math.sqrt(Math.max(0, 1 - (1 - sm(0, 0.18, c)) ** 2))); };
+  const bl = sadShell(A, { ns: 32, nt: 32, uv: true, map: (s, t) => [0.33 - 0.70 * s, (2 * t - 1) * rnd(s, 0.04, BU)], bot: () => 0.0015, th: () => 0.016 });
+  sadPart(A, set, 'blanket', bl, sadBlanketMat(), 'both'); sadSamples(A, set);
+  // 2 skirts: big, rounded square, tooled, on the blanket (x 0.27 .. -0.32, 8 .. 35 cm down each side)
+  for (const sd of [1, -1]) sadPart(A, set, 'skirt' + (sd > 0 ? 'L' : 'R'), sadShell(A, { ns: 26, nt: 14, uv: true,
+    map: (s, t) => { const x = 0.27 - 0.59 * s, c = Math.min(s, 1 - s), U = 0.08 + (0.27 - 0.06 * (1 - Math.sqrt(Math.max(0, 1 - (1 - sm(0, 0.2, c)) ** 2)))) * t; return [x, sd * U]; },
+    bot: () => 0.018, th: () => 0.007 }), tooled, 'top');
+  // 3 seat / tree (rigid): high swells over his withers (the fork, 17 cm up), deep seat (T + 0.057 where he sits), tall
+  //    cantle (15.5 cm) with a binding roll on top; wide across the swells, narrow twist, wide seat
+  const T = A.rider.ctx.T, seatTop = s => 0.057 + 0.115 * sm(0.36, 0.0, s) ** 1.4 + 0.10 * sm(0.66, 1.0, s) ** 1.7;
+  const seatG = sadShell(A, { ns: 40, nt: 24, uv: true,
+    map: (s, t) => { const x = 0.24 - 0.48 * s, W = 0.15 - 0.045 * bump(0.28, 0.12, s) + 0.02 * sm(0.4, 0.75, s) - 0.01 * sm(0.92, 1, s); return [x, (2 * t - 1) * W]; },
+    bot: () => 0.0255,
+    th: (s, t) => { const x = 0.24 - 0.48 * s, tt = Math.abs(2 * t - 1), skin = sadSurf(x, 0).y - T, base = seatTop(s) - skin - 0.0255;
+      const sw = 1 - sm(0.12, 0.3, s), round = (1 - 0.55 * tt ** 2.2) * sw + (1 - 0.6 * tt * tt) * (1 - sw);   // swells: rounded shoulders; seat: crowned
+      const nose = 0.3 + 0.7 * Math.sqrt(sm(0.0, 0.09, s));                                // the swells' front rounds off, no flat wall
+      return Math.max(0.007, base * round * nose + 0.012 * bump(0.985, 0.02, s) * (1 - tt)); } });   // cantle binding roll
+  sadHard(A, set, 'seat', seatG, seatL);
+  // 4 horn: neck and cap on top of the swells
+  const P = A.rider.ctx.P, hornX = 0.2, hornBase = sadSurf(hornX, 0).y + 0.0255 + Math.max(0.007, seatTop((0.24 - hornX) / 0.48) - (sadSurf(hornX, 0).y - T) - 0.0255) - 0.004;
+  { const neck = sadMesh(new THREE.CylinderGeometry(0.02, 0.026, 0.065, 16).translate(0, 0.0325, 0), seatL, set.g); neck.position.copy(P(hornX, hornBase, 0)); neck.rotation.z = -0.25;
+    const cap = sadMesh(new THREE.CylinderGeometry(0.042, 0.04, 0.014, 24).translate(0, 0.072, 0), seatL, set.g); cap.position.copy(neck.position); cap.rotation.z = -0.25;
+    neck.userData.fit = cap.userData.fit = 'top'; }
+  // 5 rigging rings (where the latigos tie) at the skirt's front, low
+  const brass = sadMetal(0xb08d57, 0.35);
+  for (const sd of [1, -1]) { const p = sadSurf(0.15, sd * 0.31, 0.03), n = new V3(...fieldNormal(p.x, p.y, p.z, [0, 0, 0]));
+    const r = sadMesh(new THREE.TorusGeometry(0.03, 0.005, 8, 20), brass, set.g); r.position.copy(P(...p.toArray())); r.lookAt(r.position.clone().add(n)); }
+  // 6 front cinch (mohair, 12 cm) from the rings round his belly; latigos (leather) from the rings down to it
+  const cX = 0.13, cU = sadProfile(cX).len - 0.002, c0 = 0.40;
+  sadPart(A, set, 'cinch', sadShell(A, { ns: 5, nt: 44, uv: true, map: (s, t) => { const w = 0.05 + 0.012 * Math.sin(Math.PI * t); return [cX + w - 2 * w * s, t < 0.5 ? c0 + (cU - c0) * t * 2 : -(cU - (cU - c0) * (t - 0.5) * 2)]; },
+    bot: () => 0.003, th: () => 0.008 }), sadCinchMat(), 'none');
+  for (const sd of [1, -1]) sadPart(A, set, 'latigo' + (sd > 0 ? 'L' : 'R'), sadShell(A, { ns: 2, nt: 6, uv: true, map: (s, t) => [0.15 - 0.03 * t + 0.022 * (s - 0.5), sd * (0.32 + 0.09 * t)],
+    bot: () => 0.026, th: () => 0.004 }), plain, 'none');
+  // 7 back (flank) cinch, leather, 7 cm, and the hobble strap joining the two cinches under his belly
+  const bX = -0.2, bU = sadProfile(bX).len - 0.002, b0 = 0.30;
+  sadPart(A, set, 'backCinch', sadShell(A, { ns: 3, nt: 40, uv: true, map: (s, t) => [bX + 0.035 - 0.07 * s, t < 0.5 ? b0 + (bU - b0) * t * 2 : -(bU - (bU - b0) * (t - 0.5) * 2)],
+    bot: () => 0.004, th: () => 0.005 }), plain, 'none');
+  sadPart(A, set, 'hobble', sadShell(A, { ns: 12, nt: 4, uv: true, map: (s, t) => { const x = cX - 0.06 - (cX - 0.06 - bX - 0.035) * s, L = sadProfile(x).len; return [x, t < 0.5 ? L - 0.02 + 0.04 * t : -(L - 0.02 + 0.04 * (1 - t))]; },
+    bot: () => 0.011, th: () => 0.004 }), plain, 'none');
+  // 8 fenders + leathers: the fender is a wide leather sheet (unit length, scaled like the leather, so replay keeps it)
+  //    between his leg and the horse; wooden bell stirrups, leather-covered tread; tapaderos (leather hoods) as an option
+  const wood = new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: 0.7 }), cover = plain, tapM = sadLeather(dark, { rough: 0.55, wear: 0.4 }); tapM.side = THREE.DoubleSide;
+  sadStirrups(A, set, { leaMat: plain, leaW: 0.06, leaT: 0.005, drop: 0.165, topOff: new V3(0.0, 0.005, 0), tread: SAD_TREAD.clone().add(new V3(0.0, -0.004, 0)),
+    drape: { from: 0.26, bot: u => 0.0185 + 0.0075 * (1 - sm(0.335, 0.36, u)) - 0.0155 * sm(0.4, 0.43, u), fender: [0.15, 0.2], fenderMat: fenderM }, make: () => {
+    const g = new THREE.Group(), pts = [];
+    for (let i = 0; i <= 24; i++) { const a = Math.PI * i / 24, h = Math.pow(Math.sin(a), 0.7); pts.push(new V3(0, -0.16 + 0.15 * h, -(0.082 - 0.02 * h * h) * Math.cos(a))); }   // the bell: wide at the bottom, narrower at the top
+    const loop = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, 0.011, 8, false).scale(2.4, 1, 1), wood); g.add(loop);   // flat wooden sides, 5 cm deep fore-aft
+    const tread = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.014, 0.17), cover); tread.position.y = -0.163; g.add(tread);   // wide, leather-covered
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 0.03), wood); eye.position.y = -0.008; g.add(eye);
+    const tap = new THREE.Group(); tap.name = 'tapadero'; tap.visible = false; g.add(tap);   // tapadero: a leather hood over the front, shaped like a wedge
+    const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.1, 0.27, 20, 1, true).rotateZ(-Math.PI / 2).scale(1, 0.85, 1.0), tapM); hood.position.set(0.06, -0.115, 0); tap.add(hood);   // open at the back, closed toward the toe
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2).rotateZ(-Math.PI / 2).scale(0.8, 0.85, 1), tapM); tip.position.set(0.195, -0.115, 0); tap.add(tip);
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); tap.visible = !!A.sadTapa; return g; } });
+  for (const S of set.stir) {   // the fender: hangs from the seat's side to the stirrup, 26 cm wide at the bottom, between his leg and the horse
+    const fg = new THREE.BufferGeometry(), N = 8, pos = [], uv = [], idx = [];
+    for (let i = 0; i <= N; i++) { const v = i / N, w = 0.10 + 0.02 * Math.sin(Math.PI * Math.min(1, v * 1.5)) - 0.03 * v * v;   // carries on from the fitted upper fender (20 cm wide)
+      for (const k of [-1, 0, 1]) { pos.push(k * w + 0.02 + 0.015 * v, -v * 0.9, 0); uv.push((k + 1) / 2, v); } }
+    for (let i = 0; i < N; i++) for (let k = 0; k < 2; k++) { const a = i * 3 + k, b = a + 1, c = a + 3, d = c + 1; idx.push(a, c, b, b, c, d); }
+    fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); fg.setIndex(idx); fg.computeVertexNormals();
+    const f = new THREE.Mesh(fg, fenderM); f.castShadow = true; f.receiveShadow = true; S.fender = f; S.lea.add(f);
+  }
+  set.stir.forEach((S, k) => { S.fender.position.z = A.rider.ctx.legPts[k].s * 0.004; });   // just outside the leather (the fender covers it)
+  // 9 headstall (browband, no noseband), curb bit: mouthpiece, shanks down / back, curb strap under his chin
+  const hL = sadLeather(dark, { rough: 0.5, grain: 0.6, wear: 0.3 }), mouth = sadMouth(A, 0.012), steel = sadMetal(0xbcc0c4, 0.3);
+  sadBridle(A, set, { mat: hL, ringAt: mouth, cheekW: 0.022, nose: null });
+  set.bits = [];
+  const down = new V3(0.55 * HD[0] + 0.85 * HN[0], 0.55 * HD[1] + 0.85 * HN[1], 0).normalize(), back = new V3(-HD[0], -HD[1], 0).normalize(), H0 = new V3(...A.REST.head);   // shanks hang down, a little back
+  for (const sd of [1, -1]) {
+    const top = new V3(mouth[0], mouth[1], sd * mouth[2]).sub(H0), bot = top.clone().addScaledVector(down, 0.115).addScaledVector(back, 0.02);
+    const d = bot.clone().sub(top), sh = sadMesh(new THREE.CylinderGeometry(0.005, 0.005, d.length(), 8), steel, set.br);   // the shank
+    sh.position.copy(top).addScaledVector(d, 0.5); sh.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.clone().normalize());
+    for (const [p, r] of [[top.clone().addScaledVector(down, -0.012), 0.013], [bot, 0.016]]) { const ring = sadMesh(new THREE.TorusGeometry(r, 0.0035, 8, 16), steel, set.br); ring.position.copy(p); }   // headstall ring, rein ring
+    const con = sadMesh(new THREE.SphereGeometry(0.012, 12, 8), sadMetal(0xc8a46a, 0.3), set.br); con.position.copy(top);   // engraved concho over the mouthpiece end
+    set.bits.push(bot.clone().addScaledVector(down, 0.012));
+  }
+  { const mp = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 2 * mouth[2], 10).rotateX(Math.PI / 2), steel); mp.position.set(mouth[0], mouth[1], 0).sub(H0); set.br.add(mp);
+    const D = Math.PI / 180, a = (mouth[0] - POLL[0]) * HD[0] + (mouth[1] - POLL[1]) * HD[1];
+    sadMesh(sadStrap(A, Array.from({ length: 9 }, (_, i) => [a - 0.035, (95 + i * 170 / 8) * D, 0.11]), 0.012, 0.003), hL, set.br); }   // curb strap under his chin
+  sadMakeReins(A, set, { r: 0.0024, flat: 0.008, mat: sadLeather(chest, { rough: 0.55, grain: 0.5, wear: 0.3 }), split: true });
+}
 // show a set: its group, its bridle, its stirrups for the rider's legs, the rein ends on its rings
 function sadShowSet(A, kind) {
   const S = A.sad; S.kind = kind;
@@ -3385,7 +3544,7 @@ function sadShowSet(A, kind) {
   A.bitMk.slice(0, 2).forEach((m, i) => { if (m.parent === A.B.head || (A.dup && A.dup.B && m.parent === A.dup.B.head)) m.position.copy(set.bits ? set.bits[i] : S.bit0[i]); });   // (not while they're in his hand)
   S.vkey = null; A.pm.reinsDirty = true;
 }
-const SADDLES = { simple: { name: 'Simple' }, treeless: { name: 'Treeless', build: sadBuildTreeless }, english: { name: 'English', build: sadBuildEnglish } };
+const SADDLES = { simple: { name: 'Simple' }, treeless: { name: 'Treeless', build: sadBuildTreeless }, english: { name: 'English', build: sadBuildEnglish }, western: { name: 'Western', build: sadBuildWestern } };
 let sadBusy = null;
 async function sadSetKind(A, kind) {   // the Saddle picker: build the set the first time (loading toast), then show it
   if (!SADDLES[kind]) return; A.sadWant = kind;
@@ -3396,7 +3555,7 @@ async function sadSetKind(A, kind) {   // the Saddle picker: build the set the f
     if (!A.sad.sets[kind]) sadBusy = (async () => {
       toast.show('Making the ' + SADDLES[kind].name.toLowerCase() + ' saddle…', 0.05); await nextFrame();
       const set = sadNewSet(A, kind); SADDLES[kind].build(A, set); toast.set(0.6); await nextFrame();
-      const sk = sadSkinAll(A, set), rt = set.rein ? [...set.rein.tubes, set.rein.bight].filter(Boolean) : [];
+      const sk = sadSkinAll(A, set), rt = set.rein ? [...set.rein.tubes, set.rein.bight, ...(set.rein.tails || [])].filter(Boolean) : [];
       const vis = [set.g, set.br, ...sk, ...rt].map(o => [o, o.visible]); vis.forEach(([o]) => { o.visible = true; });
       await compileQuiet([set.g, set.br, ...sk, ...rt]); vis.forEach(([o, v]) => { o.visible = v; }); toast.hide();
     })();
@@ -3421,7 +3580,7 @@ async function setTack(A, on) {
       toast.show('Adding rider…', 0.02); await nextFrame();
       buildTack(A); A.tackSet = makeItem('tack', [A.tack, ...A.reins, ...A.bitMk]); itemAt(A.tackSet, 'worn', A, 'back'); itemShow(A.tackSet, false);
       const sk = sadSkinAll(A), extra = [...sk];   // Saddle types: the fitted parts' skinned copies, every set, bridles and rein tubes compiled now too
-      for (const k in A.sad.sets) { const st = A.sad.sets[k]; extra.push(st.g, st.br); if (st.rein) extra.push(...st.rein.tubes, ...(st.rein.bight ? [st.rein.bight] : [])); }
+      for (const k in A.sad.sets) { const st = A.sad.sets[k]; extra.push(st.g, st.br); if (st.rein) extra.push(...st.rein.tubes, ...(st.rein.bight ? [st.rein.bight] : []), ...(st.rein.tails || [])); }
       const vis = extra.map(o => [o, o.visible]); extra.forEach(o => { o.visible = true; });
       await compileQuiet([A.tack, BASKET.g, ...extra]); vis.forEach(([o, v]) => { o.visible = v; }); sadShowSet(A, A.sad.kind);
     })();
@@ -10658,6 +10817,8 @@ const standBtn = document.getElementById('standF');
 standBtn.addEventListener('click', () => { const R = PLAYER.animal.rider; if (!R.hfShown || !canUse(standBtn)) return;
   const S = R.hb.state; S.standOn = !S.standOn; standBtn.textContent = S.standOn ? 'Down' : 'Stand up'; });   // saddle-up.html R4
 document.getElementById('hfRider').addEventListener('click', e => { try { const A = ANIMALS[0], on = !(A.rider.hb && A.rider.hb.wrap.visible); riderHorseBody(A, on); e.currentTarget.classList.toggle('on', on); } catch (er) { console.error(er); } });
+document.getElementById('tapBtn').addEventListener('click', e => { const A = PLAYER.animal; if (!canUse(e.currentTarget)) return; A.sadTapa = !A.sadTapa; e.currentTarget.classList.toggle('on', A.sadTapa);
+  const W = A.sad && A.sad.sets.western; if (W) for (const S of W.stir) S.st.traverse(o => { if (o.name === 'tapadero') o.visible = A.sadTapa; }); });   // Saddle types: Western tapaderos (user: open stirrups by default)
 for (const b of document.querySelectorAll('[data-saddle]')) b.addEventListener('click', () => { if (!canUse(b)) return; sadSetKind(PLAYER.animal, b.dataset.saddle).catch(e => console.error(e)); });   // Saddle types
 document.getElementById('addHorse').addEventListener('click', () => { try { addHorse(); } catch (e) { console.error(e); } });
 document.getElementById('hSz').addEventListener('input', e => { HERD.size = +e.target.value; document.getElementById('hSzV').value = HERD.size.toFixed(2); });
@@ -10671,7 +10832,7 @@ setTimeout(() => {
     PLAYER.animal.group.updateMatrixWorld(true);
     for (const L of PLAYER.animal.legs) { homeWorld(PLAYER.animal, L, L.lock); L.gNow.copy(L.lock); }
     console.log(`horse built in ${Math.round(performance.now() - t0)} ms — ${PLAYER.animal.mesh.geometry.attributes.position.count} vertices, ${PLAYER.animal.mesh.geometry.index.count / 3} triangles, ${PLAYER.animal.boneList.length} bones`);
-    window.horse = { ANIMALS, PLAYER, TYPES, ITEMS, addHorse, removeHorse, setControl, lookPtr: () => ({ x: pointer.x, y: pointer.y, t: pointerTime }), DUFP, riderArmsF: () => PLAYER.animal.rider.arms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => PLAYER.animal.tack, sad: () => PLAYER.animal.sad, setSaddle: k => sadSetKind(PLAYER.animal, k), sadHead, HP, sadBridge: k => { SAD_BRIDGE = k; if (PLAYER.animal.sad) PLAYER.animal.sad.vkey = null; }, sadProfile, sadSurf, IDLE: PLAYER.animal.idle, pmIdleStart, pmIdleOk, hIdleOk, PM: PLAYER.animal.pm, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE: PLAYER.animal.wave, BRAIN: PLAYER.animal.brain, LONG: PLAYER.animal.long, setLongCount, layoutLong, longOrder, RT: PLAYER.animal.rider.tail, RF: PLAYER.animal.rider.rf, rfToggle, rfJump, rfSwitch, riderCtx: () => PLAYER.animal.rider.ctx, riderRoot: () => PLAYER.animal.rider.root, HAIR, CLUMP: PLAYER.animal.clump, FEED: PLAYER.animal.feed, startFeed, CART: PLAYER.animal.cart, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh: PLAYER.animal.mesh, state: PLAYER.animal.state, setGait, rearUp, camera, controls, legs: PLAYER.animal.legs, B: PLAYER.animal.B, renderer, scene };
+    window.horse = { ANIMALS, PLAYER, TYPES, ITEMS, addHorse, removeHorse, setControl, lookPtr: () => ({ x: pointer.x, y: pointer.y, t: pointerTime }), DUFP, riderArmsF: () => PLAYER.animal.rider.arms.sides, DUF, dufBuild, dufStart, dufCancel, tack: () => PLAYER.animal.tack, sad: () => PLAYER.animal.sad, setSaddle: k => sadSetKind(PLAYER.animal, k), setTapa: on => { const b = document.getElementById('tapBtn'); if (!!PLAYER.animal.sadTapa !== !!on) b.click(); }, sadHead, HP, sadBridge: k => { SAD_BRIDGE = k; if (PLAYER.animal.sad) PLAYER.animal.sad.vkey = null; }, sadProfile, sadSurf, IDLE: PLAYER.animal.idle, pmIdleStart, pmIdleOk, hIdleOk, PM: PLAYER.animal.pm, PMC, REC, pmSet, frame, CORNER, SCENE, sceneStart, sceneGo, selfGrid, turnBy, spook, rearTune: (r, w, c) => { REAR_REACH = r; REAR_WAIST = w; if (c !== undefined) REAR_CROUCH = c; }, refreshAvail, AVAIL, canUse, WAVE: PLAYER.animal.wave, BRAIN: PLAYER.animal.brain, LONG: PLAYER.animal.long, setLongCount, layoutLong, longOrder, RT: PLAYER.animal.rider.tail, RF: PLAYER.animal.rider.rf, rfToggle, rfJump, rfSwitch, riderCtx: () => PLAYER.animal.rider.ctx, riderRoot: () => PLAYER.animal.rider.root, HAIR, CLUMP: PLAYER.animal.clump, FEED: PLAYER.animal.feed, startFeed, CART: PLAYER.animal.cart, toggleCart, updCart: updateCart, updLong: updateLong, SKIN, CAMF, setSkin, camClose, RELIEF, xrayToggle: () => toggleWire(), bodyMesh: PLAYER.animal.mesh, state: PLAYER.animal.state, setGait, rearUp, camera, controls, legs: PLAYER.animal.legs, B: PLAYER.animal.B, renderer, scene };
     window.THREE_ = THREE;   // for the headless tests
     availReady = true; refreshAvail();
     for (const t of ['click', 'keydown', 'pointerup']) window.addEventListener(t, () => setTimeout(refreshAvail, 0));

@@ -2047,3 +2047,22 @@ letting the pad bridge the bend (SAD_BRIDGE 0.5) fixed the 180 but floated 3 cm 
 - Tests: saddlefit1.js english 0 / 1 / 3 PASS (sink -0.1 / 1.8 / 2.3 mm, float 4.4 / 5.3 / 4.7 mm, poke < 0), 126 + 228 s;
   saddleup1.js / unsaddle1.js SADDLE=english all passed (68 / 60 s); golden-mh gaits (no rider) unchanged.
 
+## Western saddle + leathers drape + sheet rims - saddle-up.html 2.0.03-Saddle (Saddle types role, 2026-12-18, not merged)
+- Rider > Saddle > Western: ranch saddle. Fitted / skinned: wool blanket (Navajo stripes, `sadBlanketMat`), big tooled
+  skirts (leather shader `tool`: pressed floral scrolls), mohair front cinch (`sadCinchMat`) with latigos from brass
+  rigging rings, leather back cinch, hobble strap under his belly. Rigid on the fitted anchor: tree with rounded high
+  swells (17 cm), deep seat (T + 0.057 where he sits), tall cantle (15.5 cm) with a binding roll, horn (neck + cap).
+- Fenders: tooled upper fender fitted over the skirt down to his barrel's widest point, lower fender hanging with the
+  leather to the stirrup (a child of the leather, so replay keeps it). Wooden bell stirrups, 17 cm leather-covered
+  tread (bug 2 fixed). Rider > Tapaderos (Western only, rule `sadWestern`; user: open stirrups by default, not saved):
+  leather hoods over the stirrups.
+- Browband headstall (no noseband), curb bit: mouthpiece, shanks hanging down and a little back, conchos, headstall and
+  rein rings, curb strap under his chin; split reins whose free ends hang from his hands down his side (kept off him).
+- All saddles: stirrup leathers now lie on his side (fitted strip) from under the flap / skirt to his barrel's widest
+  point and hang free from there (`sadWidest`, drape) - they used to run straight through his barrel; leathers lie flat
+  (width fore-aft); the sheets' rims (edge strips) faced inward and were culled - fixed, so tall parts (swells,
+  cantle) are solid.
+- Tests: saddlefit1.js western 0 / 1 / 3 PASS (sink -0.1 / 1.2 / 1.4 mm, float 3.6 / 5.1 / 5.1 mm, poke < 0) 320 s;
+  simple / treeless / english 0 sections re-run after the rim fix: PASS, unchanged; saddleup1.js / unsaddle1.js
+  SADDLE=western all passed (74 / 73 s); golden-mh 14 scenarios 157 s: same five differences as the fit commit.
+

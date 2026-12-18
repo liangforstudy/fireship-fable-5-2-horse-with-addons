@@ -120,7 +120,13 @@ carried in the hand as it sits on the head (a hanging, folded bridle later).
 
 ## English: DONE (saddle-up.html, 2026-12-18) - see horse-done.md "English saddle"
 
-## Next (in this order)
-1. **Western** saddle with headstall, curb bit, split reins; wooden stirrups, tapaderos switch.
-2. Ask the user: does Simple stay in the picker, and which saddle is the default?
-Bug 2 (bulb hooves through the stirrups) is fixed per saddle as its stirrups are built (treeless, English: done).
+## Western: DONE (saddle-up.html, 2026-12-18) - see horse-done.md "Western saddle"
+All three saddles are built; bug 2 (bulb hooves through the stirrups) is fixed for all three (each stirrup's tread sits
+under the ball of his hoof, wide enough for it).
+
+## Still open
+1. Ask the user: does Simple stay in the picker, and which saddle is the default? (Simple for now, so golden holds.)
+2. Lying on his back with the treeless saddle on (waits for the idles to allow the saddle without a rider).
+3. The bridle is carried in the rider's hand as it sits on the head (a hanging, folded bridle later).
+4. The rider's knees / thighs aren't checked against the seat and fenders (no clipping test yet).
+5. Horse-form rider: his hooves in the stirrups not checked (the measurements are the Anthro's).
