@@ -113,8 +113,13 @@ all three saddles must be realistic, so saddle 3 is a real kind of saddle, not a
 Still open from it (body side, not the saddle): with sections the clipped body's weight step at x 0, and the loin's
 rigid edge covering the back of the pad in Giddy up! / a 180 (bendy spine, roadmap Stage C).
 
+## Treeless: DONE (saddle-up.html, 2026-12-18) - see horse-done.md "Treeless saddle"
+Still open for it: lying on his back with it on (the idles never run with a rider added, so this waits for the idle
+work - "Saddle design 3" in the roadmap: it squashes flat under him, stirrups and girth flop aside); the bridle is
+carried in the hand as it sits on the head (a hanging, folded bridle later).
+
 ## Next (in this order)
-1. Saddle picker (Treeless / English / Western, Show hidden system) + **treeless** saddle with a bitless (sidepull) bridle.
-2. **English** saddle with snaffle bridle + noseband.
-3. **Western** saddle with headstall, curb bit, split reins; wooden stirrups, tapaderos switch.
-Bug 2 (bulb hooves through the stirrups) is fixed per saddle as its stirrups are built.
+1. **English** saddle with snaffle bridle + noseband, flat leather reins.
+2. **Western** saddle with headstall, curb bit, split reins; wooden stirrups, tapaderos switch.
+3. Ask the user: does Simple stay in the picker, and which saddle is the default?
+Bug 2 (bulb hooves through the stirrups) is fixed per saddle as its stirrups are built (treeless: done).

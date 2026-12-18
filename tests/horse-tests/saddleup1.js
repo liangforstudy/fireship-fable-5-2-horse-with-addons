@@ -12,6 +12,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   const p = await b.newPage({ viewport: { width: 900, height: 600 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(() => { window.__dt = 0; window.__quickTack = false; });
   await p.goto(`http://localhost:8765/golden-${page}`);
+  if (process.env.SADDLE) { await p.waitForFunction(() => window.horse && window.horse.setSaddle, null, { timeout: 240000 }); await p.evaluate(k => horse.setSaddle(k), process.env.SADDLE); }   // Saddle types: env SADDLE=treeless ...
   await p.waitForFunction(() => window.horse && window.__frame && window.introDone, null, { timeout: 240000 });
   await p.evaluate(() => { horse.IDLE.auto = false; document.getElementById('tack').click(); });
   await p.waitForFunction(() => horse.DUF && horse.DUF.on && horse.DUF.sad, null, { timeout: 120000 });

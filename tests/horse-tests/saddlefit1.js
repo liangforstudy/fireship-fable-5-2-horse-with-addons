@@ -9,6 +9,8 @@
 //           showing through the saddle, must be <= 0).
 // Which meshes count: tack meshes with userData.fit = 'under' / 'top' / 'both' (the fitted saddles); if none are
 // tagged, the old blob saddle (pad + seat + pommel + cantle spheres) like saddle1.js.
+// A hit on a sheet's rim (the edge strip joining its underside and top, face more than ~53 deg off level) is skipped:
+// over a sloping back (the withers) the rim's height says nothing about whether the underside lies on him.
 // Rays are nudged 0.7 / 0.5 mm off the grid so they never run exactly through a mesh pole (misses between triangles).
 // Grid: x -0.26..0.26 m along the back (rest coords), z 0 / +-0.06 / +-0.12 m; a cell counts only where the saddle covers it.
 // Pass: sink <= SINK (4) mm, float <= FLOAT (6) mm, poke <= 0, every scenario (worst cell, worst frame).
@@ -27,7 +29,7 @@ const T0 = Date.now(), lap = t => ((Date.now() - t) / 1000).toFixed(1) + ' s';
   const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 900, height: 600 } });
   p.on('console', m => { if (m.text().startsWith('DBG')) console.log(m.text()); }); const errs = []; p.on('pageerror', e => { errs.push(e.message); console.log('ERR', e.message); });
-  await p.addInitScript(d => { window.__dt = 0; window.__dbg = d; }, !!process.env.DBG);
+  await p.addInitScript(d => { window.__dt = 0; window.__dbg = d; }, +(process.env.DBG || 0));
   let t = Date.now();
   await p.goto(`http://localhost:8765/golden-${page}`);
   await p.waitForFunction(() => window.horse && window.__frame && window.introDone, null, { timeout: 240000 });
@@ -74,7 +76,7 @@ const T0 = Date.now(), lap = t => ((Date.now() - t) / 1000).toFixed(1) + ' s';
       }
       const nv = picks.reduce((s, q) => s + q.ids.length, 0);
       const rc = new THREE.Raycaster(), lo = new THREE.Vector3(), wo = new THREE.Vector3();
-      const W = { sink: -1e9, float: -1e9, poke: -1e9 }, at = {}, PX = new Map(); let kink = 0;
+      const W = { sink: -1e9, float: -1e9, poke: -1e9 }, at = {}, PX = new Map(), _fn = new THREE.Vector3(); let kink = 0;
       const P3 = new Map(); const pa = new THREE.Vector3(), pb = new THREE.Vector3(), pc = new THREE.Vector3();
       const sideSet = ms => { const keep = ms.map(o => o.material.side); ms.forEach(o => { o.material.side = THREE.DoubleSide; }); return () => ms.forEach((o, i) => { o.material.side = keep[i]; }); };
       const measure = label => {
@@ -105,11 +107,12 @@ const T0 = Date.now(), lap = t => ((Date.now() - t) / 1000).toFixed(1) + ' s';
           qa.needsUpdate = true; q.geometry.computeBoundingSphere(); q.geometry.computeBoundingBox(); q.matrixWorld.copy(m.matrixWorld); return q; };
         const pu = under.map(proxy), pt = top.map(m => under.includes(m) ? pu[under.indexOf(m)] : proxy(m));
         const back = sideSet([...new Set([...pu, ...pt])]);
-        let s = -1e9, f = -1e9, pk = -1e9, sAt = '', fAt = '', pAt = '';
+        let s = -1e9, f = -1e9, pk = -1e9, sAt = '', fAt = '', pAt = '', fBy = '';
         for (let iz = 0; iz < GZ.length; iz++) for (let ix = 0; ix < GX.length; ix++) {
           const ci = iz * GX.length + ix; if (skin[ci] < -1e8) continue; const x = GX[ix], z = GZ[iz];
           lo.set(x + 0.0007 + o0.x, C.T - 0.6 + o0.y, z + 0.0005); wo.copy(lo); tack.localToWorld(wo); rc.set(wo, up); rc.far = 1.5;
           const hb = rc.intersectObjects(pu, false)[0]; if (!hb) continue;
+          if (hb.face && Math.abs(_fn.copy(hb.face.normal).transformDirection(hb.object.matrixWorld).dot(up)) < 0.6) continue;   // its rim (the edge strip between the layers), not its underside
           lo.set(x + 0.0007 + o0.x, C.T + 0.6 + o0.y, z + 0.0005); wo.copy(lo); tack.localToWorld(wo); rc.set(wo, down);
           const ht = rc.intersectObjects(pt, false)[0];
           const ub = tack.worldToLocal(hb.point.clone()).y - o0.y, ut = ht ? tack.worldToLocal(ht.point.clone()).y - o0.y : ub;
@@ -118,7 +121,9 @@ const T0 = Date.now(), lap = t => ((Date.now() - t) / 1000).toFixed(1) + ' s';
           // known (body side, see the header): with sections his clipped body switches from his own weights to the
           // loin only at x 0 - a kink the pad can't follow (under the flap, poke still counted)
           if (n > 0 && Math.abs(x) <= 0.03) { if (Math.abs(d) > Math.abs(kink)) kink = d; continue; }
-          if (d > s) { s = d; sAt = cell; } if (-d > f) { f = -d; fAt = cell; }
+          if (d > s) { s = d; sAt = cell; } if (-d > f) { f = -d; fAt = cell;
+            if (window.__dbg === 2) { const src = [...PX.entries()].find(e => e[1] === hb.object), m = src ? src[0] : hb.object, g = m.geometry.attributes.position, fc = hb.face;
+              fBy = `${m.name} face rest x ${[fc.a, fc.b, fc.c].map(i => g.getX(i).toFixed(3)).join('/')} y ${[fc.a, fc.b, fc.c].map(i => g.getY(i).toFixed(3)).join('/')} z ${[fc.a, fc.b, fc.c].map(i => g.getZ(i).toFixed(3)).join('/')} skin-T ${((skin[ci] - C.T) * 1000).toFixed(0)} under-T ${((ub - C.T) * 1000).toFixed(0)}`; } }
         }
         back();
         if (!at[label]) at[label] = { sink: -1e9, float: -1e9, poke: -1e9 };
@@ -126,7 +131,8 @@ const T0 = Date.now(), lap = t => ((Date.now() - t) / 1000).toFixed(1) + ' s';
         W.poke = Math.max(W.poke, pk);
         if (!(n > 0 && BEND.includes(label))) { W.sink = Math.max(W.sink, s); W.float = Math.max(W.float, f); }   // known with sections: see the header
         if (shot && s >= L.sink - 1e-9 && s > 0.004) snap(label);
-        if (window.__dbg && s >= L.sink - 1e-9 && s > 0.05) { const [xs, zs] = sAt.slice(1).split(' z').map(Number), ci = GZ.indexOf(zs) * GX.length + GX.indexOf(xs); console.log('DBG ' + label + ' ' + sAt + ' skin from ' + JSON.stringify(who[ci]) + ' sink ' + (s * 1000).toFixed(0)); }
+        if (window.__dbg === 2 && f >= L.float - 1e-9 && f > 0.008) console.log('DBG float ' + label + ' ' + fAt + ' ' + (f * 1000).toFixed(1) + ' ' + fBy);
+        if (window.__dbg === 1 && s >= L.sink - 1e-9 && s > 0.05) { const [xs, zs] = sAt.slice(1).split(' z').map(Number), ci = GZ.indexOf(zs) * GX.length + GX.indexOf(xs); console.log('DBG ' + label + ' ' + sAt + ' skin from ' + JSON.stringify(who[ci]) + ' sink ' + (s * 1000).toFixed(0)); }
       };
       const shots = {};
       const snap = label => { const cam = h.camera, c0 = cam.position.clone(), q0 = cam.quaternion.clone(); cam.position.copy(A.group.localToWorld(new THREE.Vector3(0.1, 0.5, 2.6))); cam.lookAt(A.group.localToWorld(new THREE.Vector3(0.0, 1.3, 0)));

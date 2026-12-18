@@ -145,7 +145,8 @@ and frame-gap timings are not meaningful there; the stepped tests (fixed 60 fps)
 - saddlefit1.js - saddle-up.html (Saddle types): the saddle sits on his back - stand, gaits, turns, 90 / 180 / Spook, Giddy up!
   for 0 / 1 / 3 sections; skin vs the drawn saddle's underside / top every 2nd frame (sink <= 4, float <= 6, poke <= 0 mm;
   body-side known cases printed, not counted). Needs the stepped copy golden-mh.js writes. SHOT=1: pictures at each
-  scenario's worst frame, /tmp/t/fit-*.jpg. `node saddlefit1.js [saddle-up.html] [counts] [saddle type]`. ~3 min.
+  scenario's worst frame, /tmp/t/fit-*.jpg. `node saddlefit1.js [saddle-up.html] [counts] [saddle type]`. ~3-5 min.
+  saddleup1.js / unsaddle1.js take env SADDLE=treeless (etc.) to play the scene with that saddle.
 - unsaddle1.js - saddle-up.html: Delete rider plays the unsaddle scene (stages in order, tack held, walks ~12 m off, then
   rider and tack gone); tapping again mid-scene jumps to the end; Add rider afterwards puts the tack back. Saves
   /tmp/t/uns-*.png. Needs the stepped copy golden-mh.js writes. `node unsaddle1.js [saddle-up.html]`. ~30 s.

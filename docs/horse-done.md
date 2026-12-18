@@ -2014,3 +2014,23 @@ to the loin only at x 0 - a kink under the flap the smooth pad can't follow (~27
 through); (2) Giddy up! and the trot 180 bend him sharply at the cut behind the saddle and his loin's rigid edge
 sticks out over the tube, covering the back corner of the pad (~16 cm). That is the bendy spine's job (roadmap Stage C);
 letting the pad bridge the bend (SAD_BRIDGE 0.5) fixed the 180 but floated 3 cm at the gallop, so it follows the tube.
+
+## Treeless saddle + Saddle picker - saddle-up.html 2.0.03-Saddle (Saddle types role, 2026-12-18, not merged)
+- Rider > Saddle picker: Simple saddle / Treeless (pills, Show hidden rule `sadPick`: hidden while the Snack / saddle up
+  scenes run; works before the rider is added; not saved). Each saddle is a set (`SADDLES`, `sadNewSet`): its own group
+  under the anchor, fitted parts, stirrups, bridle (in a holder that is one of A.bitMk, so it travels with the bit
+  rings) and rein style; built the first time it's picked, through the loading toast (`sadSetKind`). Simple = the
+  fitted old saddle (still the default; golden unchanged from the fit).
+- Treeless, all fitted / skinned (no tree, it bends with his back): fleece underlay (sheen, wool tufts), black leather
+  panel, moulded seat (padded pommel, cantle roll, thigh blocks, seat dip, diamond quilting), short sweat flaps, wide
+  padded girth on short billets with buckles. Procedural leather shader `sadLeather` (grain, rubbed patches,
+  stitching along the sheet's rim, quilting) and `sadFleece`.
+- Stirrups: light composite with a 15 cm grippy tread on flat leathers, hanging from the leather with the tread under
+  the ball of his hoof (measured: sole 5.6 cm under the ankle point, 9 cm wide) - bug 2 fixed for this saddle.
+- Bridle: bitless sidepull laid on his head's surface (`sadHead` / `sadStrap`): crownpiece behind the ears, cheekpieces,
+  browband, throatlatch, noseband with side rings; round rope rein as tubes over the rein lines (`sadReins`), kept
+  outside his head and neck (`sadOutside`), with the slack (bight) between his hands.
+- Tests: saddlefit1.js treeless 0 / 1 / 3 sections PASS (sink -0.7 / 3.2 / 1.3 mm, float 3.5 / 5.5 / 5.7 mm, poke < 0);
+  the test now skips hits on a sheet's rim. saddleup1.js / unsaddle1.js with SADDLE=treeless: all passed (62 s each).
+  golden-mh: same as the fit (Simple default).
+
